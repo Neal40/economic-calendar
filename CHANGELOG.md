@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.106.1] — 2026-11-29
+### Corrigé
+- Graphique : le choix **Ligne / Tirets / Pointillés** de la barre flottante marche maintenant sur le **Fibonacci** et les autres outils à niveaux (extension, canal, éventail, cercles, arcs, zones temporelles, Gann) : il change le style des lignes de niveaux.
+
 ## [1.106.0] — 2026-11-29
 ### Ajouté
 - Saisonnalité : **historique long** (environ 25 ans de clôtures journalières, Yahoo Finance) pour NQ, ES, YM, RTY, l'or, le pétrole, le dollar, EUR/USD, le Bitcoin… plus de nouveaux choix (Nasdaq 100, S&P 500, Dow Jones, VIX, taux US, argent, gaz, cuivre) et 20 / 25 ans. Les données sont mises à jour chaque soir ; les tout derniers jours viennent des bougies de la page Graphique. La source est indiquée sous le tableau.
