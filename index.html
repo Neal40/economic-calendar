@@ -13894,15 +13894,19 @@ class Cell {
     if (!this.DB.length) return;
     const G = this.geo(); G.W = size.width; G.H = size.height;
     if (layer.kind === "pane") return this.paintPane(layer.pane, c, G);
-    if (layer.kind === "ind") return this.paintInd(c, G);
-    // dessins de l'utilisateur
-    const list = drawsOf(this.st.sym), sel = DS.sel, hov = DS.hover && DS.hover.cell === this ? DS.hover.id : null;
-    for (const d of list) { if (!this.visibleD(d)) continue; const def = toolDef(d.tool); if (!def || !def.draw) continue; const P = this.pts(d, G); if (P.some((q) => !fin(q[0]) || !fin(q[1]))) continue;
-      c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; const pen = new Pen(c, false); if (PR.txtGap !== false) { const pp = new PrePen(c); try { def.draw(pp, P, d, G); } catch (e) { } c.restore(); c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; if (pp.tb.length) pen.ag = pp.tb; } try { def.draw(pen, P, d, G); } catch (e) { console.error(e); } c.restore();
-      if (sel === d.id || (DS.creating && DS.creating.d === d)) this.paintHandles(c, d, P, def); }
+    if (layer.kind === "ind") { this.paintInd(c, G); return this.paintDraws(c, G, true); } // v1.106 : dessins « derrière le prix » peints sous les bougies
+    this.paintDraws(c, G, false);
     if (ALERTS.length) paintAlerts(this, c, G);
     if (DS.measure && DS.measure.cell === this) { const d = DS.measure.d, P = this.pts(d, G); if (P.every((q) => fin(q[0]) && fin(q[1]))) T.measure.draw(new Pen(c, false), P, d, G); }
     if (DS.cursor === "dot" && this.cross && this.cross.point) { c.fillStyle = PR.crossC; c.beginPath(); c.arc(this.cross.point.x, this.cross.point.y, 3, 0, PI2); c.fill(); }
+  }
+  /** dessins de l'utilisateur ; under = ceux mis « au fond » (d.z === "under", derrière les bougies) ; leurs poignées restent au-dessus */
+  paintDraws(c, G, under) {
+    const list = drawsOf(this.st.sym), sel = DS.sel, hov = DS.hover && DS.hover.cell === this ? DS.hover.id : null;
+    for (const d of list) { if (!this.visibleD(d)) continue; const def = toolDef(d.tool); if (!def || !def.draw) continue; const P = this.pts(d, G); if (P.some((q) => !fin(q[0]) || !fin(q[1]))) continue;
+      const isU = d.z === "under"; if (isU !== under) { if (!under && isU && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); continue; }
+      c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; const pen = new Pen(c, false); if (PR.txtGap !== false) { const pp = new PrePen(c); try { def.draw(pp, P, d, G); } catch (e) { } c.restore(); c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; if (pp.tb.length) pen.ag = pp.tb; } try { def.draw(pen, P, d, G); } catch (e) { console.error(e); } c.restore();
+      if (!under && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); }
   }
   paintHandles(c, d, P, def) { const hs = def.handles ? def.handles(P, d) : P.map((q, i) => ({ x: q[0], y: q[1], i })); c.save(); c.setLineDash([]); hs.forEach((h) => { c.fillStyle = PR.bg; c.strokeStyle = "#2962ff"; c.lineWidth = 1.5; c.beginPath(); c.arc(h.x, h.y, 5, 0, PI2); c.fill(); c.stroke(); }); c.restore(); } // v1.94 : poignées toujours rondes (comme TradingView)
   paintInd(c, G) {
@@ -15028,7 +15032,16 @@ function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [..
     { t: `Aller à ${low}`, ic: " ", f: goTo }, "-",
     { t: "Configurations…", ic: FI.set, f: () => openDrawSettings(d, c) }].filter(Boolean), { cls: "gr-dmenu" });
 }
-function zMove(d, c, k) { const L = drawsOf(c.st.sym), i = L.indexOf(d); if (i < 0) return; snap(); L.splice(i, 1); const j = clamp(i + k, 0, L.length); L.splice(k > 1e8 ? L.length : k < -1e8 ? 0 : j, 0, d); drawChanged(d); }
+/** v1.106 : ordre de visualisation comme TradingView : « au fond » = derrière le prix (bougies), « premier plan » = devant tout ;
+    avancer / reculer d'un cran, en passant de derrière le prix à devant (et inversement) aux extrémités */
+function zMove(d, c, k) { const L = drawsOf(c.st.sym); if (L.indexOf(d) < 0) return; snap();
+  const sameZ = (x) => (x.z === "under") === (d.z === "under"), grp = L.filter(sameZ), gi = grp.indexOf(d);
+  const put = (under, atEnd) => { L.splice(L.indexOf(d), 1); if (under) d.z = "under"; else delete d.z; const G2 = L.filter((x) => (x.z === "under") === !!under);
+    if (!G2.length) L.push(d); else { const ref = atEnd ? G2[G2.length - 1] : G2[0], ri = L.indexOf(ref); L.splice(atEnd ? ri + 1 : ri, 0, d); } };
+  if (k > 1e8) put(false, true); else if (k < -1e8) put(true, false);
+  else if (k > 0) { if (gi === grp.length - 1) { if (d.z === "under") put(false, false); } else { const nx = grp[gi + 1]; L.splice(L.indexOf(d), 1); L.splice(L.indexOf(nx) + 1, 0, d); } }
+  else { if (gi === 0) { if (d.z !== "under") put(true, true); } else { const pv = grp[gi - 1]; L.splice(L.indexOf(d), 1); L.splice(L.indexOf(pv), 0, d); } }
+  drawChanged(d); CELLS.forEach((x) => x.redraw()); toast(d.z === "under" ? "Dessin derrière le prix" : "Dessin devant le prix"); }
 function editText(d, c, isNew) {
   const G = c.geo(), P = c.pts(d, G), r = c.main.host.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), box = el("div", "gr-tedit");
   box.innerHTML = `<textarea placeholder="Texte… (Entrée = valider, Maj+Entrée = nouvelle ligne)">${E(d.txt || "")}</textarea>`; ROOT.append(box);

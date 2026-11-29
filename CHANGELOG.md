@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 - Graphique : fenêtres de **réglages des dessins au style de TradingView** : titre avec crayon, onglets soulignés, champs arrondis, une case par ligne, boutons Annuler / OK. Onglet Texte : couleur, taille, **B** (gras) et ***I*** (italique) sur une ligne, puis le texte, puis « Alignement du texte ».
 - Graphique : **icônes des outils** dans le style de TradingView (traits fins, points creux aux extrémités : Fibonacci, rectangle, rayon, chemin…), sauf Position longue / courte.
 ### Corrigé
+- Graphique : **Ordre de visualisation** (clic droit sur un dessin) : « Mettre au Fond » place le dessin **derrière le prix** (les bougies passent devant, ex. un rectangle rempli), « Mettre au premier plan » le remet devant. « Mettre en avant » / « Mettre vers l'Arrière » avancent ou reculent d'un cran entre les dessins, et passent derrière / devant le prix aux extrémités.
 - Graphique : un **rectangle prolongé** (vers la droite ou la gauche) tracé de droite à gauche est maintenant rempli depuis son bord gauche, au lieu de démarrer au point de départ.
 
 ## [1.105.0] — 2026-11-28
