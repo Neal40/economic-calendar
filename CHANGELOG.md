@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.107.0] — 2026-11-29
+### Ajouté
+- Graphique : la **règle** suit l'aimant (accroche OHLC, Ctrl = aimant fort). Option « Règle aimantée » dans Réglages › Toile (cochée par défaut).
+- Arborescence des objets : **glisser-déposer des dossiers** pour changer leur ordre (sur un autre dossier, ou sur « Glisse ici… » pour le mettre en dernier).
+- Sélection multiple (Ctrl / Maj + clic) puis clic droit › **Configurations… (n)** : les changements (visibilité par unité de temps, style…) s'appliquent à tous les dessins sélectionnés.
+### Modifié
+- Un clic sur un dessin dans l'arborescence le sélectionne seulement, sans déplacer le graphique (clic droit › Aller à pour y aller).
+- Clic droit › **Créer un groupe de dessins (n)** met toute la sélection dans le nouveau dossier, plus seulement le dessin cliqué.
+- Split screen : quand une fenêtre est en zoom, la barre de redimensionnement n'apparaît plus.
+
 ## [1.106.1] — 2026-11-29
 ### Corrigé
 - Graphique : le choix **Ligne / Tirets / Pointillés** de la barre flottante marche maintenant sur le **Fibonacci** et les autres outils à niveaux (extension, canal, éventail, cercles, arcs, zones temporelles, Gann) : il change le style des lignes de niveaux.
