@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.109.1] — 2026-11-29
+### Corrigé
+- Graphique : les boutons **B-ADJ** et **SET** apparaissent dès qu'on choisit un symbole TradingView (ex. NQ1!) dans la recherche ; avant, la barre du bas ne se mettait pas à jour.
+### Modifié
+- B-ADJ et SET sont placés comme sur TradingView : en bas à droite, juste après l'horloge.
+
 ## [1.109.0] — 2026-11-29
 ### Ajouté
 - Graphique : nouvelle source **TradingView** (app Windows). Dans la recherche de symbole (catégorie « TradingView » ou en tapant NQ, ES, YM…), les contrats continus **NQ1!, ES1!, YM1!, RTY1!, GC1!, CL1!…** et les symboles Forex Factory en version TradingView ; d'autres symboles TradingView apparaissent en tapant leur nom.
