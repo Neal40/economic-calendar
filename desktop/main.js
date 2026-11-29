@@ -11,6 +11,7 @@ const notion = require("./notion");
 const backup = require("./backup");
 const propsync = require("./propsync");
 const marche = require("./marche");
+const tradingview = require("./tradingview"); // v1.109 : bougies TradingView (contrats continus, SET / B-ADJ) via vendor/tradingview
 const updater = require("./updater");
 app.setPath("userData", backup.migrate(path.join(app.getPath("appData"), "Economic Calendar"), path.join(app.getPath("appData"), "Inner Circle Trader")));
 const ICT = () => path.join(app.getPath("desktop"), "Inner Circle Trader"); // dossier de travail : data/ + backups/
@@ -197,6 +198,13 @@ const mcache = new Map(); // slug -> { at, r } : la page n'est relue qu'au plus 
 ipcMain.handle("marche:page", async (e, slug, force) => { slug = marche.slugOf(slug) || "eurusd"; const c = mcache.get(slug);
   if (!force && c && Date.now() - c.at < 120000) return c.r; const r = await marche.page(BrowserWindow, slug); if (r.ok) mcache.set(slug, { at: Date.now(), r }); return r; });
 ipcMain.handle("marche:bars", async (e, inst, interval, n, to) => { try { return { ok: true, data: await marche.bars(net.fetch, inst, interval, n, to) }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
+
+/* ---------- v1.109 : données TradingView (lecture seule, accès anonyme) : recherche, historique, direct ---------- */
+const tvWrap = (fn) => async (e, o) => { try { return { ok: true, data: await fn(o) }; } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; } };
+ipcMain.handle("tvd:search", tvWrap((q) => tradingview.search(q)));
+ipcMain.handle("tvd:candles", tvWrap((o) => tradingview.candles(o || {})));
+ipcMain.handle("tvd:live", tvWrap((o) => tradingview.live(o || {})));
+app.on("before-quit", () => { try { tradingview.stopAll(); } catch (e) { /* */ } });
 
 /* ---------- Graphique (page façon TradingView) : bougies de tout contrat TopstepX (chartapi, résolution au choix) + vrai site tradingview.com intégré ---------- */
 const GR_RES = /^\d{1,4}[SDWM]?$/; // résolutions TradingView : 1S, 5S, 1, 5, 60, 240, 1D, 1W, 1M…

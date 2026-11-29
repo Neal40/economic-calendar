@@ -1,0 +1,72 @@
+// Données TradingView pour la page Graphique (v1.109) : contrats continus (NQ1!, ES1!…) avec les options
+// SET (settlement comme clôture, daily et +) et B-ADJ (ajustement des changements de contrat).
+// Passe par la copie figée de TradingView-API dans vendor/tradingview (voir vendor/tradingview/VENDOR.md,
+// vérifiée chaque jour par tools/tv-check.mjs). Accès anonyme : pas d'identifiants stockés ni envoyés.
+// API non officielle : ne sert qu'à lire des bougies, jamais à passer d'ordre.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const { pathToFileURL } = require("url");
+
+const SYM_RE = /^[A-Z0-9_]{1,24}:[A-Z0-9_.!&-]{1,32}$/; // EXCHANGE:SYMBOL (ex. CME_MINI:NQ1!)
+const TF_RE = /^(\d{1,3}S|\d{1,4}|\d{0,2}[DWM])$/;       // 1S, 5S, 1, 5, 60, 240, D, W, M, 3M, 12M…
+
+function libDir() { // dans l'exe, vendor/ est sorti de l'archive (asarUnpack) pour que import() puisse le lire
+  const d = path.join(__dirname, "vendor", "tradingview", "lib"), u = d.replace(/app\.asar([\\/])/, "app.asar.unpacked$1");
+  return u !== d && fs.existsSync(u) ? u : d;
+}
+let modP = null;
+const lib = () => modP || (modP = import(pathToFileURL(path.join(libDir(), "data", "index.js")).href).catch((e) => { modP = null; throw e; }));
+
+// file d'attente : 2 demandes d'historique à la fois au plus (chaque demande ouvre une connexion)
+let busy = 0; const waitQ = [];
+async function slot(fn) { if (busy >= 2) await new Promise((r) => waitQ.push(r)); busy++; try { return await fn(); } finally { busy--; const n = waitQ.shift(); if (n) n(); } }
+
+/** code d'unité de l'app (1S, 1, 60, 1D, 1W, 1M, 3M, 12M) -> code TradingView (D, W, M, 3M, 12M) */
+function tfOf(iv) { const s = String(iv || "").toUpperCase(); if (s === "1D") return "D"; if (s === "1W") return "W"; if (s === "1M") return "M"; return s; }
+function check(o) {
+  const symbol = String((o && o.symbol) || "").toUpperCase(), tf = tfOf(o && o.iv);
+  if (!SYM_RE.test(symbol)) throw new Error("symbole invalide");
+  if (!TF_RE.test(tf)) throw new Error("unité invalide");
+  return { symbol, tf, set: o.set !== false, badj: !!o.badj };
+}
+const toBars = (c) => (c || []).filter((b) => b && Number.isFinite(b.time) && Number.isFinite(b.close)).map((b) => [b.time, +b.open, +b.high, +b.low, +b.close, +b.volume || 0]);
+
+async function search(text) {
+  const q = String(text || "").trim().slice(0, 40); if (!q) return [];
+  const tv = await lib(); const r = await tv.searchMarkets(q);
+  return (r || []).slice(0, 40).map((m) => ({ id: String(m.id || ""), sym: String(m.symbol || ""), desc: String(m.description || ""), exch: String(m.exchange || ""), type: String(m.type || ""), cur: String(m.currency || "") }))
+    .filter((m) => SYM_RE.test(m.id.toUpperCase()));
+}
+
+async function candles(o) {
+  const { symbol, tf, set, badj } = check(o), count = Math.max(1, Math.min(20000, Math.floor(+o.count) || 500)), to = Math.floor(+o.to) || undefined;
+  const tv = await lib();
+  return slot(async () => toBars(await tv.getCandles({ symbol, timeframe: tf, count, to, settlementAsClose: set, backAdjustment: badj, timeoutMs: 45000 })));
+}
+
+// direct : un « watcher » par symbole + unité + options, gardé tant que la page le relit (arrêté après 60 s sans lecture)
+const W = new Map();
+async function live(o) {
+  const { symbol, tf, set, badj } = check(o), key = [symbol, tf, set ? 1 : 0, badj ? 1 : 0].join("|");
+  let w = W.get(key);
+  if (!w) {
+    w = { last: [], at: Date.now(), err: "", stop: null, starting: true }; W.set(key, w);
+    (async () => {
+      try { const tv = await lib();
+        const watcher = await tv.watchCandles({ symbol, timeframe: tf, count: 5, settlementAsClose: set, backAdjustment: badj, timeoutMs: 45000 }, {
+          onData(c) { w.last = toBars(c); w.err = ""; }, onError(e) { w.err = String((e && e.message) || e); } });
+        w.stop = () => watcher.stop().catch(() => {}); w.starting = false;
+        watcher.closed.then(() => { if (W.get(key) === w) W.delete(key); }).catch(() => { if (W.get(key) === w) W.delete(key); });
+        if (w.dead) w.stop();
+      } catch (e) { w.err = String((e && e.message) || e); w.starting = false; if (W.get(key) === w) setTimeout(() => { if (W.get(key) === w) W.delete(key); }, 10000); }
+    })();
+  }
+  w.at = Date.now();
+  if (w.err && !w.last.length) throw new Error(w.err);
+  return w.last;
+}
+setInterval(() => { const now = Date.now(); for (const [k, w] of W) if (now - w.at > 60000) { w.dead = true; if (w.stop) w.stop(); W.delete(k); } }, 15000).unref();
+function stopAll() { for (const w of W.values()) { w.dead = true; if (w.stop) w.stop(); } W.clear(); }
+
+module.exports = { search, candles, live, stopAll, tfOf, check, _libDir: libDir };

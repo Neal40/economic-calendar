@@ -77,6 +77,11 @@ if (!args.has('--offline')) {
   }
   const m1 = await step('1 min', () => tv.getCandles({ symbol: SYM, timeframe: '1', count: 120, ...base }));
   if (m1) validCandles('1 min NQ1!', m1, 50);
+  // module de l'app (desktop/tradingview.js) : mêmes appels que la page Graphique
+  { const { createRequire } = await import('node:module'); const app = createRequire(import.meta.url)(join(ROOT, 'desktop', 'tradingview.js'));
+    const a = await step('App : historique', () => app.candles({ symbol: SYM, iv: '1D', count: 50, set: true, badj: false })); if (a && a.length >= 40 && Array.isArray(a[0]) && a[0].length === 6) ok(`App : historique ${a.length} bougies [t, o, h, l, c, v]`); else if (a) ko('App : historique mal formé');
+    await step('App : direct', async () => { await app.live({ symbol: SYM, iv: '1', set: true }).catch(() => []); let l = []; for (let k = 0; k < 20 && !l.length; k++) { await new Promise((r) => setTimeout(r, 1000)); l = await app.live({ symbol: SYM, iv: '1', set: true }); }
+      if (l.length) ok(`App : direct ${l.length} bougies, dernière ${new Date(l.at(-1)[0] * 1000).toISOString().slice(0, 16)}`); else ko('App : direct sans données après 20 s'); app.stopAll(); }); }
   const es = await step('ES1! 15 min', () => tv.getCandles({ symbol: 'CME_MINI:ES1!', timeframe: '15', count: 100, ...base }));
   if (es) validCandles('15 min ES1!', es, 50);
 }

@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.109.0] — 2026-11-29
+### Ajouté
+- Graphique : nouvelle source **TradingView** (app Windows). Dans la recherche de symbole (catégorie « TradingView » ou en tapant NQ, ES, YM…), les contrats continus **NQ1!, ES1!, YM1!, RTY1!, GC1!, CL1!…** et les symboles Forex Factory en version TradingView ; d'autres symboles TradingView apparaissent en tapant leur nom.
+- Boutons **set** (settlement comme clôture, daily et +, activé par défaut comme sur TradingView) et **B-ADJ** (ajustement des changements de contrat) dans la barre du bas quand le graphique est sur un symbole TradingView, réglés par graphique.
+- Les dessins de NQ1! (TradingView) sont les mêmes que ceux de NQ (TopstepX), idem pour ES, YM, etc.
+- Données lues par une copie figée et vérifiée chaque jour de la bibliothèque TradingView-API (accès anonyme, lecture seule) : si TradingView change quelque chose, un ticket s'ouvre sur GitHub.
+
 ## [1.108.3] — 2026-11-29
 ### Corrigé
 - Paramètres d'un script Pine : un réglage sans titre (titre vide dans le script) n'affiche plus un libellé inventé (« ed 1 », « ce 1 »…), comme sur TradingView.
