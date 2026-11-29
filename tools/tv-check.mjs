@@ -55,8 +55,8 @@ if (!args.has('--offline')) {
     if (incoh > c.length * 0.02) warn(`${name} : ${incoh} bougies avec high/low incohérents`);
     ok(`${name} : ${c.length} bougies, dernière ${new Date(c.at(-1).time * 1000).toISOString().slice(0, 10)} close ${c.at(-1).close}`); return true; };
 
-  await step('Recherche « NQ »', async () => { const r = await tv.searchMarkets('NQ'); const hit = (r || []).find((m) => /^CME_MINI:NQ/i.test(m.id || '')); // la recherche renvoie la racine (CME_MINI:NQ…), le continu NQ1! s'ouvre ensuite par son nom
-    if (hit) ok(`Recherche : ${hit.id} (${hit.description || ''}) — ${r.length} résultats`); else ko(`Recherche : aucun résultat CME_MINI:NQ (${(r || []).slice(0, 5).map((m) => m.id).join(', ')})`); });
+  await step('Recherche « NQ »', async () => { const r = await tv.searchMarkets('NQ'); const hit = (r || []).find((m) => /^CME[A-Z_]*:NQ/i.test(m.id || '') && /nasdaq/i.test(m.description || '')); // la recherche renvoie la racine (CME_MINI:NQ…), le continu NQ1! s'ouvre ensuite par son nom
+    if (hit) ok(`Recherche : ${hit.id} (${hit.description || ''}) — ${r.length} résultats`); else ko(`Recherche : aucun E-mini Nasdaq CME (${(r || []).slice(0, 5).map((m) => m.id).join(', ')})`); });
   await step('Infos symbole', async () => { const i = await tv.getSymbolInfo({ symbol: SYM, ...base }); const need = ['pricescale', 'timezone']; const miss = need.filter((k) => i && i[k] === undefined && !(i.raw && i.raw[k] !== undefined));
     if (!i) ko('Infos symbole : vide'); else if (miss.length) warn(`Infos symbole : champs absents ${miss.join(', ')} (clés : ${Object.keys(i).slice(0, 15).join(', ')})`); else ok(`Infos symbole : ${i.description || i.name || SYM}`); });
 
