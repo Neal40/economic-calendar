@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.107.1] — 2026-11-29
+### Corrigé
+- Graphique : avec un outil de dessin et l'aimant, la mire reste collée à l'OHLC (ex. clôture de la bougie) quand la souris ne bouge plus. Avant, environ 0,5 s après, le rafraîchissement la renvoyait sur la position exacte de la souris et le prix affiché changeait.
+
 ## [1.107.0] — 2026-11-29
 ### Ajouté
 - Graphique : la **règle** suit l'aimant (accroche OHLC, Ctrl = aimant fort). Option « Règle aimantée » dans Réglages › Toile (cochée par défaut).

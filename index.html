@@ -13626,7 +13626,7 @@ class Cell {
     try { const ce = this.main.chart.chartElement(); ce.addEventListener("pointerleave", () => { this.mouseP = null; this.btn = false; this.ptrIn = false; }); ce.addEventListener("pointermove", () => { this.lastMv = performance.now(); this.ptrIn = true; }); ce.addEventListener("pointerdown", () => (this.btn = true)); addEventListener("pointerup", () => (this.btn = false)); } catch (e) { /* */ }
   }
   // v1.94 : remet le curseur (lignes verticale + horizontale) à la position de la souris après une mise à jour en direct
-  keepCross() { const m = this.mouseP; if (!m || this.dead || DS.creating || DS.drag) return; try { const t = this.main.chart.timeScale().coordinateToTime(m.x), pr = this.series.coordinateToPrice(m.y); if (t == null || pr == null || !isFinite(pr)) return; this.xRest = true; this.main.chart.setCrosshairPosition(pr, t, this.series); } catch (e) { /* */ } finally { this.xRest = false; } }
+  keepCross() { const m = this.mouseP; if (!m || this.dead || DS.drag) return; /* v1.107.1 : avec un outil + aimant, la mire reste sur le point aimanté après le rafraîchissement (elle repartait sur la souris ~0,5 s après) */ try { if (this.magCross(m.x, m.y, this.geo(), true)) return; } catch (e) { /* */ } if (DS.creating) return; try { const t = this.main.chart.timeScale().coordinateToTime(m.x), pr = this.series.coordinateToPrice(m.y); if (t == null || pr == null || !isFinite(pr)) return; this.xRest = true; this.main.chart.setCrosshairPosition(pr, t, this.series); } catch (e) { /* */ } finally { this.xRest = false; } }
   get spec() { return SYM(this.st.sym); }
   /* ----- panneaux (graphique principal + oscillateurs) ----- */
   opts(isMain, last) {
@@ -14123,11 +14123,12 @@ function altFlat(d, i, pt, e) { const def = T[d.tool]; if (e && e.shiftKey && pt
 // Maj appuyé sans bouger la souris : la ligne en cours de tracé se met à plat tout de suite
 document.addEventListener("keydown", (e) => { if (e.key !== "Shift") return; const c = DS.creating; if (c && c.d && c.k > 0 && c.d.p[c.k]) { const def = T[c.d.tool]; if (def && def.g === "lines" && def.np === 2) { e.preventDefault(); c.d.p[c.k] = { ...c.d.p[c.k], p: c.d.p[0].p }; c.cell.redraw(); } } });
 /** v1.106 : outil de dessin choisi (ou en cours de tracé) + aimant = la mire saute sur le point aimanté (là où l'outil sera posé) */
-Cell.prototype.magCross = function (x, y, G) {
-  const tool = DS.creating ? DS.creating.d.tool : DS.tool, def = T[tool]; if (!def || tool === "cross" || def.np === -1 || def.np === -9 || ["measure", "zoom", "eraser"].includes(tool)) return;
-  if (!(KEYMOD.ctrl || DS.mag) || !this.DB.length || !this.inPlot(x, y, G)) return;
+Cell.prototype.magCross = function (x, y, G, now) { // v1.107.1 : now = tout de suite (rafraîchissement des données) ; renvoie true si la mire a été aimantée
+  const tool = DS.creating ? DS.creating.d.tool : DS.tool, def = T[tool]; if (!def || tool === "cross" || def.np === -1 || def.np === -9 || ["measure", "zoom", "eraser"].includes(tool)) return false;
+  if (!(KEYMOD.ctrl || DS.mag) || !this.DB.length || !this.inPlot(x, y, G)) return false;
   const pt = this.ptAt(x, y, G), n = this.T.length, li = Math.round(G.li(pt.t)), t = li < n ? this.T[clamp(li, 0, n - 1)] : this.T[n - 1] + (li - n + 1) * ivSec(this.st.iv);
-  cancelAnimationFrame(this.mcRaf); this.mcRaf = requestAnimationFrame(() => { if (this.dead) return; this.xRest = true; try { this.main.chart.setCrosshairPosition(pt.p, t, this.series); } catch (e) { /* */ } finally { this.xRest = false; } });
+  const go = () => { if (this.dead) return; this.xRest = true; try { this.main.chart.setCrosshairPosition(pt.p, t, this.series); } catch (e) { /* */ } finally { this.xRest = false; } };
+  cancelAnimationFrame(this.mcRaf); if (now) go(); else this.mcRaf = requestAnimationFrame(go); return true;
 };
 Cell.prototype.move = function (e) {
   if (e.buttons) return; KEYMOD.ctrl = e.ctrlKey || e.metaKey; const { x, y } = this.evPos(e), G = this.geo(); this.magCross(x, y, G);
