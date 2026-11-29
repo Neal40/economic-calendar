@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.108.0] — 2026-11-29
+### Ajouté
+- Graphique : option « Fond du texte » (onglet Style de tous les dessins, sauf positions) avec sa couleur (par défaut le fond du graphique) : un fond est dessiné derrière chaque texte du dessin (étiquettes des niveaux Fibonacci, texte des lignes, rectangles…) pour qu'il reste lisible quand il passe sur d'autres lignes. Le fond couvre les dessins placés en dessous (clic droit › Ordre de visualisation pour le mettre au premier plan).
+
 ## [1.107.1] — 2026-11-29
 ### Corrigé
 - Graphique : avec un outil de dessin et l'aimant, la mire reste collée à l'OHLC (ex. clôture de la bougie) quand la souris ne bouge plus. Avant, environ 0,5 s après, le rafraîchissement la renvoyait sur la position exacte de la souris et le prix affiché changeait.
