@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.108.1] — 2026-11-29
+### Modifié
+- Graphique : « Fond du texte » (onglet Style des dessins) gère maintenant l'espace vide découpé autour du texte (les lignes coupées autour des étiquettes, ex. niveaux Fibonacci). Coché par défaut (comme avant) ; décoché, les lignes passent sous le texte sans trou. Le remplissage coloré de la v1.108.0 est retiré.
+
 ## [1.108.0] — 2026-11-29
 ### Ajouté
 - Graphique : option « Fond du texte » (onglet Style de tous les dessins, sauf positions) avec sa couleur (par défaut le fond du graphique) : un fond est dessiné derrière chaque texte du dessin (étiquettes des niveaux Fibonacci, texte des lignes, rectangles…) pour qu'il reste lisible quand il passe sur d'autres lignes. Le fond couvre les dessins placés en dessous (clic droit › Ordre de visualisation pour le mettre au premier plan).
