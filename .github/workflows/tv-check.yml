@@ -1,0 +1,44 @@
+name: TradingView-API (vérification)
+
+# Vérifie chaque jour que la copie figée de TradingView-API (desktop/vendor/tradingview) marche toujours
+# avec TradingView : intégrité des fichiers + recherche, infos, bougies NQ1! (brut / SET / B-ADJ), 1 min, ES1!.
+# En cas d'échec, ouvre (ou complète) un ticket « TradingView a changé ». Identifiants facultatifs :
+# secrets TV_SESSION / TV_SIGNATURE (cookies sessionid / sessionid_sign).
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches: [main]
+    paths: ["desktop/vendor/tradingview/**", "tools/tv-check.mjs", ".github/workflows/tv-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: tv-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Vérifier la copie de TradingView-API
+        id: run
+        env:
+          TV_SESSION: ${{ secrets.TV_SESSION }}
+          TV_SIGNATURE: ${{ secrets.TV_SIGNATURE }}
+        run: node tools/tv-check.mjs
+      - name: Ticket si TradingView a changé
+        if: failure() && steps.run.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          t="TradingView a changé : la copie de TradingView-API est à mettre à jour"
+          n=$(gh issue list --state open --search "in:title \"$t\"" --json number --jq '.[0].number' || true)
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file tv-check-report.md; else gh issue create --title "$t" --body-file tv-check-report.md; fi
