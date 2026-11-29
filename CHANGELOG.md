@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.109.2] — 2026-11-29
+### Modifié
+- Graphique : barre du bas = heure | ETH | **SET** | **B-ADJ** sur un symbole TradingView.
+- Un nouvel onglet (ou une nouvelle fenêtre de mise en page) s'ouvre sans l'indicateur Volume.
+- La légende affiche « TopstepX » au lieu de « CME » pour les contrats TopstepX (ex. ESZ26 · W · TopstepX).
+
 ## [1.109.1] — 2026-11-29
 ### Corrigé
 - Graphique : les boutons **B-ADJ** et **SET** apparaissent dès qu'on choisit un symbole TradingView (ex. NQ1!) dans la recherche ; avant, la barre du bas ne se mettait pas à jour.
