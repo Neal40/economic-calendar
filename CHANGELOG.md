@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.108.2] — 2026-11-29
+### Modifié
+- Graphique : texte des dessins rendu comme sur TradingView. Un texte ne coupe plus que la ligne qui le porte (la ligne s'arrête au texte) : fini le « cadre » vide découpé dans les lignes voisines quand les niveaux (Fibonacci…) sont serrés. Un texte au-dessus ou au-dessous d'une ligne ne la coupe plus. Vaut pour tous les dessins ; l'option « Fond du texte » est retirée (plus utile).
+
 ## [1.108.1] — 2026-11-29
 ### Modifié
 - Graphique : « Fond du texte » (onglet Style des dessins) gère maintenant l'espace vide découpé autour du texte (les lignes coupées autour des étiquettes, ex. niveaux Fibonacci). Coché par défaut (comme avant) ; décoché, les lignes passent sous le texte sans trou. Le remplissage coloré de la v1.108.0 est retiré.
