@@ -7000,7 +7000,7 @@ const PineRuntime = (() => {
         if (type === "enum") { const en = def && def.$en; opts = (opts || (en ? Object.values(en) : [])).map((x) => x.title); def = def ? def.title : ""; }
         if (type === "source") { opts = SRC; if (typeof def !== "string") def = "close"; }
         meta = { key, type: type === "enum" || type === "area" ? "string" : type, area: type === "area", def, min: r.minval, max: r.maxval, step: r.step, options: opts, group: r.group, inline: r.inline, tooltip: r.tooltip, ev: type === "enum" ? r.defval : null };
-        rt.inBySite.set(site, meta); rt.inputs.push({ key, type: meta.type, area: meta.area, def, min: r.minval, max: r.maxval, step: r.step, options: opts, group: r.group, inline: r.inline, tooltip: r.tooltip }); }
+        rt.inBySite.set(site, meta); rt.inputs.push({ key, type: meta.type, area: meta.area, def, min: r.minval, max: r.maxval, step: r.step, options: opts, group: r.group, inline: r.inline, tooltip: r.tooltip, title: r.title === undefined || r.title === null ? undefined : String(r.title) }); }
       let v = meta.key in inVals ? inVals[meta.key] : meta.def;
       if (Array.isArray(meta.options) && meta.options.length && !meta.options.some((x) => String(x) === String(v))) v = meta.def;
       if (type === "int") { v = Math.round(+v); if (isna(v)) v = meta.def; } else if (type === "float") { v = +v; if (isna(v)) v = meta.def; } else if (type === "bool") v = v === true || v === "true";
@@ -14768,7 +14768,7 @@ function indMenu(c, x, px, py) {
 }
 function openIndSettings(c, x, o = {}) {
   const d0 = indDef(x.t); if (!d0) return; const snap0 = o.snap || indSnap(x), r = c.R[x.id] || {}, pine = r._pine, I = indInputs(x);
-  const inp = pine ? (pine.inputs || []).map((f) => ({ k: f.key, n: String(f.key).replace(/ \(\d+\)$/, ""), d: f.def, t: f.options ? "sel" : f.type === "timeframe" ? "tf" : f.type === "bool" ? "bool" : f.type === "color" ? "color" : f.type === "source" ? "sel" : f.area ? "area" : typeof f.def === "number" ? (Number.isInteger(f.def) && f.type !== "float" ? "int" : "float") : "text", o: f.options || (f.type === "source" ? SRC_O : null), min: f.min, max: f.max, step: f.step, g: f.group, il: f.inline, tip: f.tooltip })) : d0.inp.map((f) => ({ ...f, g: f.g, il: f.il, tip: f.tip }));
+  const inp = pine ? (pine.inputs || []).map((f) => ({ k: f.key, n: f.title === "" ? "" : String(f.key).replace(/ \(\d+\)$/, ""), d: f.def, t: f.options ? "sel" : f.type === "timeframe" ? "tf" : f.type === "bool" ? "bool" : f.type === "color" ? "color" : f.type === "source" ? "sel" : f.area ? "area" : typeof f.def === "number" ? (Number.isInteger(f.def) && f.type !== "float" ? "int" : "float") : "text", o: f.options || (f.type === "source" ? SRC_O : null), min: f.min, max: f.max, step: f.step, g: f.group, il: f.inline, tip: f.tooltip })) : d0.inp.map((f) => ({ ...f, g: f.g, il: f.il, tip: f.tip }));
   const val = (f) => (x.inp && f.k in x.inp ? x.inp[f.k] : pine ? f.d : I[f.k]);
   const ctl = (f, lbl) => { const v = val(f), tip = f.tip ? ` title="${E(f.tip)}"` : "";
     if (f.t === "bool") return `<label class="tv-ck tvi-ck"${tip}><input type="checkbox" data-i="${E(f.k)}" ${v ? "checked" : ""}><span>${E(f.n)}</span></label>`;

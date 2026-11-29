@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.108.3] — 2026-11-29
+### Corrigé
+- Paramètres d'un script Pine : un réglage sans titre (titre vide dans le script) n'affiche plus un libellé inventé (« ed 1 », « ce 1 »…), comme sur TradingView.
+
 ## [1.108.2] — 2026-11-29
 ### Modifié
 - Graphique : texte des dessins rendu comme sur TradingView. Un texte ne coupe plus que la ligne qui le porte (la ligne s'arrête au texte) : fini le « cadre » vide découpé dans les lignes voisines quand les niveaux (Fibonacci…) sont serrés. Un texte au-dessus ou au-dessous d'une ligne ne la coupe plus. Vaut pour tous les dessins ; l'option « Fond du texte » est retirée (plus utile).
