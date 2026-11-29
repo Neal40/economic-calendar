@@ -1,0 +1,30 @@
+name: Saisonnalité (clôtures journalières longues, Yahoo Finance)
+
+on:
+  schedule:
+    - cron: "23 22 * * 1-5" # chaque soir de semaine, après la clôture de New York
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: saison
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Export
+        run: node tools/export-saison.js
+      - name: Commit
+        run: |
+          git config user.name "saison-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add api/saison-*.json
+          git diff --cached --quiet || (git commit -m "Saisonnalité: données journalières" && git pull --rebase && git push)

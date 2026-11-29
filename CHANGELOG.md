@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.106.0] — 2026-11-29
+### Ajouté
+- Saisonnalité : **historique long** (environ 25 ans de clôtures journalières, Yahoo Finance) pour NQ, ES, YM, RTY, l'or, le pétrole, le dollar, EUR/USD, le Bitcoin… plus de nouveaux choix (Nasdaq 100, S&P 500, Dow Jones, VIX, taux US, argent, gaz, cuivre) et 20 / 25 ans. Les données sont mises à jour chaque soir ; les tout derniers jours viennent des bougies de la page Graphique. La source est indiquée sous le tableau.
+- Graphique : **mire aimantée** quand un outil de dessin est choisi (aimant activé) : la mire saute sur le point où l'outil sera posé, avant même de cliquer.
+- Graphique : Paramètres › Ligne d'état › **Couleur du texte** de la légende (« ESZ26 · 1m · CME »). En automatique, le texte devient sombre sur un fond de graphique clair, pour rester lisible.
+### Modifié
+- Graphique : **clic molette sur un dessin = supprimé**, sans devoir le sélectionner avant. La touche **Suppr** (et Retour arrière) supprime aussi le dessin sélectionné : les deux marchent.
+- Graphique : fenêtres de **réglages des dessins au style de TradingView** : titre avec crayon, onglets soulignés, champs arrondis, une case par ligne, boutons Annuler / OK. Onglet Texte : couleur, taille, **B** (gras) et ***I*** (italique) sur une ligne, puis le texte, puis « Alignement du texte ».
+- Graphique : **icônes des outils** dans le style de TradingView (traits fins, points creux aux extrémités : Fibonacci, rectangle, rayon, chemin…), sauf Position longue / courte.
+### Corrigé
+- Graphique : un **rectangle prolongé** (vers la droite ou la gauche) tracé de droite à gauche est maintenant rempli depuis son bord gauche, au lieu de démarrer au point de départ.
+
 ## [1.105.0] — 2026-11-28
 ### Ajouté
 - Graphique : la case « Étiquettes de prix sur l'échelle (toujours, à la couleur du dessin) » existe maintenant pour **tous les dessins** (onglet Style), plus seulement les positions. Rectangle, tendance, etc. : un prix par point, à la couleur de la ligne. Retracement / extension de Fibonacci : un prix par niveau coché, à la couleur du niveau. Quand le dessin est sélectionné, les étiquettes bleues habituelles reprennent la main. Désactivée par défaut.
