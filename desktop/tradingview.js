@@ -16,9 +16,9 @@ const TF_RE = /^(\d{1,3}S|\d{1,4}|\d{0,2}[DWM])$/;       // 1S, 5S, 1, 5, 60, 24
 function libDir() {
   const v = path.join(__dirname, "vendor", "tradingview"), d = path.join(v, "lib");
   if (!/app\.asar([\\/]|$)/.test(__dirname)) return d;
-  const u = d.replace(/app\.asar([\\/])/, "app.asar.unpacked$1");
-  if (fs.existsSync(path.join(u, "data", "index.js"))) return u;
-  return path.join(extract(v), "lib");
+  // exe portable : les fichiers de l'app vivent dans un dossier temporaire qui peut disparaître pendant que l'app tourne
+  // (erreur ENOENT vue en v1.109.2) → copie vérifiée et stable dans userData, sinon la copie sortie de l'archive
+  try { return path.join(extract(v), "lib"); } catch (e) { const u = d.replace(/app\.asar([\\/])/, "app.asar.unpacked$1"); if (fs.existsSync(path.join(u, "data", "index.js"))) return u; throw e; }
 }
 function extract(src) {
   const { app } = require("electron"), crypto = require("crypto");
@@ -85,4 +85,6 @@ async function live(o) {
 setInterval(() => { const now = Date.now(); for (const [k, w] of W) if (now - w.at > 60000) { w.dead = true; if (w.stop) w.stop(); W.delete(k); } }, 15000).unref();
 function stopAll() { for (const w of W.values()) { w.dead = true; if (w.stop) w.stop(); } W.clear(); }
 
-module.exports = { search, candles, live, stopAll, tfOf, check, _libDir: libDir };
+/** chargée tôt (au démarrage) : modules en mémoire, plus de lecture de fichiers au premier graphique TradingView */
+function preload() { setTimeout(() => { lib().catch(() => {}); }, 4000); }
+module.exports = { search, candles, live, stopAll, preload, tfOf, check, _libDir: libDir };

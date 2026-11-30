@@ -205,6 +205,7 @@ ipcMain.handle("tvd:search", tvWrap((q) => tradingview.search(q)));
 ipcMain.handle("tvd:candles", tvWrap((o) => tradingview.candles(o || {})));
 ipcMain.handle("tvd:live", tvWrap((o) => tradingview.live(o || {})));
 app.on("before-quit", () => { try { tradingview.stopAll(); } catch (e) { /* */ } });
+app.whenReady().then(() => tradingview.preload());
 
 /* ---------- Graphique (page façon TradingView) : bougies de tout contrat TopstepX (chartapi, résolution au choix) + vrai site tradingview.com intégré ---------- */
 const GR_RES = /^\d{1,4}[SDWM]?$/; // résolutions TradingView : 1S, 5S, 1, 5, 60, 240, 1D, 1W, 1M…

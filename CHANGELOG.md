@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.109.4] — 2026-11-30
+### Corrigé
+- Graphique : symboles TradingView (NQ1!, ES1!…) dans l'app Windows — la bibliothèque TradingView est recopiée (empreintes vérifiées) dans le dossier de l'app et chargée dès le démarrage : elle ne dépend plus du dossier temporaire de l'exe portable, qui pouvait disparaître (erreur « ENOENT »).
+- Le message « Données indisponibles » s'affiche en entier (retour à la ligne, texte sélectionnable).
+
 ## [1.109.3] — 2026-11-30
 ### Corrigé
 - Graphique : les symboles TradingView (NQ1!, ES1!…) affichaient « Données indisponibles — ENOENT » dans l'app Windows : la bibliothèque TradingView est maintenant lue hors de l'archive de l'app (au besoin recopiée une fois dans le dossier de l'app, avec contrôle des empreintes).
