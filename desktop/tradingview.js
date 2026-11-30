@@ -11,9 +11,25 @@ const { pathToFileURL } = require("url");
 const SYM_RE = /^[A-Z0-9_]{1,24}:[A-Z0-9_.!&-]{1,32}$/; // EXCHANGE:SYMBOL (ex. CME_MINI:NQ1!)
 const TF_RE = /^(\d{1,3}S|\d{1,4}|\d{0,2}[DWM])$/;       // 1S, 5S, 1, 5, 60, 240, D, W, M, 3M, 12M…
 
-function libDir() { // dans l'exe, vendor/ est sorti de l'archive (asarUnpack) pour que import() puisse le lire
-  const d = path.join(__dirname, "vendor", "tradingview", "lib"), u = d.replace(/app\.asar([\\/])/, "app.asar.unpacked$1");
-  return u !== d && fs.existsSync(u) ? u : d;
+// Dans l'exe, import() ne sait pas lire dans app.asar : on prend la copie sortie de l'archive (asarUnpack) ;
+// à défaut (v1.109.3), on recopie vendor/tradingview une fois dans userData (contrôle des empreintes de MANIFEST.json).
+function libDir() {
+  const v = path.join(__dirname, "vendor", "tradingview"), d = path.join(v, "lib");
+  if (!/app\.asar([\\/]|$)/.test(__dirname)) return d;
+  const u = d.replace(/app\.asar([\\/])/, "app.asar.unpacked$1");
+  if (fs.existsSync(path.join(u, "data", "index.js"))) return u;
+  return path.join(extract(v), "lib");
+}
+function extract(src) {
+  const { app } = require("electron"), crypto = require("crypto");
+  const man = JSON.parse(fs.readFileSync(path.join(src, "MANIFEST.json"), "utf8")).files;
+  const tag = crypto.createHash("sha256").update(JSON.stringify(man)).digest("hex").slice(0, 12);
+  const dst = path.join(app.getPath("userData"), "tradingview-lib", tag);
+  const ok = () => Object.entries(man).every(([f, h]) => { try { return crypto.createHash("sha256").update(fs.readFileSync(path.join(dst, f))).digest("hex") === h; } catch (e) { return false; } });
+  if (fs.existsSync(path.join(dst, ".ok")) && ok()) return dst;
+  for (const f of Object.keys(man)) { const to = path.join(dst, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, fs.readFileSync(path.join(src, f))); }
+  if (!ok()) throw new Error("copie de la bibliothèque TradingView invalide (empreintes)");
+  fs.writeFileSync(path.join(dst, ".ok"), tag); return dst;
 }
 let modP = null;
 const lib = () => modP || (modP = import(pathToFileURL(path.join(libDir(), "data", "index.js")).href).catch((e) => { modP = null; throw e; }));

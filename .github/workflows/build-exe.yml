@@ -30,6 +30,11 @@ jobs:
       - run: npm run dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Contrôle bibliothèque TradingView dans l'exe
+        shell: bash
+        run: |
+          ls dist/win-unpacked/resources/ || true
+          test -f dist/win-unpacked/resources/app.asar.unpacked/vendor/tradingview/lib/data/index.js && echo "vendor/tradingview sorti de l'archive : OK" || echo "::warning::vendor/tradingview absent de app.asar.unpacked (repli : copie dans userData au premier usage)"
       - uses: actions/upload-artifact@v6
         with:
           name: InnerCircleTrader-windows
