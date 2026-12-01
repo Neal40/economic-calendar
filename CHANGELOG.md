@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.112.0] — 2026-12-01
+### Ajouté
+- Paramètres › Profil › Application : réglage **Accélération graphique**. Si l'app clignote ou affiche des zones blanches sur un écran 4K ou externe, clique sur « Couper et redémarrer » : l'affichage passe par le processeur, sans clignotement. « Réactiver et redémarrer » remet le réglage d'avant.
+### Corrigé
+- Graphique : les étiquettes des ordres et positions du compte démo (TP, SL, position) n'étaient plus recalculées 60 fois par seconde : elles ne bougent que si le prix, l'échelle ou la taille change. Ça allège beaucoup l'affichage sur les grands écrans (4K).
+
 ## [1.111.0] — 2026-12-01
 ### Ajouté
 - Graphique : **texte vertical** sur la ligne verticale (onglet Texte › « Texte vertical »). Le texte se lit le long de la ligne : en haut, au milieu ou en bas, à gauche, sur la ligne ou à droite.

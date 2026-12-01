@@ -5068,8 +5068,16 @@ function payoutCalc(a, fk, pays) {
     const hint = avail() && !ST.phase ? (can && can.ok ? "L'app se ferme, installe la nouvelle version et se relance toute seule. Tes données sont gardées." : can ? reasonText(can.reason) : "") : "";
     const lu = ST.info && ST.info.lastUpd, luTxt = lu && !lu.ok ? `<p class="hintd apv-msg err">Dernière mise à jour (${esc(lu.at)}) bloquée : ${lu.step === "ancienne-app" ? "macOS a refusé de remplacer l'app. Ouvre Réglages Système › Confidentialité et sécurité › Gestion des apps, autorise Inner Circle Trader, puis relance la mise à jour." : "la nouvelle version n'a pas pu être copiée, l'ancienne a été gardée."} <span style="opacity:.6">(${esc(lu.detail || "")})</span></p>` : "";
     b.innerHTML = head() + status() + luTxt + news() + curNews() + actions() + (ST.msg ? `<p class="hintd apv-msg ${ST.msgKind}">${esc(ST.msg)}</p>` : "") + (hint ? `<p class="hintd">${esc(hint)}</p>` : "")
-      + (D.platform === "win32" && !ST.phase ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "");
+      + (D.platform === "win32" && !ST.phase ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "") + gpuBox();
+    b.onclick = async (e) => { const t = e.target.closest("[data-gpu]"); if (!t || !D.gpuSet) return; const off = t.dataset.gpu === "off"; const r = await D.gpuSet(off); if (r && r.ok) { ST.gpu = Object.assign({}, ST.gpu, { off }); render(); } if (t.dataset.restart && D.appRelaunch) D.appRelaunch(); };
+    if (!ST.gpu && D.gpuGet) { ST.gpu = { off: false, active: false }; D.gpuGet().then((g) => { ST.gpu = g || ST.gpu; render(); }).catch(() => {}); }
   }
+  /* v1.112 : accélération graphique (GPU) — à couper si l'app clignote sur un écran 4K / externe ; pris en compte au prochain lancement */
+  function gpuBox() { if (!D || !D.gpuSet || !ST.gpu) return ""; const g = ST.gpu, pend = g.off !== g.active;
+    return `<div class="apv-gpu" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line,rgba(128,128,128,.25))"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Accélération graphique</b><span class="hintd" style="margin:0">${g.active ? "coupée (rendu logiciel)" : "activée"}</span>
+      ${g.off ? `<button class="btn gray" data-gpu="on" ${pend ? "" : 'data-restart="1"'}>Réactiver${pend ? "" : " et redémarrer"}</button>` : `<button class="btn gray" data-gpu="off" data-restart="1">Couper et redémarrer</button>`}
+      ${pend ? `<button class="btn" data-gpu="${g.off ? "off" : "on"}" data-restart="1">Redémarrer maintenant</button>` : ""}</div>
+      <p class="hintd" style="margin:6px 0 0">Si l'app clignote ou affiche des zones blanches sur un écran 4K ou externe, coupe l'accélération graphique : l'affichage passe par le processeur, sans clignotement (un peu plus lent sur les très grands graphiques).${pend ? " Changement pris en compte au prochain lancement." : ""}</p></div>`; }
 
   /* ---------- actions ---------- */
   async function check(force) {
@@ -16434,7 +16442,12 @@ function pvDrop(it, p, s, px) { const tick = paSpec(s).tick, buy = TPF.side === 
   addEventListener("pointerup", stop); addEventListener("blur", stop); })();
 // v1.94.2 : souris immobile sur le graphique → la ligne horizontale du curseur est remise toutes les 250 ms (des mises à jour en direct l'effaçaient)
 setInterval(() => { if (!viewOn() || DS.creating || DS.drag || PA.drag) return; const now = performance.now(); CELLS.forEach((c) => { if (c.mouseP && !c.btn && now - (c.lastMv || 0) > 300) c.keepCross(); }); }, 250);
-(function paFrame() { requestAnimationFrame(paFrame); if (PA.ov && !PA.ov.hidden && viewOn()) { const c = activeCell(); if (c && PA.ov.parentNode === c.el) paOvPos(c); } })();
+/* v1.112 : les étiquettes des ordres ne sont replacées que si quelque chose a bougé (prix, échelle, taille, glisser) : avant, tout était recalculé et réécrit 60 fois par seconde, ce qui faisait clignoter l'app sur les grands écrans (4K) */
+let paSig = "";
+(function paFrame() { requestAnimationFrame(paFrame); if (!(PA.ov && !PA.ov.hidden && viewOn())) { paSig = ""; return; } const c = activeCell(); if (!c || PA.ov.parentNode !== c.el) return;
+  let sig = ""; try { const items = paItems(c), host = c.main.host, px = paPx(c.st.sym); let sw = 0; try { sw = c.main.chart.priceScale("right").width(); } catch (e) { /* */ }
+    sig = [host.clientWidth, host.clientHeight, sw, PR.trAlign, PR.scalePos, px ? px.bid : "", PA.drag ? PA.drag.key + ":" + PA.drag.price : "", PA.ov.childElementCount, ...items.map((it) => it.key + "@" + Math.round(c.series.priceToCoordinate(it.price) ?? -1))].join("|");
+    if (sig === paSig) return; paSig = sig; paOvPos(c, items); } catch (e) { paSig = ""; } })();
 function paHit(e) {
   if (!PA.lines.size || e.button !== 0) return null;
   for (const [k, L] of PA.lines) { if (!L.ord) continue; const host = L.cell.main && L.cell.main.host; if (!host || !host.contains(e.target)) continue;

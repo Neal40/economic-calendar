@@ -73,6 +73,9 @@ contextBridge.exposeInMainWorld("desktop", {
   // Paramètres › Profil › Application : version, dernière release GitHub, mise à jour lancée par l'utilisateur
   appInfo: () => ipcRenderer.invoke("app:info"),
   appUpdCheck: (force) => ipcRenderer.invoke("app:updCheck", force),
+  gpuGet: () => ipcRenderer.invoke("app:gpuGet"),
+  gpuSet: (off) => ipcRenderer.invoke("app:gpuSet", !!off),
+  appRelaunch: () => ipcRenderer.invoke("app:relaunch"),
   appUpdInstall: () => ipcRenderer.invoke("app:updInstall"),
   onAppUpd: (cb) => ipcRenderer.on("app:updProgress", (e, p) => cb(p)),
 });

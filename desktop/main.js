@@ -19,6 +19,11 @@ const ICT = () => path.join(app.getPath("desktop"), "Inner Circle Trader"); // d
    (use-mock-keychain) : plus de fenêtre « Inner Circle Trader Safe Storage » au lancement, même après une mise à jour (signature ad-hoc qui change). */
 const MACKEY_OK = () => path.join(app.getPath("userData"), "secrets-v2.ok");
 if (process.platform === "darwin") { try { if (fs.existsSync(MACKEY_OK())) app.commandLine.appendSwitch("use-mock-keychain"); } catch (e) { /* ignore */ } }
+/* v1.112 : réglage « Accélération graphique » (Profil › Application) : sur certains écrans 4K / externes, le rendu GPU de Chromium fait clignoter la fenêtre.
+   Coupé = rendu logiciel, lu ici avant le démarrage (le changement demande un redémarrage). Fichier userData/gpu.json = { off: true|false } */
+const GPU_CFG = () => path.join(app.getPath("userData"), "gpu.json");
+const gpuOff = () => { try { return !!JSON.parse(fs.readFileSync(GPU_CFG(), "utf8")).off; } catch (e) { return false; } };
+if (gpuOff()) { try { app.disableHardwareAcceleration(); } catch (e) { /* ignore */ } }
 
 const PART = "persist:topstepx";              // TopstepX login session (kept between launches)
 const DB = () => path.join(app.getPath("userData"), "journal-db.json");
@@ -533,6 +538,9 @@ const updPublic = (r) => { if (!r || !r.ok) return r; const { dl, ...o } = r; re
 const updSend = (p) => { try { if (win && !win.isDestroyed()) win.webContents.send("app:updProgress", p); } catch (e) { /* fenêtre fermée */ } };
 const liveCopier = () => !!(copier && !copier.dry);
 ipcMain.handle("app:info", () => ({ lastUpd: process.platform === "darwin" ? updater.macSwapResult(MAC_UPDLOG()) : null, version: app.getVersion(), run: updCurrent().run, sha: String(BUILD.sha || "").slice(0, 7), platform: process.platform, packaged: app.isPackaged, install: updCanInstall(), downloading: updDl }));
+ipcMain.handle("app:gpuGet", () => ({ off: gpuOff(), active: app.isHardwareAccelerationEnabled ? !app.isHardwareAccelerationEnabled() : gpuOff() }));
+ipcMain.handle("app:gpuSet", (e, off) => { try { fs.writeFileSync(GPU_CFG(), JSON.stringify({ off: !!off })); return { ok: true, off: !!off }; } catch (er) { return { ok: false, error: String(er.message || er) }; } });
+ipcMain.handle("app:relaunch", () => { const exe = process.env.PORTABLE_EXECUTABLE_FILE; if (exe) app.relaunch({ execPath: exe }); else app.relaunch(); app.exit(0); }); // exe portable Windows : relancer le vrai .exe
 ipcMain.handle("app:updCheck", async (e, force) => updPublic(await updCheck(!!force)));
 ipcMain.handle("app:updInstall", async () => {
   if (updDl || updBusy) return { ok: false, reason: "busy" };
