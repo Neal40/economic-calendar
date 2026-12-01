@@ -15609,13 +15609,9 @@ function shot(copy) {
   for (const c of CELLS) { if (STATE.max && c.idx !== STATE.active) continue; [c.main, ...c.panes].forEach((p) => { try { const s = p.chart.takeScreenshot(), r = p.host.getBoundingClientRect(); g.drawImage(s, r.left - rr.left, r.top - rr.top, r.width, r.height); } catch (e) { /* */ }
       // v1.94 : la capture de Lightweight Charts n'inclut pas nos calques (dessins, indicateurs Pine, oscillateurs) : on les repeint dedans, sans poignées de sélection
       try { const r = p.host.getBoundingClientRect(), ch = p.chart, pw = (k) => { try { return ch.priceScale(k).width() || 0; } catch (e) { return 0; } }, lw = pw("left"), W = r.width - lw - pw("right"); let th = 0; try { th = ch.timeScale().height() || 0; } catch (e) { /* */ } const H = r.height - th;
-        const L = p === c.main ? [c.ilay, c.lay] : [p.layer]; g.save(); g.translate(r.left - rr.left + lw, r.top - rr.top); g.beginPath(); g.rect(0, 0, W, H); g.clip();
-        const sel = DS.sel, hov = DS.hover; DS.sel = null; DS.hover = null; try { L.forEach((ly) => { if (!ly) return; c.paint(ly, g, { width: W, height: H });
-            if (ly === c.ilay && p === c.main) { /* v1.111 : comme à l'écran, les bougies repassent devant ce qui est peint sous elles (dessins « derrière le prix », indicateurs) : 2e capture sur fond transparent, sans grille */
-              g.restore(); const o0 = ch.options(), bg0 = JSON.parse(JSON.stringify(o0.layout.background || {})), gr0 = JSON.parse(JSON.stringify(o0.grid || {}));
-              try { ch.applyOptions({ layout: { background: { type: "solid", color: "rgba(0,0,0,0)" } }, grid: { vertLines: { visible: false }, horzLines: { visible: false } } }); const s2 = ch.takeScreenshot(); g.drawImage(s2, r.left - rr.left, r.top - rr.top, r.width, r.height); }
-              finally { ch.applyOptions({ layout: { background: bg0 }, grid: gr0 }); }
-              g.save(); g.translate(r.left - rr.left + lw, r.top - rr.top); g.beginPath(); g.rect(0, 0, W, H); g.clip(); } }); } finally { DS.sel = sel; DS.hover = hov; } g.restore(); } catch (e) { console.error(e); } });
+        /* v1.113 : la capture de Lightweight Charts contient déjà les calques du dessous (indicateurs, Pine, oscillateurs, dessins « derrière le prix ») : on ne repeint que le calque des dessins du dessus. Avant, ces calques étaient peints deux ou trois fois → couleurs trop vives sur la capture */
+        const L = p === c.main ? [c.lay] : []; g.save(); g.translate(r.left - rr.left + lw, r.top - rr.top); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+        const sel = DS.sel, hov = DS.hover; DS.sel = null; DS.hover = null; try { L.forEach((ly) => { if (ly) c.paint(ly, g, { width: W, height: H }); }); } finally { DS.sel = sel; DS.hover = hov; } g.restore(); } catch (e) { console.error(e); } });
     const r0 = c.main.host.getBoundingClientRect(), b = c.DB[c.DB.length - 1], sp = c.spec; g.font = "600 13px -apple-system,Roboto,sans-serif"; g.fillStyle = PR.txt;
     if (withTr) shotTrLabels(g, rr, c);
     g.fillText(`${symCode(c.st.sym)} · ${ivLabel(c.st.iv)} · ${sp.src === "ff" ? "Forex Factory" : sp.x}${b ? `   O ${fmtPx(b[1], sp)}  H ${fmtPx(b[2], sp)}  B ${fmtPx(b[3], sp)}  C ${fmtPx(b[4], sp)}` : ""}`, r0.left - rr.left + 10, r0.top - rr.top + 20); }

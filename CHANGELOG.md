@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.113.1] — 2026-12-01
+### Corrigé
+- Graphique : les **captures d'écran** (appareil photo) ont maintenant les **mêmes couleurs** qu'à l'écran. Les zones semi-transparentes (rectangles derrière le prix, boîtes des indicateurs Pine, oscillateurs) étaient peintes deux ou trois fois et sortaient beaucoup trop vives.
+
 ## [1.113.0] — 2026-12-01
 ### Modifié
 - Graphique et Backtesteur : **maintenir Cmd** (Mac) ou **Ctrl** (Windows) **coupe l'aimant** tant que la touche est tenue, comme sur TradingView : tu poses ou déplaces un dessin librement, sans qu'il s'accroche aux bougies. Si l'aimant est coupé, la touche l'active (aimant fort). La mire suit tout de suite, sans devoir bouger la souris.
