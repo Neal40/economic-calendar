@@ -10161,13 +10161,16 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
   function l2t(l) { const B = PB(), tf = S.tf * 60; if (!B.length) return 0; if (l >= B.length - 1) return B[B.length - 1][0] + (l - (B.length - 1)) * tf; if (l <= 0) return B[0][0] + l * tf; const i = Math.floor(l); return B[i][0] + (l - i) * (B[i + 1][0] - B[i][0]); }
   const X = (t) => { const l = t2l(t); return l == null ? null : PC().timeScale().logicalToCoordinate(l); };
   const Y = (p) => PS().priceToCoordinate(p);
+  /* v1.113 : Cmd (Mac) / Ctrl (Windows) maintenu = aimant inversé (coupé s'il est activé, fort s'il est coupé), comme sur la page Graphique */
+  let btCmd = false; addEventListener("keydown", (e) => { if (e.key === "Meta" || e.key === "Control") btCmd = true; }); addEventListener("keyup", (e) => { if (e.key === "Meta" || e.key === "Control") btCmd = false; }); addEventListener("blur", () => (btCmd = false));
+  addEventListener("pointermove", (e) => { btCmd = e.metaKey || e.ctrlKey; }, true);
   function at(x, y) { // coordonnées chart -> {t, price} (+ aimant OHLC)
-    if (!PC() || !PB().length) return null;
+    if (!PC() || !PB().length) return null; const mg = btCmd ? !magnet : magnet, mm = btCmd && !magnet ? "strong" : magMode;
     const l = PC().timeScale().coordinateToLogical(x); let p = PS().coordinateToPrice(y); if (l == null || p == null) return null;
     let t = l2t(l);
-    if (magnet) { const b = PB()[Math.round(l)]; // aimant fort : toujours sur l'OHLC le plus proche ; faible : seulement à moins de 14 px
+    if (mg) { const b = PB()[Math.round(l)]; // aimant fort : toujours sur l'OHLC le plus proche ; faible : seulement à moins de 14 px
       if (b) { const v = [b[1], b[2], b[3], b[4]].reduce((a, w) => (Math.abs(w - p) < Math.abs(a - p) ? w : a), b[1]), vy = PS().priceToCoordinate(v);
-        if (magMode === "strong" || (vy != null && Math.abs(vy - y) < 14)) { t = b[0]; p = v; } }
+        if (mm === "strong" || (vy != null && Math.abs(vy - y) < 14)) { t = b[0]; p = v; } }
       if (magInd) { let best = null, bd = 10; magLevels().forEach((v) => { const vy = PS().priceToCoordinate(v); if (vy != null && Math.abs(vy - y) < bd) { bd = Math.abs(vy - y); best = v; } }); if (best != null) p = best; } }
     return { t: Math.round(t), price: rnd(p) };
   }
@@ -14036,9 +14039,11 @@ Cell.prototype.evPos = function (e) { const r = this.main.host.getBoundingClient
 Cell.prototype.inPlot = function (x, y, G) { G = G || this.geo(); return x >= 0 && y >= 0 && x <= G.W && y <= G.H; };
 /** v1.107 : la règle suit l'aimant (Ctrl = fort) si l'option Réglages › Règle aimantée est cochée ; sinon libre */
 const measMag = () => (PR.measMag === false ? 0 : null);
+/** v1.113 : Cmd (Mac) / Ctrl (Windows) maintenu = inverse l'aimant, comme TradingView : aimant activé → coupé tant que la touche est tenue ; aimant coupé → aimant fort */
+const magEff = () => (KEYMOD.ctrl ? (DS.mag ? 0 : 2) : DS.mag);
 Cell.prototype.ptAt = function (x, y, G, o = {}) {
   let l = G.lOfX(x); if (!o.free) l = Math.round(l); let p = G.p(y);
-  const mag = o.mag != null ? o.mag : (KEYMOD.ctrl ? 2 : DS.mag);
+  const mag = o.mag != null ? o.mag : magEff();
   if (mag && this.DB.length) { const i = clamp(Math.round(G.lOfX(x)), 0, this.DB.length - 1), b = this.DB[i]; let best = null, bd = Infinity; for (const v of [b[1], b[2], b[3], b[4]]) { const dy = Math.abs(G.y(v) - y); if (dy < bd) { bd = dy; best = v; } }
     // v1.95 : aimant faible = 20 px, fort = toujours, personnalisé = intensité en % (100 % = toujours, sinon 1,2 px par %)
     const pct = clamp(+DS.magPct || 25, 1, 100), thr = mag === 3 ? (pct >= 100 ? Infinity : pct * 1.2) : 20;
@@ -14169,7 +14174,7 @@ document.addEventListener("keydown", (e) => { if (e.key !== "Shift") return; con
 /** v1.106 : outil de dessin choisi (ou en cours de tracé) + aimant = la mire saute sur le point aimanté (là où l'outil sera posé) */
 Cell.prototype.magCross = function (x, y, G, now) { // v1.107.1 : now = tout de suite (rafraîchissement des données) ; renvoie true si la mire a été aimantée
   const tool = DS.creating ? DS.creating.d.tool : DS.tool, def = T[tool]; if (!def || tool === "cross" || def.np === -1 || def.np === -9 || ["measure", "zoom", "eraser"].includes(tool)) return false;
-  if (!(KEYMOD.ctrl || DS.mag) || !this.DB.length || !this.inPlot(x, y, G)) return false;
+  if (!magEff() || !this.DB.length || !this.inPlot(x, y, G)) return false;
   const pt = this.ptAt(x, y, G), n = this.T.length, li = Math.round(G.li(pt.t)), t = li < n ? this.T[clamp(li, 0, n - 1)] : this.T[n - 1] + (li - n + 1) * ivSec(this.st.iv);
   const go = () => { if (this.dead) return; this.xRest = true; try { this.main.chart.setCrosshairPosition(pt.p, t, this.series); } catch (e) { /* */ } finally { this.xRest = false; } };
   cancelAnimationFrame(this.mcRaf); if (now) go(); else this.mcRaf = requestAnimationFrame(go); return true;
@@ -15706,7 +15711,11 @@ document.addEventListener("keydown", (e) => {
   const k = KMAP.get(comboOf(e).toLowerCase()); if (k && !(k[0] === "next" || k[0] === "prev") || (k && CELLS.length > 1)) { e.preventDefault(); e.stopPropagation(); k[3](); return; }
   if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key.length === 1) { if (/[0-9]/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (IVB.s && /^[smhdwSHDWMjJ]$/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (/[a-zA-Z]/.test(e.key)) { e.preventDefault(); openSymbolSearch(undefined, e.key.toUpperCase()); } }
 }, true);
-document.addEventListener("keyup", (e) => { KEYMOD.ctrl = e.ctrlKey || e.metaKey; KEYMOD.shift = e.shiftKey; });
+document.addEventListener("keyup", (e) => { KEYMOD.ctrl = e.ctrlKey || e.metaKey; KEYMOD.shift = e.shiftKey; magKeyRefresh(e); });
+/* v1.113 : Cmd / Ctrl appuyé ou relâché sans bouger la souris → la mire suit tout de suite l'aimant inversé */
+function magKeyRefresh(e) { if (e.key !== "Meta" && e.key !== "Control") return; if (!viewOn()) return; CELLS.forEach((c) => { try { if (c.mouseP) c.keepCross(); } catch (er) { /* */ } }); }
+document.addEventListener("keydown", (e) => { if ((e.key === "Meta" || e.key === "Control") && !e.repeat) { KEYMOD.ctrl = true; magKeyRefresh(e); } });
+addEventListener("blur", () => { KEYMOD.ctrl = false; KEYMOD.shift = false; });
 
 /* ---------- mode TradingView : le vrai site (app Windows) ou le widget officiel ---------- */
 const TV_SITE = () => !!(D && D.tvShow) && STATE.tvsrc !== "widget";
