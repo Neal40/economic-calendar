@@ -13255,11 +13255,16 @@ class Pen {
     const font = `${o.italic ? "italic " : ""}${o.bold ? "bold " : ""}${fs}px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif`;
     let w = 0; if (c) { c.font = font; lines.forEach((l) => (w = Math.max(w, c.measureText(l).width))); } else w = Math.max(...lines.map((l) => l.length)) * fs * 0.6;
     const lh = Math.round(fs * 1.3), hh = lines.length * lh, W = w + pad * 2, H = hh + pad * 2;
+    const rot = o.rot || 0, ox = x, oy = y; if (rot) { x = 0; y = (o.dy || 0); } /* v1.110 : texte tourné dans le sens de la ligne (o.rot en radians, autour de (x, y), o.dy = décalage perpendiculaire) */
     let bx = o.al === "center" ? x - W / 2 : o.al === "right" ? x - W : x, by = o.bl === "middle" ? y - H / 2 : o.bl === "bottom" ? y - H : y;
+    if (rot && (this.hit || this.pre)) { const cs = Math.cos(rot), sn = Math.sin(rot), P = [[bx, by], [bx + W, by], [bx, by + H], [bx + W, by + H]].map(([u, v]) => [ox + u * cs - v * sn, oy + u * sn + v * cs]), X = P.map((q) => q[0]), Y = P.map((q) => q[1]);
+      const r = { x: Math.min(...X), y: Math.min(...Y), w: Math.max(...X) - Math.min(...X), h: Math.max(...Y) - Math.min(...Y) }; if (this.hit) this.sh.push([2, r.x, r.y, r.w, r.h]); return r; }
     if (this.hit) { this.sh.push([2, bx, by, W, H]); return { x: bx, y: by, w: W, h: H }; }
     if (this.pre) { if (!o.bg) this.tb.push([bx - 3, by - 1, W + 6, H + 2]); return { x: bx, y: by, w: W, h: H }; }
+    if (rot) { c.save(); c.translate(ox, oy); c.rotate(rot); }
     if (o.bg) { c.fillStyle = o.bg; c.beginPath(); if (c.roundRect) c.roundRect(bx, by, W, H, o.rad ?? 3); else c.rect(bx, by, W, H); c.fill(); if (o.bd) { c.setLineDash([]); c.strokeStyle = o.bd; c.lineWidth = 1; c.stroke(); } }
     c.fillStyle = o.col || "#d1d4dc"; c.textAlign = "left"; c.textBaseline = "middle"; lines.forEach((l, i) => c.fillText(l, bx + pad + (o.al === "center" ? (w - c.measureText(l).width) / 2 : o.al === "right" ? w - c.measureText(l).width : 0), by + pad + lh * i + lh / 2));
+    if (rot) c.restore();
     return { x: bx, y: by, w: W, h: H };
   }
 }
@@ -13299,7 +13304,9 @@ const CIRC_LV = () => LV([[0.236, "#f23645"], [0.382, "#ff9800"], [0.5, "#4caf50
 /* ---------- outils ---------- */
 const S0 = (o) => Object.assign({ c: "#2962ff", w: 2, d: 0 }, o);
 /* placement du texte d'une ligne façon TopstepX : th = l | c | r (début / milieu / fin), tv = t | m | b (au-dessus / sur / sous la ligne) ; absent = placement d'avant */
-const tvBl = (tv) => (tv === "m" ? "middle" : tv === "b" ? "top" : "bottom"), tvDy = (tv) => (tv === "m" ? 0 : tv === "b" ? 4 : -4);
+const tvBl = (tv) => (tv === "m" ? "middle" : tv === "b" ? "top" : "bottom"), tvDy = (tv) => (tv === "m" ? 0 : tv === "b" ? 1 : -1); /* v1.110 : texte plus proche de la ligne (était ± 4 px) */
+/** v1.110 : lignes dont le texte suit la pente (angle en radians, 0 = horizontal) */
+const TXROT = { trend: 1, ray: 1 }, txRot = (d, L, R) => { if (!TXROT[d.tool]) return 0; const r = Math.atan2(R[1] - L[1], R[0] - L[0]); return Math.abs(r) < 1.55 ? r : 0; };
 /** v1.98 : outils dont on peut placer le texte (Texte › Position du texte) et leur position par défaut */
 const TXPOS = { rect: { tv: "t", th: "c" }, trend: { tv: "t", th: "c" }, ray: { tv: "t", th: "r" }, hline: { tv: "t", th: "r" }, hray: { tv: "t", th: "l" }, vline: { tv: "t", th: "r" } };
 /** v1.100 : morceaux [t0, t1] d'un segment hors des rectangles [x, y, w, h] (Liang-Barsky) */
@@ -13307,12 +13314,16 @@ function segGaps(x1, y1, x2, y2, R) { let parts = [[0, 1]]; const dx = x2 - x1, 
   for (const [rx, ry, rw, rh] of R) { /* v1.108.2 : comme TradingView, un texte ne coupe que la ligne qui le porte (la ligne s'arrête au texte) — plus de « cadre » découpé dans les lignes voisines */
     if (Math.abs((rx + rw / 2 - x1) * dy - (ry + rh / 2 - y1) * dx) / len > 1.5) continue; let t0 = 0, t1 = 1, ok = true; [[-dx, x1 - rx], [dx, rx + rw - x1], [-dy, y1 - ry], [dy, ry + rh - y1]].forEach(([p, q]) => { if (!ok) return; if (p === 0) { if (q < 0) ok = false; return; } const r = q / p; if (p < 0) { if (r > t1) ok = false; else if (r > t0) t0 = r; } else { if (r < t0) ok = false; else if (r < t1) t1 = r; } }); if (!ok || t1 <= t0) continue;
     parts = parts.flatMap(([a, b]) => { const o = []; if (t0 > a) o.push([a, Math.min(b, t0)]); if (t1 < b) o.push([Math.max(a, t1), b]); return o.filter((x) => x[1] > x[0]); }); } return parts; }
+/** v1.110 : trou dans une ligne penchée = rectangle centré sur le texte, traversé par la ligne sur la largeur du texte */
+function gapRot(pen, d, L, R, rt) { const th = d.s.th || "c", fs = d.s.fs || 13, c = pen.c; c.font = `${d.s.i ? "italic " : ""}${d.s.b ? "bold " : ""}${fs}px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif`;
+  const w = Math.max(...String(d.txt).split("\n").map((l) => c.measureText(l).width)) + 4, D = w / 2 + 4, cs = Math.cos(rt), sn = Math.sin(rt), q0 = th === "l" ? L : th === "r" ? R : [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2], k = th === "l" ? D - 4 : th === "r" ? -(D - 4) : 0, q = [q0[0] + k * cs, q0[1] + k * sn];
+  const hw = Math.max(Math.abs(cs) * D, 0.5), hh = Math.max(Math.abs(sn) * D, 0.5); pen.gaps = [[q[0] - hw, q[1] - hh, hw * 2, hh * 2]]; }
 /** rectangle du texte « au milieu » d'une ligne, posé avant le trait pour l'interrompre */
-function gapFor(pen, d, a, b) { pen.gaps = null; if (!pen.c || pen.hit || !d.txt || d.s.tv !== "m") return; const L = a[0] <= b[0] ? a : b, R = a[0] <= b[0] ? b : a, th = d.s.th || "c", q = th === "l" ? L : th === "r" ? R : [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2], fs = d.s.fs || 13, c = pen.c;
+function gapFor(pen, d, a, b) { pen.gaps = null; if (!pen.c || pen.hit || !d.txt || d.s.tv !== "m") return; { const L0 = a[0] <= b[0] ? a : b, R0 = a[0] <= b[0] ? b : a, rt = txRot(d, L0, R0); if (rt) return gapRot(pen, d, L0, R0, rt); } const L = a[0] <= b[0] ? a : b, R = a[0] <= b[0] ? b : a, th = d.s.th || "c", q = th === "l" ? L : th === "r" ? R : [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2], fs = d.s.fs || 13, c = pen.c;
   c.font = `${d.s.i ? "italic " : ""}${d.s.b ? "bold " : ""}${fs}px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif`; const lines = String(d.txt).split("\n"), w = Math.max(...lines.map((l) => c.measureText(l).width)) + 4, h = lines.length * Math.round(fs * 1.3) + 4;
   const bx = th === "l" ? q[0] : th === "r" ? q[0] - w : q[0] - w / 2; pen.gaps = [[bx - 4, q[1] - h / 2, w + 8, h]]; }
-const lineTxt = (pen, d, a, b) => { pen.gaps = null; if (!d.txt) return false; if (!d.s.th && !d.s.tv) return false; const L = a[0] <= b[0] ? a : b, R = a[0] <= b[0] ? b : a, th = d.s.th || "c";
-  const q = th === "l" ? L : th === "r" ? R : [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2]; pen.text(q[0], q[1] + tvDy(d.s.tv), d.txt, { col: d.s.tc || d.s.c, fs: d.s.fs || 13, bold: d.s.b, italic: d.s.i, al: th === "l" ? "left" : th === "r" ? "right" : "center", bl: tvBl(d.s.tv), pad: 2, bg: null }); return true; };
+const lineTxt = (pen, d, a, b) => { pen.gaps = null; if (!d.txt) return false; if (!d.s.th && !d.s.tv && !TXROT[d.tool]) return false; const L = a[0] <= b[0] ? a : b, R = a[0] <= b[0] ? b : a, df = TXPOS[d.tool] || {}, th = d.s.th || df.th || "c", tv = d.s.tv || df.tv || "t", rot = txRot(d, L, R);
+  const q = th === "l" ? L : th === "r" ? R : [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2]; pen.text(q[0], q[1] + (rot ? 0 : tvDy(tv)), d.txt, { col: d.s.tc || d.s.c, fs: d.s.fs || 13, bold: d.s.b, italic: d.s.i, al: th === "l" ? "left" : th === "r" ? "right" : "center", bl: tvBl(tv), pad: 2, bg: null, rot, dy: tvDy(tv) }); return true; };
 const pTxt = (pen, d, x, y, o = {}) => { if (d.txt) pen.text(x, y, d.txt, { col: d.s.tc || d.s.c, fs: d.s.fs || 13, bold: d.s.b, italic: d.s.i, al: o.al || "center", bl: o.bl || "bottom", pad: 2 }); };
 const lineLabel = (pen, G, d, a, b) => { if (!d.s.stats) return; const p0 = d.p[0], p1 = d.p[1], dp = p1.p - p0.p, n = Math.round(G.li(p1.t) - G.li(p0.t)), tick = G.spec.tick || 0.01;
   pen.text(b[0] + 8, b[1], `${dp >= 0 ? "+" : ""}${G.fp(dp)} (${nf(dp / p0.p * 100, 2)} %) ${nf(dp / tick, 0)} ticks\n${n} barres · ${durTxt(p1.t - p0.t)}`, { col: "#fff", bg: alpha(d.s.c, 0.85), fs: 11, al: "left", bl: "middle" }); };
@@ -13384,8 +13395,8 @@ const T = {
     const L = (x, y) => [x, y, x + dx * k, y + dy * k]; const a = L(...m), b = L(P[1][0], P[1][1]), c = L(P[2][0], P[2][1]);
     pen.fl(d.s.f); pen.poly([[b[0], b[1]], [b[2], b[3]], [c[2], c[3]], [c[0], c[1]]], true, true, false); pen.st(d.s.c, d.s.w, d.s.d); pen.seg(P[0][0], P[0][1], a[2], a[3]); pen.seg(...b); pen.seg(...c); pen.st(d.s.c, 1, 2).seg(P[1][0], P[1][1], P[2][0], P[2][1]); } },
   // Fibonacci / Gann
-  fib: { n: "Retracement de Fibonacci", g: "fib", np: 2, key: "Alt+F", def: { c: "#787b86", w: 1, lv: null, bg: true, bo: 0.1, lab: true }, draw(pen, P, d, G) { if (d.s.tl !== false) pen.st(d.s.c, 1, 2).seg(P[0][0], P[0][1], P[1][0], P[1][1]); lvDraw(pen, d, G, P[0][0], P[1][0], d.p[0].p, d.p[1].p, "ret"); } },
-  fibext: { n: "Extension de Fibonacci basée sur la tendance", g: "fib", np: 3, def: { c: "#787b86", w: 1, lv: null, bg: true, bo: 0.1, lab: true }, draw(pen, P, d, G) { if (d.s.tl !== false || P.length < 3) pen.st(d.s.c, 1, 2).poly(P); if (P.length < 3) return; const dp = d.p[1].p - d.p[0].p, x0 = P[2][0], x1 = Math.max(P[1][0], P[2][0]) + Math.abs(P[1][0] - P[0][0]);
+  fib: { n: "Retracement de Fibonacci", g: "fib", np: 2, key: "Alt+F", def: { c: "#787b86", w: 1, lv: null, bg: true, bo: 0.1, lab: true }, draw(pen, P, d, G) { if (d.s.tl !== false) pen.st(d.s.c, 1, d.s.tld ?? 2).seg(P[0][0], P[0][1], P[1][0], P[1][1]); lvDraw(pen, d, G, P[0][0], P[1][0], d.p[0].p, d.p[1].p, "ret"); } },
+  fibext: { n: "Extension de Fibonacci basée sur la tendance", g: "fib", np: 3, def: { c: "#787b86", w: 1, lv: null, bg: true, bo: 0.1, lab: true }, draw(pen, P, d, G) { if (d.s.tl !== false || P.length < 3) pen.st(d.s.c, 1, d.s.tld ?? 2).poly(P); if (P.length < 3) return; const dp = d.p[1].p - d.p[0].p, x0 = P[2][0], x1 = Math.max(P[1][0], P[2][0]) + Math.abs(P[1][0] - P[0][0]);
     lvDraw(pen, d, G, x0, x1, d.p[2].p, d.p[2].p + dp, "ext"); } },
   fibchan: { n: "Canal de Fibonacci", g: "fib", np: 3, def: { c: "#787b86", w: 1, lv: null, bg: true, bo: 0.08, lab: true }, draw(pen, P, d, G) { if (P.length < 3) { pen.st(d.s.c, d.s.w).poly(P); return; } const dy = P[2][1] - (P[0][1] + (P[1][1] - P[0][1]) * ((P[2][0] - P[0][0]) / ((P[1][0] - P[0][0]) || 1)));
     const lv = (d.s.lv || []).filter((l) => l.on).sort((a, b) => a.v - b.v); let prev = null; lv.forEach((l) => { const a = extL(P[0][0], P[0][1] + dy * l.v, P[1][0], P[1][1] + dy * l.v, d.s.el, d.s.er, G.W, G.H);
@@ -13435,7 +13446,7 @@ const T = {
   arrowl: { n: "Flèche", g: "shape", np: 2, def: S0(), draw(pen, P, d) { pen.st(d.s.c, d.s.w, d.s.d).seg(P[0][0], P[0][1], P[1][0], P[1][1]); pen.arrow(P[0][0], P[0][1], P[1][0], P[1][1], 8 + d.s.w * 2); pTxt(pen, d, P[0][0], P[0][1] - 4); } },
   arrowup: { n: "Marqueur flèche haut", g: "shape", np: 1, def: { c: "#089981", w: 1, fs: 13 }, draw(pen, P, d) { const [x, y] = P[0]; pen.fl(d.s.c).st(d.s.c, 1).poly([[x, y], [x + 9, y + 11], [x + 4, y + 11], [x + 4, y + 22], [x - 4, y + 22], [x - 4, y + 11], [x - 9, y + 11]], true, true, false); if (d.txt) pen.text(x, y + 26, d.txt, { col: d.s.c, fs: d.s.fs || 13, al: "center", bl: "top" }); } },
   arrowdn: { n: "Marqueur flèche bas", g: "shape", np: 1, def: { c: "#f23645", w: 1, fs: 13 }, draw(pen, P, d) { const [x, y] = P[0]; pen.fl(d.s.c).st(d.s.c, 1).poly([[x, y], [x + 9, y - 11], [x + 4, y - 11], [x + 4, y - 22], [x - 4, y - 22], [x - 4, y - 11], [x - 9, y - 11]], true, true, false); if (d.txt) pen.text(x, y - 26, d.txt, { col: d.s.c, fs: d.s.fs || 13, al: "center", bl: "bottom" }); } },
-  rect: { n: "Rectangle", g: "shape", np: 2, key: "Alt+E", def: { c: "#9c27b0", w: 1, f: "rgba(156,39,176,0.18)", d: 0 }, draw(pen, P, d, G) { const xlo = Math.min(P[0][0], P[1][0]), xhi = Math.max(P[0][0], P[1][0]), x1 = d.s.er ? G.W + 10 : xhi, x0 = d.s.el ? -10 : xlo; /* v1.106 : prolongé = rempli depuis le bord gauche du rectangle, même tracé de droite à gauche */ pen.fl(d.s.f).st(d.s.c, d.s.w, d.s.d).rect(x0, P[0][1], x1 - x0, P[1][1] - P[0][1], true, d.s.w > 0);
+  rect: { n: "Rectangle", g: "shape", np: 2, key: "Alt+E", def: { c: "rgba(156,39,176,0.5)", w: 1, f: "rgba(156,39,176,0.18)", d: 0 }, draw(pen, P, d, G) { const xlo = Math.min(P[0][0], P[1][0]), xhi = Math.max(P[0][0], P[1][0]), x1 = d.s.er ? G.W + 10 : xhi, x0 = d.s.el ? -10 : xlo; /* v1.106 : prolongé = rempli depuis le bord gauche du rectangle, même tracé de droite à gauche */ pen.fl(d.s.f).st(d.s.c, d.s.w, d.s.d).rect(x0, P[0][1], x1 - x0, P[1][1] - P[0][1], true, d.s.w > 0);
     if (d.s.mid) pen.st(d.s.mc || d.s.c, d.s.mw || 1, d.s.md ?? 2).seg(x0, (P[0][1] + P[1][1]) / 2, x1, (P[0][1] + P[1][1]) / 2);
     if (d.txt) { const th = d.s.th, tv = d.s.tv, xl = Math.min(x0, x1), xr = Math.max(x0, x1), yt = Math.min(P[0][1], P[1][1]), yb = Math.max(P[0][1], P[1][1]);
       if (!th && !tv) pen.text((P[0][0] + P[1][0]) / 2, yt + 4, d.txt, { col: d.s.tc || "#fff", fs: d.s.fs || 12, al: "center", bl: "top", bold: d.s.b, italic: d.s.i });
@@ -13924,7 +13935,7 @@ class Cell {
   paintDraws(c, G, under) {
     const list = drawsOf(this.st.sym), sel = DS.sel, hov = DS.hover && DS.hover.cell === this ? DS.hover.id : null;
     for (const d of list) { if (!this.visibleD(d)) continue; const def = toolDef(d.tool); if (!def || !def.draw) continue; const P = this.pts(d, G); if (P.some((q) => !fin(q[0]) || !fin(q[1]))) continue;
-      const isU = d.z === "under"; if (isU !== under) { if (!under && isU && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); continue; }
+      const isU = zUnder(d); if (isU !== under) { if (!under && isU && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); continue; }
       c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; const pen = new Pen(c, false); if (PR.txtGap !== false) { const pp = new PrePen(c); try { def.draw(pp, P, d, G); } catch (e) { } c.restore(); c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; if (pp.tb.length) pen.ag = pp.tb; } try { def.draw(pen, P, d, G); } catch (e) { console.error(e); } c.restore();
       if (!under && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); }
   }
@@ -14208,6 +14219,7 @@ Cell.prototype.ctxMenu = function (e) {
     px != null && { t: `Ajouter une alerte à ${fmtPx(px, sp)}`, k: "Alt+Maj+N", f: () => openAlert({ sym: this.st.sym, val: px }) },
     px != null && { t: `Ligne horizontale à ${fmtPx(px, sp)}`, f: () => { snap(); const d = { id: uid(), tool: "hline", sym: undOf(this.st.sym), p: [{ t: G.tOfL(Math.round(G.lOfX(x))), p: px }], s: defStyle("hline"), at: Date.now() }; stampD(d, this); drawsOf(this.st.sym).push(d); drawChanged(d); } },
     "-",
+    { t: "Ordre de visualisation", ic: FI.layers, sub: [{ t: "Graphique au premier plan", on: !!PR.priceFront, f: () => setPriceFront(true) }, { t: "Dessins au premier plan", on: !PR.priceFront, f: () => setPriceFront(false) }] },
     { t: DS.hideAll ? "Afficher les dessins" : "Masquer les dessins", k: "Ctrl+Alt+H", f: () => toggleHideAll() },
     { t: DS.lockAll ? "Déverrouiller les dessins" : "Verrouiller les dessins", f: () => toggleLockAll() },
     { t: "Supprimer les dessins de " + undOf(this.st.sym), f: () => removeAllDrawings(this.st.sym) },
@@ -14563,7 +14575,7 @@ ROOT.addEventListener("click", (e) => {
     const box = b.closest(".gr-col"), c = box.querySelector("input[type=color]"), op = box.querySelector("input[data-ko]"), cur = alpha(c.value, (op ? +op.value : 100) / 100);
     colorPop(b, cur, (v) => { c.value = hex6(v); if (op) op.value = Math.round(alphaOf(v) * 100); b.firstElementChild.style.setProperty("--c", v); c.dispatchEvent(new Event("input", { bubbles: true })); c.dispatchEvent(new Event("change", { bubbles: true })); }); CPOP.anchor = b; return; }
   const f = e.target.closest && e.target.closest(".gr-fcol"); if (f) { e.preventDefault(); e.stopPropagation(); if (CPOP && CPOP.anchor === f) { closeColorPop(); return; } const c = f.querySelector("input[type=color]"); if (!c) return;
-    colorPop(f, c.value, (v) => { c.value = hex6(v); c.dispatchEvent(new Event("input", { bubbles: true })); }, { noAlpha: true }); CPOP.anchor = f; } }, true);
+    colorPop(f, c.dataset.v || c.value, (v) => { c.value = hex6(v); c.dataset.v = v; c.dataset.a = alphaOf(v); c.dispatchEvent(new Event("input", { bubbles: true })); }); /* v1.110 : opacité réglable et gardée (plus remise à 100 %) */ CPOP.anchor = f; } }, true);
 
 /* ---------- grille de graphiques ---------- */
 // v1.79 : toutes les dispositions de TradingView (1 à 16 graphiques) ; c / r = colonnes / lignes de la grille, a = cases [colonne, ligne, largeur, hauteur]
@@ -14977,7 +14989,7 @@ const DASH = { 0: "", 2: "5 3", 1: "1 3" };
 function showFloat(d) {
   const f = $r("#grFloat"), def = T[d.tool]; if (!def || STATE.mode === "tv") return; const s = d.s || {};
   const TXT = ["text", "note", "emoji", "plabel", "callout", "pnote", "pin"], hasF = "f" in s || "tp" in s, hasW = "w" in s && !TXT.includes(d.tool), hasT = !!(def.txt || d.tool === "text" || "tc" in s);
-  const col = (k, ic, v, t) => `<label class="gr-fcol" title="${t}">${ic}<i style="background:${E(v || "transparent")}"></i><input type="color" data-fk="${k}" value="${hex6(v)}"></label>`;
+  const col = (k, ic, v, t) => `<label class="gr-fcol" title="${t}">${ic}<i style="background:${E(v || "transparent")}"></i><input type="color" data-fk="${k}" data-v="${E(v || "")}" value="${hex6(v)}"></label>`;
   f.innerHTML = `<span class="gr-fgrip" title="Déplacer">${FI.grip}</span>
     <button class="gr-fb" data-fa="tpl" title="Modèles">${FI.tpl}</button>
     ${col("c", FI.pen, s.c || "#2962ff", "Couleur de la ligne")}${hasF ? col("f", FI.fill, s.f || s.tp, "Couleur de fond") : ""}${hasT ? col("tc", FI.txt, s.tc || s.c, "Couleur du texte") : ""}
@@ -14985,7 +14997,8 @@ function showFloat(d) {
     <button class="gr-fb" data-fa="set" title="Configurations">${FI.set}</button><button class="gr-fb" data-fa="alert" title="Ajouter une alerte">${FI.alert}</button>
     <button class="gr-fb" data-fa="lock" title="${d.lock ? "Déverrouiller" : "Verrouiller"}">${d.lock ? ICO.lock : ICO.unlock}</button><button class="gr-fb" data-fa="del" title="Retirer (Suppr)">${ICO.trash}</button><button class="gr-fb" data-fa="more" title="Plus">${FI.more}</button>`;
   f.hidden = false; const pos = LS.get("gr-floatpos", null); if (pos) { f.style.left = pos[0] + "px"; f.style.top = pos[1] + "px"; f.style.transform = "none"; }
-  f.oninput = (e) => { const k = e.target.dataset.fk; if (!k) return; snapOnce(d); const v = e.target.value; if (k === "c") { d.s.c = v; if (d.tool === "text") d.s.tc = v; } else if (k === "tc") d.s.tc = v; else if (k === "f") { if ("tp" in d.s) d.s.tp = alpha(v, opOf(d.s.tp)); else d.s.f = alpha(v, opOf(d.s.f) || 0.2); } const i = e.target.parentNode.querySelector("i"); if (i) i.style.background = v; drawChanged(); };
+  f.oninput = (e) => { const k = e.target.dataset.fk; if (!k) return; snapOnce(d); const v = e.target.value, a = e.target.dataset.a != null ? +e.target.dataset.a : null, withA = (old, def = 1) => { const o = a != null ? a : (old ? alphaOf(old) : def); return o < 0.999 ? alpha(v, +o.toFixed(2)) : v; };
+    if (k === "c") { d.s.c = withA(d.s.c); if (d.tool === "text") d.s.tc = v; } else if (k === "tc") d.s.tc = withA(d.s.tc); else if (k === "f") { if ("tp" in d.s) d.s.tp = withA(d.s.tp); else d.s.f = withA(d.s.f, 0.2); } const i = e.target.parentNode.querySelector("i"); if (i) i.style.background = v; drawChanged(); };
   f.onchange = () => { delete d._snap; showFloat(d); };
   f.onclick = (e) => { const a = e.target.closest("[data-fa]"); if (!a) return; const act = a.dataset.fa, c = CELLS.find((x) => undOf(x.st.sym) === d.sym) || activeCell();
     if (act === "set") openDrawSettings(d, c); if (act === "lock") { d.lock = !d.lock; drawChanged(d); showFloat(d); } if (act === "del") deleteSel(); if (act === "alert") openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p });
@@ -15063,14 +15076,18 @@ function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [..
 }
 /** v1.106 : ordre de visualisation comme TradingView : « au fond » = derrière le prix (bougies), « premier plan » = devant tout ;
     avancer / reculer d'un cran, en passant de derrière le prix à devant (et inversement) aux extrémités */
+/** v1.110 : dessin peint sous les bougies ? (d.z = "under", ou graphique au premier plan PR.priceFront sauf d.z = "over") */
+const zUnder = (x) => x.z === "under" || (!!PR.priceFront && x.z !== "over");
 function zMove(d, c, k) { const L = drawsOf(c.st.sym); if (L.indexOf(d) < 0) return; snap();
-  const sameZ = (x) => (x.z === "under") === (d.z === "under"), grp = L.filter(sameZ), gi = grp.indexOf(d);
-  const put = (under, atEnd) => { L.splice(L.indexOf(d), 1); if (under) d.z = "under"; else delete d.z; const G2 = L.filter((x) => (x.z === "under") === !!under);
+  const sameZ = (x) => zUnder(x) === zUnder(d), grp = L.filter(sameZ), gi = grp.indexOf(d);
+  const put = (under, atEnd) => { L.splice(L.indexOf(d), 1); if (under) d.z = "under"; else if (PR.priceFront) d.z = "over"; else delete d.z; const G2 = L.filter((x) => x !== d && zUnder(x) === !!under);
     if (!G2.length) L.push(d); else { const ref = atEnd ? G2[G2.length - 1] : G2[0], ri = L.indexOf(ref); L.splice(atEnd ? ri + 1 : ri, 0, d); } };
   if (k > 1e8) put(false, true); else if (k < -1e8) put(true, false);
-  else if (k > 0) { if (gi === grp.length - 1) { if (d.z === "under") put(false, false); } else { const nx = grp[gi + 1]; L.splice(L.indexOf(d), 1); L.splice(L.indexOf(nx) + 1, 0, d); } }
-  else { if (gi === 0) { if (d.z !== "under") put(true, true); } else { const pv = grp[gi - 1]; L.splice(L.indexOf(d), 1); L.splice(L.indexOf(pv), 0, d); } }
-  drawChanged(d); CELLS.forEach((x) => x.redraw()); toast(d.z === "under" ? "Dessin derrière le prix" : "Dessin devant le prix"); }
+  else if (k > 0) { if (gi === grp.length - 1) { if (zUnder(d)) put(false, false); } else { const nx = grp[gi + 1]; L.splice(L.indexOf(d), 1); L.splice(L.indexOf(nx) + 1, 0, d); } }
+  else { if (gi === 0) { if (!zUnder(d)) put(true, true); } else { const pv = grp[gi - 1]; L.splice(L.indexOf(d), 1); L.splice(L.indexOf(pv), 0, d); } }
+  drawChanged(d); CELLS.forEach((x) => x.redraw()); toast(zUnder(d) ? "Dessin derrière le prix" : "Dessin devant le prix"); }
+/** v1.110 : graphique (bougies) au premier plan = tous les dessins derrière le prix, sauf ceux remis devant un par un */
+function setPriceFront(on) { PR.priceFront = !!on; Object.values(DRAW).forEach((L) => (L || []).forEach((d) => { if (d.z === "over") delete d.z; })); drawChanged(); savePrefs(); CELLS.forEach((x) => x.redraw()); toast(on ? "Graphique au premier plan : les dessins passent derrière les bougies" : "Dessins au premier plan"); }
 function editText(d, c, isNew) {
   const G = c.geo(), P = c.pts(d, G), r = c.main.host.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), box = el("div", "gr-tedit");
   box.innerHTML = `<textarea placeholder="Texte… (Entrée = valider, Maj+Entrée = nouvelle ligne)">${E(d.txt || "")}</textarea>`; ROOT.append(box);
@@ -15083,6 +15100,7 @@ function editText(d, c, isNew) {
 function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessins sélectionnés, les changements (style, visibilité…) leur sont aussi appliqués
   const def = T[d.tool]; if (!def) return; const s = d.s, before = JSON.stringify(d), oB = Object.fromEntries(others.map((x) => [x.id, JSON.stringify(x)])), beforeAll = JSON.stringify(DRAW), lvl = Array.isArray(s.lv), isPos = d.tool === "long" || d.tool === "short", hasTxt = def.txt || ["trend", "ray", "hline", "hray", "vline", "arrowl", "rect", "arrowup", "arrowdn", "flag"].includes(d.tool);
   const ck = (k, n) => `<label class="gr-chk"><input type="checkbox" data-b="${k}" ${s[k] ? "checked" : ""}><span>${n}</span></label>`;
+  const dsel = (k, def) => `<select class="gr-in sm" data-n="${k}">${[["0", "Plein"], ["2", "Tirets"], ["1", "Pointillés"], ["3", "Longs tirets"]].map(([v, n]) => `<option value="${v}" ${String(s[k] ?? def) === v ? "selected" : ""}>${n}</option>`).join("")}</select>`; /* v1.110 : style de la ligne de tendance du Fibonacci (s.tld) */
   const style = [
     "c" in s && !isPos ? `<div class="gr-fr"><span>Ligne</span>${colorInput("c", s.c)}${"w" in s ? `<select class="gr-in sm" data-n="w">${[1, 2, 3, 4, 6, 8, 14, 20].map((w) => `<option ${s.w == w ? "selected" : ""}>${w}</option>`).join("")}</select>` : ""}${"d" in s || ["trend", "ray", "ext", "hline", "hray", "vline", "xline", "rect"].includes(d.tool) ? `<select class="gr-in sm" data-n="d">${[["0", "Plein"], ["2", "Tirets"], ["1", "Pointillés"], ["3", "Longs tirets"]].map(([v, n]) => `<option value="${v}" ${String(s.d || 0) === v ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}</div>` : "",
     "f" in s ? `<div class="gr-fr"><span>Remplissage</span>${colorInput("f", s.f)}</div>` : "",
@@ -15094,7 +15112,7 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     ["trend", "ray", "ext"].includes(d.tool) || d.tool === "trend" ? `<div class="gr-fr">${ck("el", "Prolonger à gauche")}${ck("er", "Prolonger à droite")}${d.tool === "trend" ? ck("stats", "Statistiques") + ck("al", "Flèche") : ""}</div>` : "",
     d.tool === "rect" ? `<div class="gr-fr">${ck("el", "Prolonger à gauche")}${ck("er", "Prolonger à droite")}${ck("mid", "Ligne médiane")}</div>` : "",
     ["channel", "regr", "flat"].includes(d.tool) ? `<div class="gr-fr">${d.tool === "channel" ? ck("el", "Prolonger à gauche") + ck("mid", "Ligne médiane") : ""}${ck("er", "Prolonger à droite")}${d.tool === "regr" ? `<span>Écart-type</span><input class="gr-in sm" type="number" step="0.1" data-n="dev" value="${E(s.dev ?? 2)}">` : ""}</div>` : "",
-    lvl ? `<div class="gr-fr">${["fib", "fibext"].includes(d.tool) ? `<label class="gr-chk"><input type="checkbox" data-b="tl" ${s.tl !== false ? "checked" : ""}><span>Ligne de tendance</span></label>` + ck("el", "Prolonger à gauche") + ck("er", "Prolonger à droite") + (d.tool === "fib" ? ck("rev", "Inverser") : "") : ""}${ck("bg", "Fond")}<label class="gr-chk"><input type="checkbox" data-b="lab" ${s.lab !== false ? "checked" : ""}><span>Étiquettes</span></label></div>${["fib", "fibext"].includes(d.tool) ? (() => { const tv = "lc" in s || "lp" in s || "lt" in s, on = (k, def) => (tv ? !!s[k] : def); return `<div class="gr-fr"><span>Étiquettes</span><label class="gr-chk"><input type="checkbox" data-b="lc" ${on("lc", true) ? "checked" : ""}><span>Coefficients</span></label><label class="gr-chk"><input type="checkbox" data-b="lp" ${on("lp", true) ? "checked" : ""}><span>Prix</span></label><label class="gr-chk"><input type="checkbox" data-b="lt" ${on("lt", false) ? "checked" : ""}><span>Texte des niveaux</span></label>${ck("pct", "En %")}</div><div class="gr-fr"><span>Position</span><select class="gr-in sm" data-n="lpos">${[["l", "Gauche"], ["c", "Centre"], ["r", "Droite"]].map(([v, n]) => `<option value="${v}" ${(s.lpos || "l") === v ? "selected" : ""}>${n}</option>`).join("")}</select><span>Taille</span><select class="gr-in sm" data-n="lfs">${[9, 10, 11, 12, 13, 14, 16].map((v) => `<option ${(s.lfs || 11) == v ? "selected" : ""}>${v}</option>`).join("")}</select><span>Lignes</span><select class="gr-in sm" data-n="ld">${[["0", "Plein"], ["2", "Tirets"], ["1", "Pointillés"]].map(([v, n]) => `<option value="${v}" ${String(s.ld || 0) === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>`; })() : ""}` : "",
+    lvl ? `${["fib", "fibext"].includes(d.tool) ? `<div class="gr-fr"><span>Ligne de tendance</span>${dsel("tld", 2)}</div>` : ""}<div class="gr-fr">${["fib", "fibext"].includes(d.tool) ? `<label class="gr-chk"><input type="checkbox" data-b="tl" ${s.tl !== false ? "checked" : ""}><span>Ligne de tendance</span></label>` + ck("el", "Prolonger à gauche") + ck("er", "Prolonger à droite") + (d.tool === "fib" ? ck("rev", "Inverser") : "") : ""}${ck("bg", "Fond")}<label class="gr-chk"><input type="checkbox" data-b="lab" ${s.lab !== false ? "checked" : ""}><span>Étiquettes</span></label></div>${["fib", "fibext"].includes(d.tool) ? (() => { const tv = "lc" in s || "lp" in s || "lt" in s, on = (k, def) => (tv ? !!s[k] : def); return `<div class="gr-fr"><span>Étiquettes</span><label class="gr-chk"><input type="checkbox" data-b="lc" ${on("lc", true) ? "checked" : ""}><span>Coefficients</span></label><label class="gr-chk"><input type="checkbox" data-b="lp" ${on("lp", true) ? "checked" : ""}><span>Prix</span></label><label class="gr-chk"><input type="checkbox" data-b="lt" ${on("lt", false) ? "checked" : ""}><span>Texte des niveaux</span></label>${ck("pct", "En %")}</div><div class="gr-fr"><span>Position</span><select class="gr-in sm" data-n="lpos">${[["l", "Gauche"], ["c", "Centre"], ["r", "Droite"]].map(([v, n]) => `<option value="${v}" ${(s.lpos || "l") === v ? "selected" : ""}>${n}</option>`).join("")}</select><span>Taille</span><select class="gr-in sm" data-n="lfs">${[9, 10, 11, 12, 13, 14, 16].map((v) => `<option ${(s.lfs || 11) == v ? "selected" : ""}>${v}</option>`).join("")}</select><span>Lignes</span><select class="gr-in sm" data-n="ld">${[["0", "Plein"], ["2", "Tirets"], ["1", "Pointillés"]].map(([v, n]) => `<option value="${v}" ${String(s.ld || 0) === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>`; })() : ""}` : "",
     d.tool === "avwap" ? `<div class="gr-fr">${ck("band", "Bandes")}<span>Écart-type</span><input class="gr-in sm" type="number" step="0.1" data-n="m" value="${E(s.m || 1)}"></div>` : "",
     d.tool === "fvp" ? `<div class="gr-fr"><span>Lignes</span><input class="gr-in sm" type="number" data-n="rows" value="${E(s.rows)}"><span>Zone de valeur %</span><input class="gr-in sm" type="number" data-n="va" value="${E(s.va)}"></div><div class="gr-fr"><span>Acheteurs</span>${colorInput("cu", s.cu)}<span>Vendeurs</span>${colorInput("cd", s.cd)}</div><div class="gr-fr"><span>POC</span>${colorInput("poc", s.poc)}</div>` : "",
     d.tool === "emoji" ? `<div class="gr-fr"><span>Émoji</span><div class="gr-emo sm">${EMOJIS.map((e) => `<button data-emo="${e}" class="${s.e === e ? "on" : ""}">${e}</button>`).join("")}</div></div><div class="gr-fr"><span>Taille</span><input class="gr-in sm" type="number" data-n="fs" value="${E(s.fs || 28)}"></div>` : "",

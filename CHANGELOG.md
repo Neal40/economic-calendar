@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.110.0] — 2026-12-01
+### Ajouté
+- Graphique : clic droit sur le graphique › **Ordre de visualisation › Graphique au premier plan** : les bougies passent devant tous les dessins (« Dessins au premier plan » pour revenir). Un dessin peut quand même être remis devant avec son propre menu « Mettre au premier plan ».
+- Graphique : réglages du Fibonacci (retracement et extension) : **style de la ligne de tendance** (plein, tirets, pointillés, longs tirets).
+### Modifié
+- Graphique : le texte d'une **ligne de tendance** (et d'un rayon) suit maintenant **la pente de la ligne**, au lieu de rester à l'horizontale.
+- Graphique : le texte des lignes est **plus proche de la ligne**, sans la toucher.
+- Graphique : changer la couleur de la ligne ou du fond d'un dessin depuis la barre flottante **garde son opacité** (elle n'est plus remise à 100 %) et l'opacité se règle dans le sélecteur. La bordure d'un nouveau rectangle est à **50 %** d'opacité.
+
 ## [1.109.5] — 2026-12-01
 ### Corrigé
 - Graphique : les dessins des scripts Pine (gaps, boîtes, lignes…) ne glissent plus par rapport aux bougies quand tu fais défiler vers le passé et que l'historique se charge ; ils restent ancrés pendant le recalcul.
