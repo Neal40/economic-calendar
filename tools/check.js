@@ -435,14 +435,21 @@ try {
   let A = G.fresh(10000);
   // achat au marché au Ask avec TP / SL : sorties activées
   let r = G.place(A, { sym: "MNQ", side: "buy", type: "market", qty: 2, exits: [{ qty: 2, tp: 110, sl: 95 }] }, px, S, 1);
-  eq("marché ok", r.ok, true); eq("position", A.pos.MNQ, { q: 2, avg: 100.25, t: 1 });
+  eq("marché ok", r.ok, true); eq("position", A.pos.MNQ, { q: 2, avg: 100.25, t: 1, lots: [{ q: 2, px: 100.25 }] });
   eq("sorties actives", G.live(A, "MNQ").map((o) => [o.kind, o.side, o.type, o.st]), [["tp", "sell", "limit", "working"], ["sl", "sell", "stop", "working"]]);
   // le TP est touché (Bid monte à 110) : P&L = (110 - 100.25) x 2 x 2 $ ; SL annulé (OCO), position à 0
   const f = G.tick(A, "MNQ", 105, 110, 0.25, 2, S);
   eq("TP exécuté", f.map((o) => o.kind), ["tp"]); eq("plus de position", A.pos.MNQ, undefined); eq("solde", A.bal, 10039);
   eq("SL annulé", G.live(A).length, 0); eq("trade", [A.trades[0].side, A.trades[0].qty, A.trades[0].pnl], ["long", 2, 39]);
   // refus : limite d'achat au-dessus du Ask, SL du mauvais côté, sorties > quantité
-  eq("limite au-delà du prix = exécutée au Ask", (() => { const B = G.fresh(1000); G.place(B, { sym: "X", side: "buy", type: "limit", qty: 1, price: 101 }, px, S, 1); return B.pos.X; })(), { q: 1, avg: 100.25, t: 1 });
+  eq("limite au-delà du prix = exécutée au Ask", (() => { const B = G.fresh(1000); G.place(B, { sym: "X", side: "buy", type: "limit", qty: 1, price: 101 }, px, S, 1); return B.pos.X; })(), { q: 1, avg: 100.25, t: 1, lots: [{ q: 1, px: 100.25 }] });
+  // v1.114 : sortie partielle « dernier entré, premier sorti » (défaut) : +1 à 100, +2 à 110, -2 à 120 → prix moyen revenu à 100, P&L sur les lots à 110 ; règle « avg » = prix moyen inchangé
+  { const S2 = { tick: 0.25, pv: 1 }, L = G.fresh(1000); L.fee = 0; G.place(L, { sym: "X", side: "buy", type: "market", qty: 1 }, { bid: 100, ask: 100 }, S2, 1); G.place(L, { sym: "X", side: "buy", type: "market", qty: 2 }, { bid: 110, ask: 110 }, S2, 2);
+    eq("lifo prix moyen après ajout", L.pos.X.avg, 106.666667); G.place(L, { sym: "X", side: "sell", type: "market", qty: 2 }, { bid: 120, ask: 120 }, S2, 3);
+    eq("lifo prix moyen après sortie", [L.pos.X.q, L.pos.X.avg], [1, 100]); eq("lifo P&L de la sortie", [L.trades[0].entry, L.trades[0].pnl], [110, 20]);
+    G.place(L, { sym: "X", side: "sell", type: "market", qty: 1 }, { bid: 120, ask: 120 }, S2, 4); eq("lifo à plat", [L.pos.X, L.bal], [undefined, 1040]);
+    const V = G.fresh(1000); V.fee = 0; V.exit = "avg"; G.place(V, { sym: "X", side: "buy", type: "market", qty: 1 }, { bid: 100, ask: 100 }, S2, 1); G.place(V, { sym: "X", side: "buy", type: "market", qty: 2 }, { bid: 110, ask: 110 }, S2, 2); G.place(V, { sym: "X", side: "sell", type: "market", qty: 2 }, { bid: 120, ask: 120 }, S2, 3);
+    eq("avg prix moyen inchangé", [V.pos.X.q, V.pos.X.avg], [1, 106.666667]); G.place(V, { sym: "X", side: "sell", type: "market", qty: 1 }, { bid: 120, ask: 120 }, S2, 4); eq("avg à plat", Math.round(V.bal * 100) / 100, 1040); }
   eq("refus stop", /au-dessus du prix Ask/.test(G.check({ sym: "X", side: "buy", type: "stop", qty: 1, stop: 100 }, px)), true);
   eq("refus SL", /sous l'entrée/.test(G.check({ sym: "X", side: "buy", type: "market", qty: 1, exits: [{ qty: 1, sl: 101 }] }, px)), true);
   eq("refus niveaux", /dépassent/.test(G.check({ sym: "X", side: "sell", type: "market", qty: 1, exits: [{ qty: 1, tp: 90 }, { qty: 1, tp: 80 }] }, px)), true);

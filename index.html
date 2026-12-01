@@ -15964,12 +15964,19 @@ const grPaper = (() => {
   function fill(A, o, price, t, spec) {
     const pv = (spec && spec.pv) || 1, d = dirOf(o.side), P = A.pos[o.sym] || { q: 0, avg: 0, t };
     let n = q1(o.qty); A.bal = r6(A.bal - (A.fee || 0) * n);
-    if (P.q === 0 || Math.sign(P.q) === d) { P.avg = P.q === 0 ? price : r6((P.avg * Math.abs(P.q) + price * n) / (Math.abs(P.q) + n)); if (P.q === 0) P.t = t; P.q = q1(P.q + d * n); }
+    /* v1.114 : la position garde ses lots (P.lots = [{ q, px }], du plus ancien au plus récent). Sortie partielle en « dernier entré, premier sorti » (A.exit = "lifo", par défaut) :
+       ajouter 20 puis sortir 20 ramène le prix moyen à l'entrée de départ ; A.exit = "avg" = ancienne règle (prix moyen inchangé à la sortie, P&L sur le prix moyen) */
+    if (P.q !== 0 && !Array.isArray(P.lots)) P.lots = [{ q: Math.abs(P.q), px: P.avg }];
+    const reAvg = () => { const L = P.lots || [], Q = L.reduce((a, l) => a + l.q, 0); P.avg = Q ? r6(L.reduce((a, l) => a + l.q * l.px, 0) / Q) : 0; };
+    if (P.q === 0 || Math.sign(P.q) === d) { if (P.q === 0) { P.t = t; P.lots = []; } P.lots.push({ q: n, px: price }); P.q = q1(P.q + d * n); reAvg(); }
     else {
-      const c = q1(Math.min(Math.abs(P.q), n)), pnl = r6((price - P.avg) * c * Math.sign(P.q) * pv);
-      A.bal = r6(A.bal + pnl); A.trades.unshift({ sym: o.sym, side: P.q > 0 ? "long" : "short", qty: c, entry: P.avg, exit: price, pnl, fees: r6((A.fee || 0) * c * 2), t0: P.t, t1: t });
+      const c = q1(Math.min(Math.abs(P.q), n)), lifo = (A.exit || "lifo") === "lifo"; let entry = P.avg;
+      if (lifo) { let left = c, cost = 0; while (left > 1e-9 && P.lots.length) { const l = P.lots[P.lots.length - 1], k = Math.min(l.q, left); cost += k * l.px; l.q = q1(l.q - k); left = q1(left - k); if (l.q <= 1e-9) P.lots.pop(); } entry = r6(cost / c); }
+      else { let left = c; P.lots.forEach((l) => { const k = r6(l.q / Math.abs(P.q) * c); l.q = q1(l.q - k); left = q1(left - k); }); if (left && P.lots.length) P.lots[P.lots.length - 1].q = q1(P.lots[P.lots.length - 1].q - left); P.lots = P.lots.filter((l) => l.q > 1e-9); }
+      const pnl = r6((price - entry) * c * Math.sign(P.q) * pv);
+      A.bal = r6(A.bal + pnl); A.trades.unshift({ sym: o.sym, side: P.q > 0 ? "long" : "short", qty: c, entry, exit: price, pnl, fees: r6((A.fee || 0) * c * 2), t0: P.t, t1: t });
       A.trades.length = Math.min(A.trades.length, 500);
-      P.q = q1(P.q + d * c); n = q1(n - c); if (n > 0) { P.q = d * n; P.avg = price; P.t = t; }
+      P.q = q1(P.q + d * c); n = q1(n - c); if (P.q !== 0 && lifo) reAvg(); if (n > 0) { P.q = d * n; P.avg = price; P.t = t; P.lots = [{ q: n, px: price }]; }
     }
     if (P.q === 0) delete A.pos[o.sym]; else A.pos[o.sym] = P;
     Object.assign(o, { st: "filled", fpx: price, ft: t });
@@ -16223,10 +16230,11 @@ function paCfgDlg(id) { const R = paReg(), a = R.list.find((x) => x.id === id); 
   const d = dlg("Paramètres du compte", `<label class="gr-tgl">Nom du compte<input class="gr-in" id="ppN" value="${E(a.name)}"></label>
     <div class="gr-sec">Effet de levier</div><label class="gr-tgl">Contrats à terme<select class="gr-in" id="ppL">${levs.map((v) => `<option value="${v}"${(+a.lev || 500) === v ? " selected" : ""}>${v}x</option>`).join("")}</select></label>
     <div class="gr-sec">Commission</div><label class="gr-chk"><input type="checkbox" id="ppFo"${A.fee ? " checked" : ""}><span>Contrats à terme et options</span></label>
-    <label class="gr-tgl">Commission par contrat (USD, par côté)<input class="gr-in" id="ppF" type="number" min="0" step="0.01" value="${E(A.fee || 0.01)}"></label>`,
+    <label class="gr-tgl">Commission par contrat (USD, par côté)<input class="gr-in" id="ppF" type="number" min="0" step="0.01" value="${E(A.fee || 0.01)}"></label>
+    <div class="gr-sec">Sortie partielle</div><label class="gr-tgl">Prix moyen après une sortie partielle<select class="gr-in" id="ppX"><option value="lifo"${(A.exit || "lifo") === "lifo" ? " selected" : ""}>Dernier entré, premier sorti (le prix moyen revient à l'entrée d'avant)</option><option value="avg"${A.exit === "avg" ? " selected" : ""}>Prix moyen inchangé (comme TradingView / TopstepX)</option></select></label>`,
     { w: 470, ok: "Sauvegarder", left: `<button class="gr-btn gr-ib" data-ppdel="1" title="Supprimer le compte">${ICO.trash}</button><button class="gr-btn" data-ppreset="1">Réinitialiser le compte…</button>`,
       onOk: (x) => { const n = x.querySelector("#ppN").value.trim() || a.name, R2 = paReg(), a2 = R2.list.find((y) => y.id === id); if (!a2) return; a2.name = n; a2.lev = +x.querySelector("#ppL").value || 500; paRegSave(R2);
-        const fee = x.querySelector("#ppFo").checked ? Math.max(0, +x.querySelector("#ppF").value || 0) : 0; if (id === R2.cur) { PA.A.fee = fee; paSave(); } else { A.fee = fee; LS.set(paKey(id), A); } paRefresh(); } });
+        const fee = x.querySelector("#ppFo").checked ? Math.max(0, +x.querySelector("#ppF").value || 0) : 0; const ex = x.querySelector("#ppX").value; if (id === R2.cur) { PA.A.fee = fee; PA.A.exit = ex; paSave(); } else { A.fee = fee; A.exit = ex; LS.set(paKey(id), A); } paRefresh(); } });
   d.el.querySelector("[data-ppreset]").onclick = () => askText("Solde de départ du compte ($)", String(A.start || 100000), (v) => { const b = +String(v).replace(",", "."); if (!(b > 0)) return toast("Solde invalide", true); const F = grPaper.fresh(b); F.fee = A.fee || 0;
     if (id === paReg().cur) { PA.A = F; PA.prev.clear(); paSave(); } else LS.set(paKey(id), F); d.close(false); paRefresh(); toast("Compte « " + a.name + " » réinitialisé : " + money(b)); });
   d.el.querySelector("[data-ppdel]").onclick = () => { const R2 = paReg(); if (R2.list.length < 2) return toast("Garde au moins un compte (crée-en un autre avant de supprimer celui-ci)", true);

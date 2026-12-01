@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.114.0] — 2026-12-01
+### Modifié
+- Paper trading : quand tu **sors une partie** de la position, ce sont **les derniers contrats ajoutés qui sortent en premier**. Exemple : tu ajoutes 20 contrats, ton prix moyen monte ; tu sors ces 20 contrats, ton prix moyen **revient à ton entrée de départ**. Le P&L de cette sortie est calculé sur le prix de ces 20 contrats. Le total gagné ou perdu une fois à plat ne change pas.
+- Paramètres du compte démo › **Sortie partielle** : tu peux remettre l'ancienne règle « Prix moyen inchangé », celle de TradingView et TopstepX.
+
 ## [1.113.1] — 2026-12-01
 ### Corrigé
 - Graphique : les **captures d'écran** (appareil photo) ont maintenant les **mêmes couleurs** qu'à l'écran. Les zones semi-transparentes (rectangles derrière le prix, boîtes des indicateurs Pine, oscillateurs) étaient peintes deux ou trois fois et sortaient beaucoup trop vives.
