@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.111.0] — 2026-12-01
+### Ajouté
+- Graphique : **texte vertical** sur la ligne verticale (onglet Texte › « Texte vertical »). Le texte se lit le long de la ligne : en haut, au milieu ou en bas, à gauche, sur la ligne ou à droite.
+- Graphique : nouvelle fenêtre de réglages du **Fibonacci** (retracement et extension), comme sur TradingView : ligne de tendance (case, couleur, style), lignes des niveaux (épaisseur, style), Prolonger (pas / à gauche / à droite / des deux côtés), niveaux sur deux colonnes, **une seule couleur** pour tous les niveaux, fond avec son opacité, Inverser, Prix, Niveaux en valeurs ou en pourcentages, position des étiquettes et du texte, taille de police. Le texte par niveau, l'ajout et le retrait de niveaux sont gardés.
+### Corrigé
+- Graphique : avec « Graphique au premier plan », les **captures d'écran** montrent aussi les bougies devant les dessins (comme à l'écran).
+- Graphique : sur le Fibonacci et les autres outils à niveaux, le style de ligne choisi dans les réglages change bien les lignes des niveaux.
+
 ## [1.110.0] — 2026-12-01
 ### Ajouté
 - Graphique : clic droit sur le graphique › **Ordre de visualisation › Graphique au premier plan** : les bougies passent devant tous les dessins (« Dessins au premier plan » pour revenir). Un dessin peut quand même être remis devant avec son propre menu « Mettre au premier plan ».
