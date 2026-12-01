@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.109.5] — 2026-12-01
+### Corrigé
+- Graphique : les dessins des scripts Pine (gaps, boîtes, lignes…) ne glissent plus par rapport aux bougies quand tu fais défiler vers le passé et que l'historique se charge ; ils restent ancrés pendant le recalcul.
+
 ## [1.109.4] — 2026-11-30
 ### Corrigé
 - Graphique : symboles TradingView (NQ1!, ES1!…) dans l'app Windows — la bibliothèque TradingView est recopiée (empreintes vérifiées) dans le dossier de l'app et chargée dès le démarrage : elle ne dépend plus du dossier temporaire de l'exe portable, qui pouvait disparaître (erreur « ENOENT »).

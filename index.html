@@ -7430,7 +7430,7 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
   } catch (err) { r = { error: "Erreur : " + (err && err.message || err), meta: { name: "", overlay: true }, plots: [], hlines: [], marks: [], inputs: [], warns: [], draw: null }; }
   self.postMessage({ id, sig, r }); };`;
       W = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
-      W.onmessage = (e) => { const { id, sig, r } = e.data, j = jobs.get(id); if (!j) return; j.running = null; j.res = r; j.resSig = sig; if (j.want) send(id, j); if (j.cb) try { j.cb(r); } catch (er) { console.error(er); } };
+      W.onmessage = (e) => { const { id, sig, r } = e.data, j = jobs.get(id); if (!j) return; j.running = null; if (r) r.t0 = +String(sig).split("|")[2] || 0; j.res = r; j.resSig = sig; if (j.want) send(id, j); if (j.cb) try { j.cb(r); } catch (er) { console.error(er); } };
       W.onerror = (e) => { console.warn("Pine : worker indisponible, calcul sur le fil principal", e && e.message); W = false; jobs.forEach((j) => (j.running = null)); };
     } catch (e) { W = false; }
     return W;
@@ -13947,7 +13947,7 @@ class Cell {
         if (bx.ce) pen.st(alpha(bx.c, 0.9), 1, 2).seg(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2); if (bx.t) pen.text(x0 + 3, Math.min(y0, y1) - 2, bx.t, { col: bx.c, fs: 10, al: "left", bl: "bottom" }); });
       (r._lv || []).forEach((l) => { const x0 = G.lx(l.i0), x1 = l.ext ? G.W + 10 : G.lx(l.i1), y = G.y(l.p); if (x1 < -5 || x0 > G.W + 5) return; pen.st(l.c, 1, l.d || 0).seg(x0, y, x1, y); if (l.t) pen.text(Math.min(G.W - 4, x1 - 4), y - 1, `${l.t} ${G.fp(l.p)}`, { col: l.c, fs: 10, al: "right", bl: "bottom" }); });
       (r._poly || []).forEach((pl) => { const pts = pl.pts.map(([i, p]) => [G.lx(i), G.y(p)]); pen.st(pl.c, pl.w || 2, 0).poly(pts); if (pl.lab) pl.pts.forEach(([i, p], k) => { const up = k > 0 ? p > pl.pts[k - 1][1] : pl.pts[1] && p > pl.pts[1][1]; const px = G.lx(i); if (px > -20 && px < G.W + 20) pen.text(px, G.y(p) + (up ? -4 : 4), G.fp(p), { col: pl.c, fs: 10, al: "center", bl: up ? "bottom" : "top" }); }); });
-      if (r._pine && ov && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, G, r._pine, { n: this.DB.length }); // v1.76 : dessins des scripts Pine
+      if (r._pine && ov && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, pineG(G, r._pine, this.DB), r._pine, { n: this.DB.length }); // v1.76 : dessins des scripts Pine
       if (r._vpvr) { const I = indInputs(x), i0 = Math.max(0, Math.floor(G.lOfX(0))), i1 = Math.min(this.DB.length - 1, Math.ceil(G.lOfX(G.W))); volProfile(pen, G, i0, i1, { rows: I.rows, va: I.va, cu: I.cu, cd: I.cd, poc: I.poc, right: true, width: G.W * I.w / 100 }, 0, G.W - 2); }
     }
     // événements économiques (bas du graphique)
@@ -13964,7 +13964,7 @@ class Cell {
     const yP = (v) => { const ser = [...this.IS.entries()].find(([k]) => k.startsWith(x.id + "|")); const host = ser ? ser[1] : s; const y = host.priceToCoordinate(v); return y == null ? NaN : y; };
     if (d.band) { const y0 = yP(d.band[0]), y1 = yP(d.band[1]); if (fin(y0) && fin(y1)) { c.fillStyle = (x.sty && x.sty._band && x.sty._band.c) || d.band[2]; c.fillRect(0, Math.min(y0, y1), G.W, Math.abs(y1 - y0)); } }
     (d.fills || []).forEach(([a, b, col]) => this.fillBetween(c, G, r[a], r[b], col, yP));
-    if (r._pine && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, { ...G, y: yP }, r._pine, { n: this.DB.length }); }
+    if (r._pine && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, pineG({ ...G, y: yP }, r._pine, this.DB), r._pine, { n: this.DB.length }); }
   fillBetween(c, G, A, Bv, col, yfn) { if (!A || !Bv) return; const y = yfn || G.y, i0 = Math.max(0, Math.floor(G.lOfX(-10))), i1 = Math.min(this.DB.length - 1, Math.ceil(G.lOfX(G.W + 10))); let seg = [];
     const flush = () => { if (seg.length > 1) { c.beginPath(); seg.forEach(([x, ya], k) => (k ? c.lineTo(x, ya) : c.moveTo(x, ya))); for (let k = seg.length - 1; k >= 0; k--) c.lineTo(seg[k][0], seg[k][2]); c.closePath(); c.fill(); } seg = []; };
     c.fillStyle = col; for (let i = i0; i <= i1; i++) { if (!fin(A[i]) || !fin(Bv[i])) { flush(); continue; } seg.push([G.lx(i), y(A[i]), y(Bv[i])]); } flush(); }
@@ -14728,6 +14728,9 @@ function applyIndTpl(t) { const c = activeCell(); if (!c || !t) return; c.st.ind
 function tplMenu(btn) { const T2 = LS.get("gr-indtpl", []); menuAt(btn, ["h:Modèles d'indicateurs", ...T2.map((t) => ({ t: t.name, f: () => applyIndTpl(t) })), T2.length ? "-" : null, { t: "Enregistrer le modèle actuel…", f: saveIndTpl }, { t: "Retirer tous les indicateurs", f: () => { const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); } }]); }
 /* ---------- v1.92 : indicateur façon TradingView — menu ⋯ de la légende, fenêtre de paramètres (Paramètres en entrée / Style / Visibilité), Configurations (modèles par indicateur, défaut) ---------- */
 // panneau effectif : x.pane = "main" / "new" (Déplacer vers) sinon celui du script
+// v1.109.5 : un résultat Pine encore en cours de recalcul (historique plus ancien chargé en faisant défiler) garde ses indices de bougies
+// d'avant : on les décale du nombre de bougies ajoutées devant, sinon les dessins en bar_index glissent par rapport aux bougies
+function pineG(G, r, DB) { const t0 = r && r.t0; if (!t0 || !DB || !DB.length || DB[0][0] === t0) return G; let a = 0, z = DB.length; while (a < z) { const m = (a + z) >> 1; if (DB[m][0] < t0) a = m + 1; else z = m; } const d = a; return d ? { ...G, lx: (i) => G.lx(i + d) } : G; }
 const indOv = (x, d, r) => (x.pane === "main" ? true : x.pane === "new" ? false : r && r._pine ? r._pine.meta.overlay !== false : !!(d && d.ov));
 // Visibilité des intervalles (x.vis absent = toutes les unités)
 const VISCATS = [["tk", "Ticks", null], ["s", "Secondes", [1, 59]], ["m", "Minutes", [1, 59]], ["h", "Heures", [1, 24]], ["d", "Jours", [1, 366]], ["w", "Semaines", [1, 52]], ["mo", "Mois", [1, 12]], ["rg", "Ranges", null]];
