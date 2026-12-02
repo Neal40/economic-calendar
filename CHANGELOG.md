@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.114.4] — 2026-12-02
+### Ajouté
+- Graphique : Paramètres du graphique › Trading › **Étiquettes d'exécution**, pour choisir ce qu'affichent les flèches d'exécution : **Flèche seule**, **Flèche + nombre de contrats** (par exemple « +20 ») ou **Tout** (« Achat 20 @ 27 451 »). Marche pour TopstepX et pour le paper trading.
+
 ## [1.114.3] — 2026-12-02
 ### Modifié
 - Graphique : la signature « Inner Circle Trader · @Neal_ICT · date » n'apparaît plus en bas à gauche des **captures d'écran**. Pour la remettre : Paramètres du graphique › Trading › « Signature en bas à gauche des captures ».

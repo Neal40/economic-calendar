@@ -13667,6 +13667,8 @@ function legColor() { if (PR.legC) { const m = /rgba?\(([^)]+)\)/.exec(PR.legC),
   const c = String(PR.bg || ""), h = /^#([0-9a-f]{6})$/i.exec(c), r = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(c);
   const rgb = h ? [0, 2, 4].map((k) => parseInt(h[1].slice(k, k + 2), 16)) : r ? [+r[1], +r[2], +r[3]] : null; if (!rgb) return { t: "", m: "" };
   const L = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255; return L > 0.6 ? { t: "#131722", m: "#6a6d78" } : { t: "#d1d4dc", m: "#868993" }; }
+const execLblOf = () => PR.execLbl || (PR.trLbl === false ? "arrow" : "all");
+const execTxt = (long, q, px, tag) => { const m = execLblOf(); return m === "arrow" ? "" : m === "qty" ? `${long ? "+" : "−"}${q}` : `${long ? "Achat" : "Vente"} ${q} @ ${px}${tag || ""}`; };
 class Cell {
   constructor(st, idx) {
     this.st = st; this.idx = idx; this.vrPend = !!(st && st.vr); this.feed = null; this.unsub = null; this.DB = []; this.T = []; this.R = {}; this.IS = new Map(); this.cmpS = new Map(); this.panes = []; this.hl = []; this.syncing = false; this.cross = null; this.dead = false;
@@ -13858,6 +13860,7 @@ class Cell {
     this.markers(); this.main.chart.priceScale(PR.left ? "left" : "right").applyOptions({ scaleMargins: { top: PR.mTop / 100, bottom: Math.max(PR.mBot / 100, this.volBand()) } });
     this.panes.forEach((p) => p.layer.update()); this.ilay.update();
   }
+  /* v1.114.4 : étiquette des flèches d'exécution = flèche seule / flèche + nombre de contrats / tout (PR.execLbl ; ancien réglage trLbl = false → flèche seule) */
   markers() { const out = []; for (const x of this.st.inds) { const r = this.R[x.id]; if (r && r._marks) r._marks.forEach((m) => { if (this.T[m.i] != null) out.push({ time: this.T[m.i], position: m.position, shape: m.shape, color: m.color, text: m.text }); }); }
     if (!Cell.noTr) (this.trades || []).forEach((m) => out.push(m)); out.sort((a, b) => a.time - b.time); try { this.series.setMarkers(out); } catch (e) { /* */ } }
   prevCloseLine() { if (this.pcl) { try { this.series.removePriceLine(this.pcl); } catch (e) { /* */ } this.pcl = null; } if (!PR.prevClose || !ivIntra(this.st.iv)) return;
@@ -13872,12 +13875,12 @@ class Cell {
     let rows = []; if (src !== "paper") try { const d = window.jdash && window.jdash.data("trades"); if (d && d.status === "ok") rows = d.data; else if (D && D.journalGet) { if (!Cell.jcache || Date.now() - Cell.jcache.at > 60000) Cell.jcache = { at: Date.now(), p: D.journalGet() }; const db = await Cell.jcache.p; rows = (db && db.trades) || []; } } catch (e) { rows = []; }
     const u = undOf(this.st.sym), B = this.DB, t0 = B[0][0], t1 = B[B.length - 1][0] + ivSec(this.st.iv), out = [], snapT = (t) => { const i = Math.round(liOf(B, this.st.iv, t)); return this.T[clamp(i, 0, B.length - 1)]; };
     rows.forEach((r) => { const s = String(r.Symbol || r.Contract || "").replace(/[FGHJKMNQUVXZ]\d{1,2}$/, ""); if (undOf(s) !== u) return; const te = Date.parse(r.Entry) / 1000, tx = Date.parse(r.Exit) / 1000; if (!(te >= t0 && te <= t1)) return; const long = r.Direction === "Long", pnl = +r["Net P&L"] || 0;
-      out.push({ time: snapT(te), position: long ? "belowBar" : "aboveBar", shape: long ? "arrowUp" : "arrowDown", color: long ? "#2962ff" : "#e91e63", text: PR.trLbl === false ? "" : `${long ? "Achat" : "Vente"} ${r.Size || 1} @ ${r["Entry Price"]}` });
+      out.push({ time: snapT(te), position: long ? "belowBar" : "aboveBar", shape: long ? "arrowUp" : "arrowDown", color: long ? "#2962ff" : "#e91e63", text: execTxt(long, r.Size || 1, r["Entry Price"], "") });
       if (fin(tx) && tx <= t1) { const ep = +r["Entry Price"], xp = +r["Exit Price"], pts = fin(ep) && fin(xp) ? (xp - ep) * (long ? 1 : -1) : NaN, tk = this.spec.tick || 0.25;
         const pu = PR.trPLposU || PR.trPLu, txt = PR.trPL === false || PR.trPLpos === false ? "" : pu === "ticks" && fin(pts) ? `${pts >= 0 ? "+" : ""}${Math.round(pts / tk)} ticks` : pu === "pts" && fin(pts) ? `${pts >= 0 ? "+" : ""}${+pts.toFixed(2)} pts` : `${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)} $`;
         out.push({ time: snapT(tx), position: long ? "aboveBar" : "belowBar", shape: "circle", color: pnl >= 0 ? "#089981" : "#f23645", text: txt }); } });
     if (src !== "tsx") try { const A = paLoad(), sp = this.spec, tk = sp.tick || 0.25, lbl = PR.trLbl !== false, tag = src === "both" ? " · Paper" : "", fx = (v) => fmtPx(v, sp);
-      const ent = (t, long, q, px) => { if (t >= t0 && t <= t1) out.push({ time: snapT(t), position: long ? "belowBar" : "aboveBar", shape: long ? "arrowUp" : "arrowDown", color: long ? "#2962ff" : "#e91e63", text: lbl ? `${long ? "Achat" : "Vente"} ${q} @ ${fx(px)}${tag}` : "" }); };
+      const ent = (t, long, q, px) => { if (t >= t0 && t <= t1) out.push({ time: snapT(t), position: long ? "belowBar" : "aboveBar", shape: long ? "arrowUp" : "arrowDown", color: long ? "#2962ff" : "#e91e63", text: execTxt(long, q, fx(px), tag) }); };
       A.trades.forEach((r) => { if (undOf(r.sym) !== u) return; const long = r.side === "long"; ent(r.t0, long, r.qty, r.entry);
         if (r.t1 >= t0 && r.t1 <= t1) { const pts = (r.exit - r.entry) * (long ? 1 : -1), pu = PR.trPLposU || PR.trPLu, txt = PR.trPL === false || PR.trPLpos === false ? "" : pu === "ticks" ? `${pts >= 0 ? "+" : ""}${Math.round(pts / tk)} ticks` : pu === "pts" ? `${pts >= 0 ? "+" : ""}${+pts.toFixed(2)} pts` : `${r.pnl >= 0 ? "+" : ""}${r.pnl.toFixed(2)} $`;
           out.push({ time: snapT(r.t1), position: long ? "aboveBar" : "belowBar", shape: "circle", color: r.pnl >= 0 ? "#089981" : "#f23645", text: txt + (txt ? tag : "") }); } });
@@ -15536,7 +15539,7 @@ function openSettings(tab) {
       + `<div class="tv-sub">${row(ck("trRev", "Bouton de position inversée", true), "", "Ajoute le bouton d'inversion à côté de la position ouverte sur le graphique")}${row("Commandes de trading", sl("trCtl", [["always", "Toujours visible"], ["hover", "Visible avec déplacement de la souris"], ["never", "Masqué"]]), "Définit la visibilité des éléments pour les actions de trading")}</div>`
       + row(ck("trDraft", "Ordre de projet pour les ordres au marché"), "", "Affiche un ordre de projet sur le graphique avant d'envoyer un ordre au marché")
       + row(ck("trPL", "Valeur des profits et pertes", true)) + `<div class="tv-sub">${row(ck("trPLpos", "Positions", true), sl("trPLposU", [["money", "Argent"], ["ticks", "Ticks"], ["pts", "Points"], ["pct", "Pourcentage"]], "sm"))}${row(ck("trPLbr", "Brackets", true), sl("trPLbrU", [["money", "Argent"], ["ticks", "Ticks"], ["pts", "Points"], ["pct", "Pourcentage"]], "sm"))}</div>`
-      + row(ck("trades", "Marques d'exécution", true)) + `<div class="tv-sub">${row(ck("trLbl", "Étiquettes d'exécution", true))}${row(`<span>Exécutions affichées</span>`, sl("execSrc", [["both", "TopstepX + Paper Trading"], ["tsx", "TopstepX seulement"], ["paper", "Paper Trading seulement"]]), "Paper Trading = compte de paper trading choisi")}</div>`
+      + row(ck("trades", "Marques d'exécution", true)) + `<div class="tv-sub">${row(`<span>Étiquettes d'exécution</span>`, `<select class="gr-in tv-sel" data-ps="execLbl">${[["arrow", "Flèche seule"], ["qty", "Flèche + nombre de contrats"], ["all", "Tout (sens, contrats, prix)"]].map(([v, t]) => `<option value="${v}" ${execLblOf() === v ? "selected" : ""}>${t}</option>`).join("")}</select>`)}${row(`<span>Exécutions affichées</span>`, sl("execSrc", [["both", "TopstepX + Paper Trading"], ["tsx", "TopstepX seulement"], ["paper", "Paper Trading seulement"]]), "Paper Trading = compte de paper trading choisi")}</div>`
       + row(ck("trExt", "Lignes de prix étendues sur toute la largeur du graphique", true))
       + row(ck("trPrev", "Aperçu de l'ordre limite / stop du ticket avec ses TP / SL", true), "", "Entrée, TP et SL de l'aperçu se glissent sur le graphique ; × = revenir à un ordre au marché")
       + row("Thème des ordres", sl("trTheme", [["tv", "TradingView"], ["tsx", "TopstepX"]], "sm"), "Style des étiquettes de position, d'ordres, de TP et de SL sur le graphique")
