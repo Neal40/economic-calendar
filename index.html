@@ -15541,7 +15541,8 @@ function openSettings(tab) {
       + row(ck("trPrev", "Aperçu de l'ordre limite / stop du ticket avec ses TP / SL", true), "", "Entrée, TP et SL de l'aperçu se glissent sur le graphique ; × = revenir à un ordre au marché")
       + row("Thème des ordres", sl("trTheme", [["tv", "TradingView"], ["tsx", "TopstepX"]], "sm"), "Style des étiquettes de position, d'ordres, de TP et de SL sur le graphique")
       + row("Alignement de l'ordre et de la position", sl("trAlign", [["right", "Droite"], ["center", "Centre"], ["left", "Gauche"]], "sm"))
-      + row(ck("trShot", "Ordres, exécutions et positions dans les captures de graphique", true), "", "Affiche vos transactions sur le graphique sous forme de captures d'écran")],
+      + row(ck("trShot", "Ordres, exécutions et positions dans les captures de graphique", true), "", "Affiche vos transactions sur le graphique sous forme de captures d'écran")
+      + row(ck("shotSign", "Signature en bas à gauche des captures", false), "", "« Inner Circle Trader · @pseudo · date et heure » dans le coin des captures d'écran")],
     ["al", "Alertes", sec("Visibilité de la ligne graphique") + row(ck("alertLines", "Lignes d'alerte", true), sw("alertC")) + row(ck("alertActive", "Uniquement les alertes actives", true)) + sec("Notifications") + row(ck("toastAuto", "Masquer automatiquement les toasts", true))],
     ["ev", "Événements", sec("Calendrier économique USD") + row(ck("events", "Événements économiques (calendrier de l'app)", true)) + row(ck("evMed", "Inclure l'impact moyen (orange)", true)) + row(ck("evLine", "Trait à l'heure de chaque news (sur tout le graphique)"), `<button class="gr-btn" data-evv="1">Visibilité…</button>`, "Unités de temps où le trait est affiché (ex. seulement en 1 minute)")]];
   const cur = tabsDef.some(([k]) => k === tab) ? tab : tab === "app" ? "canvas" : tab === "data" ? "sym" : "sym";
@@ -15625,7 +15626,7 @@ function shot(copy) {
     if (withTr) shotTrLabels(g, rr, c);
     g.fillText(`${symCode(c.st.sym)} · ${ivLabel(c.st.iv)} · ${sp.src === "ff" ? "Forex Factory" : sp.x}${b ? `   O ${fmtPx(b[1], sp)}  H ${fmtPx(b[2], sp)}  B ${fmtPx(b[3], sp)}  C ${fmtPx(b[4], sp)}` : ""}`, r0.left - rr.left + 10, r0.top - rr.top + 20); }
   if (!withTr) { Cell.noTr = false; CELLS.forEach((c) => c.markers()); paLines(); }
-  g.font = "11px -apple-system,Roboto,sans-serif"; g.fillStyle = alpha(PR.txt, 0.7); g.fillText(`Inner Circle Trader · @Neal_ICT · ${new Date().toLocaleString("fr-FR", { timeZone: dispTZ() })} (${tzAbbr()})`, 10, rr.height - 8);
+  if (PR.shotSign) { g.font = "11px -apple-system,Roboto,sans-serif"; g.fillStyle = alpha(PR.txt, 0.7); g.fillText(`Inner Circle Trader · @Neal_ICT · ${new Date().toLocaleString("fr-FR", { timeZone: dispTZ() })} (${tzAbbr()})`, 10, rr.height - 8); } /* v1.114.3 : signature des captures en option (coupée par défaut), réglage Trading › shotSign */
   cv.toBlob(async (blob) => { if (!blob) return; if (copy) { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Image copiée dans le presse-papiers"); } catch (e) { toast("Copie impossible : " + e.message, true); } return; }
     const c = activeCell(), a = el("a"); a.href = URL.createObjectURL(blob); a.download = `${symCode(c.st.sym)}_${ivLabel(c.st.iv)}_${nyDate(NOW())}_${nyHMtxt(NOW()).replace(":", "h")}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Image téléchargée"); }, "image/png");
 }

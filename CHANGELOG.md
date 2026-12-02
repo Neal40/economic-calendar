@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.114.3] — 2026-12-02
+### Modifié
+- Graphique : la signature « Inner Circle Trader · @Neal_ICT · date » n'apparaît plus en bas à gauche des **captures d'écran**. Pour la remettre : Paramètres du graphique › Trading › « Signature en bas à gauche des captures ».
+
 ## [1.114.2] — 2026-12-02
 ### Corrigé
 - Graphique : le **texte des niveaux du Fibonacci** s'affiche de nouveau. Quand le texte et les étiquettes avaient la même position (par exemple Droite / Milieu), ils se superposaient et le texte était masqué. Il s'affiche maintenant à la suite de l'étiquette, par exemple « 0 · (27363.50) · zob ».
