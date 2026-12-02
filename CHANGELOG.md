@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.0] — 2026-12-02
+### Ajouté
+- Graphique : **recherche rapide** (**Cmd+K** sur Mac, Ctrl+K sur Windows), comme sur TradingView. Tape « fib », « 15m », « 4h », « NQ », « EMA », « masquer dessins », « paramètres trading »… puis Entrée : l'outil, l'unité de temps, le symbole, l'indicateur ou le réglage s'ouvre directement. Les flèches haut / bas choisissent, Échap ferme.
+- Graphique : **coller une image** sur le graphique. Copie une capture (par exemple ton graphique H4) et fais **Cmd+V** sur le graphique : l'image se pose sous la souris. Tu la déplaces en la glissant et tu la redimensionnes par le coin bas-droit (proportions gardées). Aussi dans Annotations › **Image** pour choisir un fichier.
+- Graphique : outil **Texte ancré** (Annotations) : un texte fixé à l'écran, qui ne bouge pas quand tu fais défiler ou zoomes le graphique. Tu peux le déplacer en le glissant.
+- Graphique : nouvelles entrées dans le **clic droit** : « Ajouter un ordre @ prix… » (ouvre le ticket du compte démo à ce prix, en limite ou stop selon le côté), « Verrouiller la ligne verticale du curseur à cette heure » (une ligne pointillée reste à cette heure sur tous les graphiques) et « Coller le dessin » quand un dessin est copié.
+
 ## [1.115.2] — 2026-12-02
 ### Modifié
 - Graphique : boutons **Vendre / Acheter** redessinés comme sur TradingView : plus grands, arrondis, prix en gros, écart au-dessus de la quantité. Ils sont placés **juste sous la ligne du symbole**, et la légende des indicateurs passe en dessous.

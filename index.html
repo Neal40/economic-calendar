@@ -956,6 +956,13 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-favbar{position:absolute;left:60px;top:46px;z-index:39;display:flex;align-items:center;gap:1px;background:var(--gp);border:1px solid var(--gl);border-radius:6px;padding:2px 4px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .gr-favbar .gr-lt{width:32px;height:30px}
 /* menus, fenêtres */
+/* v1.116 : recherche rapide (Cmd / Ctrl+K) façon TradingView */
+.gr-qs{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.35);display:flex;justify-content:center;align-items:flex-start;padding-top:10vh}
+.gr-qsb{width:min(620px,92vw);max-height:70vh;display:flex;flex-direction:column;background:var(--gp);color:var(--gt);border:1px solid var(--gl);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5);overflow:hidden}
+.gr-qsh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--gl)}.gr-qsh input{flex:1;background:none;border:0;outline:none;color:var(--gt);font-size:16px}
+.gr-qsl{overflow:auto;padding:6px 0}.gr-qsi{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;font-size:14px}.gr-qsi i{width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;opacity:.8}.gr-qsi i svg{width:20px;height:20px}
+.gr-qsi b{font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-qsi em{font-style:normal;font-size:12px;opacity:.55}.gr-qsi kbd{font:11px inherit;opacity:.55;border:1px solid var(--gl);border-radius:4px;padding:1px 5px}
+.gr-qsi.on{background:rgba(41,98,255,.16)}.gr-qse{padding:28px 16px;text-align:center;opacity:.6;font-size:13px}
 .gr-menu{position:fixed;z-index:9000;min-width:200px;max-height:80vh;overflow:auto;background:var(--gp);border:1px solid var(--gl);border-radius:6px;padding:4px 0;box-shadow:0 10px 30px rgba(0,0,0,.45);color:var(--gt);font-size:13px}
 .gr-menu.sub{position:fixed;max-height:70vh}
 .gr-mi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 12px;min-height:32px;white-space:nowrap}.gr-mi:hover{background:var(--gh)}.gr-mi.on{color:var(--ga)}.gr-mi.dis{opacity:.4;pointer-events:none}
@@ -12809,6 +12816,29 @@ const IDB = (() => {
   const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, ko) => { const t = db.transaction("csv", mode), r = fn(t.objectStore("csv")); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); };
   return { get: (k) => tx("readonly", (s) => s.get(k)), set: (k, v) => tx("readwrite", (s) => s.put(v, k)), del: (k) => tx("readwrite", (s) => s.delete(k)), keys: () => tx("readonly", (s) => s.getAllKeys()) };
 })();
+/* v1.116 : images collées sur le graphique (outil « Image ») : IndexedDB « gr-img » (clé = d.img, valeur = data URL réduite à 1 600 px), cache des <img> chargées */
+const IMGDB = (() => { let dbp = null; const open = () => dbp || (dbp = new Promise((ok, ko) => { try { const r = indexedDB.open("gr-img", 1); r.onupgradeneeded = () => r.result.createObjectStore("img"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, ko) => { const t = db.transaction("img", mode), r = fn(t.objectStore("img")); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); };
+  return { get: (k) => tx("readonly", (s) => s.get(k)), set: (k, v) => tx("readwrite", (s) => s.put(v, k)) }; })();
+const IMGC = new Map(), PASTE = { t: 0, fn: () => {} };
+function imgGet(k) { if (!k) return null; let e = IMGC.get(k); if (!e) { e = { im: null }; IMGC.set(k, e); IMGDB.get(k).then((u) => { if (!u) return; const im = new Image(); im.onload = () => { e.im = im; CELLS.forEach((c) => c.redraw()); }; im.src = u; }).catch(() => {}); } return e.im; }
+/** fichier image → data URL réduite (1 600 px max), rangée dans IndexedDB ; place l'image sur le graphique c au point (x, y) en pixels (centre du graphique par défaut) */
+async function imgAdd(file, c, x, y) {
+  c = c || activeCell(); if (!file || !c || !c.DB || !c.DB.length) return;
+  const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(file); });
+  const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("image illisible")); i.src = url; });
+  const M = 1600, k0 = Math.min(1, M / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas"); cv.width = Math.round(im.naturalWidth * k0); cv.height = Math.round(im.naturalHeight * k0);
+  cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); const data = /png/i.test(file.type) ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", 0.9), key = "img-" + uid();
+  await IMGDB.set(key, data); const im2 = new Image(); im2.src = data; IMGC.set(key, { im: im2 });
+  const G = c.geo(), W = c.main.host.clientWidth, H = c.main.host.clientHeight, ar = cv.width / cv.height, pw = Math.round(Math.min(cv.width, W * 0.4, H * 0.5 * ar)), ph = Math.round(pw / ar);
+  const px = fin(x) ? x : W / 2 - pw / 2, py = fin(y) ? y : H / 2 - ph / 2, pt = c.ptAt(px, py, G, { mag: 0, free: true });
+  snap(); const d = stampD({ id: uid(), tool: "img", p: [pt], s: { ...T.img.def, pw, ph, ar }, img: key, done: true }, c); drawsOf(c.st.sym).push(d); selectD(d, c); drawChanged(d); toast("Image ajoutée au graphique");
+}
+function imgPick(c) { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) imgAdd(f, c).catch((e) => toast("Image : " + (e.message || e), true)); }; inp.click(); }
+/* coller une capture (Cmd / Ctrl+V) sur la page Graphique : image du presse-papiers posée sous la souris */
+document.addEventListener("paste", (e) => { if (!viewOn() || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") || (document.activeElement && document.activeElement.isContentEditable)) return;
+  const f = [...((e.clipboardData && e.clipboardData.items) || [])].find((i) => i.kind === "file" && /^image\//.test(i.type)); if (!f) return; clearTimeout(PASTE.t); e.preventDefault(); e.stopPropagation();
+  const c = activeCell(), mp = c && c.mouseP; imgAdd(f.getAsFile(), c, mp ? mp.x : NaN, mp ? mp.y : NaN).catch((er) => toast("Image : " + (er.message || er), true)); }, true);
 const CSVMEM = new Map(); let CSVLIST = [];
 IDB.keys().then((k) => { CSVLIST = (k || []).map(String); }).catch(() => {});
 function parseNYText(s) { // « 2026-11-05 09:30:00 » = heure de New York ; avec Z ou ±hh:mm = son propre fuseau
@@ -13512,6 +13542,13 @@ const T = {
   plabel: { n: "Étiquette de prix", g: "note", np: 1, def: { c: "#2962ff", tc: "#ffffff", fs: 12 }, draw(pen, P, d, G) { const [x, y] = P[0]; const b = pen.text(x + 8, y - 8, G.fp(d.p[0].p), { col: d.s.tc || "#fff", bg: d.s.c, fs: d.s.fs || 12, al: "left", bl: "bottom", pad: 4 }); if (b) pen.fl(d.s.c).st(d.s.c, 1).poly([[x, y], [b.x, b.y + b.h - 6], [b.x + 8, b.y + b.h]], true, true, false); } },
   flag: { n: "Drapeau", g: "note", np: 1, def: { c: "#f23645", w: 2 }, draw(pen, P, d) { const [x, y] = P[0]; pen.st(d.s.c, 2).seg(x, y, x, y - 26); pen.fl(d.s.c).poly([[x, y - 26], [x + 16, y - 21], [x, y - 15]], true, true, false); if (d.txt) pen.text(x + 4, y - 30, d.txt, { col: d.s.c, fs: 12, al: "left", bl: "bottom" }); } },
   pin: { n: "Épingle", g: "note", np: 1, txt: 1, def: { c: "#e91e63", tc: "#ffffff", fs: 12 }, draw(pen, P, d) { const [x, y] = P[0]; pen.fl(d.s.c).st(d.s.c, 1).circ(x, y - 14, 8, true); pen.poly([[x - 5, y - 9], [x + 5, y - 9], [x, y]], true, true, false); pen.fl("#fff").circ(x, y - 14, 3, true, false); if (d.txt) pen.text(x + 12, y - 14, d.txt, { col: d.s.tc || "#fff", bg: alpha(d.s.c, 0.9), fs: d.s.fs || 12, al: "left", bl: "middle", pad: 4 }); } },
+  /* v1.116 : texte ancré (fixé à l'écran, ne bouge pas avec le graphique, déplaçable) et image collée (Cmd / Ctrl+V d'une capture, ou outil Image) */
+  atext: { n: "Texte ancré", g: "note", np: 1, txt: 1, anchor: 1, def: { c: "#d1d4dc", tc: "#d1d4dc", fs: 14, bg: "", b: false, i: false }, draw(pen, P, d) { pen.text(P[0][0], P[0][1], d.txt || "Texte", { col: d.s.tc || d.s.c, fs: d.s.fs || 14, bold: d.s.b, italic: d.s.i, bg: d.s.bg || null, al: "left", bl: "middle", pad: d.s.bg ? 4 : 1 }); } },
+  img: { n: "Image", g: "note", np: 1, def: { pw: 320, ph: 200, o: 1, w: 0, c: "#2962ff" },
+    draw(pen, P, d) { const x = P[0][0], y = P[0][1], w = d.s.pw || 320, h = d.s.ph || 200; if (pen.pre) return; if (pen.hit) { pen.rect(x, y, w, h, true, false); return; }
+      const im = imgGet(d.img), c = pen.c; if (im) { c.save(); c.globalAlpha *= d.s.o ?? 1; c.drawImage(im, x, y, w, h); c.restore(); } else { c.save(); c.fillStyle = "rgba(128,128,128,.15)"; c.fillRect(x, y, w, h); c.restore(); }
+      if (d.s.w > 0) pen.st(d.s.c, d.s.w, 0).rect(x, y, w, h, false, true); },
+    handles(P, d) { return P.length ? [{ x: P[0][0], y: P[0][1], i: 0 }, { x: P[0][0] + (d.s.pw || 320), y: P[0][1] + (d.s.ph || 200), i: 0, k: "isz" }] : []; } },
   emoji: { n: "Émoji / autocollant", g: "note", np: 1, def: { e: "🚀", fs: 28 }, draw(pen, P, d) { pen.text(P[0][0], P[0][1], d.s.e || "🚀", { fs: d.s.fs || 28, al: "center", bl: "middle", col: "#fff" }); } },
   // mesure (temporaire)
   measure: { n: "Règle (mesure)", g: "meas", np: 2, def: { c: "#2962ff", w: 1 }, draw(pen, P, d, G) { T.dprange.draw(pen, P, Object.assign({}, d, { s: { c: "#2962ff", w: 1, f: "rgba(41,98,255,0.15)" } }), G); } },
@@ -13524,7 +13561,7 @@ const TOOL_GROUPS = [
   ["pat", "Figures", ["xabcd", "abcd", "hs", "tri", "drives", "ew5", "ewabc", "ewwxy"]],
   ["pos", "Prévisions et mesures", ["long", "short", "drange", "prange", "dprange", "avwap", "fvp"]],
   ["shape", "Formes et pinceaux", ["brush", "marker", "arrowl", "arrowup", "arrowdn", "rect", "circle", "ellipse", "triangle", "path", "polyline", "curve", "arc"]],
-  ["note", "Annotations", ["text", "note", "pnote", "callout", "plabel", "flag", "pin", "emoji"]],
+  ["note", "Annotations", ["text", "atext", "note", "pnote", "callout", "plabel", "flag", "pin", "emoji", "img"]],
 ];
 const EMOJIS = ["🚀", "🔥", "⭐", "✅", "❌", "⚠️", "💰", "📈", "📉", "🎯", "🐂", "🐻", "👀", "💥", "⏰", "🔔", "💎", "🏁", "🧲", "🧠", "😎", "😱", "🤑", "👍", "👎", "❓", "❗", "🟢", "🔴", "🟡"];
 function circ3(a, b, c) { const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1])); if (Math.abs(d) < 1e-6) return null;
@@ -13979,6 +14016,7 @@ class Cell {
   }
   /** dessins de l'utilisateur ; under = ceux mis « au fond » (d.z === "under", derrière les bougies) ; leurs poignées restent au-dessus */
   paintDraws(c, G, under) {
+    if (!under && DS.lockT != null) { const x = G.x(DS.lockT); if (fin(x)) { c.save(); c.strokeStyle = alpha(PR.txt || "#787b86", 0.75); c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.stroke(); c.restore(); } } // v1.116 : ligne verticale du curseur verrouillée à une heure
     const list = drawsOf(this.st.sym), sel = DS.sel, hov = DS.hover && DS.hover.cell === this ? DS.hover.id : null;
     for (const d of list) { if (!this.visibleD(d)) continue; const def = toolDef(d.tool); if (!def || !def.draw) continue; const P = this.pts(d, G); if (P.some((q) => !fin(q[0]) || !fin(q[1]))) continue;
       const isU = zUnder(d); if (isU !== under) { if (!under && isU && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); continue; }
@@ -14105,7 +14143,7 @@ function posToTicket(d, quiet) { if (!d || (d.tool !== "long" && d.tool !== "sho
   if (!TPF.ex || !TPF.ex.length) TPF.ex = [{ qty: 1 }]; const x = TPF.ex[0]; x.tpOn = true; x.tpM = "price"; x.tp = d.p[1].p; x.slOn = true; x.slM = "price"; x.sl = d.p[2].p; TPF.ex.length = 1;
   PA.posLink = d.id; tpSave(); paRefresh(); if (STATE.panel === "trade") renderTrade(); if (!quiet) toast("Ticket aligné sur la position : entrée, TP et SL"); }
 function selectD(d, cell) { if (d && (d.tool === "long" || d.tool === "short") && STATE.panel === "trade") posToTicket(d); else if (!d || d.id !== PA.posLink) PA.posLink = null; DS.sel = d ? d.id : null; CELLS.forEach((c) => c.redraw()); if (d) showFloat(d, cell); else hideFloat(); refreshTree(); }
-function setTool(t, keep) { if (DS.creating) cancelCreate(); DS.tool = t; if (["cross", "dot", "arrow", "eraser"].includes(t)) { DS.cursor = t; DS.tool = t === "eraser" ? "eraser" : "cross"; CELLS.forEach((c) => c.allCharts().forEach((ch) => ch.applyOptions({ crosshair: { mode: t === "cross" ? (PR.crossMag ? 1 : 0) : 2 } }))); }
+function setTool(t, keep) { if (t === "img") { imgPick(activeCell()); return; } if (DS.creating) cancelCreate(); DS.tool = t; if (["cross", "dot", "arrow", "eraser"].includes(t)) { DS.cursor = t; DS.tool = t === "eraser" ? "eraser" : "cross"; CELLS.forEach((c) => c.allCharts().forEach((ch) => ch.applyOptions({ crosshair: { mode: t === "cross" ? (PR.crossMag ? 1 : 0) : 2 } }))); }
   else if (!keep) { const g = TOOL_GROUPS.find((x) => x[2].includes(t)); if (g) { DS.last[g[0]] = t; LS.set("gr-lasttool", DS.last); } }
   CELLS.forEach((c) => (c.main.host.dataset.cur = t === "eraser" || DS.cursor === "eraser" ? "erase" : DS.cursor === "arrow" && t === "cross" ? "arrow" : T[t] && T[t].np !== -9 ? "draw" : "")); refreshTools(); }
 /** v1.98 : raccourci d'un outil à un point (lignes verticale / horizontale / rayon / croisée) = posé tout de suite sous la souris, sans clic */
@@ -14116,6 +14154,7 @@ function toolNow(tool) { const def = T[tool], c = CELLS.find((x) => x.ptrIn && x
 function cancelCreate() { const c = DS.creating; if (!c) return; DS.creating = null; const L = drawsOf(c.cell.st.sym), i = L.indexOf(c.d); if (i >= 0) { if ((T[c.d.tool].np === 0 || T[c.d.tool].np === -1) && c.d.p.length >= 2) { if (T[c.d.tool].np === 0) c.d.p.pop(); c.d.done = true; finishCreate(c.d, c.cell); return; } L.splice(i, 1); HIST.u.pop(); } c.cell.redraw(); }
 function finishCreate(d, cell) {
   DS.creating = null; d.done = true; const def = T[d.tool];
+  if (def && def.anchor && !d.anch) { const G = cell.geo(), w = cell.main.host.clientWidth || 1, h = cell.main.host.clientHeight || 1; d.anch = d.p.map((q) => [G.x(q.t) / w, G.y(q.p) / h]); }
   if (!DS.stay) setTool(DS.cursor === "eraser" ? "cross" : DS.cursor, true);
   selectD(d, cell); drawChanged(d);
   if (def && def.txt && !d.txt) editText(d, cell, true);
@@ -14146,8 +14185,8 @@ Cell.prototype.down = function (e) {
     if (def.np === -1) { DS.creating = { d, cell: this, k: 0, free: true, down: true }; this.capture(); return; }
     d.p.push({ ...pt }); DS.creating = { d, cell: this, k: 1, x0: x, y0: y, down: true, dragged: false }; this.capture(); this.redraw(); return; }
   const h = this.hit(x, y);
-  if (h) { stopEv(e); selectD(h.d, this); if (h.d.lock || h.d.anch || DS.lockAll) return; if (e.altKey && !h.h) { snap(); const cp = stampD(JSON.parse(JSON.stringify(h.d)), this, true); cp.id = uid(); drawsOf(this.st.sym).push(cp); selectD(cp, this); h.d = cp; }
-    DS.drag = { cell: this, d: h.d, h: h.h || null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), orig: JSON.parse(JSON.stringify(h.d.p)), moved: false }; this.capture(); return; }
+  if (h) { stopEv(e); selectD(h.d, this); if (h.d.lock || DS.lockAll || (h.d.anch && h.h && h.h.k !== "isz")) return; /* v1.116 : un dessin ancré se déplace (il reste fixé à l'écran) */ if (e.altKey && !h.h) { snap(); const cp = stampD(JSON.parse(JSON.stringify(h.d)), this, true); cp.id = uid(); drawsOf(this.st.sym).push(cp); selectD(cp, this); h.d = cp; }
+    DS.drag = { cell: this, d: h.d, h: h.h || null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), orig: JSON.parse(JSON.stringify(h.d.p)), oa: h.d.anch ? JSON.parse(JSON.stringify(h.d.anch)) : null, moved: false }; this.capture(); return; }
   if (DS.sel) selectD(null);
   this.panStart(e);
 };
@@ -14174,7 +14213,9 @@ Cell.prototype.drag = function (e) {
     c.d.p[c.k] = altFlat(c.d, c.k, this.ptAt(x, y, G), e); if (c.down && Math.hypot(x - c.x0, y - c.y0) > 5) c.dragged = true; this.redraw(); return; }
   const g = DS.drag; if (!g || g.cell !== this) return; if (!g.moved) { if (Math.hypot(x - g.x0, y - g.y0) < 3) return; snap(); g.moved = true; }
   const d = g.d, o = g.orig;
-  if (g.h) { const pt = this.ptAt(x, y, G), k = g.h.k, i = g.h.i;
+  if (g.h && g.h.k === "isz") { const P0 = this.pts(d, G)[0], ar = d.s.ar || 0; d.s.pw = Math.max(24, Math.round(x - P0[0])); d.s.ph = ar ? Math.max(16, Math.round(d.s.pw / ar)) : Math.max(16, Math.round(y - P0[1])); }
+  else if (g.oa && d.anch) { const w = this.main.host.clientWidth || 1, hh = this.main.host.clientHeight || 1; d.anch = g.oa.map((a) => [a[0] + (x - g.x0) / w, a[1] + (y - g.y0) / hh]); }
+  else if (g.h) { const pt = this.ptAt(x, y, G), k = g.h.k, i = g.h.i;
     if (k === "c10") { d.p[1].t = pt.t; d.p[0].p = pt.p; } else if (k === "c01") { d.p[0].t = pt.t; d.p[1].p = pt.p; }
     else if (k === "e0") d.p[0].p = pt.p; else if (k === "e1") d.p[1].p = pt.p; else if (k === "l0") d.p[0].t = pt.t; else if (k === "l1") d.p[1].t = pt.t;
     else if (k === "tp") d.p[1].p = pt.p; else if (k === "sl") d.p[2].p = pt.p; else if (k === "w") { d.p[1].t = pt.t; d.p[2].t = pt.t; }
@@ -14264,6 +14305,9 @@ Cell.prototype.ctxMenu = function (e) {
     ...paCtxItems(this, px),
     { t: "Réinitialiser le graphique", k: "Alt+R", f: () => resetChart(this) },
     px != null && { t: `Copier le prix ${fmtPx(px, sp)}`, f: () => { try { navigator.clipboard.writeText(fmtPx(px, sp)); } catch (er) { /* */ } } },
+    DS.clip && DS.clip.kind !== "ind" && { t: "Coller le dessin", k: "Ctrl+V", f: () => { const k = KDEF.find((z) => z[0] === "paste"); if (k) k[3](); } }, // v1.116
+    px != null && paSym() && { t: `Ajouter un ordre @ ${fmtPx(px, sp)}…`, tip: "Ouvre le ticket du compte démo avec ce prix (limite ou stop selon le côté)", f: () => { const q = paPx(this.st.sym); TPF.pxMode = "price"; TPF.px = px; if (q) TPF.type = TPF.side === "sell" ? (px > q.bid ? "limit" : "stop") : (px < q.ask ? "limit" : "stop"); else TPF.type = "limit"; tpSave(); openPanel("trade"); renderTrade(); } },
+    { t: DS.lockT != null ? "Déverrouiller la ligne verticale du curseur" : "Verrouiller la ligne verticale du curseur à cette heure", f: () => { DS.lockT = DS.lockT != null ? null : G.tOfL(Math.round(G.lOfX(x))); CELLS.forEach((cc) => cc.redraw()); } },
     px != null && { t: `Ajouter une alerte à ${fmtPx(px, sp)}`, k: "Alt+Maj+N", f: () => openAlert({ sym: this.st.sym, val: px }) },
     px != null && { t: `Ligne horizontale à ${fmtPx(px, sp)}`, f: () => { snap(); const d = { id: uid(), tool: "hline", sym: undOf(this.st.sym), p: [{ t: G.tOfL(Math.round(G.lOfX(x))), p: px }], s: defStyle("hline"), at: Date.now() }; stampD(d, this); drawsOf(this.st.sym).push(d); drawChanged(d); } },
     "-",
@@ -14304,7 +14348,7 @@ const ICO = {
   brush: sv('<path d="M5 22c3 0 4-2 4-4s2-3 4-1-1 5-4 5M12 15l10-10 2 2-10 10"/>'), marker: sv('<path d="M6 22l3-1 12-12-2-2L7 19zM17 7l3 3" stroke-width="1.5"/>'), arrowl: sv('<path d="M5 22L22 6M15 6h7v7"/>'),
   arrowup: sv('<path d="M14 5l7 8h-4v10h-6V13H7z"/>'), arrowdn: sv('<path d="M14 23l7-8h-4V5h-6v10H7z"/>'), rect: sv('<rect x="5" y="7" width="18" height="14"/>' + dt(5, 7) + dt(23, 7) + dt(5, 21) + dt(23, 21)), circle: sv('<circle cx="14" cy="14" r="9"/>'),
   ellipse: sv('<ellipse cx="14" cy="14" rx="10" ry="6"/>'), triangle: sv('<path d="M14 5l10 17H4z"/>'), path: sv('<path d="M5 21c1-6 5-9 9-9s5 2 9-5"/>' + dt(5, 21) + dt(23, 7)), polyline: sv('<path d="M5 21l5-9 8 3 6-8"/>' + dt(5, 21) + dt(10, 12) + dt(18, 15) + dt(24, 7)),
-  curve: sv('<path d="M4 20C8 4 18 4 24 18"/>'), arc: sv('<path d="M5 20a10 10 0 0 1 18 0"/>'), text: sv('<path d="M7 7h14M14 7v15M11 22h6"/>'), note: sv('<path d="M6 5h16v13l-5 5H6zM17 23v-5h5"/>'),
+  curve: sv('<path d="M4 20C8 4 18 4 24 18"/>'), arc: sv('<path d="M5 20a10 10 0 0 1 18 0"/>'), text: sv('<path d="M7 7h14M14 7v15M11 22h6"/>'), atext: sv('<path d="M8 8h12M14 8v12M11.5 20h5"/><path d="M4 4h3M4 4v3M24 4h-3M24 4v3M4 24h3M4 24v-3M24 24h-3M24 24v-3"/>'), img: sv('<rect x="4.5" y="6.5" width="19" height="15" rx="2"/><circle cx="10" cy="11.5" r="1.8"/><path d="M5 19l5.5-5 4 3.5 3-2.5 5.5 4.5"/>'), note: sv('<path d="M6 5h16v13l-5 5H6zM17 23v-5h5"/>'),
   pnote: sv('<path d="M5 22l6-6M11 10h12v8H11z"/>'), callout: sv('<path d="M5 6h18v12H13l-5 5v-5H5z"/>'), plabel: sv('<path d="M4 14l5-5h15v10H9z"/>'), flag: sv('<path d="M7 24V5M7 5h13l-3 4 3 4H7"/>'),
   pin: sv('<circle cx="14" cy="10" r="5"/><path d="M14 15v9"/>'), emoji: sv('<circle cx="14" cy="14" r="9"/><path d="M10 16c1 2 2.5 3 4 3s3-1 4-3M11 11h.01M17 11h.01"/>'),
   measure: sv('<path d="M4 18L18 4l6 6-14 14zM8 14l2 2M11 11l3 3M14 8l2 2"/>'), zoom: sv('<circle cx="12" cy="12" r="7"/><path d="M17 17l6 6M9 12h6M12 9v6"/>'),
@@ -15014,6 +15058,34 @@ function renderFavBar() { const b = $r("#grFavBar"); if (!b) return; b.hidden = 
     menuAt(x, ["h:" + T[t].n, i > 0 && { t: "Déplacer à gauche", f: () => moveFav(i, i - 1) }, i < btns.length - 1 && { t: "Déplacer à droite", f: () => moveFav(i, i + 1) }, i > 0 && { t: "Mettre au début", f: () => moveFav(i, 0) }, i < btns.length - 1 && { t: "Mettre à la fin", f: () => moveFav(i, btns.length - 1) }, "-", { t: "Retirer des favoris", f: () => toggleFavTool(t) }].filter(Boolean)); };
   b.querySelector(".gr-fgrip").onpointerdown = (e) => { e.preventDefault(); const r = b.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), x0 = e.clientX - r.left, y0 = e.clientY - r.top; const mv = (ev) => { const x = clamp(ev.clientX - pr.left - x0, 0, pr.width - 60), y = clamp(ev.clientY - pr.top - y0, 0, pr.height - 30); b.style.left = x + "px"; b.style.top = y + "px"; }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); LS.set("gr-favpos", [parseInt(b.style.left), parseInt(b.style.top)]); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); }; }
 function toggleLockAll() { DS.lockAll = !DS.lockAll; refreshTools(); toast(DS.lockAll ? "Dessins verrouillés" : "Dessins déverrouillés"); }
+/* v1.116 : recherche rapide façon TradingView : outils de dessin, unités de temps (texte libre : « 15m », « 4h », « 1D »…), symboles, indicateurs, actions et réglages du graphique */
+function qsOpen() {
+  if (document.querySelector(".gr-qs")) return; const c0 = curC(), norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const items = [];
+  const kOf = (id) => { const z = KDEF.find((x) => x[0] === id); return z ? (KEYS[id] || z[2] || [])[0] || "" : ""; };
+  Object.entries(T).forEach(([id, d]) => { if (d && d.n && d.np !== -9 && id !== "cross" && id !== "measure") items.push({ t: d.n, cat: "Outil de dessin", ic: ICO[id], k: kOf(id), f: () => setTool(id) }); });
+  KDEF.forEach(([id, n, k, f]) => { if (id !== "qsearch" && !(T[id] && T[id].n)) items.push({ t: n, cat: "Action", k: (KEYS[id] || k || [])[0] || "", f }); });
+  Object.keys(IND).forEach((id) => items.push({ t: IND[id].n, cat: "Indicateur", f: () => { addInd(curC(), id); } }));
+  SYMS.forEach((v, k) => items.push({ t: symCode(k) + " — " + (v.n || ""), cat: "Symbole", f: () => applySym(k) }));
+  [["sym", "Paramètres : Symbole"], ["leg", "Paramètres : Ligne d'état"], ["sc", "Paramètres : Échelles et lignes"], ["canvas", "Paramètres : Toile"], ["pine", "Paramètres : Scripts Pine"], ["trd", "Paramètres : Trading"], ["al", "Paramètres : Alertes"], ["ev", "Paramètres : Événements"]].forEach(([tab, n]) => items.push({ t: n, cat: "Réglage", f: () => openSettings(tab) }));
+  items.push({ t: DS.hideAll ? "Afficher les dessins" : "Masquer les dessins", cat: "Action", f: toggleHideAll }, { t: PR.priceFront ? "Dessins au premier plan" : "Graphique au premier plan", cat: "Action", f: () => setPriceFront(!PR.priceFront) },
+    { t: "Capture du graphique", cat: "Action", f: () => shot(false) }, { t: "Copier la capture du graphique", cat: "Action", f: () => shot(true) }, { t: "Coller une image sur le graphique", cat: "Outil de dessin", ic: ICO.img, f: () => imgPick(curC()) });
+  const ov = el("div", "gr-qs", `<div class="gr-qsb"><div class="gr-qsh">${ICO.search || ""}<input placeholder="Rechercher un outil, une unité de temps, un symbole, un indicateur, un réglage…" spellcheck="false"></div><div class="gr-qsl"></div></div>`);
+  ROOT.append(ov); const inp = ov.querySelector("input"), L = ov.querySelector(".gr-qsl"); let res = [], cur = 0;
+  const close = () => { ov.remove(); }, run = (it) => { close(); try { it.f(); } catch (e) { console.error(e); } };
+  const draw = () => {
+    const q = norm(inp.value.trim()), words = q.split(/\s+/).filter(Boolean); res = [];
+    if (q) { const iv = typeof ivFromText === "function" ? ivFromText(inp.value.trim()) : null; if (iv) res.push({ t: "Unité de temps " + ivLabel(iv), cat: "Unité de temps", f: () => applyIv(iv) });
+      const sc = (it) => { const n = norm(it.t); if (!words.every((w) => n.includes(w) || norm(it.cat).includes(w))) return -1; return (n.startsWith(q) ? 0 : n.includes(q) ? 1 : 2) + (it.cat === "Outil de dessin" ? 0 : it.cat === "Action" ? 0.1 : 0.2); };
+      res.push(...items.map((it) => [sc(it), it]).filter((x) => x[0] >= 0).sort((a, b) => a[0] - b[0]).slice(0, 60).map((x) => x[1])); }
+    cur = Math.min(cur, Math.max(0, res.length - 1));
+    L.innerHTML = !q ? `<div class="gr-qse">Tape pour chercher des outils, des fonctions et des réglages</div>` : res.length ? res.map((it, i) => `<div class="gr-qsi${i === cur ? " on" : ""}" data-i="${i}"><i>${it.ic || ""}</i><b>${E(it.t)}</b>${it.k ? `<kbd>${E(it.k)}</kbd>` : ""}<em>${E(it.cat)}</em></div>`).join("") : `<div class="gr-qse">Aucun résultat</div>`;
+    const on = L.querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest" }); };
+  inp.oninput = () => { cur = 0; draw(); };
+  inp.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } else if (e.key === "ArrowDown") { e.preventDefault(); cur = Math.min(res.length - 1, cur + 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); cur = Math.max(0, cur - 1); draw(); } else if (e.key === "Enter") { e.preventDefault(); if (res[cur]) run(res[cur]); } e.stopPropagation(); };
+  L.onclick = (e) => { const r = e.target.closest("[data-i]"); if (r) run(res[+r.dataset.i]); }; L.onmousemove = (e) => { const r = e.target.closest("[data-i]"); if (r && +r.dataset.i !== cur) { cur = +r.dataset.i; L.querySelectorAll(".gr-qsi").forEach((x, i) => x.classList.toggle("on", i === cur)); } };
+  ov.onmousedown = (e) => { if (e.target === ov) close(); }; draw(); inp.focus(); void c0;
+}
 function toggleHideAll() { DS.hideAll = !DS.hideAll; CELLS.forEach((c) => c.redraw()); refreshTools(); }
 function removeAllDrawings(sym) { const L = drawsOf(sym), c = activeCell(), keep = c ? L.filter((d) => !c.syncOk(d)) : []; if (L.length === keep.length) return; snap(); L.splice(0, L.length, ...keep); /* v1.94 : seulement les dessins de cette mise en page */ selectD(null); drawChanged(); toast("Dessins de " + undOf(sym) + " supprimés (Ctrl+Z pour annuler)"); }
 
@@ -15680,7 +15752,7 @@ const KDEF = [
   ["cCross", "Curseur croix", ["Ctrl+Alt+C"], () => setTool("cross")], ["cArrow", "Curseur flèche", ["Ctrl+Alt+A"], () => setTool("arrow")], ["cDot", "Curseur point", ["Ctrl+Alt+D"], () => setTool("dot")], ["cErase", "Gomme", ["Ctrl+Alt+E"], () => setTool("eraser")],
   ["max", "Agrandir / restaurer le graphique actif", ["Alt+Enter"], toggleMax], ["next", "Graphique suivant", ["Tab"], () => setActive((STATE.active + 1) % CELLS.length)], ["prev", "Graphique précédent", ["Shift+Tab"], () => setActive((STATE.active - 1 + CELLS.length) % CELLS.length)],
   ["shot", "Capture HD (télécharger)", ["Ctrl+Alt+S"], () => shot(false)], ["copyshot", "Copier l'image", ["Alt+Shift+S"], () => shot(true)], ["full", "Plein écran", ["Shift+F", "F11"], toggleFull], ["save", "Enregistrer la mise en page", ["Ctrl+S"], () => saveLayout()],
-  ["ind", "Indicateurs", ["/"], openIndicators], ["trend", "Ligne de tendance", ["Alt+T"], () => setTool("trend")], ["hline", "Ligne horizontale", ["Alt+H"], () => toolNow("hline")], ["hray", "Rayon horizontal", ["Alt+J"], () => toolNow("hray")],
+  ["qsearch", "Recherche rapide (outils, unités, symboles, indicateurs, réglages)", ["Ctrl+K"], () => qsOpen()], ["ind", "Indicateurs", ["/"], openIndicators], ["trend", "Ligne de tendance", ["Alt+T"], () => setTool("trend")], ["hline", "Ligne horizontale", ["Alt+H"], () => toolNow("hline")], ["hray", "Rayon horizontal", ["Alt+J"], () => toolNow("hray")],
   ["vline", "Ligne verticale", ["Alt+V"], () => toolNow("vline")], ["xline", "Ligne croisée", ["Alt+C"], () => toolNow("xline")], ["fib", "Retracement de Fibonacci", ["Alt+F"], () => setTool("fib")], ["rect", "Rectangle", ["Alt+E"], () => setTool("rect")],
   ["long", "Position longue", ["Alt+Shift+B"], () => setTool("long")], ["short", "Position courte", ["Alt+Shift+V"], () => setTool("short")],
   ["undo", "Annuler", ["Ctrl+Z"], () => undoRedo(false)], ["redo", "Rétablir", ["Ctrl+Y", "Ctrl+Shift+Z"], () => undoRedo(true)], ["del", "Supprimer le dessin sélectionné", ["Delete", "Backspace", "Clic molette"], deleteSel],
@@ -15732,7 +15804,9 @@ document.addEventListener("keydown", (e) => {
   if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable=true]")) return; if (ROOT.querySelector(".gr-ov")) return;
   if (IVB.s && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); e.stopPropagation(); if (e.key === "Enter") ivCommit(); else { IVB.s = ""; ivCommit(); } return; }
   if (DS.sel && !e.ctrlKey && !e.metaKey && !e.altKey && /^Arrow(Up|Down|Left|Right)$/.test(e.key) && arrowMove(e)) return;
-  const k = KMAP.get(comboOf(e).toLowerCase()); if (k && !(k[0] === "next" || k[0] === "prev") || (k && CELLS.length > 1)) { e.preventDefault(); e.stopPropagation(); k[3](); return; }
+  const k = KMAP.get(comboOf(e).toLowerCase());
+  if (k && k[0] === "paste") { clearTimeout(PASTE.t); PASTE.fn = k[3]; PASTE.t = setTimeout(() => PASTE.fn(), 150); return; } // v1.116 : l'événement « paste » décide (image du presse-papiers ou dessin copié)
+  if (k && !(k[0] === "next" || k[0] === "prev") || (k && CELLS.length > 1)) { e.preventDefault(); e.stopPropagation(); k[3](); return; }
   if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key.length === 1) { if (/[0-9]/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (IVB.s && /^[smhdwSHDWMjJ]$/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (/[a-zA-Z]/.test(e.key)) { e.preventDefault(); openSymbolSearch(undefined, e.key.toUpperCase()); } }
 }, true);
 document.addEventListener("keyup", (e) => { KEYMOD.ctrl = e.ctrlKey || e.metaKey; KEYMOD.shift = e.shiftKey; magKeyRefresh(e); });
