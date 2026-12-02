@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.114.1] — 2026-12-02
+### Corrigé
+- Graphique : le texte posé **sur** une ligne verticale (par exemple « London Close ») n'a plus de fond. Avant, un rectangle de la couleur du graphique cachait les zones derrière. Maintenant la ligne s'arrête simplement sous le texte, que le texte soit horizontal ou vertical.
+
 ## [1.114.0] — 2026-12-01
 ### Modifié
 - Paper trading : quand tu **sors une partie** de la position, ce sont **les derniers contrats ajoutés qui sortent en premier**. Exemple : tu ajoutes 20 contrats, ton prix moyen monte ; tu sors ces 20 contrats, ton prix moyen **revient à ton entrée de départ**. Le P&L de cette sortie est calculé sur le prix de ces 20 contrats. Le total gagné ou perdu une fois à plat ne change pas.
