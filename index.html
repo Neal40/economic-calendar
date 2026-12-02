@@ -819,6 +819,21 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-qtb{width:74px;height:32px;border-radius:5px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;box-shadow:0 1px 3px rgba(0,0,0,.3)}.gr-qtb b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}.gr-qtb span{font-size:9px;letter-spacing:.06em}
 .gr-qtb.sell{background:#e04c55}.gr-qtb.buy{background:#3a63f5}.gr-qtb:hover{filter:brightness(1.1)}
 .gr-qtm{display:flex;flex-direction:column;align-items:center;gap:2px}.gr-qtm em{font-style:normal;font-size:10px;color:var(--gt);text-shadow:0 0 3px var(--grbg)}.gr-qtm input{width:34px;height:20px;border-radius:4px;font-size:12px!important;border:1px solid var(--gl);background:var(--gb);color:var(--gt);text-align:center;font-size:14px}
+/* v1.115.2 : boutons Vendre / Acheter façon TradingView (plus grands, arrondis, écart au-dessus de la quantité) */
+.gr-qt{gap:6px;align-items:flex-end}
+.gr-qtb{width:104px;height:40px;border-radius:8px;line-height:1.12;border:0;box-shadow:none;cursor:pointer;transition:filter .12s}
+.gr-qtb b{font-size:15px;letter-spacing:.01em}
+.gr-qtb span{font-size:11px;font-weight:500;letter-spacing:.04em;opacity:.95}
+.gr-qtb.sell{background:#e5484d}
+.gr-qtb.buy{background:#3d63f6}
+.gr-qtb:hover{filter:brightness(1.08)}
+.gr-qtb:active{filter:brightness(.95)}
+.gr-qtm{gap:3px}
+.gr-qtm em{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.gr-qtm input{width:46px;height:28px;border-radius:8px;font-size:16px!important;font-weight:500;background:var(--grbg,var(--gb));-moz-appearance:textfield}
+.gr-qtm input::-webkit-outer-spin-button,.gr-qtm input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.gr-qtm input:focus{outline:none;border-color:#3d63f6}
+.gr-qtsp{height:var(--qth,0px)}
 .gr-pov{position:absolute;inset:0;pointer-events:none;z-index:8}.gr-pov[hidden]{display:none}
 .gr-pol,.gr-pog{position:absolute;transform:translateY(-50%);display:flex;align-items:center;gap:4px;pointer-events:auto;font-size:11.5px;white-space:nowrap;user-select:none}
 .gr-poc,.gr-por{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;border:1px solid #2962ff;background:var(--gb);color:#2962ff}.gr-pol.pos .gr-poc{background:#2962ff;color:#fff}
@@ -13908,7 +13923,7 @@ class Cell {
     const tog = ovl.length ? `<div class="gr-lind gr-ltog" data-tog="1"><button data-a="tog" title="${col ? "Afficher la légende des indicateurs" : "Masquer la légende des indicateurs"}">${col ? `${ICO.chevd}<span>${ovl.length}</span>` : ICO.chevu}</button></div>` : "";
     this.main.leg.classList.toggle("gr-lbg", !!P.legBg); this.main.leg.style.setProperty("--lbga", (P.legBgA ?? 40) / 100);
     { const lc = legColor(); this.main.leg.style.setProperty("--gt", lc.t); this.main.leg.style.setProperty("--gm", lc.m); } // v1.106 : texte de la légende lisible sur le fond du graphique (auto) ou couleur choisie
-    this.main.leg.innerHTML = top + (this.cmpLeg && (this.st.cmp || []).length ? this.cmpLeg : "") + (col ? "" : ovl.map((x) => indRow(x, i)).join("")) + tog;
+    this.main.leg.innerHTML = top + `<div class="gr-qtsp"></div>` + (this.cmpLeg && (this.st.cmp || []).length ? this.cmpLeg : "") + (col ? "" : ovl.map((x) => indRow(x, i)).join("")) + tog;
     this.panes.forEach((p) => { const x = this.st.inds.find((y) => y.id === p.id); p.leg.innerHTML = x ? indRow(x, i) : ""; });
     if (STATE.active === this.idx) refreshDataWin(i, this);
   }
@@ -16301,7 +16316,7 @@ function paTickUI() { ppTick();
 
 /* ----- boutons VENDRE / ACHETER sur le graphique actif ----- */
 function paQuick() {
-  const c = activeCell(); if (!c || PR.trBtns === false || STATE.mode === "tv") { if (PA.qt) PA.qt.hidden = true; return; }
+  const c = activeCell(); if (!c || PR.trBtns === false || STATE.mode === "tv") { if (PA.qt) PA.qt.hidden = true; CELLS.forEach((x) => x.el && x.el.style.removeProperty("--qth")); return; }
   if (!PA.qt || !PA.qt.isConnected) {
     PA.qt = el("div", "gr-qt", `<button class="gr-qtb sell" data-q="sell"><b>—</b><span>VENDRE</span></button><div class="gr-qtm"><em>—</em><input type="number" min="${QSTEP}" step="${QSTEP}" title="Quantité (${QSTEP === 1 ? "1" : "0,1"} à … contrats)"></div><button class="gr-qtb buy" data-q="buy"><b>—</b><span>ACHETER</span></button>`);
     PA.qt.addEventListener("pointerdown", (e) => e.stopPropagation()); PA.qt.addEventListener("mousedown", (e) => e.stopPropagation());
@@ -16311,7 +16326,9 @@ function paQuick() {
       if (!paOk(`${side === "buy" ? "Acheter" : "Vendre"} ${qty} ${symCode(s)} au marché ?`)) return; paPlace({ sym: s, side, type: "market", qty, exits: [] }); };
   }
   if (PA.qt.parentNode !== c.el) c.el.append(PA.qt); PA.qt.hidden = false;
-  const lg = c.main && c.main.leg; if (lg) { const r = lg.getBoundingClientRect(), r0 = c.el.getBoundingClientRect(); PA.qt.style.top = Math.max(8, Math.round(r.bottom - r0.top + 6)) + "px"; }
+  /* v1.115.2 : boutons juste sous la ligne du symbole, la légende des indicateurs passe en dessous (espace .gr-qtsp de la hauteur des boutons) */
+  CELLS.forEach((x) => { if (x !== c && x.el) x.el.style.removeProperty("--qth"); });
+  const lg = c.main && c.main.leg; if (lg) { const row = lg.querySelector(".gr-lrow") || lg, r = row.getBoundingClientRect(), r0 = c.el.getBoundingClientRect(); PA.qt.style.top = Math.max(8, Math.round(r.bottom - r0.top + 6)) + "px"; c.el.style.setProperty("--qth", (PA.qt.offsetHeight + 12) + "px"); }
   const px = paPx(c.st.sym), sp = c.spec, b = PA.qt.querySelectorAll("b"), inp = PA.qt.querySelector("input");
   b[0].textContent = px ? fmtPx(px.bid, sp) : "—"; b[1].textContent = px ? fmtPx(px.ask, sp) : "—"; PA.qt.querySelector("em").textContent = px ? fmtPx(px.ask - px.bid, sp) : "—";
   if (document.activeElement !== inp) inp.value = qN(TPF.qty);
