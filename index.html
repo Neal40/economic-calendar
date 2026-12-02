@@ -1107,7 +1107,8 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-cpk2{position:absolute;left:-2px;right:-2px;height:6px;margin-top:-3px;border-radius:3px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none}
 .gr-col input[hidden]{display:none!important}
 .tvi-multi{flex-wrap:nowrap;gap:6px}.tvi-multi .tvi-num{width:62px}.tvi-multi .tvi-sel{flex:0 1 auto;min-width:96px}.tvi-multi .tvi-il{margin-left:2px;white-space:nowrap}
-.gr-tedit{position:absolute;z-index:60}.gr-tedit textarea{width:260px;height:76px;resize:both;background:var(--gp);color:var(--gt);border:1px solid var(--ga);border-radius:6px;padding:8px;font-size:13px;outline:0;box-shadow:0 8px 24px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text}
+.gr-tedit{position:absolute;z-index:60}
+.gr-tinl textarea{resize:none!important;border:1px solid #2962ff!important;border-radius:2px!important;box-shadow:none!important;overflow:hidden;white-space:pre;caret-color:#2962ff}.gr-tedit textarea{width:260px;height:76px;resize:both;background:var(--gp);color:var(--gt);border:1px solid var(--ga);border-radius:6px;padding:8px;font-size:13px;outline:0;box-shadow:0 8px 24px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text}
 .gr-ivbuf{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:80;background:var(--gp);border:1px solid var(--gl);border-radius:8px;padding:12px 22px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.45)}.gr-ivbuf b{font-size:28px}.gr-ivbuf span{color:var(--gm);font-size:12px}
 .gr-toasts{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);z-index:8000;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 .gr-toast{background:var(--gp);border:1px solid var(--gl);color:var(--gt);border-radius:6px;padding:8px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .4s,transform .4s;max-width:560px}.gr-toast.err{border-color:#f23645}.gr-toast.out{opacity:0;transform:translateY(8px)}
@@ -12831,8 +12832,8 @@ async function imgAdd(file, c, x, y) {
   cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); const data = /png/i.test(file.type) ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", 0.9), key = "img-" + uid();
   await IMGDB.set(key, data); const im2 = new Image(); im2.src = data; IMGC.set(key, { im: im2 });
   const G = c.geo(), W = c.main.host.clientWidth, H = c.main.host.clientHeight, ar = cv.width / cv.height, pw = Math.round(Math.min(cv.width, W * 0.4, H * 0.5 * ar)), ph = Math.round(pw / ar);
-  const px = fin(x) ? x : W / 2 - pw / 2, py = fin(y) ? y : H / 2 - ph / 2, pt = c.ptAt(px, py, G, { mag: 0, free: true });
-  snap(); const d = stampD({ id: uid(), tool: "img", p: [pt], s: { ...T.img.def, pw, ph, ar }, img: key, done: true }, c); drawsOf(c.st.sym).push(d); selectD(d, c); drawChanged(d); toast("Image ajoutée au graphique");
+  const px = fin(x) ? x : W / 2 - pw / 2, py = fin(y) ? y : H / 2 - ph / 2, pt = c.ptAt(px, py, G, { mag: 0, free: true, raw: true }), pt2 = c.ptAt(px + pw, py + ph, G, { mag: 0, free: true, raw: true });
+  snap(); const d = stampD({ id: uid(), tool: "img", p: [pt, pt2], s: { ...T.img.def, pw, ph, ar }, img: key, done: true }, c); drawsOf(c.st.sym).push(d); selectD(d, c); drawChanged(d); toast("Image ajoutée au graphique");
 }
 function imgPick(c) { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) imgAdd(f, c).catch((e) => toast("Image : " + (e.message || e), true)); }; inp.click(); }
 /* coller une capture (Cmd / Ctrl+V) sur la page Graphique : image du presse-papiers posée sous la souris */
@@ -13535,7 +13536,7 @@ const T = {
   arc: { n: "Arc", g: "shape", np: 3, def: { c: "#4caf50", w: 2 }, draw(pen, P, d) { if (P.length < 3) { pen.st(d.s.c, d.s.w).poly(P); return; } const c = circ3(P[0], P[2], P[1]); if (!c) { pen.st(d.s.c, d.s.w).poly(P); return; }
     let a0 = Math.atan2(P[0][1] - c[1], P[0][0] - c[0]), a1 = Math.atan2(P[1][1] - c[1], P[1][0] - c[0]), am = Math.atan2(P[2][1] - c[1], P[2][0] - c[0]); const norm = (a) => (a + PI2 * 4) % PI2; const ccw = !(norm(am - a0) < norm(a1 - a0)); pen.st(d.s.c, d.s.w, d.s.d); if (pen.hit) { const s = ccw ? a1 : a0, e = ccw ? a0 : a1; pen.arc(c[0], c[1], c[2], s, s + norm(e - s)); } else pen.arc(c[0], c[1], c[2], a0, a1, ccw); } },
   // annotations
-  text: { n: "Texte", g: "note", np: 1, txt: 1, def: { c: "#d1d4dc", tc: "#d1d4dc", fs: 14, bg: "", b: false, i: false }, draw(pen, P, d) { pen.text(P[0][0], P[0][1], d.txt || "Texte", { col: d.s.tc || d.s.c, fs: d.s.fs || 14, bold: d.s.b, italic: d.s.i, bg: d.s.bg || null, al: "left", bl: "middle", pad: d.s.bg ? 4 : 1 }); } },
+  text: { n: "Texte", g: "note", np: 1, txt: 1, def: { c: "#d1d4dc", tc: "#d1d4dc", fs: 14, bg: "", b: false, i: false }, draw(pen, P, d) { if (d._ed && !pen.hit) return; pen.text(P[0][0], P[0][1], d.txt || "Texte", { col: d.s.tc || d.s.c, fs: d.s.fs || 14, bold: d.s.b, italic: d.s.i, bg: d.s.bg || null, al: "left", bl: "middle", pad: d.s.bg ? 4 : 1 }); } },
   note: { n: "Note", g: "note", np: 1, txt: 1, def: { c: "#2962ff", tc: "#ffffff", fs: 13 }, draw(pen, P, d) { const [x, y] = P[0]; pen.fl(d.s.c).st(d.s.c, 1).circ(x, y, 5, true); pen.text(x + 10, y - 10, d.txt || "Note", { col: d.s.tc || "#fff", bg: d.s.c, fs: d.s.fs || 13, al: "left", bl: "bottom", pad: 6 }); } },
   pnote: { n: "Note de prix", g: "note", np: 2, txt: 1, def: { c: "#2962ff", tc: "#ffffff", fs: 12 }, draw(pen, P, d, G) { pen.st(d.s.c, 1, 0).seg(P[0][0], P[0][1], P[1][0], P[1][1]); pen.fl(d.s.c).circ(P[0][0], P[0][1], 3, true); pen.text(P[1][0], P[1][1], (d.txt ? d.txt + "\n" : "") + G.fp(d.p[0].p), { col: d.s.tc || "#fff", bg: d.s.c, fs: d.s.fs || 12, al: "center", bl: "bottom", pad: 5 }); } },
   callout: { n: "Bulle", g: "note", np: 2, txt: 1, def: { c: "#ff9800", tc: "#ffffff", fs: 13 }, draw(pen, P, d) { const b = pen.text(P[1][0], P[1][1], d.txt || "Bulle", { col: d.s.tc || "#fff", bg: d.s.c, fs: d.s.fs || 13, al: "center", bl: "middle", pad: 7, rad: 6 }); if (b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; pen.fl(d.s.c).st(d.s.c, 1).poly([[P[0][0], P[0][1]], [cx - 8, cy], [cx + 8, cy]], true, true, false); } } },
@@ -13543,12 +13544,13 @@ const T = {
   flag: { n: "Drapeau", g: "note", np: 1, def: { c: "#f23645", w: 2 }, draw(pen, P, d) { const [x, y] = P[0]; pen.st(d.s.c, 2).seg(x, y, x, y - 26); pen.fl(d.s.c).poly([[x, y - 26], [x + 16, y - 21], [x, y - 15]], true, true, false); if (d.txt) pen.text(x + 4, y - 30, d.txt, { col: d.s.c, fs: 12, al: "left", bl: "bottom" }); } },
   pin: { n: "Épingle", g: "note", np: 1, txt: 1, def: { c: "#e91e63", tc: "#ffffff", fs: 12 }, draw(pen, P, d) { const [x, y] = P[0]; pen.fl(d.s.c).st(d.s.c, 1).circ(x, y - 14, 8, true); pen.poly([[x - 5, y - 9], [x + 5, y - 9], [x, y]], true, true, false); pen.fl("#fff").circ(x, y - 14, 3, true, false); if (d.txt) pen.text(x + 12, y - 14, d.txt, { col: d.s.tc || "#fff", bg: alpha(d.s.c, 0.9), fs: d.s.fs || 12, al: "left", bl: "middle", pad: 4 }); } },
   /* v1.116 : texte ancré (fixé à l'écran, ne bouge pas avec le graphique, déplaçable) et image collée (Cmd / Ctrl+V d'une capture, ou outil Image) */
-  atext: { n: "Texte ancré", g: "note", np: 1, txt: 1, anchor: 1, def: { c: "#d1d4dc", tc: "#d1d4dc", fs: 14, bg: "", b: false, i: false }, draw(pen, P, d) { pen.text(P[0][0], P[0][1], d.txt || "Texte", { col: d.s.tc || d.s.c, fs: d.s.fs || 14, bold: d.s.b, italic: d.s.i, bg: d.s.bg || null, al: "left", bl: "middle", pad: d.s.bg ? 4 : 1 }); } },
-  img: { n: "Image", g: "note", np: 1, def: { pw: 320, ph: 200, o: 1, w: 0, c: "#2962ff" },
-    draw(pen, P, d) { const x = P[0][0], y = P[0][1], w = d.s.pw || 320, h = d.s.ph || 200; if (pen.pre) return; if (pen.hit) { pen.rect(x, y, w, h, true, false); return; }
+  atext: { n: "Texte ancré", g: "note", np: 1, txt: 1, anchor: 1, def: { c: "#d1d4dc", tc: "#d1d4dc", fs: 14, bg: "", b: false, i: false }, draw(pen, P, d) { if (d._ed && !pen.hit) return; pen.text(P[0][0], P[0][1], d.txt || "Texte", { col: d.s.tc || d.s.c, fs: d.s.fs || 14, bold: d.s.b, italic: d.s.i, bg: d.s.bg || null, al: "left", bl: "middle", pad: d.s.bg ? 4 : 1 }); } },
+  img: { n: "Image", g: "note", np: 2, def: { pw: 320, ph: 200, o: 1, w: 0, c: "#2962ff" },
+    /* v1.116.2 : l'image suit le graphique (coin haut-gauche et bas-droit = heure / prix : elle grandit et rapetisse avec le zoom) ; ancienne image à 1 point ou s.fix = taille fixe à l'écran */
+    draw(pen, P, d) { const two = P.length > 1 && !d.s.fix, x = two ? Math.min(P[0][0], P[1][0]) : P[0][0], y = two ? Math.min(P[0][1], P[1][1]) : P[0][1], w = two ? Math.abs(P[1][0] - P[0][0]) : d.s.pw || 320, h = two ? Math.abs(P[1][1] - P[0][1]) : d.s.ph || 200; if (pen.pre || w < 1 || h < 1) return; if (pen.hit) { pen.rect(x, y, w, h, true, false); return; }
       const im = imgGet(d.img), c = pen.c; if (im) { c.save(); c.globalAlpha *= d.s.o ?? 1; c.drawImage(im, x, y, w, h); c.restore(); } else { c.save(); c.fillStyle = "rgba(128,128,128,.15)"; c.fillRect(x, y, w, h); c.restore(); }
       if (d.s.w > 0) pen.st(d.s.c, d.s.w, 0).rect(x, y, w, h, false, true); },
-    handles(P, d) { return P.length ? [{ x: P[0][0], y: P[0][1], i: 0 }, { x: P[0][0] + (d.s.pw || 320), y: P[0][1] + (d.s.ph || 200), i: 0, k: "isz" }] : []; } },
+    handles(P, d) { if (!P.length) return []; const two = P.length > 1 && !d.s.fix; return [{ x: P[0][0], y: P[0][1], i: 0 }, two ? { x: P[1][0], y: P[1][1], i: 1, k: "isz" } : { x: P[0][0] + (d.s.pw || 320), y: P[0][1] + (d.s.ph || 200), i: 0, k: "isz" }]; } },
   emoji: { n: "Émoji / autocollant", g: "note", np: 1, def: { e: "🚀", fs: 28 }, draw(pen, P, d) { pen.text(P[0][0], P[0][1], d.s.e || "🚀", { fs: d.s.fs || 28, al: "center", bl: "middle", col: "#fff" }); } },
   // mesure (temporaire)
   measure: { n: "Règle (mesure)", g: "meas", np: 2, def: { c: "#2962ff", w: 1 }, draw(pen, P, d, G) { T.dprange.draw(pen, P, Object.assign({}, d, { s: { c: "#2962ff", w: 1, f: "rgba(41,98,255,0.15)" } }), G); } },
@@ -13725,6 +13727,12 @@ class Cell {
   constructor(st, idx) {
     this.st = st; this.idx = idx; this.vrPend = !!(st && st.vr); this.feed = null; this.unsub = null; this.DB = []; this.T = []; this.R = {}; this.IS = new Map(); this.cmpS = new Map(); this.panes = []; this.hl = []; this.syncing = false; this.cross = null; this.dead = false;
     this.el = el("div", "gr-cell"); this.el.innerHTML = `<div class="gr-panes"></div><div class="gr-cmsg" hidden></div><div class="gr-ntip" hidden></div><div class="gr-cnav"><button data-nv="zo" title="Dézoomer">−</button><button data-nv="zi" title="Zoomer">+</button><button data-nv="l" title="Défiler vers la gauche">‹</button><button data-nv="r" title="Défiler vers la droite">›</button><button data-nv="rs" title="Revenir à la dernière bougie">⟲</button></div>`;
+    /* v1.116.2 : zoom à la molette / au pavé tactile à la vitesse de TradingView : proportionnel au mouvement (Lightweight Charts zoomait d'un cran entier à chaque petit événement du trackpad du Mac) ; sur l'échelle de prix, zoom autour du bord droit */
+    this.el.addEventListener("wheel", (e) => { if (!e.target.closest || !e.target.closest("canvas") || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); e.stopPropagation();
+      const ts = this.main.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const host = this.main.host.getBoundingClientRect(), sw = (() => { try { return this.main.chart.priceScale("right").width() || 0; } catch (er) { return 0; } })();
+      let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); dy = clamp(dy, -240, 240); const f = Math.exp(dy * (e.ctrlKey ? 0.006 : 0.0016)), x = e.clientX - host.left;
+      let a = x >= 0 && x < host.width - sw ? ts.coordinateToLogical(x) : r.to; if (!fin(a)) a = r.to; const span = r.to - r.from, ns = clamp(span * f, 8, 20000); if (Math.abs(ns - span) < 1e-6) return; const k = ns / span;
+      this.setRange({ from: a - (a - r.from) * k, to: a + (r.to - a) * k }); }, { capture: true, passive: false });
     this.el.querySelector(".gr-cnav").addEventListener("click", (e) => { const b = e.target.closest("[data-nv]"); if (!b) return; const ts = this.main.chart.timeScale(), k = b.dataset.nv, sp0 = ts.options().barSpacing;
       if (k === "zi" || k === "zo") { const r = ts.getVisibleLogicalRange(); if (!r) return; const mid = r.to, w = (r.to - r.from) * (k === "zi" ? 0.75 : 1.33); ts.setVisibleLogicalRange({ from: mid - w, to: mid }); }
       if (k === "l" || k === "r") { const r = ts.getVisibleLogicalRange(); if (!r) return; const d = (r.to - r.from) * 0.25 * (k === "l" ? -1 : 1); ts.setVisibleLogicalRange({ from: r.from + d, to: r.to + d }); }
@@ -13749,7 +13757,7 @@ class Cell {
       timeScale: { visible: !!last, borderColor: P.scaleLineC || P.gridC, tickMarkFormatter: tickFmt, timeVisible: intra, secondsVisible: sec, rightOffset: P.rightOffset, barSpacing: 7, minBarSpacing: 0.3, shiftVisibleRangeOnNewBar: true, allowShiftVisibleRangeOnWhitespaceReplacement: true, lockVisibleTimeRangeOnResize: true },
       localization: { locale: "fr-FR", timeFormatter: (t) => fmtTimeLbl(typeof t === "number" ? t : Date.UTC(t.year, t.month - 1, t.day) / 1000, intra, sec), priceFormatter: isMain ? (p) => fmtPx(p, this.spec) : undefined },
       watermark: { visible: isMain && !!P.wm, text: symCode(this.st.sym) + (P.wm === 2 ? "" : ", " + ivLabel(this.st.iv)), color: P.wmC || (P.theme === "light" ? "rgba(19,23,34,0.07)" : "rgba(209,212,220,0.07)"), fontSize: 56, horzAlign: "center", vertAlign: "center" },
-      handleScale: { axisPressedMouseMove: { time: true, price: true }, mouseWheel: true, pinch: true }, handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }, kineticScroll: { mouse: false, touch: true } };
+      handleScale: { axisPressedMouseMove: { time: true, price: true }, mouseWheel: false, pinch: true }, handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }, kineticScroll: { mouse: false, touch: true } };
   }
   mkPane(id) {
     const p = { id, el: el("div", "gr-pane" + (id ? " gr-sub" : "")), host: null, chart: null, leg: null, series: new Map(), anchor: null, layer: null };
@@ -14213,7 +14221,9 @@ Cell.prototype.drag = function (e) {
     c.d.p[c.k] = altFlat(c.d, c.k, this.ptAt(x, y, G), e); if (c.down && Math.hypot(x - c.x0, y - c.y0) > 5) c.dragged = true; this.redraw(); return; }
   const g = DS.drag; if (!g || g.cell !== this) return; if (!g.moved) { if (Math.hypot(x - g.x0, y - g.y0) < 3) return; snap(); g.moved = true; }
   const d = g.d, o = g.orig;
-  if (g.h && g.h.k === "isz") { const P0 = this.pts(d, G)[0], ar = d.s.ar || 0; d.s.pw = Math.max(24, Math.round(x - P0[0])); d.s.ph = ar ? Math.max(16, Math.round(d.s.pw / ar)) : Math.max(16, Math.round(y - P0[1])); }
+  if (g.h && g.h.k === "isz") { const P0 = this.pts(d, G)[0], ar = d.s.ar || 0, nw = Math.max(24, Math.round(x - P0[0])), nh = ar ? Math.max(16, Math.round(nw / ar)) : Math.max(16, Math.round(y - P0[1]));
+    if (d.p.length > 1 && !d.s.fix) { if (d.anch && d.anch.length > 1) { const W = this.main.host.clientWidth || 1, H = this.main.host.clientHeight || 1; d.anch[1] = [(P0[0] + nw) / W, (P0[1] + nh) / H]; } else d.p[1] = this.ptAt(P0[0] + nw, P0[1] + nh, G, { mag: 0, free: true, raw: true }); }
+    else { d.s.pw = nw; d.s.ph = nh; } }
   else if (g.oa && d.anch) { const w = this.main.host.clientWidth || 1, hh = this.main.host.clientHeight || 1; d.anch = g.oa.map((a) => [a[0] + (x - g.x0) / w, a[1] + (y - g.y0) / hh]); }
   else if (g.h) { const pt = this.ptAt(x, y, G), k = g.h.k, i = g.h.i;
     if (k === "c10") { d.p[1].t = pt.t; d.p[0].p = pt.p; } else if (k === "c01") { d.p[0].t = pt.t; d.p[1].p = pt.p; }
@@ -15208,7 +15218,23 @@ function zMove(d, c, k) { const L = drawsOf(c.st.sym); if (L.indexOf(d) < 0) ret
   drawChanged(d); CELLS.forEach((x) => x.redraw()); toast(zUnder(d) ? "Dessin derrière le prix" : "Dessin devant le prix"); }
 /** v1.110 : graphique (bougies) au premier plan = tous les dessins derrière le prix, sauf ceux remis devant un par un */
 function setPriceFront(on) { PR.priceFront = !!on; Object.values(DRAW).forEach((L) => (L || []).forEach((d) => { if (d.z === "over") delete d.z; })); drawChanged(); savePrefs(); CELLS.forEach((x) => x.redraw()); toast(on ? "Graphique au premier plan : les dessins passent derrière les bougies" : "Dessins au premier plan"); }
+/* v1.116.2 : texte et texte ancré écrits directement sur le graphique, comme TradingView : le texte s'écrit à sa place, avec sa police, sa taille et sa couleur ;
+   Entrée = nouvelle ligne, Échap ou clic ailleurs = valider (un texte vide est retiré) */
+function editTextInline(d, c, isNew) {
+  const G = c.geo(), P = c.pts(d, G), r = c.main.host.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), s = d.s, fs = s.fs || 14, pad = s.bg ? 4 : 1;
+  const box = el("div", "gr-tedit gr-tinl"), ta = document.createElement("textarea"); ta.value = d.txt || ""; ta.spellcheck = false; box.append(ta); ROOT.append(box);
+  ta.style.cssText = `font:${s.i ? "italic " : ""}${s.b ? "bold " : ""}${fs}px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif;line-height:${Math.round(fs * 1.3)}px;color:${s.tc || s.c || "#d1d4dc"};background:${s.bg || "transparent"};padding:${pad}px`;
+  const fit = () => { const L = ta.value.split("\n"), m = document.createElement("canvas").getContext("2d"); m.font = ta.style.font; const w = Math.max(...L.map((l) => m.measureText(l || " ").width), m.measureText("Texte").width); ta.style.width = Math.ceil(w + pad * 2 + 8) + "px"; ta.style.height = L.length * Math.round(fs * 1.3) + pad * 2 + 2 + "px";
+    box.style.left = r.left - pr.left + P[0][0] - 1 + "px"; box.style.top = r.top - pr.top + P[0][1] - ta.offsetHeight / 2 + "px"; };
+  d._ed = 1; c.redraw(); fit(); setTimeout(() => { ta.focus(); ta.select(); }, 0);
+  ta.oninput = () => { fit(); };
+  const done = () => { if (!box.isConnected) return; box.remove(); delete d._ed; const v = ta.value.replace(/\s+$/, ""); if (v !== (d.txt || "")) { if (!isNew) snap(); d.txt = v; }
+    if (!d.txt) { const f = findD(d.id); if (f) { f.list.splice(f.i, 1); selectD(null); } drawChanged(); } else drawChanged(d); };
+  ta.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) { e.preventDefault(); done(); } };
+  ta.onblur = () => setTimeout(done, 80);
+}
 function editText(d, c, isNew) {
+  if (d.tool === "text" || d.tool === "atext") return editTextInline(d, c, isNew);
   const G = c.geo(), P = c.pts(d, G), r = c.main.host.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), box = el("div", "gr-tedit");
   box.innerHTML = `<textarea placeholder="Texte… (Entrée = valider, Maj+Entrée = nouvelle ligne)">${E(d.txt || "")}</textarea>`; ROOT.append(box);
   const pt = P[d.tool === "callout" || d.tool === "pnote" ? 1 : 0] || P[0]; box.style.left = clamp(r.left - pr.left + pt[0], 0, pr.width - 260) + "px"; box.style.top = clamp(r.top - pr.top + pt[1] + 12, 0, pr.height - 90) + "px";

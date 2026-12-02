@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.2] — 2026-12-02
+### Modifié
+- Graphique : une **image collée suit maintenant le graphique** : elle grandit et rapetisse quand tu zoomes, comme un rectangle (ses coins sont accrochés à l'heure et au prix). Les images collées avant cette version gardent leur taille fixe.
+- Graphique : **Texte** et **Texte ancré** s'écrivent directement sur le graphique, comme sur TradingView, avec la police, la taille et la couleur du texte. **Entrée** = nouvelle ligne, **Échap** ou un clic ailleurs = valider. Un texte vide est retiré.
+- Graphique : le **zoom à la molette et au pavé tactile** va à la vitesse de TradingView, en suivant l'amplitude du geste. Avant, chaque petit mouvement du trackpad du Mac zoomait d'un cran entier. Sur l'échelle de prix, le zoom se fait autour du bord droit.
+
 ## [1.116.1] — 2026-12-02
 ### Modifié
 - Graphique : boutons **Vendre / Acheter** ramenés à la taille de ceux de TradingView (plus compacts, case de quantité plus petite).
