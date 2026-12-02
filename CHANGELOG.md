@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.115.1] — 2026-12-02
+### Corrigé
+- Backtesteur : un fichier de bougies qui contient **plusieurs contrats** (colonne symbol / contract, par exemple MNQU6 et MNQZ6) ne mélange plus les deux. Chaque séance, seul le contrat le plus échangé est gardé, et les écarts de calendrier sont ignorés. Avant, les bougies des deux contrats (≈ 300 points d'écart) s'alternaient et le chart du replay était plein de « tirets ».
+
 ## [1.115.0] — 2026-12-02
 ### Ajouté
 - Paper trading : **double-clic sur le SL** (son étiquette ou sa ligne) = stop déplacé à ton **prix d'entrée** (breakeven). Si le prix n'a pas encore dépassé ton entrée, l'app te le dit et ne bouge rien.

@@ -154,3 +154,18 @@ test("cleanBars : séance clairsemée retirée, première et dernière séances 
   assert.strictEqual(r.rows.length, 50 + 1300 + 1300 + 40);
   assert.strictEqual(r.removed.thinSessions, 1);
 });
+
+test("v1.115 : fichier à plusieurs contrats (colonne symbol) : le contrat le plus échangé de la séance gagne, écarts de calendrier ignorés", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-")), csv = path.join(dir, "data_csv"); fs.mkdirSync(csv);
+  try {
+    const t = Date.parse("2026-07-24T14:30:00Z") / 1000, H = "ts,symbol,open,high,low,close,volume";
+    const L = (s, sym, c, v) => `${s},${sym},${c},${c + 1},${c - 1},${c},${v}`;
+    fs.writeFileSync(path.join(csv, "MNQ_m1.csv"), [H,
+      L(t, "MNQZ6", 29100, 2), L(t, "MNQU6", 28800, 500), L(t, "MNQU6-MNQZ6", -300, 9),
+      L(t + 60, "MNQU6", 28805, 400),
+      L(t + 120, "MNQZ6", 29110, 1),                       // minute où seul le contrat secondaire a échangé : retirée
+      L(t + 180, "MNQU6", 28810, 450), L(t + 180, "MNQZ6", 29112, 3), ""].join("\n"));
+    const S = create(dir, { csvDirs: [csv] });
+    assert.deepStrictEqual((await S.read("MNQ", t, t + 180, "m1")).map((r) => [r[0] - t, r[4]]), [[0, 28800], [60, 28805], [180, 28810]]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

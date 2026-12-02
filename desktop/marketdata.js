@@ -69,30 +69,44 @@ function bank(MAXB = 400 * 1048576) {
   let tick = 0;
   async function parse(file, size) {
     let cap = Math.max(256, Math.ceil(size / 48)), a = new Float64Array(cap * 6), n = 0, rest = "", cols = null, sorted = true, lastT = -Infinity;
+    /* v1.115 : fichiers à plusieurs contrats (colonne symbol / contract / instrument, ex. MNQU6 et MNQZ6 à la même minute) : on garde, chaque séance,
+       le contrat le plus échangé (le « front »), et à heure égale la bougie au plus gros volume. Avant, la 1re ligne d'une minute gagnait : bougies de deux
+       contrats mélangées (≈ 300 pts d'écart sur le NQ), chart en « tirets ». Les écarts de calendrier (« MNQU6-MNQZ6 ») sont ignorés. */
+    let sy = null, SYM = new Map(), sid = [];
     const line = (L) => {
       if (!L) return;
       if (L.charCodeAt(L.length - 1) === 13) { L = L.slice(0, -1); if (!L) return; }
       const f = L.split(cols ? cols.sep : /[;,]/);
       if (!cols) {
         const head = f.map((x) => x.trim().toLowerCase()), idx = (names) => head.findIndex((h) => names.includes(h));
-        cols = { sep: L.includes(";") && !L.includes(",") ? ";" : ",", t: idx(["ts", "timestamp", "unix", "time"]), o: idx(["open", "o"]), h: idx(["high", "h"]), l: idx(["low", "l"]), c: idx(["close", "c"]), v: idx(["volume", "vol", "v"]) };
+        cols = { sep: L.includes(";") && !L.includes(",") ? ";" : ",", t: idx(["ts", "timestamp", "unix", "time"]), o: idx(["open", "o"]), h: idx(["high", "h"]), l: idx(["low", "l"]), c: idx(["close", "c"]), v: idx(["volume", "vol", "v"]), s: idx(["symbol", "contract", "instrument", "raw_symbol", "ticker", "sym"]) };
         if (cols.t < 0 || cols.o < 0 || cols.h < 0 || cols.l < 0 || cols.c < 0) throw new Error("colonnes ts / open / high / low / close introuvables dans " + path.basename(file));
         return;
       }
       let t = +f[cols.t]; if (f[cols.t] === "" || !isFinite(t)) t = parseNY(String(f[cols.t] || "").trim()); if (t > 1e12) t = Math.floor(t / 1000);
       if (!isFinite(t)) return;
-      if (t === lastT) return; // doublon (synchro interrompue)
+      let code = -1; if (cols.s >= 0) { const nm = String(f[cols.s] || "").trim(); if (/[-:\s]/.test(nm.replace(/^\s+|\s+$/g, ""))) return; code = SYM.get(nm); if (code === undefined) { code = SYM.size; SYM.set(nm, code); } }
+      const vol = cols.v >= 0 ? +f[cols.v] || 0 : 0;
+      if (t === lastT && cols.s < 0) return; // doublon (synchro interrompue) ; avec une colonne contrat, tri fait après le choix du contrat de la séance
       if (t < lastT) sorted = false; else lastT = t;
       if (n === cap) { cap *= 2; const b = new Float64Array(cap * 6); b.set(a); a = b; }
-      const k = n * 6; a[k] = t; a[k + 1] = +f[cols.o]; a[k + 2] = +f[cols.h]; a[k + 3] = +f[cols.l]; a[k + 4] = +f[cols.c]; a[k + 5] = cols.v >= 0 ? +f[cols.v] || 0 : 0; n++;
+      const k = n * 6; a[k] = t; a[k + 1] = +f[cols.o]; a[k + 2] = +f[cols.h]; a[k + 3] = +f[cols.l]; a[k + 4] = +f[cols.c]; a[k + 5] = vol; if (cols.s >= 0) sid[n] = code; n++;
     };
     for await (const chunk of fs.createReadStream(file, { encoding: "utf8", highWaterMark: 1 << 20 })) {
       const parts = (rest + chunk).split("\n"); rest = parts.pop();
       for (let i = 0; i < parts.length; i++) line(parts[i]);
     }
     line(rest);
-    if (!sorted) { // fichier pas dans l'ordre : tri par heure puis doublons retirés
-      const ix = Array.from({ length: n }, (_, i) => i).sort((x, y) => a[x * 6] - a[y * 6]), b = new Float64Array(n * 6); let m = 0;
+    if (SYM.size > 1) { // plusieurs contrats : contrat dominant par séance (journée CME qui commence à 18:00 NY ≈ 22:00 UTC)
+      const day = (t) => Math.floor((t + 2 * 3600) / 86400), vol = new Map();
+      for (let i = 0; i < n; i++) { const key = day(a[i * 6]) + ":" + sid[i]; vol.set(key, (vol.get(key) || 0) + a[i * 6 + 5]); }
+      const best = new Map(); for (const [key, v] of vol) { const [d, c] = key.split(":"); const b0 = best.get(d); if (!b0 || v > b0[1]) best.set(d, [+c, v]); }
+      let m = 0; for (let i = 0; i < n; i++) { const b0 = best.get(String(day(a[i * 6]))); if (b0 && b0[0] !== sid[i]) continue; if (m !== i) a.copyWithin(m * 6, i * 6, i * 6 + 6); m++; }
+      n = m;
+    }
+    if (cols && cols.s >= 0 && sorted) { let m = 0; for (let i = 0; i < n; i++) { if (m && a[i * 6] === a[(m - 1) * 6]) { if (a[i * 6 + 5] > a[(m - 1) * 6 + 5]) a.copyWithin((m - 1) * 6, i * 6, i * 6 + 6); continue; } if (m !== i) a.copyWithin(m * 6, i * 6, i * 6 + 6); m++; } n = m; }
+    if (!sorted) { // fichier pas dans l'ordre : tri par heure puis doublons retirés (plus gros volume gardé quand il y a plusieurs contrats)
+      const ix = Array.from({ length: n }, (_, i) => i).sort((x, y) => a[x * 6] - a[y * 6] || (SYM.size > 1 ? a[y * 6 + 5] - a[x * 6 + 5] : x - y)), b = new Float64Array(n * 6); let m = 0;
       for (const i of ix) { if (m && a[i * 6] === b[(m - 1) * 6]) continue; b.set(a.subarray(i * 6, i * 6 + 6), m * 6); m++; }
       a = b; n = m;
     }
