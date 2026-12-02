@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.1] — 2026-12-02
+### Modifié
+- Graphique : boutons **Vendre / Acheter** ramenés à la taille de ceux de TradingView (plus compacts, case de quantité plus petite).
+
 ## [1.116.0] — 2026-12-02
 ### Ajouté
 - Graphique : **recherche rapide** (**Cmd+K** sur Mac, Ctrl+K sur Windows), comme sur TradingView. Tape « fib », « 15m », « 4h », « NQ », « EMA », « masquer dessins », « paramètres trading »… puis Entrée : l'outil, l'unité de temps, le symbole, l'indicateur ou le réglage s'ouvre directement. Les flèches haut / bas choisissent, Échap ferme.
