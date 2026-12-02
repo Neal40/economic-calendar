@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.3] — 2026-12-02
+### Modifié
+- Graphique : faire défiler la molette ou le pavé tactile **sur l'échelle de prix** (la colonne des prix à droite) **resserre ou étire les prix** autour du curseur, en douceur, comme TradingView. Avant, ça zoomait le temps beaucoup trop vite. Double-clic sur l'échelle ou bouton « auto » pour revenir au réglage automatique.
+
 ## [1.116.2] — 2026-12-02
 ### Modifié
 - Graphique : une **image collée suit maintenant le graphique** : elle grandit et rapetisse quand tu zoomes, comme un rectangle (ses coins sont accrochés à l'heure et au prix). Les images collées avant cette version gardent leur taille fixe.
