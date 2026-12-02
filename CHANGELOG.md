@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.4] — 2026-12-02
+### Ajouté
+- Graphique : **sélection de plusieurs dessins**, comme sur TopstepX. **Cmd + glisser** (Ctrl + glisser sur Windows) dans le vide trace un rectangle bleu : tous les dessins qu'il touche sont sélectionnés. **Cmd + clic** sur un dessin l'ajoute à la sélection ou l'en retire. Ensuite : glisser un des dessins déplace tout le groupe, Suppr les retire tous, et le clic droit applique l'action à tous. Un clic dans le vide désélectionne.
+
 ## [1.116.3] — 2026-12-02
 ### Modifié
 - Graphique : faire défiler la molette ou le pavé tactile **sur l'échelle de prix** (la colonne des prix à droite) **resserre ou étire les prix** autour du curseur, en douceur, comme TradingView. Avant, ça zoomait le temps beaucoup trop vite. Double-clic sur l'échelle ou bouton « auto » pour revenir au réglage automatique.

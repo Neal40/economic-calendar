@@ -765,6 +765,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--gl);border-top-color:var(--ga);animation:grSpin .8s linear infinite}@keyframes grSpin{to{transform:rotate(360deg)}}
 .gr-ntip{position:absolute;z-index:7;background:var(--gp);border:1px solid var(--gl);border-radius:6px;padding:6px 8px;font-size:12px;max-width:280px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 .gr-ntip div{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gr-ntip i{width:8px;height:8px;border-radius:50%;flex:none}
+.gr-msel{position:absolute;z-index:5;background:rgba(41,98,255,.25);border:1px solid #2962ff;pointer-events:none}
 .gr-zoom{position:absolute;z-index:5;background:rgba(41,98,255,.15);border-left:1px solid var(--ga);border-right:1px solid var(--ga);pointer-events:none}
 /* barre du bas */
 .gr-btn.gr-nvis{display:block;margin:0 10px 6px auto;height:24px;font-size:11px}
@@ -14032,9 +14033,9 @@ class Cell {
     if (!under && DS.lockT != null) { const x = G.x(DS.lockT); if (fin(x)) { c.save(); c.strokeStyle = alpha(PR.txt || "#787b86", 0.75); c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.stroke(); c.restore(); } } // v1.116 : ligne verticale du curseur verrouillée à une heure
     const list = drawsOf(this.st.sym), sel = DS.sel, hov = DS.hover && DS.hover.cell === this ? DS.hover.id : null;
     for (const d of list) { if (!this.visibleD(d)) continue; const def = toolDef(d.tool); if (!def || !def.draw) continue; const P = this.pts(d, G); if (P.some((q) => !fin(q[0]) || !fin(q[1]))) continue;
-      const isU = zUnder(d); if (isU !== under) { if (!under && isU && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); continue; }
+      const isU = zUnder(d); if (isU !== under) { if (!under && isU && (sel === d.id || TSEL.has(d.id) || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); continue; }
       c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; const pen = new Pen(c, false); if (PR.txtGap !== false) { const pp = new PrePen(c); try { def.draw(pp, P, d, G); } catch (e) { } c.restore(); c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; if (pp.tb.length) pen.ag = pp.tb; } try { def.draw(pen, P, d, G); } catch (e) { console.error(e); } c.restore();
-      if (!under && (sel === d.id || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); }
+      if (!under && (sel === d.id || TSEL.has(d.id) || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); }
   }
   paintHandles(c, d, P, def) { const hs = def.handles ? def.handles(P, d) : P.map((q, i) => ({ x: q[0], y: q[1], i })); c.save(); c.setLineDash([]); hs.forEach((h) => { c.fillStyle = PR.bg; c.strokeStyle = "#2962ff"; c.lineWidth = 1.5; c.beginPath(); c.arc(h.x, h.y, 5, 0, PI2); c.fill(); c.stroke(); }); c.restore(); } // v1.94 : poignées toujours rondes (comme TradingView)
   paintInd(c, G) {
@@ -14155,7 +14156,7 @@ function posToTicket(d, quiet) { if (!d || (d.tool !== "long" && d.tool !== "sho
   TPF.side = buy ? "buy" : "sell"; TPF.type = px ? (buy ? (e < px.ask ? "limit" : "stop") : (e > px.bid ? "limit" : "stop")) : "limit"; TPF.pxMode = "price"; TPF.px = e;
   if (!TPF.ex || !TPF.ex.length) TPF.ex = [{ qty: 1 }]; const x = TPF.ex[0]; x.tpOn = true; x.tpM = "price"; x.tp = d.p[1].p; x.slOn = true; x.slM = "price"; x.sl = d.p[2].p; TPF.ex.length = 1;
   PA.posLink = d.id; tpSave(); paRefresh(); if (STATE.panel === "trade") renderTrade(); if (!quiet) toast("Ticket aligné sur la position : entrée, TP et SL"); }
-function selectD(d, cell) { if (d && (d.tool === "long" || d.tool === "short") && STATE.panel === "trade") posToTicket(d); else if (!d || d.id !== PA.posLink) PA.posLink = null; DS.sel = d ? d.id : null; CELLS.forEach((c) => c.redraw()); if (d) showFloat(d, cell); else hideFloat(); refreshTree(); }
+function selectD(d, cell) { if (!d || !TSEL.has(d.id)) TSEL.clear(); if (d && (d.tool === "long" || d.tool === "short") && STATE.panel === "trade") posToTicket(d); else if (!d || d.id !== PA.posLink) PA.posLink = null; DS.sel = d ? d.id : null; CELLS.forEach((c) => c.redraw()); if (d) showFloat(d, cell); else hideFloat(); refreshTree(); }
 function setTool(t, keep) { if (t === "img") { imgPick(activeCell()); return; } if (DS.creating) cancelCreate(); DS.tool = t; if (["cross", "dot", "arrow", "eraser"].includes(t)) { DS.cursor = t; DS.tool = t === "eraser" ? "eraser" : "cross"; CELLS.forEach((c) => c.allCharts().forEach((ch) => ch.applyOptions({ crosshair: { mode: t === "cross" ? (PR.crossMag ? 1 : 0) : 2 } }))); }
   else if (!keep) { const g = TOOL_GROUPS.find((x) => x[2].includes(t)); if (g) { DS.last[g[0]] = t; LS.set("gr-lasttool", DS.last); } }
   CELLS.forEach((c) => (c.main.host.dataset.cur = t === "eraser" || DS.cursor === "eraser" ? "erase" : DS.cursor === "arrow" && t === "cross" ? "arrow" : T[t] && T[t].np !== -9 ? "draw" : "")); refreshTools(); }
@@ -14198,6 +14199,12 @@ Cell.prototype.down = function (e) {
     if (def.np === -1) { DS.creating = { d, cell: this, k: 0, free: true, down: true }; this.capture(); return; }
     d.p.push({ ...pt }); DS.creating = { d, cell: this, k: 1, x0: x, y0: y, down: true, dragged: false }; this.capture(); this.redraw(); return; }
   const h = this.hit(x, y);
+  /* v1.116.4 : Cmd (Mac) / Ctrl (Windows) + clic sur un dessin = l'ajouter / l'enlever de la sélection ; Cmd / Ctrl + glisser dans le vide = rectangle de sélection (comme TopstepX) */
+  if (multiKey(e) && (!def || DS.tool === "cross")) { stopEv(e);
+    if (h) { const id = h.d.id; if (DS.sel && DS.sel !== id) TSEL.add(DS.sel); if (TSEL.has(id)) { TSEL.delete(id); const nx = [...TSEL][0]; DS.sel = nx || null; } else { TSEL.add(id); DS.sel = id; } if (TSEL.size === 1) TSEL.clear(); hideFloat(); CELLS.forEach((cc) => cc.redraw()); refreshTree(); return; }
+    DS.box = { cell: this, x0: x, y0: y, x1: x, y1: y, add: !!DS.sel }; this.capture(); return; }
+  if (h && TSEL.size > 1 && TSEL.has(h.d.id) && !h.h && !DS.lockAll) { stopEv(e); const M = [...TSEL].map((id) => (findD(id) || {}).d).filter((q) => q && !q.lock && !q.anch); DS.sel = h.d.id;
+    DS.drag = { cell: this, d: h.d, h: null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), orig: JSON.parse(JSON.stringify(h.d.p)), grp: M.map((q) => ({ d: q, o: JSON.parse(JSON.stringify(q.p)) })), moved: false }; this.capture(); return; }
   if (h) { stopEv(e); selectD(h.d, this); if (h.d.lock || DS.lockAll || (h.d.anch && h.h && h.h.k !== "isz")) return; /* v1.116 : un dessin ancré se déplace (il reste fixé à l'écran) */ if (e.altKey && !h.h) { snap(); const cp = stampD(JSON.parse(JSON.stringify(h.d)), this, true); cp.id = uid(); drawsOf(this.st.sym).push(cp); selectD(cp, this); h.d = cp; }
     DS.drag = { cell: this, d: h.d, h: h.h || null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), orig: JSON.parse(JSON.stringify(h.d.p)), oa: h.d.anch ? JSON.parse(JSON.stringify(h.d.anch)) : null, moved: false }; this.capture(); return; }
   if (DS.sel) selectD(null);
@@ -14220,6 +14227,7 @@ Cell.prototype.capture = function () { // suivre la souris hors du graphique pen
 Cell.prototype.drag = function (e) {
   KEYMOD.ctrl = e.ctrlKey || e.metaKey; const { x, y } = this.evPos(e), G = this.geo();
   if (DS.zoom && DS.zoom.cell === this) { DS.zoom.x1 = x; DS.zoom.y1 = y; this.zoomBox(); return; }
+  if (DS.box && DS.box.cell === this) { DS.box.x1 = x; DS.box.y1 = y; this.selBox(); return; }
   if (DS.measure && DS.measure.cell === this && !DS.measure.done) { DS.measure.d.p[1] = this.ptAt(x, y, G, { mag: measMag() }); if (Math.hypot(x - DS.measure.x0, y - DS.measure.y0) > 4) DS.measure.dragged = true; this.redraw(); return; }
   const c = DS.creating; if (c && c.cell === this) { const def = T[c.d.tool];
     if (def.np === -1) { const pt = this.ptAt(x, y, G, { free: true, mag: 0, raw: true }), lp = c.d.p[c.d.p.length - 1]; if (Math.abs(G.x(lp.t) - x) + Math.abs(G.y(lp.p) - y) > 2.5) { c.d.p.push(pt); this.redraw(); } return; }
@@ -14239,6 +14247,7 @@ Cell.prototype.drag = function (e) {
     else if (d.tool === "hline") d.p[0].p = pt.p; else if (d.tool === "vline") d.p[0].t = pt.t;
     else d.p[i] = altFlat(d, i, pt, e); }
   else { const dl = Math.round(G.lOfX(x) - g.l0), pNow = G.p(y), dp = fin(pNow) && fin(g.p0) ? pNow - g.p0 : 0, tick = this.spec.tick || 0.01, dpr = Math.round(dp / tick) * tick;
+    if (g.grp) { g.grp.forEach(({ d: q, o: oo }) => { q.p = oo.map((r) => ({ t: q.tool === "hline" ? r.t : G.tOfL(G.li(r.t) + dl), p: q.tool === "vline" ? r.p : +(r.p + dpr).toFixed(8) })); }); CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); }); return; }
     d.p = o.map((q) => ({ t: d.tool === "hline" ? q.t : G.tOfL(G.li(q.t) + dl), p: d.tool === "vline" ? q.p : +(q.p + dpr).toFixed(8) })); }
   CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); });
 };
@@ -14248,8 +14257,22 @@ Cell.prototype.up = function (e) {
   const c = DS.creating; if (c && c.cell === this) { const def = T[c.d.tool];
     if (def.np === -1) { if (c.d.p.length < 2) { const L = drawsOf(this.st.sym); L.splice(L.indexOf(c.d), 1); DS.creating = null; this.redraw(); return; } finishCreate(c.d, this); return; }
     if (c.dragged && def.np === 2 && c.k === 1) { finishCreate(c.d, this); return; } c.down = false; return; }
+  if (DS.box && DS.box.cell === this) { const b = DS.box; DS.box = null; this.selBox(true); if (Math.abs(b.x1 - b.x0) + Math.abs(b.y1 - b.y0) < 4) { if (!b.add) selectD(null); return; }
+    const G = this.geo(), x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1), W = this.main.host.clientWidth;
+    const inBox = (d) => { const P = this.pts(d, G).filter((q) => fin(q[0]) || fin(q[1])); if (!P.length) return false;
+      if (d.tool === "hline") return P[0][1] >= y0 && P[0][1] <= y1; if (d.tool === "vline") return P[0][0] >= x0 && P[0][0] <= x1;
+      const xs = P.map((q) => q[0]).filter(fin), ys = P.map((q) => q[1]).filter(fin); if (!xs.length || !ys.length) return false;
+      let ax = Math.min(...xs), bx = Math.max(...xs); const ay = Math.min(...ys), by = Math.max(...ys); if (/ray|hray|ext|^tline$/.test(d.tool) && d.s && (d.s.extR || d.tool === "hray")) bx = W;
+      return ax <= x1 && bx >= x0 && ay <= y1 && by >= y0; };
+    if (!b.add) TSEL.clear(); else if (DS.sel) TSEL.add(DS.sel);
+    drawsOf(this.st.sym).forEach((d) => { if (this.visibleD(d) && !d.hide && inBox(d)) TSEL.add(d.id); });
+    const ids = [...TSEL]; if (!ids.length) { selectD(null); return; } if (ids.length === 1) { const f = findD(ids[0]); TSEL.clear(); if (f) selectD(f.d, this); return; }
+    DS.sel = ids[ids.length - 1]; hideFloat(); CELLS.forEach((cc) => cc.redraw()); refreshTree(); toast(ids.length + " dessins sélectionnés (Suppr pour les retirer, clic droit pour les actions)"); return; }
   const g = DS.drag; if (g && g.cell === this) { DS.drag = null; if (g.moved) drawChanged(g.d); }
 };
+/** v1.116.4 : touche de sélection multiple = Cmd sur Mac (Ctrl+clic = clic droit sur Mac), Ctrl ailleurs */
+const multiKey = (e) => e.metaKey || (e.ctrlKey && !/Mac/i.test(navigator.platform || ""));
+Cell.prototype.selBox = function (end) { let z = this.el.querySelector(".gr-msel"); if (end || !DS.box) { if (z) z.remove(); return; } if (!z) { z = el("div", "gr-msel"); this.main.host.append(z); } const a = DS.box; z.style.cssText = `left:${Math.min(a.x0, a.x1)}px;top:${Math.min(a.y0, a.y1)}px;width:${Math.abs(a.x1 - a.x0)}px;height:${Math.abs(a.y1 - a.y0)}px`; };
 /** v1.94.6 : Maj (avant : Alt) maintenu pendant le tracé / le déplacement d'un point d'une ligne (tendance, rayon, étendue, info…) = ligne à plat, au prix de l'autre point */
 function altFlat(d, i, pt, e) { const def = T[d.tool]; if (e && e.shiftKey && pt && def && def.g === "lines" && def.np === 2 && d.p.length >= 2) { const o = d.p[i === 0 ? 1 : 0]; if (o && o !== pt && fin(o.p)) return { ...pt, p: o.p }; } return pt; }
 // Maj appuyé sans bouger la souris : la ligne en cours de tracé se met à plat tout de suite
@@ -15145,7 +15168,7 @@ function showFloat(d) {
 }
 const snapOnce = (d) => { if (!d._snap) { snap(); d._snap = 1; } };
 function hideFloat() { const f = $r("#grFloat"); if (f) f.hidden = true; }
-function deleteSel() { const d = selD(); if (!d) return; if (d.lock || DS.lockAll) { toast("Dessin verrouillé"); return; } snap(); const f = findD(d.id); if (f) f.list.splice(f.i, 1); selectD(null); drawChanged(); }
+function deleteSel() { if (TSEL.size > 1) { const M = [...TSEL].map((id) => findD(id)).filter((f) => f && !f.d.lock); if (DS.lockAll || !M.length) { toast("Dessins verrouillés"); return; } snap(); M.forEach((f) => { const g = findD(f.d.id); if (g) g.list.splice(g.i, 1); }); selectD(null); drawChanged(); return; } const d = selD(); if (!d) return; if (d.lock || DS.lockAll) { toast("Dessin verrouillé"); return; } snap(); const f = findD(d.id); if (f) f.list.splice(f.i, 1); selectD(null); drawChanged(); }
 function cloneD(d, c) { snap(); const cp = stampD(JSON.parse(JSON.stringify(d)), c, true); cp.id = uid(); delete cp.lock; delete cp.anch; const G = c.geo(); cp.p = cp.p.map((q) => ({ t: G.tOfL(G.li(q.t) + 5), p: q.p })); drawsOf(c.st.sym).push(cp); selectD(cp, c); drawChanged(cp); }
 /* liste triable dans une fenêtre : glisser une ligne pour changer l'ordre, renommer, supprimer (modèles de dessins, mises en page) */
 function sortDlg(title, get, o) { const d = dlg(title, `<div class="gr-mut">Glisse une ligne (⋮⋮) pour changer l'ordre. Double-clic sur un nom pour le renommer.</div><div class="gr-sortl"></div>`, { w: 440, cancel: false, ok: "Fermer" }), box = d.el.querySelector(".gr-sortl");
