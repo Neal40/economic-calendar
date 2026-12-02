@@ -13362,7 +13362,8 @@ function lvDraw(pen, d, G, x0, x1, P0, P1, kind) { // Fibonacci / Gann : lignes 
     if (d.s.lab === false) return; const text = (x2, y2, str, o) => TX.push({ y: y2, x: x2, s: str, o, f: () => pen.text(x2, y2, str, o), h: (o.fs || 11) + 2 });
     if (!tvMode) { text(d.s.lpos === "r" ? Math.max(x0, x1) + 4 : Math.min(x0, x1) - 4, y, `${+l.v.toFixed(3)} (${G.fp(p)})`, { col: l.c, fs: 11, al: d.s.lpos === "r" ? "left" : "right", bl: "middle" }); return; }
     const parts = []; if (d.s.lc) parts.push(d.s.pct ? +(l.v * 100).toFixed(1) + "%" : String(+l.v.toFixed(3))); if (d.s.lp) parts.push("(" + G.fp(p) + ")");
-    const sep = !!d.s.ltp; if (d.s.lt && l.t && !sep) parts.push(l.t); /* v1.111 : texte du niveau placé à part (ltp / ltv), comme TradingView */
+    const lp0 = d.s.lpos || "l", vp0 = d.s.lvp || (lp0 === "c" ? "t" : "m"), same = d.s.ltp === lp0 && (d.s.ltv || "m") === vp0; /* v1.114.2 : texte au même endroit que l'étiquette → collé à l'étiquette (avant, les deux se superposaient et le texte était masqué) */
+    const sep = !!d.s.ltp && !same; if (d.s.lt && l.t && !sep) parts.push(l.t); /* v1.111 : texte du niveau placé à part (ltp / ltv), comme TradingView */
     const put = (str, lp, vp) => { const xr = d.s.er ? G.W - 6 : Math.max(x0, x1) + 4, xl = Math.min(x0, x1) - 4, v = vp || (lp === "c" ? "t" : "m");
       text(lp === "r" ? xr : lp === "c" ? (Math.min(x0, x1) + Math.max(x0, x1)) / 2 : xl, y + (v === "t" ? -2 : v === "b" ? 2 : 0), str, { col: l.c, fs: d.s.lfs || 11, al: lp === "r" ? (d.s.er ? "right" : "left") : lp === "c" ? "center" : "right", bl: v === "t" ? "bottom" : v === "b" ? "top" : "middle", bg: null, pad: 1 }); };
     if (parts.length) put(parts.join(" · "), d.s.lpos || "l", d.s.lvp); if (sep && d.s.lt && l.t) put(l.t, d.s.ltp, d.s.ltv); }); // v1.98 : plus de rectangle couleur du fond derrière le texte (comme TradingView)

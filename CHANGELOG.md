@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.114.2] — 2026-12-02
+### Corrigé
+- Graphique : le **texte des niveaux du Fibonacci** s'affiche de nouveau. Quand le texte et les étiquettes avaient la même position (par exemple Droite / Milieu), ils se superposaient et le texte était masqué. Il s'affiche maintenant à la suite de l'étiquette, par exemple « 0 · (27363.50) · zob ».
+
 ## [1.114.1] — 2026-12-02
 ### Corrigé
 - Graphique : le texte posé **sur** une ligne verticale (par exemple « London Close ») n'a plus de fond. Avant, un rectangle de la couleur du graphique cachait les zones derrière. Maintenant la ligne s'arrête simplement sous le texte, que le texte soit horizontal ou vertical.
