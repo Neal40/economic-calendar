@@ -16056,8 +16056,10 @@ const TP0 = { side: "buy", type: "market", pxMode: "price", px: null, pxT: 10, q
 let TPF = Object.assign({}, TP0, LS.get("gr-trade", {})); if (!Array.isArray(TPF.ex) || !TPF.ex.length) TPF.ex = JSON.parse(JSON.stringify(TP0.ex));
 const tpSave = () => LS.set("gr-trade", TPF);
 /** quantité du compte démo : au moins 0,1 contrat, arrondie au dixième (v1.101 : 0,1 à 0,9 NQ possibles) */
-const qN = (v) => { const n = Math.round((+String(v ?? "").replace(",", ".") || 0) * 10) / 10; return n >= 0.1 ? n : 1; };
-const qF = (v) => Math.floor(v * 10 + 1e-9) / 10;
+/* v1.115 : pas des contrats du compte démo = 1 sur Mac (pas de décimale), 0,1 ailleurs (Windows / web) */
+const QSTEP = D && D.platform === "darwin" ? 1 : 0.1, QD = Math.round(1 / QSTEP);
+const qN = (v) => { const n = Math.round((+String(v ?? "").replace(",", ".") || 0) * QD) / QD; return n >= QSTEP ? n : 1; };
+const qF = (v) => Math.floor(v * QD + 1e-9) / QD;
 /* réglages Trading (Paramètres › Trading) : un clic = sans confirmation, notifications, son d'exécution, unités du P&L */
 const paOk = (txt) => PR.tr1Click !== false || window.confirm(txt);
 const paNote = (m) => { if (!PR.trRejOnly) toast(m); };
@@ -16133,7 +16135,7 @@ function tkSend() {
 function paFromDraw(d, c) {
   if (!d || !d.p || d.p.length < 3) return; const s = c.st.sym, px = paPx(s); if (!px) return toast("Pas de prix en direct pour " + symCode(s), true);
   const long = d.tool === "long", sp = paSpec(s), e = paRound(d.p[0].p, sp.tick), tp = paRound(d.p[1].p, sp.tick), sl = paRound(d.p[2].p, sp.tick), ref = long ? px.ask : px.bid, st = d.s || {}, risk = Math.abs(e - sl);
-  let qty = qN(st.qty); if (+st.risk > 0 && risk) qty = Math.max(0.1, qF((+st.acc || 50000) * +st.risk / 100 / (risk * sp.pv)));
+  let qty = qN(st.qty); if (+st.risk > 0 && risk) qty = Math.max(QSTEP, qF((+st.acc || 50000) * +st.risk / 100 / (risk * sp.pv)));
   let type = "limit"; if (Math.abs(e - ref) <= sp.tick) type = "market"; else if (long ? e > ref : e < ref) type = "stop";
   const o = { sym: s, side: long ? "buy" : "sell", type, qty, exits: [{ qty, tp, sl }], tif: type === "market" ? null : TPF.tif, exp: type === "market" ? null : paExp(TPF.tif, NOW()) };
   if (type === "limit") o.price = e; if (type === "stop") o.stop = e; paPlace(o);
@@ -16170,7 +16172,7 @@ function renderTrade() {
     return `<div class="gr-dtx"><div class="gr-dtl"><span>${k === "tp" ? "Take profit" : "Stop loss"}</span><label class="gr-dtsw"><input type="checkbox" data-xon="${i}:${k}"${on ? " checked" : ""}><span></span></label></div>
       ${on ? `<div class="gr-dtf"><input class="gr-in" type="number" step="${x[k + "M"] === "price" ? sp.tick : 1}" data-xv="${i}:${k}" value="${x[k + "M"] === "price" ? (fin(+x[k]) ? x[k] : fin(v) ? v : "") : x[k]}"><button class="gr-ib" data-xm="${i}:${k}" title="Prix / ticks">${swp}</button><em>${x[k + "M"] === "price" ? (tk != null ? tk + " ticks" : "") : fin(v) ? f(v) : ""}</em></div>` : ""}</div>`; };
   const lvl = TPF.ex.map((x, i) => { const tp = tkExit(x, "tp", e, sp.tick), sl = tkExit(x, "sl", e, sp.tick), rr = fin(tp) && fin(sl) && Math.abs(e - sl) ? Math.abs(tp - e) / Math.abs(e - sl) : null;
-    return `<div class="gr-dtlv">${TPF.ex.length > 1 ? `<div class="gr-dtl"><b>Niveau ${i + 1}</b><span class="gr-dtlq">${i ? `<input class="gr-in sm" type="number" min="0.1" step="0.1" data-lq="${i}" value="${L[i]}"> contrat(s) <button class="gr-ib" data-ldel="${i}" title="Retirer ce niveau">${ICO.x}</button>` : `${L[0]} contrat(s)`}</span></div>` : ""}
+    return `<div class="gr-dtlv">${TPF.ex.length > 1 ? `<div class="gr-dtl"><b>Niveau ${i + 1}</b><span class="gr-dtlq">${i ? `<input class="gr-in sm" type="number" min="${QSTEP}" step="${QSTEP}" data-lq="${i}" value="${L[i]}"> contrat(s) <button class="gr-ib" data-ldel="${i}" title="Retirer ce niveau">${ICO.x}</button>` : `${L[0]} contrat(s)`}</span></div>` : ""}
       ${exRow(x, i, "tp")}${exRow(x, i, "sl")}<div class="gr-dtrr"><span>Risk / Reward</span><b>${rr != null ? nf(rr, 2).replace(/,00$/, "") : "—"}</b></div></div>`; }).join("");
   const offT = px && TPF.type !== "market" ? Math.round((e - ref) / sp.tick) : 0;
   P.innerHTML = `<div class="gr-ph"><b>${E(code)}</b><span class="gr-dtbadge">DÉMO</span><span class="gr-fill"></span><button class="gr-ib" id="dtMore" title="Compte démo">${ICO.gear}</button><button class="gr-ib" data-pclose="1" title="Fermer">${ICO.x}</button></div>
@@ -16179,7 +16181,7 @@ function renderTrade() {
     <div class="gr-dttabs">${[["market", "Marché"], ["limit", "Limite"], ["stop", "Stop"]].map(([k, t]) => `<button data-ty="${k}" class="${TPF.type === k ? "on" : ""}">${t}</button>`).join("")}</div>
     ${TPF.type !== "market" ? `<div class="gr-dtlab">Prix</div><div class="gr-dtf"><input class="gr-in" id="dtPx" type="number" step="${TPF.pxMode === "ticks" ? 1 : sp.tick}" value="${TPF.pxMode === "ticks" ? TPF.pxT : fin(e) ? e : ""}"><button class="gr-ib" id="dtPxM" title="Prix / ticks">${swp}</button><em>${TPF.pxMode === "ticks" ? (fin(e) ? f(e) : "") : `${buy ? "Ask" : "Bid"} ${offT >= 0 ? "+" : "−"} ${Math.abs(offT)}`}</em></div>` : ""}
     <div class="gr-dtlab"><select class="gr-dtsel" id="dtQM"><option value="qty"${TPF.qMode !== "risk" ? " selected" : ""}>Quantité</option><option value="risk"${TPF.qMode === "risk" ? " selected" : ""}>Risque $</option></select></div>
-    <div class="gr-dtf${!qty ? " bad" : ""}"><input class="gr-in" id="dtQ" type="number" min="${TPF.qMode === "risk" ? 1 : 0.1}" step="${TPF.qMode === "risk" ? 10 : 0.1}" value="${TPF.qMode === "risk" ? TPF.risk : TPF.qty}"><em>${TPF.qMode === "risk" ? `${qty} contrat(s)` : "contrat(s)"}</em></div>
+    <div class="gr-dtf${!qty ? " bad" : ""}"><input class="gr-in" id="dtQ" type="number" min="${TPF.qMode === "risk" ? 1 : QSTEP}" step="${TPF.qMode === "risk" ? 10 : QSTEP}" value="${TPF.qMode === "risk" ? TPF.risk : TPF.qty}"><em>${TPF.qMode === "risk" ? `${qty} contrat(s)` : "contrat(s)"}</em></div>
     <div class="gr-dtinfo"><div><span>Valeur du contrat</span><b>${fin(e) ? money(e * sp.pv * qty) : "—"}</b></div><div><span>Solde disponible</span><b>${money(A.bal + uAll)}</b></div><div><span>Valeur du tick</span><b>${money(sp.tick * sp.pv * qty)}</b></div></div>
     <button class="gr-dtsec" data-sec="exOpen"><b>Sorties</b><span>${TPF.exOpen ? "▴" : "▾"}</span></button>
     ${TPF.exOpen ? lvl + `<button class="gr-dtadd" id="dtAdd">+ Ajouter un niveau</button>` : ""}
@@ -16301,7 +16303,7 @@ function paTickUI() { ppTick();
 function paQuick() {
   const c = activeCell(); if (!c || PR.trBtns === false || STATE.mode === "tv") { if (PA.qt) PA.qt.hidden = true; return; }
   if (!PA.qt || !PA.qt.isConnected) {
-    PA.qt = el("div", "gr-qt", `<button class="gr-qtb sell" data-q="sell"><b>—</b><span>VENDRE</span></button><div class="gr-qtm"><em>—</em><input type="number" min="0.1" step="0.1" title="Quantité (0,1 à … contrats)"></div><button class="gr-qtb buy" data-q="buy"><b>—</b><span>ACHETER</span></button>`);
+    PA.qt = el("div", "gr-qt", `<button class="gr-qtb sell" data-q="sell"><b>—</b><span>VENDRE</span></button><div class="gr-qtm"><em>—</em><input type="number" min="${QSTEP}" step="${QSTEP}" title="Quantité (${QSTEP === 1 ? "1" : "0,1"} à … contrats)"></div><button class="gr-qtb buy" data-q="buy"><b>—</b><span>ACHETER</span></button>`);
     PA.qt.addEventListener("pointerdown", (e) => e.stopPropagation()); PA.qt.addEventListener("mousedown", (e) => e.stopPropagation());
     PA.qt.querySelector("input").onchange = (e) => { TPF.qty = qN(e.target.value); tpSave(); if (STATE.panel === "trade") renderTrade(); };
     PA.qt.onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return; const s = paSym(), side = b.dataset.q, qty = qN(TPF.qty);
@@ -16334,7 +16336,7 @@ function paItems(c) {
     o.exits.forEach((x, i) => { if (fin(x.tp)) out.push({ key: "pvtp" + i, kind: "pvx", x: "tp", price: x.tp, ref, q: x.qty }); if (fin(x.sl)) out.push({ key: "pvsl" + i, kind: "pvx", x: "sl", price: x.sl, ref, q: x.qty }); }); } } catch (e) { /* */ } }
   return out;
 }
-const PLCOL = { pos: "#2962ff", tp: "#089981", sl: "#f23645", ord: "#2962ff", draft: "#787b86" };
+const PLCOL = { pos: "#2962ff", tp: "#089981", sl: "#f23645", ord: "#2962ff", draft: "#787b86", gtp: "#089981", gsl: "#f23645" };
 // v1.94 : couleurs TradingView : achat bleu, vente rouge (position comprise), TP vert, SL rouge
 const TSXC = { g: "#26ff26", r: "#ff1a1a", b: "#2f8cff", o: "#ff9800" };
 const tsxOn = () => PR.trTheme === "tsx";
@@ -16344,7 +16346,7 @@ const paCol = (it) => tsxOn() && it.kind !== "gtp" && it.kind !== "gsl" ? paColT
 function paLines() {
   const keep = new Set(), c0 = activeCell(), A = PA.A;
   if (c0 && A && PR.trPos !== false) for (const c of CELLS) { if (!c.series) continue; const act = c === c0; // v1.100 : position visible sur chaque graphique de son symbole (plus seulement le graphique actif)
-    for (const it of paItems(c)) { if (it.kind === "gtp" || it.kind === "gsl" || (!act && (it.kind === "pv" || it.kind === "pvx" || it.kind === "draft"))) continue; const key = (act ? "" : c.idx + ":") + it.key, price = PA.drag && PA.drag.key === key ? PA.drag.price : it.price; if (!fin(price)) continue; keep.add(key);
+    for (const it of paItems(c)) { if (((it.kind === "gtp" || it.kind === "gsl") && !(act && PA.drag && PA.drag.key === it.key)) || (!act && (it.kind === "pv" || it.kind === "pvx" || it.kind === "draft"))) continue; const key = (act ? "" : c.idx + ":") + it.key, price = PA.drag && PA.drag.key === key ? PA.drag.price : it.price; if (!fin(price)) continue; keep.add(key);
       let L = PA.lines.get(key); if (L && (L.cell !== c || L.series !== c.series)) { try { L.series.removePriceLine(L.line); } catch (e) { /* */ } L = null; }
       const col = paCol(it), prv = it.kind === "pv" || it.kind === "pvx", tsx = tsxOn(), opt = { price, color: (it.o && it.o.st === "pending") || it.kind === "draft" ? alpha(col, 0.5) : prv ? alpha(col, 0.45) : col, lineWidth: 1, lineStyle: it.kind === "pos" ? 0 : prv ? 1 : tsx && it.kind === "tp" ? 1 : 2, axisLabelTextColor: tsx && (col === TSXC.g || col === TSXC.o) ? "#000000" : "#ffffff", lineVisible: PR.trExt !== false, axisLabelVisible: true, title: act ? "" : paLineTitle(it, c) };
       if (L) L.line.applyOptions(opt); else PA.lines.set(key, (L = { cell: c, series: c.series, line: c.series.createPriceLine(opt) })); L.price = price; L.ord = act ? it.o || (prv ? { pv: 1 } : null) : null; }
@@ -16426,9 +16428,10 @@ function paOvWire(ov) {
       else if (a.dataset.a === "pvx") { TPF.type = "market"; tpSave(); paRefresh(); paQuick(); }
       return; }
     if (!e.target.closest("[data-drag]")) return;
-    const it = paItems(c).find((i) => i.key === k); if (!it) return;
-    PA.drag = { key: k, it, price: it.price, top: c.main.host.getBoundingClientRect().top, c, ov: true }; document.body.style.cursor = "ns-resize";
+    const it = paItems(c).find((i) => i.key === k); if (!it) return; if (paDbl(it)) return;
+    PA.drag = { key: k, it, price: it.price, top: c.main.host.getBoundingClientRect().top, c, ov: true }; document.body.style.cursor = "ns-resize"; paLines(); /* v1.115 : la ligne suit le glisser (aussi pour un TP / SL tiré depuis la position) */
   });
+
   ov.addEventListener("mousedown", (e) => { if (e.target.closest("[data-k]")) e.stopPropagation(); });
   ov.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-k]")) { e.preventDefault(); e.stopPropagation(); } });
 }
@@ -16480,12 +16483,19 @@ function paHit(e) {
     const r = host.getBoundingClientRect(), y = L.series.priceToCoordinate(L.price); if (y != null && Math.abs(e.clientY - r.top - y) <= 5 && e.clientX - r.left < r.width - 60) { const it = paItems(L.cell).find((i) => i.key === k); if (it) return { key: k, it, price: L.price, top: r.top, c: L.cell }; } }
   return null;
 }
-addEventListener("pointerdown", (e) => { const h = paHit(e); if (!h) return; e.stopImmediatePropagation(); e.preventDefault(); PA.drag = h; document.body.style.cursor = "ns-resize"; }, true);
+addEventListener("pointerdown", (e) => { const h = paHit(e); if (!h) return; e.stopImmediatePropagation(); e.preventDefault(); if (paDbl(h.it)) return; PA.drag = h; document.body.style.cursor = "ns-resize"; }, true);
 addEventListener("mousedown", (e) => { if (PA.drag) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 addEventListener("pointermove", (e) => {
   if (PA.drag) { e.stopImmediatePropagation(); const d = PA.drag, p = d.c.series.coordinateToPrice(e.clientY - d.top); if (fin(p)) { d.price = paRound(p, d.c.spec.tick); const L = PA.lines.get(d.key); if (L) L.line.applyOptions({ price: d.price }); } return; }
   if (PA.lines.size && !e.buttons) { const h = paHit(e); if (h) { document.body.style.cursor = "ns-resize"; PA.hov = true; } else if (PA.hov) { document.body.style.cursor = ""; PA.hov = false; } }
 }, true);
+/** v1.115 : double-clic sur le SL (étiquette ou ligne) = stop au prix d'entrée (breakeven) */
+function paSlBE(it) { if (!it || it.kind !== "sl" || !it.o) return; const s = paSym(), P = PA.A.pos[s]; if (!P || !P.q) return; const c = activeCell(), be = paRound(P.avg, (c && c.spec.tick) || paSpec(s).tick || 0.25);
+  if (be === it.price) return paNote("Stop déjà au breakeven"); const px = paPx(s); if (px && (P.q > 0 ? be >= px.bid : be <= px.ask)) return toast("Le prix n'a pas encore dépassé ton entrée : le stop ne peut pas aller au breakeven", true);
+  PA.drag = null; paDropOv({ it, price: be, c, key: it.key }); }
+/* double-clic repéré à la main (deux appuis rapprochés sur le même SL) : l'étiquette est redessinée entre les deux clics, l'événement dblclick ne part pas toujours */
+let paLastDown = { k: "", t: 0 };
+function paDbl(it) { const now = performance.now(), dbl = it.kind === "sl" && paLastDown.k === it.key && now - paLastDown.t < 400; paLastDown = dbl ? { k: "", t: 0 } : { k: it.key, t: now }; if (dbl) { PA.drag = null; document.body.style.cursor = ""; paSlBE(it); } return dbl; }
 addEventListener("pointerup", (e) => { if (!PA.drag) return; e.stopImmediatePropagation(); const d = PA.drag; PA.drag = null; document.body.style.cursor = ""; paDropOv(d); }, true);
 paLoad();
 setInterval(() => { paEngine(); if (viewOn()) { paTickUI(); paLines(); } }, 500);

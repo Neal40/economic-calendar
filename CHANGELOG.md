@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.115.0] — 2026-12-02
+### Ajouté
+- Paper trading : **double-clic sur le SL** (son étiquette ou sa ligne) = stop déplacé à ton **prix d'entrée** (breakeven). Si le prix n'a pas encore dépassé ton entrée, l'app te le dit et ne bouge rien.
+### Modifié
+- Paper trading : quand tu tires un **TP ou un SL depuis ta position**, une **ligne suit la souris** pendant le glisser, avec le P&L calculé en direct. Avant, seule l'étiquette bougeait.
+- Paper trading : sur **Mac**, le nombre de contrats va **de 1 en 1**, sans décimale. Sur Windows, on peut toujours mettre 0,1 contrat.
+
 ## [1.114.4] — 2026-12-02
 ### Ajouté
 - Graphique : Paramètres du graphique › Trading › **Étiquettes d'exécution**, pour choisir ce qu'affichent les flèches d'exécution : **Flèche seule**, **Flèche + nombre de contrats** (par exemple « +20 ») ou **Tout** (« Achat 20 @ 27 451 »). Marche pour TopstepX et pour le paper trading.
