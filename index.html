@@ -13738,7 +13738,9 @@ class Cell {
         if (fin(top) && fin(bot) && fin(pa) && top > bot) { const fv = Math.exp(dy * 0.0016); this.wsc.setView(pa - (pa - bot) * fv, pa + (top - pa) * fv); clearTimeout(this._wsv); this._wsv = setTimeout(() => { saveState(); if (STATE.active === this.idx) refreshBottom(); }, 300); }
         return; }
       let a = !onScale ? ts.coordinateToLogical(x) : r.to; if (!fin(a)) a = r.to; const span = r.to - r.from, ns = clamp(span * f, 8, 20000); if (Math.abs(ns - span) < 1e-6) return; const k = ns / span;
-      this.setRange({ from: a - (a - r.from) * k, to: a + (r.to - a) * k }); }, { capture: true, passive: false });
+      let nf = a - (a - r.from) * k, nt = a + (r.to - a) * k; /* v1.116.5 : en dézoomant, le vide à droite de la dernière bougie ne grandit pas (comme TradingView) et on ne dézoome pas au-delà de l'historique chargé */
+      if (k > 1) { const last = this.DB.length - 1; if (last > 0) { const rOff = Math.max(r.to - last, 3), cap = Math.max(span, last + rOff + 10); if (nt - nf > cap) { const c2 = cap / (nt - nf); nf = a - (a - nf) * c2; nt = a + (nt - a) * c2; } if (nt > last + rOff) { const sh = nt - (last + rOff); nt -= sh; nf -= sh; } } }
+      this.setRange({ from: nf, to: nt }); }, { capture: true, passive: false });
     this.el.querySelector(".gr-cnav").addEventListener("click", (e) => { const b = e.target.closest("[data-nv]"); if (!b) return; const ts = this.main.chart.timeScale(), k = b.dataset.nv, sp0 = ts.options().barSpacing;
       if (k === "zi" || k === "zo") { const r = ts.getVisibleLogicalRange(); if (!r) return; const mid = r.to, w = (r.to - r.from) * (k === "zi" ? 0.75 : 1.33); ts.setVisibleLogicalRange({ from: mid - w, to: mid }); }
       if (k === "l" || k === "r") { const r = ts.getVisibleLogicalRange(); if (!r) return; const d = (r.to - r.from) * 0.25 * (k === "l" ? -1 : 1); ts.setVisibleLogicalRange({ from: r.from + d, to: r.to + d }); }

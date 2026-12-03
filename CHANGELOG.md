@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.5] — 2026-12-03
+### Corrigé
+- Graphique : en dézoomant beaucoup (molette ou pavé tactile), le graphique ne part plus vers la droite en laissant un grand vide après la dernière bougie. Comme sur TradingView, la dernière bougie reste à sa place à droite, et le dézoom s'arrête quand tout l'historique chargé est visible (l'historique plus ancien se charge alors tout seul s'il y en a).
+
 ## [1.116.4] — 2026-12-02
 ### Ajouté
 - Graphique : **sélection de plusieurs dessins**, comme sur TopstepX. **Cmd + glisser** (Ctrl + glisser sur Windows) dans le vide trace un rectangle bleu : tous les dessins qu'il touche sont sélectionnés. **Cmd + clic** sur un dessin l'ajoute à la sélection ou l'en retire. Ensuite : glisser un des dessins déplace tout le groupe, Suppr les retire tous, et le clic droit applique l'action à tous. Un clic dans le vide désélectionne.
