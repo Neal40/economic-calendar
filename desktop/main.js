@@ -24,6 +24,8 @@ if (process.platform === "darwin") { try { if (fs.existsSync(MACKEY_OK())) app.c
 const GPU_CFG = () => path.join(app.getPath("userData"), "gpu.json");
 const gpuOff = () => { try { return !!JSON.parse(fs.readFileSync(GPU_CFG(), "utf8")).off; } catch (e) { return false; } };
 if (gpuOff()) { try { app.disableHardwareAcceleration(); } catch (e) { /* ignore */ } }
+/* v1.116.6 : macOS + écran 4K : plus de mémoire graphique pour les tuiles de Chromium (sinon des morceaux de l'interface sautent puis reviennent) */
+else if (process.platform === "darwin") { try { app.commandLine.appendSwitch("force-gpu-mem-available-mb", "1536"); } catch (e) { /* ignore */ } }
 
 const PART = "persist:topstepx";              // TopstepX login session (kept between launches)
 const DB = () => path.join(app.getPath("userData"), "journal-db.json");

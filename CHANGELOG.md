@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.6] — 2026-12-03
+### Corrigé
+- Écran 4K : l'app ne devrait plus clignoter **sans avoir à couper l'accélération graphique** (qui la rend très lente). Sur un écran 4K, l'app enlève automatiquement les effets de flou transparent, qui saturaient la mémoire graphique et faisaient sauter des morceaux de l'interface. Sur Mac, l'app réserve aussi plus de mémoire graphique. Réglage dans Paramètres › Profil › Application › « Effets allégés (écran 4K) » : Auto (par défaut), Toujours ou Jamais.
+- Si tu avais coupé l'accélération graphique à cause du clignotement, réactive-la au même endroit et redémarre l'app.
+
 ## [1.116.5] — 2026-12-03
 ### Corrigé
 - Graphique : en dézoomant beaucoup (molette ou pavé tactile), le graphique ne part plus vers la droite en laissant un grand vide après la dernière bougie. Comme sur TradingView, la dernière bougie reste à sa place à droite, et le dézoom s'arrête quand tout l'historique chargé est visible (l'historique plus ancien se charge alors tout seul s'il y en a).
