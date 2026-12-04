@@ -15,6 +15,14 @@ const tradingview = require("./tradingview"); // v1.109 : bougies TradingView (c
 const updater = require("./updater");
 app.setPath("userData", backup.migrate(path.join(app.getPath("appData"), "Economic Calendar"), path.join(app.getPath("appData"), "Inner Circle Trader")));
 const ICT = () => path.join(app.getPath("desktop"), "Inner Circle Trader"); // dossier de travail : data/ + backups/
+/* v1.116.8 : barre des tâches Windows. L'exe portable se décompresse dans %TEMP% et s'y lance : sans identité, Windows rangeait la fenêtre sous une icône
+   Electron générique à part, au lieu de l'icône épinglée. Même AppUserModelID pour toutes les fenêtres + relance / icône / nom = le vrai .exe → un seul groupe « Terminal ICT ». */
+const TASKBAR_ID = "com.nealict.economiccalendar", TASKBAR_NAME = "Terminal ICT";
+if (process.platform === "win32") {
+  try { app.setAppUserModelId(TASKBAR_ID); } catch (e) { /* ignore */ }
+  app.on("browser-window-created", (_e, w) => { try { const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+    w.setAppDetails({ appId: TASKBAR_ID, appIconPath: exe, appIconIndex: 0, relaunchCommand: '"' + exe + '"', relaunchDisplayName: TASKBAR_NAME }); } catch (err) { /* ignore */ } });
+}
 /* v1.98 macOS : une fois les secrets passés à la clé du trousseau (desktop/secret.js, repère secrets-v2.ok), Chromium utilise un trousseau factice
    (use-mock-keychain) : plus de fenêtre « Inner Circle Trader Safe Storage » au lancement, même après une mise à jour (signature ad-hoc qui change). */
 const MACKEY_OK = () => path.join(app.getPath("userData"), "secrets-v2.ok");

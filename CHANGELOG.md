@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.8] — 2026-12-04
+### Corrigé
+- Windows : la fenêtre de l'app s'attache maintenant à **son icône épinglée** dans la barre des tâches, au lieu d'apparaître sous une icône générique séparée. Le nom affiché sur l'icône devient **Terminal ICT**.
+- À faire une seule fois après la mise à jour : détache l'ancienne icône épinglée (clic droit › « Détacher de la barre des tâches »), lance l'app, puis clic droit sur son icône dans la barre des tâches › « Épingler à la barre des tâches ».
+
 ## [1.116.7] — 2026-12-04
 ### Corrigé
 - Graphique : symboles TradingView (NQ1!, ES1!…) dans l'app Windows — fini l'erreur « ENOENT … MANIFEST.json » et la fenêtre « A JavaScript error occurred in the main process ». La bibliothèque TradingView est lue dans l'app puis recopiée (empreintes vérifiées) dans le dossier de l'app ; une erreur de chargement ne fait plus planter l'app.
