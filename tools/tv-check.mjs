@@ -84,7 +84,7 @@ if (!args.has('--offline')) {
       if (l.length) ok(`App : direct ${l.length} bougies, dernière ${new Date(l.at(-1)[0] * 1000).toISOString().slice(0, 16)}`); else ko('App : direct sans données après 20 s'); app.stopAll(); }); }
   // profondeur de l'historique 1 min (pages successives avec « to »), pour info
   await step('Historique 1 min', async () => { let to, first = null, tot = 0, pages = 0;
-    for (let k = 0; k < 4; k++) { const c = await tv.getCandles({ symbol: SYM, timeframe: '1', count: 5000, to, ...base }); pages++; if (!c || !c.length) break; tot += c.length;
+    for (let k = 0; k < 6; k++) { const c = await tv.getCandles({ symbol: SYM, timeframe: '1', count: k ? 2000 : 2000, to, ...base }); lines.push(`  - page ${k + 1} : ${c ? c.length : 0} bougies${c && c.length ? ', du ' + new Date(c[0].time * 1000).toISOString().slice(0, 16) + ' au ' + new Date(c.at(-1).time * 1000).toISOString().slice(0, 16) : ''}`); pages++; if (!c || !c.length) break; tot += c.length;
       if (first !== null && c[0].time >= first) { warn(`Historique 1 min : la page ${pages} ne recule pas (bloqué à ${new Date(first * 1000).toISOString().slice(0, 16)})`); break; }
       first = c[0].time; to = first - 1; }
     ok(`Historique 1 min : ${tot} bougies en ${pages} page(s), jusqu'au ${first ? new Date(first * 1000).toISOString().slice(0, 16) : '?'} (${credentials ? 'compte' : 'anonyme'})`); });
