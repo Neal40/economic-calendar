@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.5] — 2026-12-04
+### Modifié
+- Graphique : par défaut, chaque fenêtre garde **exactement** sa vue d'un onglet à l'autre : zoom, position et échelle de prix, même réglée à la main. C'est aussi le cas au redémarrage de l'app.
+- Le réglage « Réinitialiser chaque fenêtre à chaque changement d'onglet (Alt + R) » est maintenant **décoché par défaut** (Réglages › Échelles et lignes). Coche-le seulement si tu veux revenir à Alt + R à chaque changement d'onglet.
+### Corrigé
+- Échelle de prix réglée à la main : elle se décalait un peu à chaque changement d'onglet. Elle revient maintenant au point près.
+- Le zoom et la position n'étaient enregistrés qu'au changement d'onglet. Ils le sont maintenant dès qu'ils changent, et à la fermeture de l'app.
+
 ## [1.120.4] — 2026-12-04
 ### Modifié
 - Graphique : le réglage d'onglet devient **« Réinitialiser chaque fenêtre à chaque changement d'onglet (Alt + R) »** (Réglages › Échelles et lignes, activé par défaut).

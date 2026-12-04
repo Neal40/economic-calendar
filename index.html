@@ -6411,7 +6411,9 @@ function ictWheelScale(o) { const st = { man: null }, prov = (orig) => (st.man ?
   /* échelle manuelle posée de l'extérieur (glisser le graphique verticalement) : nb / nt = bas / haut visibles voulus */
   const setView = (nb, nt, quiet) => { const ch = o.chart && o.chart(); if (!ch) return; const id = o.scaleId(), m = ch.priceScale(id).options().scaleMargins || { top: 0.1, bottom: 0.1 }, H = nt - nb; if (!(H > 0)) return;
     st.man = [nb + H * m.bottom, nt - H * m.top]; attach(); ch.priceScale(id).applyOptions({ autoScale: true }); if (!quiet) o.onManual(true); };
-  attach(); return { attach, reset: () => { st.man = null; }, manual: () => !!st.man, setView }; }
+  /* v1.120.5 : plage manuelle lue / remise telle quelle (vue gardée d'un onglet à l'autre sans dérive : pas de passage par les pixels) */
+  const getMan = () => (st.man ? st.man.slice() : null), setMan = (v) => { const ch = o.chart && o.chart(); if (!ch || !Array.isArray(v) || !(v[1] > v[0])) return; st.man = v.slice(); attach(); ch.priceScale(o.scaleId()).applyOptions({ autoScale: true }); };
+  attach(); return { attach, reset: () => { st.man = null; }, manual: () => !!st.man, setView, getMan, setMan }; }
 /* pineEngine:start — moteur Pine Script v5 / v6 (lexer, parseur, traduction en JS, exécution, rendu des dessins, Web Worker) ; testé par tools/check.js */
 function pineEngineFactory() { // une seule fonction : sert aussi de code source au Web Worker (PineAsync)
 /* ---------- Pine Script v5 / v6 : lexer + parser (AST) ---------- */
@@ -13829,7 +13831,7 @@ const PDEF = { theme: "dark", tz: NYZ, up: "#089981", dn: "#f23645", wickUp: "#0
   poll: 1000, rightOffset: 10, mTop: 10, mBot: 8, lineC: "#2962ff", lineW: 2, left: false, h24: true, rth: false, scaleW: 76, indLbl: true, symLbl: false,
   /* v1.73 : réglages façon TradingView */
   colorPrev: false, bodyOn: true, borderOn: true, wickOn: true, ethBg: "rgba(0,0,0,0)", legLogo: false, legTitle: "sym", legDay: false, legBgA: 40,
-  scaleBtns: "always", scalePos: "right", symLine: "vl", pcMode: "h", pcC: "#787b86", hlMode: "h", hlC: "#9598a1", tsDow: true, zoomExt: false, tabAuto: true, dateFmt: "fr",
+  scaleBtns: "always", scalePos: "right", symLine: "vl", pcMode: "h", pcC: "#787b86", hlMode: "h", hlC: "#9598a1", tsDow: true, zoomExt: false, tabReset: false, dateFmt: "fr",
   vgridC: "", hgridC: "", wmC: "", scaleLineC: "", navBtns: "hover", trLbl: true, trPL: true, trPLu: "money",
   /* v1.88 : réglages Trading façon TopstepX (compte démo de la page) */
   trBtns: true, tr1Click: true, trSnd: true, trSndV: 50, trSndT: "thin", trRejOnly: false, trPos: true, trRev: true, trCtl: "always", trDraft: false,
@@ -14076,9 +14078,11 @@ class Cell {
     (only ? [only] : [this.main, ...this.panes]).forEach((p) => { if (p && p.ws) try { p.ws.setData(data); } catch (e) { /* */ } }); }
   /** v1.97 : mémorise la vue (heures de début / fin, ou collée à la dernière bougie) dans l'état du graphique */
   applyVR() { const v = this.st.vr, B = this.DB, n = B.length; if (!v || !n || v.iv !== this.st.iv) return; if (v.edge) this.setRange({ from: n - 1 + v.off - v.w, to: n - 1 + v.off }); else this.setRange({ from: liOf(B, this.st.iv, v.t0), to: liOf(B, this.st.iv, v.t1) }); }
-  saveVR() { try { const n = this.DB.length, r = n && this.main.chart.timeScale().getVisibleLogicalRange(); if (!r || this.dead) return; if (this.vrPend) return; // vue pas encore remise : on garde l'ancienne
+  saveVR() { try { const n = this.DB.length, r = n && this.main.chart.timeScale().getVisibleLogicalRange(); if (!r || this.dead) return; if (this.vrPend || this.rangePend) return; // vue pas encore remise : on garde l'ancienne
     this.st.vr = { iv: this.st.iv, t0: tOfLi(this.DB, this.st.iv, r.from), t1: tOfLi(this.DB, this.st.iv, r.to), w: r.to - r.from, off: r.to - (n - 1), edge: r.to >= n - 1 };
-    const m = this.st.scale; if (m && m.auto === false && !m.mode && !m.inv) { const G = this.geo(), top = G.p(0), bot = G.p(G.H); if (fin(top) && fin(bot) && top > bot) m.rng = [bot, top]; } else if (m) delete m.rng; } catch (e) { /* */ } } // v1.120.3 : plage de prix d'une échelle manuelle
+    const m = this.st.scale; if (m && m.auto === false && !m.mode && !m.inv) { const man = this.wsc && this.wsc.getMan(); // v1.120.3 / v1.120.5 : plage de prix d'une échelle manuelle
+      if (man) { m.man = man; delete m.rng; } else { const G = this.geo(), top = G.p(0), bot = G.p(G.H - 1); if (fin(top) && fin(bot) && top > bot) { m.rng = [bot, top]; delete m.man; } } } // H - 1 : dernière ligne de pixels (conversion de l'échelle) // man : plage exacte (molette, glisser) ; rng : mesurée à l'écran (échelle glissée à la main)
+    else if (m) { delete m.rng; delete m.man; } } catch (e) { /* */ } }
   /** v1.120.4 : r = plage logique ou fonction qui la calcule. Graphique pas encore dimensionné (données arrivées avant la mise en page,
       ex. retour sur un onglet) : la plage est posée dès qu'il a sa largeur. Avant, elle était perdue et la vue tombait au zoom minimum (bougies tassées). */
   setRange(r) { const ch = this.main.chart;
@@ -14188,7 +14192,7 @@ class Cell {
   wire() {
     const ch = this.main.chart;
     ch.subscribeCrosshairMove((p) => { if (this.dead) return; this.cross = p && p.point ? p : null; if (p && p.point && !this.xRest && this.ptrIn) this.mouseP = { x: p.point.x, y: p.point.y }; if (this.xs) return; /* v1.94.7 : mouseP = vraie souris seulement (pas le curseur recopié depuis un autre graphique) */ this.xs = true; try { const i = p && p.logical != null && p.point ? Math.round(p.logical) : null; this.legend(i); this.hoverPanes(this.main, p); if (!Cell.xsync) { Cell.xsync = true; try { syncCross(this, p); } finally { Cell.xsync = false; } } this.newsTip(p); } finally { this.xs = false; } });
-    ch.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && !this.dead) { clearTimeout(this.visTo); this.visTo = setTimeout(() => { if (this.dead) return; const v = this.visT(), k = v ? v.join(",") : ""; if (k === this.visK) return; this.visK = k; if (this.st.inds.some((y) => !y.hide && String(y.t).startsWith("pine:") && (() => { const d = indDef(y.t); return d && d.src && /(left|right)_visible_bar_time/.test(d.src.code || ""); })())) this.inds(true); }, 250); }
+    ch.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && !this.dead) { clearTimeout(this.visTo); this.visTo = setTimeout(() => { if (this.dead) return; if (!this.vrPend && !this.rangePend) saveState(); /* v1.120.5 : vue enregistrée tout de suite (redémarrage) */ const v = this.visT(), k = v ? v.join(",") : ""; if (k === this.visK) return; this.visK = k; if (this.st.inds.some((y) => !y.hide && String(y.t).startsWith("pine:") && (() => { const d = indDef(y.t); return d && d.src && /(left|right)_visible_bar_time/.test(d.src.code || ""); })())) this.inds(true); }, 250); }
       if (!r || this.dead) return; if (!this.syncing) { this.syncing = true; this.panes.forEach((p) => { try { p.chart.timeScale().setVisibleLogicalRange(r); } catch (e) { /* */ } }); this.syncing = false; syncTime(this); }
       if (r.from < 30 && this.feed && !this.feed.done && !this.feed.more && this.feed.ready) this.feed.loadMore(); this.ilay.update(); });
     // souris sur le graphique principal : outils de dessin, sélection, déplacement
@@ -14310,8 +14314,8 @@ class Cell {
     return { coordinate: () => G.x(t), text: () => fmtTimeLbl(ct, intra, ivSec(this.st.iv) < 60), textColor: () => "#fff", backColor: () => bg, visible: () => true, tickVisible: () => true }; }
   /** v1.120.3 : échelle enregistrée appliquée à la création de la fenêtre (avant, le bouton « auto » pouvait rester éteint sur une fenêtre affichée en auto).
       Échelle manuelle : la plage de prix enregistrée (st.scale.rng, cf. saveVR) est remise ; sans plage connue, la fenêtre repart en auto. */
-  scaleInit() { const m = this.st.scale; if (!m) return; const man = m.auto === false && Array.isArray(m.rng) && !m.mode && !m.inv && this.wsc;
-    if (m.auto === false && !man) delete m.auto; this.scaleMode(); if (man) this.wsc.setView(m.rng[0], m.rng[1], true); }
+  scaleInit() { const m = this.st.scale; if (!m) return; const man = m.auto === false && (Array.isArray(m.man) || Array.isArray(m.rng)) && !m.mode && !m.inv && this.wsc;
+    if (m.auto === false && !man) delete m.auto; this.scaleMode(); if (man) { if (Array.isArray(m.man)) this.wsc.setMan(m.man); else this.wsc.setView(m.rng[0], m.rng[1], true); } }
   scaleMode() { const ps = this.main.chart.priceScale(PR.left ? "left" : "right"), m = this.st.scale || {}; ps.applyOptions({ mode: (this.st.cmp || []).length && !m.mode ? 2 : m.mode || 0, invertScale: !!m.inv, autoScale: m.auto !== false }); }
   destroy() { this.dead = true; if (this.unsub) this.unsub(); (this.cmpUnsub || []).forEach((f) => f()); this.allCharts().forEach((c) => { try { c.remove(); } catch (e) { /* */ } }); this.el.remove(); }
 }
@@ -14653,7 +14657,7 @@ const rthLayout = () => (STATE.rth === undefined ? !!PR.rth : !!STATE.rth);
 /** v1.102 : séance ETH / RTH propre à chaque fenêtre (cellule) du graphique ; sans choix pour la fenêtre = séance de la mise en page. c = cellule (défaut : fenêtre active) */
 const rthOn = (c) => { const x = c === undefined ? activeCell() : c, st = x && (x.st || x); return st && st.rth !== undefined ? !!st.rth : rthLayout(); };
 function setCellRTH(c, on, quiet) { if (!c) return; c.st.rth = !!on; saveState(); c.full(false); refreshBottom(); if (!quiet) toast(`${symCode(c.st.sym)} : ${on ? "séance régulière (RTH 9:30 – 16:15 NY)" : "séance électronique complète (ETH)"}`); }
-const saveState = debounce(() => { LS.set("gr-state", STATE); if (STATE.auto && STATE.layoutId) { const L = LAYOUTS.find((x) => x.id === STATE.layoutId); if (L) { L.state = snapshotLayout(); L.at = Date.now(); LS.set("gr-layouts", LAYOUTS); } }  if (typeof tabSave === "function") tabSave(); }, 600);
+const saveState = debounce(() => { CELLS.forEach((c) => c.saveVR()); /* v1.120.5 : vues à jour aussi dans « gr-state » et la mise en page */ LS.set("gr-state", STATE); if (STATE.auto && STATE.layoutId) { const L = LAYOUTS.find((x) => x.id === STATE.layoutId); if (L) { L.state = snapshotLayout(); L.at = Date.now(); LS.set("gr-layouts", LAYOUTS); } }  if (typeof tabSave === "function") tabSave(); }, 600);
 /* ---------- v1.94 : onglets façon TradingView (chaque onglet = une mise en page ; groupes colorés, liaison, fenêtre détachée) ---------- */
 const SS = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } } };
 let TABWIN = SS.get("gr-win") || "";
@@ -14677,13 +14681,16 @@ const tabCur = () => TABS.list.find((x) => x.id === TABS.cur) || TABS.list[0];
 const curLay = () => STATE.layoutId || "t:" + TABS.cur;
 const tabSym = (t) => { const s = t.state || {}, c = (s.cells || [])[s.active || 0] || (s.cells || [])[0]; return c || null; };
 function tabTitle(t) { if (t.custom) return t.custom; const L = t.layoutId && LAYOUTS.find((x) => x.id === t.layoutId); const c = tabSym(t); const base = c ? `${symCode(c.sym)}, ${ivLabel(c.iv)}` : "Graphique"; return L ? `${L.name} · ${base}` : base; }
-/* v1.120.3 / v1.120.4 : à l'ouverture d'un onglet ou d'une mise en page, chaque fenêtre est réinitialisée comme avec Alt + R (resetChart) :
-   échelle de prix en « auto » et dernières bougies au zoom par défaut, au lieu du zoom enregistré (Réglages › Échelles et lignes ;
-   décoché = chaque fenêtre garde son zoom et son échelle, cf. Cell.saveVR / scaleInit / applyVR). Sans zoom enregistré, Cell.full pose la vue par défaut, celle d'Alt + R. */
-function tabAutoFix(cells) { if (PR.tabAuto === false) return; (cells || []).forEach((cs) => { if (!cs) return; delete cs.vr; if (cs.scale) { delete cs.scale.auto; delete cs.scale.rng; } }); }
+/* v1.120.5 : par défaut, chaque fenêtre garde exactement sa vue d'un onglet à l'autre (zoom et position : st.vr ; échelle de prix manuelle : st.scale.rng ;
+   cf. Cell.saveVR / scaleInit / applyVR). Réglage « Réinitialiser chaque fenêtre… (Alt + R) » coché (PR.tabReset) : vue et échelle oubliées à l'ouverture
+   d'un onglet ou d'une mise en page ; sans zoom enregistré, Cell.full pose la vue par défaut, celle d'Alt + R. */
+function tabAutoFix(cells) { if (!PR.tabReset) return; (cells || []).forEach((cs) => { if (!cs) return; delete cs.vr; if (cs.scale) { delete cs.scale.auto; delete cs.scale.rng; delete cs.scale.man; } }); }
 function tabSnap() { const t = tabCur(); if (!t) return; CELLS.forEach((c) => c.saveVR()); t.state = snapshotLayout(); t.state.max = !!STATE.max; t.layoutId = STATE.layoutId || null;
   if (t.link) { const c = activeCell(), L = (TABS.links[t.link] = TABS.links[t.link] || {}); if (c) { L.sym = c.st.sym; L.iv = c.st.iv; try { const r = c.main.chart.timeScale().getVisibleRange(); if (r) L.rng = [r.from, r.to]; } catch (e) { /* */ } } } }
 const tabSave = debounce(() => { tabSnap(); LS.set(TABKEY(), TABS); renderTabs(); }, 400);
+/* v1.120.5 : à la fermeture, la vue de chaque fenêtre (zoom, position, échelle) est écrite tout de suite : les enregistrements différés n'ont pas le temps de partir */
+function grFlushViews() { try { if (!CELLS.length) return; tabSnap(); LS.set(TABKEY(), TABS); LS.set("gr-state", STATE); } catch (e) { /* */ } }
+addEventListener("pagehide", grFlushViews); addEventListener("beforeunload", grFlushViews);
 function tabApply(t) {
   const s = t.state || {}; STATE.grid = s.grid || "1"; STATE.cells = JSON.parse(JSON.stringify(s.cells && s.cells.length ? s.cells : [DEF_CELL()])); tabAutoFix(STATE.cells); STATE.active = s.active || 0; STATE.sync = Object.assign({}, STATE.sync, s.sync || {}); STATE.layoutId = t.layoutId || null; STATE.max = !!s.max; if (s.rth !== undefined) STATE.rth = !!s.rth; else delete STATE.rth; STATE.splits = s.splits || {}; refreshBottom();
   const L = t.link && TABS.links[t.link], lk = t.lk || { sym: true, iv: true }, c0 = STATE.cells[STATE.active] || STATE.cells[0];
@@ -14984,7 +14991,7 @@ function syncCross(src, p) { if (!STATE.sync.cross || CELLS.length < 2 || !src.p
 let syncingT = false;
 function syncTime(src) { if (!STATE.sync.time || syncingT || CELLS.length < 2 || STATE.active !== src.idx) return; const r = src.main.chart.timeScale().getVisibleLogicalRange(); if (!r || !src.DB.length) return;
   const t0 = tOfLi(src.DB, src.st.iv, r.from), t1 = tOfLi(src.DB, src.st.iv, r.to); syncingT = true; CELLS.forEach((c) => { if (c === src || !c.DB.length) return; c.setRange({ from: liOf(c.DB, c.st.iv, t0), to: liOf(c.DB, c.st.iv, t1) }); }); syncingT = false; }
-Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) { delete this.st.scale.auto; delete this.st.scale.rng; } if (this.wsc) this.wsc.reset(); this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
+Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) { delete this.st.scale.auto; delete this.st.scale.rng; delete this.st.scale.man; } if (this.wsc) this.wsc.reset(); this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
 Cell.prototype.setIv = function (iv) { if (this.st.iv === iv) return; this.st.iv = iv; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); this.applyFmt(); this.bind(); saveState(); };
 Cell.prototype.setType = function (t) { this.st.type = t; this.mkMain(); this.full(false); saveState(); refreshHeader(); };
 const targets = (kind) => (STATE.sync[kind] ? CELLS : [activeCell()]).filter(Boolean);
@@ -15901,7 +15908,7 @@ function openSettings(tab) {
     ["leg", "Ligne d'état", sec("Instrument") + row(ck("legLogo", "Logo")) + row(ck("legSym", "Titre", true), sl("legTitle", [["name", "Nom"], ["sym", "Symbole"], ["symname", "Symbole & nom"]])) + row("Couleur du texte", `<label class="gr-chk"><input type="checkbox" data-legauto ${PR.legC ? "" : "checked"}><span>Automatique (selon le fond)</span></label>` + colorInput("p:legC", PR.legC || (legColor().t || "#d1d4dc"))) + row(ck("legOhlc", "Valeurs du graphique", true)) + row(ck("legChg", "Valeurs du changement de barre", true)) + row(ck("legVol", "Volume", true)) + row(ck("legDay", "Valeurs de changement du dernier jour"))
       + sec("Indicateurs") + row(ck("legArgs", "Paramètres des indicateurs", true)) + row(ck("legVals", "Valeurs des indicateurs", true))
       + row(ck("legBg", "Arrière-plan"), `<input type="range" min="0" max="100" data-pn="legBgA" value="${E(PR.legBgA ?? 40)}" class="tv-rng">`)],
-    ["sc", "Échelles et lignes", sec("Échelle de prix") + row("Modes d'échelle (%, log, auto)", sl("scaleBtns", vis)) + row("Placement des échelles", sl("scalePos", [["right", "Droite"], ["left", "Gauche"]])) + row(ck("tabAuto", "Réinitialiser chaque fenêtre à chaque changement d'onglet (Alt + R)")) + `<div class="gr-mut" style="font-size:11.5px;margin:-2px 0 4px 26px">Quand tu ouvres un onglet ou une mise en page, chaque fenêtre revient sur les dernières bougies avec l'échelle de prix en « auto », comme avec Alt + R. Décoché : chaque fenêtre garde son zoom et son échelle.</div>`
+    ["sc", "Échelles et lignes", sec("Échelle de prix") + row("Modes d'échelle (%, log, auto)", sl("scaleBtns", vis)) + row("Placement des échelles", sl("scalePos", [["right", "Droite"], ["left", "Gauche"]])) + row(ck("tabReset", "Réinitialiser chaque fenêtre à chaque changement d'onglet (Alt + R)")) + `<div class="gr-mut" style="font-size:11.5px;margin:-2px 0 4px 26px">Décoché (par défaut) : chaque fenêtre garde exactement son zoom, sa position et son échelle de prix, d'un onglet à l'autre et au redémarrage de l'app. Coché : chaque fenêtre revient sur les dernières bougies avec l'échelle en « auto », comme avec Alt + R.</div>`
       + sec("Étiquettes de prix & lignes") + row(ck("countdown", "Compte à rebours jusqu'à la fermeture de la barre", true)) + row("Symbole", sl("symLine", shown)) + row("Clôture du jour précédent", sl("pcMode", shown) + sw("pcC")) + row("Haut et bas", sl("hlMode", shown) + sw("hlC")) + row(ck("indLbl", "Étiquettes des indicateurs sur l'échelle", true))
       + sec("Échelle de temps") + row(ck("tsDow", "Jour de la semaine sur les étiquettes", true)) + row("Format de la date", sl("dateFmt", [["fr", "lun. 29 sept. '97"], ["long", "lun. 29 sept. 1997"], ["dmy", "29/09/1997"], ["mdy", "09/29/1997"], ["ymd", "1997-09-29"]])) + row("Format de l'heure", sl("h24", [["true", "24 heures"], ["false", "12 heures"]], "sm")) + row(ck("zoomExt", "Autoriser le zoom arrière étendu")) + `<div class="gr-mut" style="font-size:11.5px;margin:-2px 0 4px 26px">Permet de dézoomer davantage pour afficher plus de données à l'écran. Par défaut, le dézoom est limité pour garder les bougies lisibles.</div>`],
     ["canvas", "Toile", sec("Styles de base des graphiques") + row("Arrière-plan", `<select class="gr-in tv-sel sm" data-grad="1"><option value="">Uni</option><option value="g" ${PR.bg2 ? "selected" : ""}>Dégradé</option></select>` + sw("bg") + (PR.bg2 ? sw("bg2") : ""))
