@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.0] — 2026-12-04
+### Ajouté
+- Graphique : **54 indicateurs de plus**, ceux de la liste « Advanced Charts » de TopstepX / TradingView, dans Indicateurs (Ctrl+K / bouton Indicateurs) :
+  - Tendance : ALMA, Double EMA, Triple EMA, moyenne lissée (SMMA), moindres carrés (LSMA), McGinley Dynamic, moyenne adaptative (KAMA), moyenne de Hamming, MA Cross, EMA Cross, MM avec croisement d'EMA, MM double, MM triple, Guppy (GMMA), canal de moyennes mobiles, canal de prix, courbe de régression linéaire, Alligator et Fractales de Williams, prix moyen / médian / typique.
+  - Oscillateurs : ADX seul, Chande Momentum (CMO), Coppock, DPO, Fisher, Know Sure Thing, pente de régression linéaire, PPO, Relative Vigor Index, SMI Ergodic (indicateur + oscillateur), True Strength Index, TRIX, Ultimate Oscillator, Vortex, Connors RSI, Trend Strength Index.
+  - Volatilité : bandes d'erreur standard, Chande Kroll Stop, volatilité de Chaikin, indice de masse, Relative Volatility Index, erreur standard, volatilité close-to-close et O-H-L-C.
+  - Volume : Accumulation / Distribution, oscillateur de Chaikin, Ease of Movement, indice de force d'Elder, Klinger, volume net, Price Volume Trend, oscillateur de volume.
+
 ## [1.119.1] — 2026-12-04
 ### Ajouté
 - Graphique : **chaque écran peut montrer les dessins d'une autre unité de temps**. Exemple : tes 3 écrans en 1m, qui montrent chacun ton analyse M, W ou D, sans rien copier-coller. Ce sont les mêmes dessins, pas des copies : une modif dans ton analyse se voit aussi sur les écrans en 1m.
