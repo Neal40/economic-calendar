@@ -13782,9 +13782,11 @@ function volProfile(pen, G, i0, i1, s, X0, X1) { // profil de volume (lignes de 
   if (!anchorR) { pen.st(alpha(s.c || "#2962ff", 0.6), 1, 2).rect(left, G.y(hi), right - left, G.y(lo) - G.y(hi), false); }
 }
 /** v1.95 : quantité d'une position (TradingView) : risque en $ ou en % du compte, taille du lot, précision */
-function posQty(s, risk, pv) { const lot = +s.lot || 1; let q = +s.qty || 1;
-  if (+s.risk > 0 && risk > 0) { const usd = s.riskU === "usd" ? +s.risk : (+s.acc || 50000) * +s.risk / 100; q = usd / (risk * pv * lot); }
-  const dec = s.qp === "def" || s.qp == null ? (+s.risk > 0 ? 3 : 0) : +s.qp, f = Math.pow(10, dec); q = Math.floor(q * f + 1e-9) / f; if (+s.risk > 0 && q <= 0) q = 1 / f; return q; }
+/* posQty:start — testé par tools/check.js */
+function posQty(s, risk, pv) { const lot = +s.lot || 1, rk = s.riskU !== "qty" && +s.risk > 0; let q = +s.qty || 1; // v1.120.3 : unité « Contrats » (riskU "qty") = quantité s.qty, comme un risque à 0
+  if (rk && risk > 0) { const usd = s.riskU === "usd" ? +s.risk : (+s.acc || 50000) * +s.risk / 100; q = usd / (risk * pv * lot); }
+  const dec = s.qp === "def" || s.qp == null ? (rk || q % 1 ? 3 : 0) : +s.qp, f = Math.pow(10, dec); q = Math.floor(q * f + 1e-9) / f; if (q <= 0) q = 1 / f; return q; }
+/* posQty:end */
 function posDraw(pen, P, d, G, dir) { // position longue / courte façon TradingView : objectif, stop, résultat ; statistiques au survol / à la sélection (ou toujours)
   if (P.length < 3) return; const [x0, yE] = P[0], x1 = P[1][0], yT = P[1][1], yS = P[2][1], s = d.s, e = d.p[0].p, tp = d.p[1].p, sl = d.p[2].p, tick = G.spec.tick || 0.01, pv = (G.spec.pv || 1) * (+s.lot || 1);
   const risk = Math.abs(e - sl), rew = Math.abs(tp - e), rr = risk ? rew / risk : 0, qty = posQty(s, risk, G.spec.pv || 1), acc = +s.acc || 50000;
@@ -13827,7 +13829,7 @@ const PDEF = { theme: "dark", tz: NYZ, up: "#089981", dn: "#f23645", wickUp: "#0
   poll: 1000, rightOffset: 10, mTop: 10, mBot: 8, lineC: "#2962ff", lineW: 2, left: false, h24: true, rth: false, scaleW: 76, indLbl: true, symLbl: false,
   /* v1.73 : réglages façon TradingView */
   colorPrev: false, bodyOn: true, borderOn: true, wickOn: true, ethBg: "rgba(0,0,0,0)", legLogo: false, legTitle: "sym", legDay: false, legBgA: 40,
-  scaleBtns: "always", scalePos: "right", symLine: "vl", pcMode: "h", pcC: "#787b86", hlMode: "h", hlC: "#9598a1", tsDow: true, zoomExt: false, dateFmt: "fr",
+  scaleBtns: "always", scalePos: "right", symLine: "vl", pcMode: "h", pcC: "#787b86", hlMode: "h", hlC: "#9598a1", tsDow: true, zoomExt: false, tabAuto: true, dateFmt: "fr",
   vgridC: "", hgridC: "", wmC: "", scaleLineC: "", navBtns: "hover", trLbl: true, trPL: true, trPLu: "money",
   /* v1.88 : réglages Trading façon TopstepX (compte démo de la page) */
   trBtns: true, tr1Click: true, trSnd: true, trSndV: 50, trSndT: "thin", trRejOnly: false, trPos: true, trRev: true, trCtl: "always", trDraft: false,
@@ -13942,7 +13944,7 @@ class Cell {
       if (k === "l" || k === "r") { const r = ts.getVisibleLogicalRange(); if (!r) return; const d = (r.to - r.from) * 0.25 * (k === "l" ? -1 : 1); ts.setVisibleLogicalRange({ from: r.from + d, to: r.to + d }); }
       if (k === "rs") { ts.applyOptions({ barSpacing: sp0 }); ts.scrollToRealTime(); } });
     this.pEl = this.el.querySelector(".gr-panes"); this.msgEl = this.el.querySelector(".gr-cmsg"); this.tipEl = this.el.querySelector(".gr-ntip");
-    this.main = this.mkPane(null); this.mkMain(); this.wire(); this.bind();
+    this.main = this.mkPane(null); this.mkMain(); this.scaleInit(); this.wire(); this.bind();
     this.el.addEventListener("pointerdown", () => { if (STATE.active !== this.idx) setActive(this.idx); }, true);
     // v1.94 : la souris quitte le graphique → plus de curseur à remettre
     try { const ce = this.main.chart.chartElement(); ce.addEventListener("pointerleave", () => { this.mouseP = null; this.btn = false; this.ptrIn = false; }); ce.addEventListener("pointermove", () => { this.lastMv = performance.now(); this.ptrIn = true; }); ce.addEventListener("pointerdown", () => (this.btn = true)); addEventListener("pointerup", () => (this.btn = false)); } catch (e) { /* */ }
@@ -14075,7 +14077,8 @@ class Cell {
   /** v1.97 : mémorise la vue (heures de début / fin, ou collée à la dernière bougie) dans l'état du graphique */
   applyVR() { const v = this.st.vr, B = this.DB, n = B.length; if (!v || !n || v.iv !== this.st.iv) return; if (v.edge) this.setRange({ from: n - 1 + v.off - v.w, to: n - 1 + v.off }); else this.setRange({ from: liOf(B, this.st.iv, v.t0), to: liOf(B, this.st.iv, v.t1) }); }
   saveVR() { try { const n = this.DB.length, r = n && this.main.chart.timeScale().getVisibleLogicalRange(); if (!r || this.dead) return; if (this.vrPend) return; // vue pas encore remise : on garde l'ancienne
-    this.st.vr = { iv: this.st.iv, t0: tOfLi(this.DB, this.st.iv, r.from), t1: tOfLi(this.DB, this.st.iv, r.to), w: r.to - r.from, off: r.to - (n - 1), edge: r.to >= n - 1 }; } catch (e) { /* */ } }
+    this.st.vr = { iv: this.st.iv, t0: tOfLi(this.DB, this.st.iv, r.from), t1: tOfLi(this.DB, this.st.iv, r.to), w: r.to - r.from, off: r.to - (n - 1), edge: r.to >= n - 1 };
+    const m = this.st.scale; if (m && m.auto === false && !m.mode && !m.inv) { const G = this.geo(), top = G.p(0), bot = G.p(G.H); if (fin(top) && fin(bot) && top > bot) m.rng = [bot, top]; } else if (m) delete m.rng; } catch (e) { /* */ } } // v1.120.3 : plage de prix d'une échelle manuelle
   setRange(r) { this.syncing = true; try { this.allCharts().forEach((c) => c.timeScale().setVisibleLogicalRange(r)); } catch (e) { /* pas encore de données */ } this.syncing = false; }
   syncPaneRange(p) { const r = this.main.chart.timeScale().getVisibleLogicalRange(); if (r) try { p.chart.timeScale().setVisibleLogicalRange(r); } catch (e) { /* */ } }
   msg(k) { const m = this.msgEl; if (!k) { m.hidden = true; return; } m.hidden = false; const sp = this.spec;
@@ -14301,6 +14304,10 @@ class Cell {
     d.p.forEach((q) => out.push(this.tlbl(q.t, "#2962ff"))); return out; }
   tlbl(t, bg) { const G = this.geo(), intra = ivIntra(this.st.iv), ct = intra ? t + tzOff(dispTZ(), t) : (() => { const ds = sessDate(t); return Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 1000; })();
     return { coordinate: () => G.x(t), text: () => fmtTimeLbl(ct, intra, ivSec(this.st.iv) < 60), textColor: () => "#fff", backColor: () => bg, visible: () => true, tickVisible: () => true }; }
+  /** v1.120.3 : échelle enregistrée appliquée à la création de la fenêtre (avant, le bouton « auto » pouvait rester éteint sur une fenêtre affichée en auto).
+      Échelle manuelle : la plage de prix enregistrée (st.scale.rng, cf. saveVR) est remise ; sans plage connue, la fenêtre repart en auto. */
+  scaleInit() { const m = this.st.scale; if (!m) return; const man = m.auto === false && Array.isArray(m.rng) && !m.mode && !m.inv && this.wsc;
+    if (m.auto === false && !man) delete m.auto; this.scaleMode(); if (man) this.wsc.setView(m.rng[0], m.rng[1], true); }
   scaleMode() { const ps = this.main.chart.priceScale(PR.left ? "left" : "right"), m = this.st.scale || {}; ps.applyOptions({ mode: (this.st.cmp || []).length && !m.mode ? 2 : m.mode || 0, invertScale: !!m.inv, autoScale: m.auto !== false }); }
   destroy() { this.dead = true; if (this.unsub) this.unsub(); (this.cmpUnsub || []).forEach((f) => f()); this.allCharts().forEach((c) => { try { c.remove(); } catch (e) { /* */ } }); this.el.remove(); }
 }
@@ -14658,6 +14665,7 @@ let TABS;
   TABS.groups = TABS.groups || []; TABS.links = TABS.links || {};
   const t = TABS.list.find((x) => x.id === TABS.cur) || TABS.list[0]; TABS.cur = t.id;
   if (t.state) { STATE.grid = t.state.grid || "1"; STATE.cells = JSON.parse(JSON.stringify(t.state.cells || [DEF_CELL()])); STATE.active = t.state.active || 0; STATE.sync = Object.assign({}, STATE.sync, t.state.sync || {}); STATE.layoutId = t.layoutId || null; }
+  tabAutoFix(STATE.cells);
 })();
 const TABKEY = () => (TABWIN ? "gr-tabs-" + TABWIN : "gr-tabs");
 const tabCur = () => TABS.list.find((x) => x.id === TABS.cur) || TABS.list[0];
@@ -14665,11 +14673,13 @@ const tabCur = () => TABS.list.find((x) => x.id === TABS.cur) || TABS.list[0];
 const curLay = () => STATE.layoutId || "t:" + TABS.cur;
 const tabSym = (t) => { const s = t.state || {}, c = (s.cells || [])[s.active || 0] || (s.cells || [])[0]; return c || null; };
 function tabTitle(t) { if (t.custom) return t.custom; const L = t.layoutId && LAYOUTS.find((x) => x.id === t.layoutId); const c = tabSym(t); const base = c ? `${symCode(c.sym)}, ${ivLabel(c.iv)}` : "Graphique"; return L ? `${L.name} · ${base}` : base; }
+/* v1.120.3 : à l'ouverture d'un onglet ou d'une mise en page, chaque fenêtre repasse en échelle de prix « auto » (Réglages › Échelles et lignes ; décoché = chaque fenêtre garde son échelle, cf. Cell.saveVR / scaleInit) */
+function tabAutoFix(cells) { if (PR.tabAuto === false) return; (cells || []).forEach((cs) => { if (cs && cs.scale) { delete cs.scale.auto; delete cs.scale.rng; } }); }
 function tabSnap() { const t = tabCur(); if (!t) return; CELLS.forEach((c) => c.saveVR()); t.state = snapshotLayout(); t.state.max = !!STATE.max; t.layoutId = STATE.layoutId || null;
   if (t.link) { const c = activeCell(), L = (TABS.links[t.link] = TABS.links[t.link] || {}); if (c) { L.sym = c.st.sym; L.iv = c.st.iv; try { const r = c.main.chart.timeScale().getVisibleRange(); if (r) L.rng = [r.from, r.to]; } catch (e) { /* */ } } } }
 const tabSave = debounce(() => { tabSnap(); LS.set(TABKEY(), TABS); renderTabs(); }, 400);
 function tabApply(t) {
-  const s = t.state || {}; STATE.grid = s.grid || "1"; STATE.cells = JSON.parse(JSON.stringify(s.cells && s.cells.length ? s.cells : [DEF_CELL()])); STATE.active = s.active || 0; STATE.sync = Object.assign({}, STATE.sync, s.sync || {}); STATE.layoutId = t.layoutId || null; STATE.max = !!s.max; if (s.rth !== undefined) STATE.rth = !!s.rth; else delete STATE.rth; STATE.splits = s.splits || {}; refreshBottom();
+  const s = t.state || {}; STATE.grid = s.grid || "1"; STATE.cells = JSON.parse(JSON.stringify(s.cells && s.cells.length ? s.cells : [DEF_CELL()])); tabAutoFix(STATE.cells); STATE.active = s.active || 0; STATE.sync = Object.assign({}, STATE.sync, s.sync || {}); STATE.layoutId = t.layoutId || null; STATE.max = !!s.max; if (s.rth !== undefined) STATE.rth = !!s.rth; else delete STATE.rth; STATE.splits = s.splits || {}; refreshBottom();
   const L = t.link && TABS.links[t.link], lk = t.lk || { sym: true, iv: true }, c0 = STATE.cells[STATE.active] || STATE.cells[0];
   if (L && c0) { if (lk.sym && L.sym) c0.sym = L.sym; if (lk.iv && L.iv) c0.iv = L.iv; }
   selectD(null); renderGrid(); refreshHeader(); saveState();
@@ -14968,7 +14978,7 @@ function syncCross(src, p) { if (!STATE.sync.cross || CELLS.length < 2 || !src.p
 let syncingT = false;
 function syncTime(src) { if (!STATE.sync.time || syncingT || CELLS.length < 2 || STATE.active !== src.idx) return; const r = src.main.chart.timeScale().getVisibleLogicalRange(); if (!r || !src.DB.length) return;
   const t0 = tOfLi(src.DB, src.st.iv, r.from), t1 = tOfLi(src.DB, src.st.iv, r.to); syncingT = true; CELLS.forEach((c) => { if (c === src || !c.DB.length) return; c.setRange({ from: liOf(c.DB, c.st.iv, t0), to: liOf(c.DB, c.st.iv, t1) }); }); syncingT = false; }
-Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) delete this.st.scale.auto; this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
+Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) { delete this.st.scale.auto; delete this.st.scale.rng; } if (this.wsc) this.wsc.reset(); this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
 Cell.prototype.setIv = function (iv) { if (this.st.iv === iv) return; this.st.iv = iv; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); this.applyFmt(); this.bind(); saveState(); };
 Cell.prototype.setType = function (t) { this.st.type = t; this.mkMain(); this.full(false); saveState(); refreshHeader(); };
 const targets = (kind) => (STATE.sync[kind] ? CELLS : [activeCell()]).filter(Boolean);
@@ -15537,11 +15547,12 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     + VIS_U.map(([k, n, a, b]) => { const e = V0[k] && typeof V0[k] === "object" ? V0[k] : {}, lo = fin(+e.min) ? +e.min : a, hi = fin(+e.max) ? +e.max : b;
       return `<div class="gr-vrow"><label class="gr-chk"><input type="checkbox" data-vk="${k}" ${vOn(k) ? "checked" : ""}><span>${n}</span></label><input class="gr-in sm" type="number" min="${a}" max="${b}" data-vmin="${k}" value="${lo}"><div class="gr-dbl"><i class="gr-drt"></i><input type="range" min="${a}" max="${b}" value="${lo}" data-vr1="${k}"><input type="range" min="${a}" max="${b}" value="${hi}" data-vr2="${k}"></div><input class="gr-in sm" type="number" min="${a}" max="${b}" data-vmax="${k}" value="${hi}"></div>`; }).join("")
     + `<label class="gr-chk gr-vrow"><input type="checkbox" data-vb="range" ${V0.range === false ? "" : "checked"}><span>Ranges</span></label>`;
+  const qMode = s.riskU === "qty" || !(+s.risk > 0); // v1.120.3 : risque en USD, en % du compte ou en contrats
   const tick0 = (c && c.spec && c.spec.tick) || 0.25, pE = d.p[0] && d.p[0].p, nT = (i) => (d.p[i] ? Math.round(Math.abs(d.p[i].p - pE) / tick0) : 0);
   const inT = isPos && d.p.length >= 3 ? `<div class="gr-fr"><span>Taille du compte</span><input class="gr-in" type="number" data-n="acc" value="${E(s.acc ?? 50000)}"><select class="gr-in sm" disabled><option>USD</option></select></div>
     <div class="gr-fr"><span>Taille du lot</span><input class="gr-in" type="number" step="any" data-n="lot" value="${E(s.lot ?? 1)}"></div>
-    <div class="gr-fr"><span>Risque</span><input class="gr-in" type="number" step="any" data-n="risk" value="${E(s.risk ?? 0)}"><select class="gr-in sm" data-n="riskU"><option value="usd" ${s.riskU === "usd" ? "selected" : ""}>USD</option><option value="pct" ${s.riskU !== "usd" ? "selected" : ""}>%</option></select></div>
-    <div class="gr-mut">Risque 0 = quantité fixe : <input class="gr-in sm" type="number" step="any" data-n="qty" value="${E(s.qty ?? 1)}"> contrat(s).</div>
+    <div class="gr-fr"><span>Risque</span><input class="gr-in" type="number" step="any" min="0" data-prk="1" data-n="${qMode ? "qty" : "risk"}" value="${E(qMode ? s.qty ?? 1 : s.risk)}"><select class="gr-in sm" data-prku="1" data-n="riskU" style="width:auto;min-width:118px"><option value="usd" ${!qMode && s.riskU === "usd" ? "selected" : ""}>USD</option><option value="pct" ${!qMode && s.riskU !== "usd" ? "selected" : ""}>%</option><option value="qty" ${qMode ? "selected" : ""}>Contrats</option></select></div>
+    <div class="gr-mut" data-prkinfo></div>
     <div class="gr-fr"><span>Prix d'entrée</span><input class="gr-in" type="number" step="any" data-pe="1" value="${pE}"></div>
     <div class="gr-fr"><span>Effet de levier</span><input class="gr-in" type="number" step="any" data-n="lev" value="${E(s.lev ?? 1)}"></div>
     <div class="gr-sec">Niveau de profit</div><div class="gr-fr"><span>Ticks</span><input class="gr-in" type="number" data-tpt="1" value="${nT(1)}"></div><div class="gr-fr"><span>Prix</span><input class="gr-in" type="number" step="any" data-tpp="1" value="${d.p[1].p}"></div>
@@ -15584,6 +15595,15 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     if (k.vmin || k.vmax) { const u = k.vmin || k.vmax; root.querySelector(`[data-vr1="${u}"]`).value = root.querySelector(`[data-vmin="${u}"]`).value; root.querySelector(`[data-vr2="${u}"]`).value = root.querySelector(`[data-vmax="${u}"]`).value; }
     if (isPos) posInput(d, root, t); }, true);
   root.addEventListener("input", apply); root.addEventListener("change", apply);
+  if (isPos && d.p.length >= 3) { /* v1.120.3 : unité du risque USD / % / Contrats ; au changement d'unité, la valeur est convertie (même quantité) ; quantité et risque réel affichés dessous */
+    const ri = root.querySelector("[data-prk]"), ru = root.querySelector("[data-prku]"), info = root.querySelector("[data-prkinfo]");
+    const pvOf = () => (c && c.spec && c.spec.pv) || 1, dist = () => Math.abs(d.p[0].p - d.p[2].p), usdOf = (q) => q * dist() * pvOf() * (+s.lot || 1);
+    const showInfo = () => { if (!info) return; const q = posQty(s, dist(), pvOf()); info.textContent = `Quantité : ${nf(q, q % 1 ? 3 : 0)} contrat${q > 1 ? "s" : ""} · risque ${money(usdOf(q))} (${nf(usdOf(q) / (+s.acc || 50000) * 100, 2)} % du compte)`; };
+    if (ri && ru) { ru.dataset.prev = ru.value;
+      const conv = () => { const to = ru.value; if (to === ru.dataset.prev) return; ru.dataset.prev = to; const q = posQty(s, dist(), pvOf()), usd = usdOf(q); // avant apply() : s est encore dans l'ancienne unité
+        ri.value = String(to === "qty" ? q : to === "usd" ? Math.round(usd * 100) / 100 : Math.round(usd / (+s.acc || 50000) * 100 * 1000) / 1000); ri.dataset.n = to === "qty" ? "qty" : "risk"; if (to === "qty") s.risk = 0; };
+      ru.addEventListener("input", conv); ru.addEventListener("change", conv); }
+    root.addEventListener("input", showInfo); root.addEventListener("change", showInfo); showInfo(); }
   dd.el.querySelector("[data-tplb]").onclick = (e) => menuAt(e.currentTarget, tplItems(d, () => { dd.close(true); openDrawSettings(d, c); }));
   root.addEventListener("click", (e) => { const em = e.target.closest("[data-emo]"); if (em) { s.e = em.dataset.emo; root.querySelectorAll("[data-emo]").forEach((b) => b.classList.toggle("on", b === em)); apply(); }
     const del = e.target.closest("[data-ldel]"); if (del) { s.lv.splice(+del.dataset.ldel, 1); dd.close(true); openDrawSettings(d, c); }
@@ -15875,7 +15895,7 @@ function openSettings(tab) {
     ["leg", "Ligne d'état", sec("Instrument") + row(ck("legLogo", "Logo")) + row(ck("legSym", "Titre", true), sl("legTitle", [["name", "Nom"], ["sym", "Symbole"], ["symname", "Symbole & nom"]])) + row("Couleur du texte", `<label class="gr-chk"><input type="checkbox" data-legauto ${PR.legC ? "" : "checked"}><span>Automatique (selon le fond)</span></label>` + colorInput("p:legC", PR.legC || (legColor().t || "#d1d4dc"))) + row(ck("legOhlc", "Valeurs du graphique", true)) + row(ck("legChg", "Valeurs du changement de barre", true)) + row(ck("legVol", "Volume", true)) + row(ck("legDay", "Valeurs de changement du dernier jour"))
       + sec("Indicateurs") + row(ck("legArgs", "Paramètres des indicateurs", true)) + row(ck("legVals", "Valeurs des indicateurs", true))
       + row(ck("legBg", "Arrière-plan"), `<input type="range" min="0" max="100" data-pn="legBgA" value="${E(PR.legBgA ?? 40)}" class="tv-rng">`)],
-    ["sc", "Échelles et lignes", sec("Échelle de prix") + row("Modes d'échelle (%, log, auto)", sl("scaleBtns", vis)) + row("Placement des échelles", sl("scalePos", [["right", "Droite"], ["left", "Gauche"]]))
+    ["sc", "Échelles et lignes", sec("Échelle de prix") + row("Modes d'échelle (%, log, auto)", sl("scaleBtns", vis)) + row("Placement des échelles", sl("scalePos", [["right", "Droite"], ["left", "Gauche"]])) + row(ck("tabAuto", "Échelle de prix en auto à chaque changement d'onglet")) + `<div class="gr-mut" style="font-size:11.5px;margin:-2px 0 4px 26px">Quand tu ouvres un onglet ou une mise en page, chaque fenêtre repasse en « auto ». Décoché : chaque fenêtre garde l'échelle de prix que tu lui avais donnée.</div>`
       + sec("Étiquettes de prix & lignes") + row(ck("countdown", "Compte à rebours jusqu'à la fermeture de la barre", true)) + row("Symbole", sl("symLine", shown)) + row("Clôture du jour précédent", sl("pcMode", shown) + sw("pcC")) + row("Haut et bas", sl("hlMode", shown) + sw("hlC")) + row(ck("indLbl", "Étiquettes des indicateurs sur l'échelle", true))
       + sec("Échelle de temps") + row(ck("tsDow", "Jour de la semaine sur les étiquettes", true)) + row("Format de la date", sl("dateFmt", [["fr", "lun. 29 sept. '97"], ["long", "lun. 29 sept. 1997"], ["dmy", "29/09/1997"], ["mdy", "09/29/1997"], ["ymd", "1997-09-29"]])) + row("Format de l'heure", sl("h24", [["true", "24 heures"], ["false", "12 heures"]], "sm")) + row(ck("zoomExt", "Autoriser le zoom arrière étendu")) + `<div class="gr-mut" style="font-size:11.5px;margin:-2px 0 4px 26px">Permet de dézoomer davantage pour afficher plus de données à l'écran. Par défaut, le dézoom est limité pour garder les bougies lisibles.</div>`],
     ["canvas", "Toile", sec("Styles de base des graphiques") + row("Arrière-plan", `<select class="gr-in tv-sel sm" data-grad="1"><option value="">Uni</option><option value="g" ${PR.bg2 ? "selected" : ""}>Dégradé</option></select>` + sw("bg") + (PR.bg2 ? sw("bg2") : ""))
@@ -15964,7 +15984,7 @@ function layDrawsTo(from, to, copy) { let n = 0; for (const k in DRAW) { const a
 function saveLayout(as) { const L = LAYOUTS.find((x) => x.id === STATE.layoutId);
   if (!L || as) { askText(as ? "Enregistrer la mise en page sous" : "Nom de la mise en page", L ? L.name + " (copie)" : "Ma mise en page", (n) => { const x = { id: uid(), name: n, state: snapshotLayout(), at: Date.now() }; LAYOUTS.push(x); layDrawsTo(L ? L.id : curLay(), x.id, !!L); STATE.layoutId = x.id; LS.set("gr-layouts", LAYOUTS); saveState(); refreshHeader(); toast("Mise en page « " + n + " » enregistrée"); }); return; }
   L.state = snapshotLayout(); L.at = Date.now(); LS.set("gr-layouts", LAYOUTS); toast("Mise en page « " + L.name + " » enregistrée"); }
-function loadLayout(L) { if (!L) return; STATE.grid = L.state.grid || "1"; STATE.cells = JSON.parse(JSON.stringify(L.state.cells || [DEF_CELL()])); STATE.active = L.state.active || 0; STATE.sync = Object.assign({}, STATE.sync, L.state.sync || {}); STATE.layoutId = L.id; STATE.max = false; if (L.state.rth !== undefined) STATE.rth = !!L.state.rth; STATE.splits = L.state.splits || {}; renderGrid(); refreshBottom(); toast("Mise en page « " + L.name + " »"); }
+function loadLayout(L) { if (!L) return; STATE.grid = L.state.grid || "1"; STATE.cells = JSON.parse(JSON.stringify(L.state.cells || [DEF_CELL()])); tabAutoFix(STATE.cells); STATE.active = L.state.active || 0; STATE.sync = Object.assign({}, STATE.sync, L.state.sync || {}); STATE.layoutId = L.id; STATE.max = false; if (L.state.rth !== undefined) STATE.rth = !!L.state.rth; STATE.splits = L.state.splits || {}; renderGrid(); refreshBottom(); toast("Mise en page « " + L.name + " »"); }
 function layoutMenu(btn) { const cur = LAYOUTS.find((x) => x.id === STATE.layoutId);
   menuAt(btn, [{ t: "Enregistrer", k: "Ctrl+S", f: () => saveLayout() }, { t: "Enregistrer sous…", f: () => saveLayout(true) }, cur && { t: "Renommer…", f: () => askText("Renommer la mise en page", cur.name, (n) => { cur.name = n; LS.set("gr-layouts", LAYOUTS); refreshHeader(); }) },
     { t: "Nouvelle mise en page", f: () => { STATE.layoutId = null; STATE.grid = "1"; STATE.cells = [DEF_CELL()]; STATE.active = 0; renderGrid(); } }, { t: "Sauvegarde automatique", on: !!STATE.auto, keep: true, f: () => { STATE.auto = !STATE.auto; saveState(); layoutMenu(btn); } },
@@ -16515,7 +16535,7 @@ function tkSend() {
 function paFromDraw(d, c) {
   if (!d || !d.p || d.p.length < 3) return; const s = c.st.sym, px = paPx(s); if (!px) return toast("Pas de prix en direct pour " + symCode(s), true);
   const long = d.tool === "long", sp = paSpec(s), e = paRound(d.p[0].p, sp.tick), tp = paRound(d.p[1].p, sp.tick), sl = paRound(d.p[2].p, sp.tick), ref = long ? px.ask : px.bid, st = d.s || {}, risk = Math.abs(e - sl);
-  let qty = qN(st.qty); if (+st.risk > 0 && risk) qty = Math.max(QSTEP, qF((+st.acc || 50000) * +st.risk / 100 / (risk * sp.pv)));
+  const qty = Math.max(QSTEP, qF(posQty(st, risk, sp.pv) * (+st.lot || 1))); // v1.120.3 : même quantité que le dessin (risque en USD, % ou contrats, taille du lot)
   let type = "limit"; if (Math.abs(e - ref) <= sp.tick) type = "market"; else if (long ? e > ref : e < ref) type = "stop";
   const o = { sym: s, side: long ? "buy" : "sell", type, qty, exits: [{ qty, tp, sl }], tif: type === "market" ? null : TPF.tif, exp: type === "market" ? null : paExp(TPF.tif, NOW()) };
   if (type === "limit") o.price = e; if (type === "stop") o.stop = e; paPlace(o);

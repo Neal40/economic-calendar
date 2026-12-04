@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.3] — 2026-12-04
+### Ajouté
+- Graphique : **Risque en contrats** dans les positions longues / courtes (Paramètres en entrée). La liste à côté de « Risque » propose maintenant **USD / % / Contrats**.
+  - En Contrats, tu tapes directement le nombre de contrats (ex. 1 NQ). La ligne « Risque 0 = quantité fixe » disparaît.
+  - Quand tu changes d'unité, la valeur est convertie pour garder la même quantité (ex. 225 USD → 0,4 contrat).
+  - Sous le champ, la quantité et le risque réel s'affichent (ex. « Quantité : 1 contrat · risque 562,50 $ (1,13 % du compte) »).
+- Réglages › Échelles et lignes : **« Échelle de prix en auto à chaque changement d'onglet »**, activé par défaut. Quand tu ouvres un onglet ou une mise en page, chaque fenêtre repasse en « auto ». Décoché, chaque fenêtre garde l'échelle de prix que tu lui avais donnée.
+### Corrigé
+- Graphique : au retour sur un onglet, une fenêtre pouvait être affichée en auto avec le bouton « auto » éteint. L'échelle log ou % était aussi perdue.
+- Changement de ticker après avoir déplacé le graphique verticalement : l'échelle gardait les prix de l'ancien symbole (ex. NQ vers ES : graphique vide).
+- « Envoyer en ordre (compte démo) » depuis une position : la quantité est celle du dessin. Un risque en USD était compté comme un pourcentage du compte, d'où une quantité bien trop grande.
+
 ## [1.120.2] — 2026-12-04
 ### Corrigé
 - Graphique : un clic sur un dessin dans l'**arborescence des objets** ne la fait plus remonter tout en haut. Elle reste sur le dessin cliqué, y compris avec Ctrl / Maj + clic, le clic droit et le renommage par double-clic.

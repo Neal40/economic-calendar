@@ -485,6 +485,20 @@ try {
   eq("P&L latent", (() => { const B = G.fresh(1000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 1 }, px, S, 1); return G.upnl(B, "MNQ", { bid: 101.25, ask: 101.5 }, S); })(), 2);
 } catch (e) { errors.push("grPaper : " + e.message); }
 
+// v1.120.3 : quantité des dessins Position longue / courte (Graphique) : risque en USD, en % du compte ou en contrats
+try {
+  const Q = new Function(grab("posQty") + "; return posQty;")(), eq = (n, a, b) => { if (a !== b) errors.push(`posQty ${n} : ${a} au lieu de ${b}`); };
+  const ES = (o) => Q(Object.assign({ qty: 1, lot: 1, acc: 50000, qp: "def" }, o), 11.25, 50); // ES : stop à 11,25 points (45 ticks), 50 $ le point
+  eq("225 USD", ES({ risk: 225, riskU: "usd" }), 0.4);
+  eq("0,45 %", ES({ risk: 0.45, riskU: "pct" }), 0.4);
+  eq("2 contrats", ES({ risk: 0, riskU: "qty", qty: 2 }), 2);
+  eq("contrats (risque ignoré)", ES({ risk: 225, riskU: "qty", qty: 3 }), 3);
+  eq("risque 0 = quantité fixe", ES({ risk: 0, riskU: "pct", qty: 2 }), 2);
+  eq("0,5 contrat", ES({ risk: 0, riskU: "qty", qty: 0.5 }), 0.5);
+  eq("taille du lot 2", ES({ risk: 225, riskU: "usd", lot: 2 }), 0.2);
+  eq("précision 0 (au moins 1)", ES({ risk: 225, riskU: "usd", qp: "0" }), 1);
+} catch (e) { errors.push("posQty : " + e.message); }
+
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
 for (const c of invoked) if (!handled.has(c)) errors.push(`IPC : preload appelle "${c}" sans ipcMain.handle dans main.js`);
