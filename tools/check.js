@@ -482,6 +482,12 @@ try {
   eq("annuler (avec sorties)", G.cancel(A, r.id), 2);
   eq("TP glissé depuis l'entrée", (() => { const B = G.fresh(1000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 2 }, px, S, 1); G.addExit(B, "MNQ", "tp", 102, 2); G.addExit(B, "MNQ", "sl", 99, 2); G.addExit(B, "MNQ", "sl", 99.5, 3);
     const l = G.live(B).map((o) => [o.kind, o.qty, o.price || o.stop]); G.tick(B, "MNQ", 99.5, 100, 0.25, 4, S); return [l, B.pos.MNQ, G.live(B).length, B.trades[0].pnl]; })(), [[["tp", 2, 102], ["sl", 2, 99.5]], undefined, 0, -3]);
+  // v1.121.0 : sorties partielles depuis un dessin de position : 3 sorties, stop au prix d'entrée après la 1re (be)
+  eq("paliers + stop à l'entrée", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 3, be: true, exits: [{ qty: 1, tp: 101.25, sl: 99 }, { qty: 1, tp: 102.25, sl: 99 }, { qty: 1, tp: 103.25, sl: 99 }] }, px, S, 1);
+    const f1 = G.tick(B, "MNQ", 100.5, 101.5, 0.25, 2, S).map((o) => o.kind), stops = G.live(B, "MNQ").filter((o) => o.kind === "sl").map((o) => o.stop);
+    const f2 = G.tick(B, "MNQ", 100, 100.75, 0.25, 3, S).map((o) => o.kind); return [f1, stops, f2, B.pos.MNQ, B.trades.map((x) => x.pnl), G.live(B).length]; })(), [["tp"], [100.25, 100.25], ["sl", "sl"], undefined, [0, 0, 2], 0]);
+  eq("paliers sans stop à l'entrée", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 2, exits: [{ qty: 1, tp: 101.25, sl: 99 }, { qty: 1, tp: 102.25, sl: 99 }] }, px, S, 1);
+    G.tick(B, "MNQ", 100.5, 101.5, 0.25, 2, S); return G.live(B, "MNQ").filter((o) => o.kind === "sl").map((o) => o.stop); })(), [99]);
   eq("P&L latent", (() => { const B = G.fresh(1000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 1 }, px, S, 1); return G.upnl(B, "MNQ", { bid: 101.25, ask: 101.5 }, S); })(), 2);
 } catch (e) { errors.push("grPaper : " + e.message); }
 
@@ -501,6 +507,31 @@ try {
   eq("0,9 contrat", ES({ risk: 0, riskU: "qty", qty: 0.9 }), 0.9);
   eq("0,5 contrat malgré précision 0", ES({ risk: 0, riskU: "qty", qty: 0.5, qp: "0" }), 0.5);
 } catch (e) { errors.push("posQty : " + e.message); }
+
+// v1.121.0 : sorties partielles des positions (paliers de R:R) : lecture, plan, résultat bougie par bougie
+try {
+  const P = new Function(grab("posPlan") + "; return { posLevels, posPlan, posSim };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`posPlan ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  eq("lecture", P.posLevels("2:25;1:50;x;0:10;1.5:"), [{ r: 1, q: 50 }, { r: 2, q: 25 }]);
+  const S = (o) => Object.assign({ pt: true, ptL: "1:1;2:1", ptU: "qty" }, o);
+  eq("paliers en contrats", P.posPlan(S(), 3, 100, 103, 99, 1), [{ r: 1, p: 101, q: 1 }, { r: 2, p: 102, q: 1 }]);
+  eq("paliers en %", P.posPlan(S({ ptL: "1:50;2:25", ptU: "pct" }), 4, 100, 103, 99, 1).map((l) => l.q), [2, 1]);
+  eq("0,5 contrat à 1R", P.posPlan(S({ ptL: "1:0.5" }), 1, 100, 103, 99, 1).map((l) => l.q), [0.5]);
+  eq("palier à l'objectif ou au-delà ignoré", P.posPlan(S({ ptL: "1:1;3:1;4:1" }), 3, 100, 103, 99, 1).map((l) => l.r), [1]);
+  eq("quantité plafonnée au reste", P.posPlan(S({ ptL: "1:2;2:2" }), 3, 100, 103, 99, 1).map((l) => l.q), [2, 1]);
+  eq("désactivé", P.posPlan(S({ pt: false }), 3, 100, 103, 99, 1), []);
+  eq("position courte", P.posPlan(S(), 3, 100, 97, 101, -1).map((l) => l.p), [99, 98]);
+  const plan = P.posPlan(S(), 3, 100, 103, 99, 1), bar = (h, l) => [0, l, h, l, h]; // bougie [t, o, h, l, c]
+  const r1 = P.posSim([bar(100.5, 99.5), bar(101.2, 100.2), bar(102.1, 101), bar(103.5, 102)], 0, 9, 1, 100, 103, 99, 3, plan, false);
+  eq("1R, 2R puis objectif", [r1.real, r1.left, r1.hits.length, r1.exit.kind], [6, 0, 2, "tp"]);
+  const r2 = P.posSim([bar(101.2, 100.2), bar(100.8, 99.9)], 0, 9, 1, 100, 103, 99, 3, plan, true);
+  eq("stop à l'entrée après 1R", [r2.real, r2.left, r2.exit.kind, r2.exit.p], [1, 0, "be", 100]);
+  const r3 = P.posSim([bar(101.2, 100.2), bar(100.8, 99.9)], 0, 9, 1, 100, 103, 99, 3, plan, false);
+  eq("sans stop à l'entrée : reste ouvert", [r3.real, r3.left, r3.exit], [1, 2, null]);
+  eq("stop et palier dans la même bougie : stop d'abord", (({ real, exit }) => [real, exit.kind])(P.posSim([bar(101.5, 98.5)], 0, 9, 1, 100, 103, 99, 3, plan, false)), [-3, "sl"]);
+  eq("paliers soldant la position", (({ real, exit }) => [real, exit.kind, exit.p])(P.posSim([bar(102.5, 100.5)], 0, 9, 1, 100, 103, 99, 3, P.posPlan(S({ ptL: "1:2;2:1" }), 3, 100, 103, 99, 1), false)), [4, "pt", 102]);
+  eq("courte : 1er palier", (({ real, left, hits }) => [real, left, hits.length])(P.posSim([bar(100.5, 98.9)], 0, 9, -1, 100, 97, 101, 3, P.posPlan(S(), 3, 100, 97, 101, -1), false)), [1, 2, 1]);
+  eq("sans palier = comme avant (objectif)", (({ real, exit }) => [real, exit.kind])(P.posSim([bar(100.5, 99.5), bar(103.2, 101)], 0, 9, 1, 100, 103, 99, 2, [], false)), [6, "tp"]);
+} catch (e) { errors.push("posPlan : " + e.message); }
 
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));

@@ -13699,8 +13699,8 @@ const T = {
   ewabc: Object.assign({ n: "Vague de correction d'Elliott (ABC)", g: "pat" }, PATN("0ABC"), { def: S0({ c: "#ff9800", w: 2, f: "transparent" }) }),
   ewwxy: Object.assign({ n: "Double combinaison d'Elliott (WXY)", g: "pat" }, PATN("0WXY"), { def: S0({ c: "#00bcd4", w: 2, f: "transparent" }) }),
   // prévisions et mesures
-  long: { n: "Position longue", g: "pos", np: 1, def: { c: "#787b86", w: 1, tp: "rgba(8,153,129,0.22)", sl: "rgba(242,54,69,0.22)", qty: 1, acc: 50000, risk: 0, riskU: "pct", lot: 1, lev: 1, qp: "def", txc: "#ffffff", tfs: 12, plbl: true, ax: false, stats: "all", compact: true, always: false }, draw(pen, P, d, G) { posDraw(pen, P, d, G, 1); }, handles: (P) => posHandles(P) },
-  short: { n: "Position courte", g: "pos", np: 1, def: { c: "#787b86", w: 1, tp: "rgba(8,153,129,0.22)", sl: "rgba(242,54,69,0.22)", qty: 1, acc: 50000, risk: 0, riskU: "pct", lot: 1, lev: 1, qp: "def", txc: "#ffffff", tfs: 12, plbl: true, ax: false, stats: "all", compact: true, always: false }, draw(pen, P, d, G) { posDraw(pen, P, d, G, -1); }, handles: (P) => posHandles(P) },
+  long: { n: "Position longue", g: "pos", np: 1, def: { c: "#787b86", w: 1, tp: "rgba(8,153,129,0.22)", sl: "rgba(242,54,69,0.22)", qty: 1, acc: 50000, risk: 0, riskU: "pct", lot: 1, lev: 1, qp: "def", txc: "#ffffff", tfs: 12, plbl: true, ax: false, stats: "all", compact: true, always: false, pt: false, ptL: "1:50", ptU: "pct", ptBe: false }, draw(pen, P, d, G) { posDraw(pen, P, d, G, 1); }, handles: (P) => posHandles(P) },
+  short: { n: "Position courte", g: "pos", np: 1, def: { c: "#787b86", w: 1, tp: "rgba(8,153,129,0.22)", sl: "rgba(242,54,69,0.22)", qty: 1, acc: 50000, risk: 0, riskU: "pct", lot: 1, lev: 1, qp: "def", txc: "#ffffff", tfs: 12, plbl: true, ax: false, stats: "all", compact: true, always: false, pt: false, ptL: "1:50", ptU: "pct", ptBe: false }, draw(pen, P, d, G) { posDraw(pen, P, d, G, -1); }, handles: (P) => posHandles(P) },
   drange: { n: "Plage de dates", g: "pos", np: 2, def: { c: "#2962ff", w: 1, f: "rgba(41,98,255,0.15)" }, draw(pen, P, d, G) { const [x0] = P[0], [x1] = P[1]; pen.fl(d.s.f); pen.rect(x0, 0, x1 - x0, G.H, true, false); pen.st(d.s.c, d.s.w).seg(x0, 0, x0, G.H); pen.seg(x1, 0, x1, G.H); const y = (P[0][1] + P[1][1]) / 2; pen.seg(x0, y, x1, y); pen.arrow(x0, y, x1, y);
     const m = rangeStats(G, d.p[0], d.p[1]); pen.text((x0 + x1) / 2, Math.max(P[0][1], P[1][1]) + 12, `${m.n} barres, ${durTxt(m.dt)}\nVol ${nf(m.vol, 0)}`, { col: "#fff", bg: alpha(d.s.c, 0.85), fs: 11, al: "center", bl: "top" }); } },
   prange: { n: "Plage de prix", g: "pos", np: 2, def: { c: "#2962ff", w: 1, f: "rgba(41,98,255,0.15)" }, draw(pen, P, d, G) { const [, y0] = P[0], [, y1] = P[1], x0 = Math.min(P[0][0], P[1][0]), x1 = Math.max(P[0][0], P[1][0]); pen.fl(d.s.f); pen.rect(x0, y0, x1 - x0, y1 - y0, true, false); pen.st(d.s.c, d.s.w).seg(x0, y0, x1, y0); pen.seg(x0, y1, x1, y1); const x = (x0 + x1) / 2; pen.seg(x, y0, x, y1); pen.arrow(x, y0, x, y1);
@@ -13790,25 +13790,46 @@ function posQty(s, risk, pv) { const lot = +s.lot || 1, rk = s.riskU !== "qty" &
   const dec = rk && s.qp != null && s.qp !== "def" ? +s.qp : 3, f = Math.pow(10, dec); q = Math.floor(q * f + 1e-9) / f; if (q <= 0) q = 1 / f; return q; } // v1.120.6 : en contrats, quantité gardée telle que saisie (0,1 à 0,9…) ; la précision QTY ne s'applique qu'au calcul par le risque
 /* posQty:end */
 const qtyTxt = (q) => nf(q, [0, 1, 2, 3].find((k) => Math.abs(q * 10 ** k - Math.round(q * 10 ** k)) < 1e-9) ?? 3); // v1.120.6 : « 0,5 » et non « 0,500 »
+/* posPlan:start — sorties partielles des positions longues / courtes (testé par tools/check.js) */
+/** v1.121.0 : paliers « r:q » séparés par « ; » (r = multiple du risque, q = contrats ou % de la position de départ selon ptU), triés par R */
+function posLevels(str) { return String(str || "").split(";").map((x) => x.split(":").map(Number)).filter((a) => a.length === 2 && a[0] > 0 && a[1] > 0).map(([r, q]) => ({ r, q })).sort((a, b) => a.r - b.r); }
+/** paliers atteignables avant l'objectif : prix et quantité (plafonnée à ce qui reste de la position) ; [] si désactivé */
+function posPlan(s, qty, e, tp, sl, dir) { const risk = Math.abs(e - sl), out = []; if (!s || !s.pt || !(risk > 0) || !(qty > 0)) return out; const rr = Math.abs(tp - e) / risk; let left = qty;
+  for (const l of posLevels(s.ptL)) { if (l.r >= rr - 1e-9 || left <= 1e-9) break; const q = Math.min(left, Math.round((s.ptU === "qty" ? l.q : qty * l.q / 100) * 1e6) / 1e6); if (q <= 1e-9) continue;
+    out.push({ r: l.r, p: e + dir * l.r * risk, q }); left = Math.round((left - q) * 1e6) / 1e6; }
+  return out; }
+/** résultat bougie par bougie (i0 à i1) : dans une même bougie, le stop passe d'abord (prudent), puis les paliers, puis l'objectif ; be = stop au prix d'entrée après le 1er palier.
+    real = points × contrats déjà clôturés ; left = contrats encore ouverts ; exit = { i, p, kind: "sl" | "be" | "tp" | "pt" } ou null (position encore ouverte) */
+function posSim(B, i0, i1, dir, e, tp, sl, qty, plan, be) { let left = qty, stop = sl, k = 0, real = 0, exit = null; const hits = [];
+  for (let i = Math.max(0, i0); i < B.length && i <= i1; i++) { const hi = B[i][2], lo = B[i][3];
+    if (dir > 0 ? lo <= stop : hi >= stop) { real += (stop - e) * dir * left; left = 0; exit = { i, p: stop, kind: stop === sl ? "sl" : "be" }; break; }
+    while (k < plan.length && (dir > 0 ? hi >= plan[k].p : lo <= plan[k].p)) { const q = Math.min(plan[k].q, left); real += (plan[k].p - e) * dir * q; left = Math.round((left - q) * 1e6) / 1e6; hits.push({ i, k }); k++; if (be) stop = e; }
+    if (left <= 1e-9) { left = 0; exit = { i, p: plan[k - 1].p, kind: "pt" }; break; }
+    if (dir > 0 ? hi >= tp : lo <= tp) { real += (tp - e) * dir * left; left = 0; exit = { i, p: tp, kind: "tp" }; break; } }
+  return { real, left, hits, exit }; }
+/* posPlan:end */
 function posDraw(pen, P, d, G, dir) { // position longue / courte façon TradingView : objectif, stop, résultat ; statistiques au survol / à la sélection (ou toujours)
   if (P.length < 3) return; const [x0, yE] = P[0], x1 = P[1][0], yT = P[1][1], yS = P[2][1], s = d.s, e = d.p[0].p, tp = d.p[1].p, sl = d.p[2].p, tick = G.spec.tick || 0.01, pv = (G.spec.pv || 1) * (+s.lot || 1);
   const risk = Math.abs(e - sl), rew = Math.abs(tp - e), rr = risk ? rew / risk : 0, qty = posQty(s, risk, G.spec.pv || 1), acc = +s.acc || 50000;
   pen.fl(s.tp).rect(x0, yE, x1 - x0, yT - yE, true, false); pen.fl(s.sl).rect(x0, yE, x1 - x0, yS - yE, true, false); pen.st(s.c, +s.w || 1, 0).seg(x0, yE, x1, yE);
-  // résultat : premier contact objectif / stop après l'entrée
-  const B = G.bars, i0 = Math.ceil(G.li(d.p[0].t)), i1 = Math.floor(G.li(d.p[1].t)); let hit = null;
-  for (let i = Math.max(0, i0); i < B.length && i <= i1; i++) { const b = B[i]; const hs = dir > 0 ? b[3] <= sl : b[2] >= sl, ht = dir > 0 ? b[2] >= tp : b[3] <= tp; if (hs || ht) { hit = { i, win: !hs, p: hs ? sl : tp }; break; } }
-  const lastI = Math.min(B.length - 1, i1), cur = hit ? hit.p : lastI >= i0 && B[lastI] ? B[lastI][4] : e, pts = (cur - e) * dir, pnl = pts * qty * pv;
+  // résultat : premier contact objectif / stop après l'entrée ; v1.121.0 : sorties partielles aux paliers de R:R (posPlan / posSim)
+  const B = G.bars, i0 = Math.ceil(G.li(d.p[0].t)), i1 = Math.floor(G.li(d.p[1].t)), plan = posPlan(s, qty, e, tp, sl, dir), sim = posSim(B, i0, i1, dir, e, tp, sl, qty, plan, !!s.ptBe), hit = sim.exit;
+  const lastI = Math.min(B.length - 1, i1), cur = hit ? hit.p : lastI >= i0 && B[lastI] ? B[lastI][4] : e, pts = qty ? (sim.real + (hit ? 0 : (cur - e) * dir * sim.left)) / qty : 0, pnl = pts * qty * pv;
+  const qPt = plan.reduce((a, l) => a + l.q, 0), rewE = plan.length && qty ? (plan.reduce((a, l) => a + (l.p - e) * dir * l.q, 0) + rew * Math.max(0, qty - qPt)) / qty : rew, rrE = risk ? rewE / risk : 0; // gain moyen à l'objectif avec les paliers
   if (lastI >= i0) { const xe = G.lx(hit ? hit.i : lastI), ye = G.y(cur); const zc = pts >= 0 ? s.tp : s.sl; pen.fl(alpha(zc, Math.min(0.6, Math.max(0.12, alphaOf(zc) + 0.14)))).rect(x0, yE, xe - x0, ye - yE, true, false); pen.st(alpha("#787b86", 0.9), 1, 2).seg(x0, yE, xe, ye); } // v1.97 : partie parcourue = couleur de la zone plus foncée (comme TradingView), plus de voile gris
+  plan.forEach((l, k) => { const y = G.y(l.p), done = sim.hits.some((h) => h.k === k); pen.st(alpha(s.tp, done ? 1 : 0.9), done ? 1.5 : 1, done ? 0 : 2).seg(x0, y, x1, y); }); // v1.121.0 : paliers (pointillés, pleins une fois atteints)
   const show = s.always || DS.sel === d.id || (DS.hover && DS.hover.id === d.id) || (DS.drag && DS.drag.d === d) || (DS.creating && DS.creating.d === d); if (!show) return;
   const fs = +s.tfs || 12, col = s.txc || "#ffffff", xc = (x0 + x1) / 2, st = s.stats || "all", qtxt = qtyTxt(qty);
   const part = (off, pc, tk, amt) => st === "amt" ? amt : st === "op" ? `${off} (${pc}%)` : st === "ot" ? `${off} ${tk}` : `${off} (${pc}%) ${tk} ${amt}`;
   const solid = (c) => alpha(c, 1);
-  const tTxt = s.compact !== false ? part(nf(rew, 2), nf(rew / e * 100, 3), nf(rew / tick, 0), nf(acc + rew * qty * pv, 2)) : `Objectif : ${G.fp(tp)} (${nf(rew, 2)}) ${nf(rew / e * 100, 3)} %, ${nf(rew / tick, 0)} ticks, Montant : ${nf(rew * qty * pv, 2)}`;
+  const tTxt = s.compact !== false ? part(nf(rew, 2), nf(rew / e * 100, 3), nf(rew / tick, 0), nf(acc + rewE * qty * pv, 2)) : `Objectif : ${G.fp(tp)} (${nf(rew, 2)}) ${nf(rew / e * 100, 3)} %, ${nf(rew / tick, 0)} ticks, Montant : ${nf(rewE * qty * pv, 2)}`;
   const sTxt = s.compact !== false ? part(nf(risk, 2), nf(risk / e * 100, 3), nf(risk / tick, 0), nf(acc - risk * qty * pv, 2)) : `Stop : ${G.fp(sl)} (${nf(risk, 2)}) ${nf(risk / e * 100, 3)} %, ${nf(risk / tick, 0)} ticks, Montant : ${nf(risk * qty * pv, 2)}`;
-  const cTxt = s.compact !== false ? `${pts > 0 ? "" : pts < 0 ? "−" : ""}${nf(Math.abs(pts), 2)} ~ ${qtxt}\n${nf(rr, 2)}` : `${hit ? (hit.win ? "Objectif atteint" : "Stop touché") : "Résultat ouvert"} : ${nf(pnl, 2)}, Qté : ${qtxt}\nRatio R:R : ${nf(rr, 2)}`;
+  const stTxt = hit ? { tp: "Objectif atteint", sl: "Stop touché", be: "Stop à l'entrée touché", pt: "Position soldée aux paliers" }[hit.kind] : "Résultat ouvert";
+  const cTxt = s.compact !== false ? `${pts > 0 ? "" : pts < 0 ? "−" : ""}${nf(Math.abs(pts), 2)} ~ ${qtxt}\n${nf(rrE, 2)}` : `${stTxt}${plan.length ? ` (paliers ${sim.hits.length}/${plan.length})` : ""} : ${nf(pnl, 2)}, Qté : ${qtxt}\nRatio R:R : ${nf(rrE, 2)}`;
   pen.text(xc, yT + (yT < yE ? -6 : 6), tTxt, { col, bg: solid(s.tp), fs, al: "center", bl: yT < yE ? "bottom" : "top" });
   pen.text(xc, yS + (yS > yE ? 6 : -6), sTxt, { col, bg: "#131722", fs, al: "center", bl: yS > yE ? "top" : "bottom" });
   pen.text(xc, yE, cTxt, { col, bg: "#131722", fs, al: "center", bl: "middle" });
+  plan.forEach((l) => pen.text(x0 + 4, G.y(l.p), `${qtyTxt(l.r)}R · −${qtyTxt(l.q)}`, { col, bg: "#131722", fs: Math.max(10, fs - 2), al: "left", bl: "middle" })); // v1.121.0
   if (s.plbl !== false && G.W) { const tag = (y, p, bg) => pen.text(G.W - 2, y, G.fp(p), { col: "#fff", bg, fs: 11, al: "right", bl: "middle" }); tag(yT, tp, solid(s.tp)); tag(yE, e, "#131722"); tag(yS, sl, solid(s.sl)); }
 }
 /** v1.95 : champs « Paramètres en entrée » de la position : prix d'entrée, TP / SL en ticks ou en prix (liés) */
@@ -14300,7 +14321,8 @@ class Cell {
     const lbl = (p, bg, fg) => ({ coordinate: () => G.y(p), text: () => fmtPx(p, this.spec), textColor: () => fg || "#fff", backColor: () => bg, visible: () => true, tickVisible: () => true });
     for (const d of drawsOf(this.st.sym)) { if (!this.visibleD(d)) continue; const def = toolDef(d.tool); if (!def) continue; if (def.axis && d.s.lbl !== false) out.push(lbl(d.p[0].p, d.s.c));
       // v1.103 : Position longue / courte — étiquettes objectif / entrée / stop gardées sur l'échelle de prix, à leurs couleurs (option du dessin)
-      else if (def.g === "pos" && d.s.ax && d.p.length >= 3) out.push(lbl(d.p[1].p, alpha(d.s.tp, 1)), lbl(d.p[0].p, PR.theme === "light" ? "#131722" : "#2a2e39"), lbl(d.p[2].p, alpha(d.s.sl, 1)));
+      else if (def.g === "pos" && d.s.ax && d.p.length >= 3) { out.push(lbl(d.p[1].p, alpha(d.s.tp, 1)), lbl(d.p[0].p, PR.theme === "light" ? "#131722" : "#2a2e39"), lbl(d.p[2].p, alpha(d.s.sl, 1)));
+        if (d.s.pt) { const e = d.p[0].p, rk = Math.abs(e - d.p[2].p), dr = d.tool === "long" ? 1 : -1, rr = rk ? Math.abs(d.p[1].p - e) / rk : 0; posLevels(d.s.ptL).filter((l) => l.r < rr - 1e-9).forEach((l) => out.push(lbl(e + dr * l.r * rk, alpha(d.s.tp, 1)))); } } // v1.121.0 : paliers
       // v1.105 : tous les dessins — étiquettes de prix gardées sur l'échelle à la couleur du dessin (Fibonacci : un prix par niveau coché, à la couleur du niveau)
       else if (d.s.ax && def.g !== "pos" && !def.taxis && DS.sel !== d.id) axD(d).forEach(([p, col]) => out.push(lbl(p, col)));
       else if (DS.sel === d.id) d.p.forEach((q) => out.push(lbl(q.p, "#2962ff"))); }
@@ -15572,6 +15594,15 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     <div class="gr-fr"><span>Effet de levier</span><input class="gr-in" type="number" step="any" data-n="lev" value="${E(s.lev ?? 1)}"></div>
     <div class="gr-sec">Niveau de profit</div><div class="gr-fr"><span>Ticks</span><input class="gr-in" type="number" data-tpt="1" value="${nT(1)}"></div><div class="gr-fr"><span>Prix</span><input class="gr-in" type="number" step="${tick0}" data-tpp="1" value="${d.p[1].p}"></div>
     <div class="gr-sec">Niveau du stop</div><div class="gr-fr"><span>Ticks</span><input class="gr-in" type="number" data-slt="1" value="${nT(2)}"></div><div class="gr-fr"><span>Prix</span><input class="gr-in" type="number" step="${tick0}" data-slp="1" value="${d.p[2].p}"></div>
+    <div class="gr-sec">Sorties partielles</div>
+    <label class="gr-chk"><input type="checkbox" data-b="pt" ${s.pt ? "checked" : ""}><span>Clôturer une partie de la position à des paliers de R:R</span></label>
+    <div data-ptbox${s.pt ? "" : " hidden"}>
+      <div class="gr-fr"><span>Quantité en</span><select class="gr-in" data-n="ptU" data-ptu="1"><option value="pct" ${s.ptU !== "qty" ? "selected" : ""}>% de la position</option><option value="qty" ${s.ptU === "qty" ? "selected" : ""}>Contrats</option></select></div>
+      <div data-ptrows></div>
+      <div class="gr-fr"><span></span><button class="gr-btn" type="button" data-ptadd="1">+ Ajouter un palier</button></div>
+      <label class="gr-chk"><input type="checkbox" data-b="ptBe" ${s.ptBe ? "checked" : ""}><span>Stop au prix d'entrée après le 1er palier</span></label>
+      <div class="gr-mut" data-ptinfo style="white-space:pre-line;line-height:1.55"></div>
+    </div>
     <div class="gr-fr"><span>Précision QTY</span><select class="gr-in" data-n="qp">${[["def", "Par défaut"], ["0", "0"], ["1", "0,1"], ["2", "0,01"], ["3", "0,001"]].map(([v, n]) => `<option value="${v}" ${String(s.qp ?? "def") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>` : "";
   let dd = null; dd = dlg(dName(d), `<div class="gr-tabs">${inT ? `<button class="gr-tab on" data-p="in">Paramètres en entrée</button>` : ""}<button class="gr-tab${inT ? "" : " on"}" data-p="st">Style</button>${hasTxt ? `<button class="gr-tab" data-p="tx">Texte</button>` : ""}${lvl && !FIBT ? `<button class="gr-tab" data-p="lv">Niveaux</button>` : ""}<button class="gr-tab" data-p="co">Coordonnées</button><button class="gr-tab" data-p="vi">Visibilité</button><button class="gr-tab" data-p="sy">Synchronisation</button></div>
     ${inT ? `<div class="gr-tpane" data-p="in">${inT}</div>` : ""}<div class="gr-tpane" data-p="st"${inT ? " hidden" : ""}>${style || `<div class="gr-empty">Pas de réglage de style.</div>`}</div>${hasTxt ? `<div class="gr-tpane" data-p="tx" hidden>${textT}</div>` : ""}${lvl && !FIBT ? `<div class="gr-tpane" data-p="lv" hidden>${lvT}</div>` : ""}<div class="gr-tpane" data-p="co" hidden>${coT}</div><div class="gr-tpane gr-vis" data-p="vi" hidden>${viT}</div><div class="gr-tpane" data-p="sy" hidden>${syT}</div>`,
@@ -15610,6 +15641,27 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     if (k.vmin || k.vmax) { const u = k.vmin || k.vmax; root.querySelector(`[data-vr1="${u}"]`).value = root.querySelector(`[data-vmin="${u}"]`).value; root.querySelector(`[data-vr2="${u}"]`).value = root.querySelector(`[data-vmax="${u}"]`).value; }
     if (isPos) posInput(d, root, t); }, true);
   root.addEventListener("input", apply); root.addEventListener("change", apply);
+  if (isPos && d.p.length >= 3) { /* v1.121.0 : sorties partielles aux paliers de R:R (s.pt, s.ptL « r:q;r:q », s.ptU, s.ptBe) ; les lignes écrivent s.ptL avant apply() (écouteurs sous root) */
+    const box = root.querySelector("[data-ptbox]"), rowsEl = root.querySelector("[data-ptrows]"), info = root.querySelector("[data-ptinfo]"), uSel = root.querySelector("[data-ptu]"), on = root.querySelector('[data-b="pt"]');
+    const dir = d.tool === "long" ? 1 : -1, pvOf = () => (c && c.spec && c.spec.pv) || 1, pd = (String(tick0).split(".")[1] || "").length, q0f = () => posQty(s, Math.abs(d.p[0].p - d.p[2].p), pvOf()) || 1, unit = () => (uSel && uSel.value === "qty" ? "qty" : "pct");
+    let rows = String(s.ptL ?? "1:50").split(";").filter((x) => x.trim()).map((x) => { const [r, q] = x.split(":"); return { r: r !== "" && fin(+r) ? +r : "", q: q !== "" && fin(+q) ? +q : "" }; });
+    const write = () => { s.ptL = rows.map((l) => `${l.r}:${l.q}`).join(";"); };
+    const render = () => { const u = unit(); rowsEl.innerHTML = rows.map((l, i) => `<div class="gr-fr" data-pti="${i}" style="flex-wrap:nowrap;gap:8px"><span>Palier ${i + 1}</span><input class="gr-in sm" type="number" step="0.1" min="0.1" data-ptr="1" value="${E(l.r)}" style="width:78px" title="Palier en R (multiple du risque)"><span>R</span><input class="gr-in sm" type="number" step="${u === "qty" ? 0.1 : 5}" min="${u === "qty" ? 0.1 : 1}"${u === "qty" ? "" : ' max="100"'} data-ptq="1" value="${E(l.q)}" style="width:78px" title="Quantité clôturée à ce palier"><span style="min-width:18px">${u === "qty" ? "ct" : "%"}</span><button class="gr-btn" type="button" data-ptdel="${i}" title="Retirer ce palier" style="padding:3px 10px">×</button></div>`).join(""); };
+    const showPt = () => { if (!info) return; if (!s.pt) { info.textContent = ""; return; } const e = d.p[0].p, tp = d.p[1].p, sl = d.p[2].p, risk = Math.abs(e - sl), pv = pvOf() * (+s.lot || 1), q0 = posQty(s, risk, pvOf()), plan = posPlan(s, q0, e, tp, sl, dir), rr = risk ? Math.abs(tp - e) / risk : 0, ct = (q) => `${qtyTxt(q)} contrat${q > 1 ? "s" : ""}`;
+      const out = []; let left = q0, tot = 0;
+      plan.forEach((l) => { const g = (l.p - e) * dir * l.q * pv; tot += g; left = Math.round((left - l.q) * 1e6) / 1e6; out.push(`${qtyTxt(l.r)}R à ${nf(l.p, pd)} : −${ct(l.q)} → +${money(g)}`); });
+      if (left > 1e-9) { const g = Math.abs(tp - e) * left * pv; tot += g; out.push(`Reste ${ct(left)} à l'objectif (${nf(rr, 2)}R) → +${money(g)}`); } else if (plan.length) out.push("Toute la position est clôturée avant l'objectif.");
+      if (posLevels(s.ptL).some((l) => l.r >= rr - 1e-9)) out.push("Un palier à l'objectif ou au-delà est ignoré.");
+      const rU = risk * q0 * pv; out.push(`Total si tout est atteint : +${money(tot)} (R:R ${nf(rU ? tot / rU : 0, 2)})`); info.textContent = out.join("\n"); };
+    if (rowsEl) { render();
+      rowsEl.addEventListener("input", (ev) => { const r = ev.target.closest("[data-pti]"); if (!r) return; const i = +r.dataset.pti, t = ev.target, v = t.value === "" ? "" : +t.value; if (t.dataset.ptr) rows[i].r = v; if (t.dataset.ptq) rows[i].q = v; write(); });
+      rowsEl.addEventListener("click", (ev) => { const bt = ev.target.closest("[data-ptdel]"); if (!bt) return; rows.splice(+bt.dataset.ptdel, 1); render(); write(); apply(); showPt(); });
+      root.querySelector("[data-ptadd]").addEventListener("click", () => { const last = rows[rows.length - 1]; rows.push({ r: (last && fin(+last.r) && last.r !== "" ? +last.r : 0) + 1, q: unit() === "qty" ? Math.max(0.1, Math.round(q0f() / 4 * 10) / 10) : 25 }); render(); write(); apply(); showPt(); }); }
+    if (uSel) { uSel.dataset.prev = uSel.value; // changement d'unité : quantités converties (même plan), avant apply()
+      const conv = () => { const to = uSel.value; if (to === uSel.dataset.prev) return; uSel.dataset.prev = to; const q0 = q0f(); rows = rows.map((l) => ({ r: l.r, q: l.q === "" || !fin(+l.q) ? l.q : to === "qty" ? Math.max(0.1, Math.round(q0 * l.q / 100 * 10) / 10) : clamp(Math.round(l.q / q0 * 100), 1, 100) })); render(); write(); };
+      uSel.addEventListener("input", conv); uSel.addEventListener("change", conv); }
+    if (on && box) on.addEventListener("change", () => { box.hidden = !on.checked; });
+    root.addEventListener("input", showPt); root.addEventListener("change", showPt); showPt(); }
   if (isPos && d.p.length >= 3) { /* v1.120.3 : unité du risque USD / % / Contrats ; au changement d'unité, la valeur est convertie (même quantité) ; quantité et risque réel affichés dessous */
     const ri = root.querySelector("[data-prk]"), ru = root.querySelector("[data-prku]"), info = root.querySelector("[data-prkinfo]");
     const pvOf = () => (c && c.spec && c.spec.pv) || 1, dist = () => Math.abs(d.p[0].p - d.p[2].p), usdOf = (q) => q * dist() * pvOf() * (+s.lot || 1);
@@ -16378,7 +16430,7 @@ const grPaper = (() => {
   function place(A, o, px, spec, t) {
     const why = check(o, px); if (why) return { ok: false, why };
     const p = { id: nid(A), sym: o.sym, side: o.side, type: o.type, qty: o.qty, price: o.type === "limit" ? o.price : null, stop: o.type === "stop" ? o.stop : null, st: "working", t, exp: fin(o.exp) ? o.exp : null, par: null, oco: null, tif: o.tif || null };
-    A.orders.push(p);
+    A.orders.push(p); if (o.be) p.be = true; // v1.121.0 : stop au prix d'entrée après la 1re sortie partielle
     const exit = o.side === "buy" ? "sell" : "buy";
     for (const x of o.exits || []) {
       const g = fin(x.tp) && fin(x.sl) ? "g" + nid(A) : null;
@@ -16411,6 +16463,7 @@ const grPaper = (() => {
     Object.assign(o, { st: "filled", fpx: price, ft: t });
     for (const c of A.orders) if (c.par === o.id && c.st === "pending") c.st = "working";
     if (o.oco) for (const c of A.orders) if (c.oco === o.oco && c.id !== o.id && LIVE(c)) Object.assign(c, { st: "canceled", why: "OCO" });
+    if (o.kind === "tp" && o.par != null) { const par = A.orders.find((x) => x.id === o.par); if (par && par.be && fin(par.fpx)) for (const c of A.orders) if (c.par === par.id && c.kind === "sl" && LIVE(c)) c.stop = par.fpx; } // v1.121.0
     if (!A.pos[o.sym]) for (const c of A.orders) if (c.sym === o.sym && c.par != null && LIVE(c) && c.id !== o.id) Object.assign(c, { st: "canceled", why: "position fermée" });
     return o;
   }
@@ -16551,9 +16604,11 @@ function tkSend() {
 function paFromDraw(d, c) {
   if (!d || !d.p || d.p.length < 3) return; const s = c.st.sym, px = paPx(s); if (!px) return toast("Pas de prix en direct pour " + symCode(s), true);
   const long = d.tool === "long", sp = paSpec(s), e = paRound(d.p[0].p, sp.tick), tp = paRound(d.p[1].p, sp.tick), sl = paRound(d.p[2].p, sp.tick), ref = long ? px.ask : px.bid, st = d.s || {}, risk = Math.abs(e - sl);
-  const qty = Math.max(QSTEP, qF(posQty(st, risk, sp.pv) * (+st.lot || 1))); // v1.120.3 : même quantité que le dessin (risque en USD, % ou contrats, taille du lot)
+  const q0 = posQty(st, risk, sp.pv), lot = +st.lot || 1, qty = Math.max(QSTEP, qF(q0 * lot)); // v1.120.3 : même quantité que le dessin (risque en USD, % ou contrats, taille du lot)
+  const plan = posPlan(st, q0, e, tp, sl, long ? 1 : -1); let exits = [{ qty, tp, sl }]; // v1.121.0 : sorties partielles = une sortie par palier, le reste à l'objectif
+  if (plan.length) { exits = []; let left = qty; for (const l of plan) { const q = Math.min(left, qF(l.q * lot)), p = paRound(l.p, sp.tick); if (q < QSTEP - 1e-9 || (long ? p <= e : p >= e)) continue; exits.push({ qty: q, tp: p, sl }); left = Math.round((left - q) * 10) / 10; } if (left > 1e-9) exits.push({ qty: left, tp, sl }); }
   let type = "limit"; if (Math.abs(e - ref) <= sp.tick) type = "market"; else if (long ? e > ref : e < ref) type = "stop";
-  const o = { sym: s, side: long ? "buy" : "sell", type, qty, exits: [{ qty, tp, sl }], tif: type === "market" ? null : TPF.tif, exp: type === "market" ? null : paExp(TPF.tif, NOW()) };
+  const o = { sym: s, side: long ? "buy" : "sell", type, qty, exits, be: !!(plan.length && st.ptBe), tif: type === "market" ? null : TPF.tif, exp: type === "market" ? null : paExp(TPF.tif, NOW()) };
   if (type === "limit") o.price = e; if (type === "stop") o.stop = e; paPlace(o);
 }
 

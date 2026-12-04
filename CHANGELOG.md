@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.121.0] — 2026-12-04
+### Ajouté
+- Graphique, positions longues / courtes : **sorties partielles par paliers de R:R** (Paramètres en entrée › Sorties partielles).
+  - Coche « Clôturer une partie de la position à des paliers de R:R », puis règle chaque palier : à quel R (ex. 1R, 2R) et combien clôturer. La quantité se donne en % de la position de départ ou en contrats (0,1 possible). Le reste se clôture à l'objectif ou au stop.
+  - Option « Stop au prix d'entrée après le 1er palier ».
+  - Sous les paliers, tu vois le prix de chaque palier, le gain de chaque clôture, ce qui reste à l'objectif et le total avec le R:R réel.
+  - Sur le graphique, chaque palier a sa ligne (pointillée, puis pleine une fois atteinte) avec une étiquette comme « 1R · −1 ». Le résultat, le montant à l'objectif et le R:R tiennent compte des clôtures partielles, bougie par bougie.
+  - « Envoyer en ordre (compte démo) » crée une sortie par palier. Le compte démo clôture chaque partie tout seul et, si l'option est cochée, remonte le stop au prix d'entrée après le 1er palier.
+
 ## [1.120.7] — 2026-12-04
 ### Amélioré
 - Graphique, positions longues / courtes : les flèches des champs **Prix** (entrée, niveau de profit, niveau du stop) avancent d'**un tick** (ex. 26870,5 → 26870,75 ou 26870,25 sur NQ) au lieu d'un point entier. Les ticks liés se mettent à jour.
