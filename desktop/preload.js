@@ -54,6 +54,9 @@ contextBridge.exposeInMainWorld("desktop", {
   tvdSearch: (q) => ipcRenderer.invoke("tvd:search", q), // v1.109 : données TradingView (recherche, historique, direct)
   tvdCandles: (o) => ipcRenderer.invoke("tvd:candles", o),
   tvdLive: (o) => ipcRenderer.invoke("tvd:live", o),
+  tvdAccount: () => ipcRenderer.invoke("tvd:account"), // compte TradingView facultatif (historique plus long)
+  tvdLogin: () => ipcRenderer.invoke("tvd:login"),
+  tvdLogout: () => ipcRenderer.invoke("tvd:logout"),
   tvShow: (r) => ipcRenderer.invoke("tv:show", r),
   tvHide: () => ipcRenderer.invoke("tv:hide"),
   tvNav: (what) => ipcRenderer.invoke("tv:nav", what),

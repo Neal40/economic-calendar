@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.119.0] — 2026-12-04
+### Ajouté
+- Graphique : **tous les actifs TradingView** dans la recherche de symbole — actions, futures, forex, crypto, indices, fonds, obligations, données économiques. Nouvelles catégories Actions, Futures, Fonds, Économie ; chaque catégorie lance la recherche TradingView du bon type. On peut aussi taper un symbole complet tel quel (ex. BINANCE:BTCUSDT, NASDAQ:AAPL).
+- **Compte TradingView** (Réglages › Symbole) : « Se connecter à TradingView » ouvre la page de connexion TradingView ; une fois connecté, les symboles TradingView chargent l'historique de ton abonnement (sans compte, TradingView ne donne qu'environ 6 400 bougies, soit ~4 jours en 1 min). Les cookies restent dans la session TradingView de l'app.
+### Corrigé
+- Historique TradingView : arrivé au bout de ce que TradingView sert, le graphique s'arrête proprement au lieu d'attendre.
+
 ## [1.118.0] — 2026-12-04
 ### Ajouté
 - Graphique : option « Autoriser le zoom arrière étendu » (Réglages › Échelles et lignes) pour dézoomer beaucoup plus loin, comme sur TradingView.

@@ -219,6 +219,24 @@ const tvWrap = (fn) => async (e, o) => { try { return { ok: true, data: await fn
 ipcMain.handle("tvd:search", tvWrap((q) => tradingview.search(q)));
 ipcMain.handle("tvd:candles", tvWrap((o) => tradingview.candles(o || {})));
 ipcMain.handle("tvd:live", tvWrap((o) => tradingview.live(o || {})));
+// compte TradingView facultatif (plus d'historique selon l'abonnement) : connexion dans une fenêtre tradingview.com de la session « persist:tradingview » ;
+// l'app lit seulement les cookies sessionid / sessionid_sign de cette session pour les demandes de bougies (jamais renvoyés à la page ni loggués)
+const TVU = "https://www.tradingview.com";
+async function tvCreds() { try { const { session } = require("electron"), ck = session.fromPartition("persist:tradingview").cookies;
+  const [a] = await ck.get({ url: TVU, name: "sessionid" }), [b] = await ck.get({ url: TVU, name: "sessionid_sign" }); return a && a.value ? { session: a.value, signature: (b && b.value) || "" } : null; } catch (e) { return null; } }
+tradingview.setCreds(tvCreds);
+ipcMain.handle("tvd:account", async () => ({ ok: true, data: { logged: !!(await tvCreds()) } }));
+let tvLoginWin = null;
+ipcMain.handle("tvd:login", async () => {
+  if (tvLoginWin && !tvLoginWin.isDestroyed()) { tvLoginWin.focus(); return { ok: true, data: { logged: !!(await tvCreds()) } }; }
+  return new Promise((res) => { const w = tvLoginWin = new BrowserWindow({ width: 980, height: 820, autoHideMenuBar: true, title: "Connexion TradingView", backgroundColor: "#131722", parent: win || undefined, webPreferences: { partition: "persist:tradingview", contextIsolation: true, sandbox: true, nodeIntegration: false } });
+    const wc = w.webContents; wc.setUserAgent(wc.getUserAgent().replace(/\s?(Electron|Inner Circle Trader|economic-calendar)\/\S+/gi, ""));
+    wc.setWindowOpenHandler(({ url }) => (tvOk(url) || TV_AUTH.test(tvHostOf(url)) ? { action: "allow", overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, webPreferences: tvPrefs() } } : { action: "deny" }));
+    const t = setInterval(async () => { if (await tvCreds()) { clearInterval(t); setTimeout(() => { try { if (!w.isDestroyed()) w.close(); } catch (e) { /* */ } }, 1500); } }, 1500);
+    w.on("closed", async () => { clearInterval(t); tvLoginWin = null; tradingview.stopAll(); res({ ok: true, data: { logged: !!(await tvCreds()) } }); });
+    w.loadURL(TVU + "/accounts/signin/"); });
+});
+ipcMain.handle("tvd:logout", async () => { try { const { session } = require("electron"), ck = session.fromPartition("persist:tradingview").cookies; for (const n of ["sessionid", "sessionid_sign"]) await ck.remove(TVU, n).catch(() => {}); } catch (e) { /* */ } tradingview.stopAll(); return { ok: true, data: { logged: false } }; });
 app.on("before-quit", () => { try { tradingview.stopAll(); } catch (e) { /* */ } });
 app.whenReady().then(() => tradingview.preload());
 

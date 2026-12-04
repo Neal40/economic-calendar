@@ -34,6 +34,11 @@ function extract(src) {
 let modP = null;
 const lib = () => modP || (modP = (async () => import(pathToFileURL(path.join(libDir(), "data", "index.js")).href))().catch((e) => { modP = null; throw e; })); // erreurs toujours rendues à l'appelant, jamais une exception non gérée dans le process principal
 
+// compte TradingView (facultatif) : cookies de la session « persist:tradingview », fournis par main.js (jamais stockés ici)
+let credsFn = async () => null, credsKey = "";
+function setCreds(fn) { credsFn = fn || (async () => null); }
+async function creds() { let c = null; try { c = await credsFn(); } catch (e) { c = null; } const k = c ? c.session : ""; if (k !== credsKey) { credsKey = k; stopAll(); } return c || undefined; }
+
 // file d'attente : 2 demandes d'historique à la fois au plus (chaque demande ouvre une connexion)
 let busy = 0; const waitQ = [];
 async function slot(fn) { if (busy >= 2) await new Promise((r) => waitQ.push(r)); busy++; try { return await fn(); } finally { busy--; const n = waitQ.shift(); if (n) n(); } }
@@ -48,17 +53,23 @@ function check(o) {
 }
 const toBars = (c) => (c || []).filter((b) => b && Number.isFinite(b.time) && Number.isFinite(b.close)).map((b) => [b.time, +b.open, +b.high, +b.low, +b.close, +b.volume || 0]);
 
-async function search(text) {
-  const q = String(text || "").trim().slice(0, 40); if (!q) return [];
-  const tv = await lib(); const r = await tv.searchMarkets(q);
-  return (r || []).slice(0, 40).map((m) => ({ id: String(m.id || ""), sym: String(m.symbol || ""), desc: String(m.description || ""), exch: String(m.exchange || ""), type: String(m.type || ""), cur: String(m.currency || "") }))
+const TYPES = ["", "stock", "futures", "forex", "crypto", "index", "fund", "bond", "economic", "cfd", "dr", "structured"];
+async function search(o) { // o = texte, ou { q, type, offset } (type TradingView : stock, futures, forex, crypto, index…)
+  const x = typeof o === "object" && o ? o : { q: o }, q = String(x.q || "").trim().slice(0, 40); if (!q) return [];
+  const type = TYPES.includes(x.type) ? x.type : "", offset = Math.max(0, Math.min(2000, Math.floor(+x.offset) || 0));
+  const tv = await lib(); const r = await tv.searchMarkets(q, { type, offset });
+  return (r || []).slice(0, 60).map((m) => ({ id: String(m.id || ""), sym: String(m.symbol || ""), desc: String(m.description || ""), exch: String(m.exchange || ""), type: String(m.type || ""), cur: String(m.currency || "") }))
     .filter((m) => SYM_RE.test(m.id.toUpperCase()));
 }
 
 async function candles(o) {
   const { symbol, tf, set, badj } = check(o), count = Math.max(1, Math.min(20000, Math.floor(+o.count) || 500)), to = Math.floor(+o.to) || undefined;
-  const tv = await lib();
-  return slot(async () => toBars(await tv.getCandles({ symbol, timeframe: tf, count, to, settlementAsClose: set, backAdjustment: badj, timeoutMs: 45000 })));
+  const tv = await lib(), credentials = await creds();
+  try { return await slot(async () => toBars(await tv.getCandles({ symbol, timeframe: tf, count, to, settlementAsClose: set, backAdjustment: badj, credentials, timeoutMs: count > 6000 ? 90000 : 45000 }))); }
+  catch (e) { const m = String((e && (e.code || e.message)) || e);
+    if (to && /TIMEOUT|timed out|no_such|NO_DATA/i.test(m)) return []; // plus ancien que ce que TradingView sert à ce compte = fin de l'historique
+    if (!to && count > 2000 && /TIMEOUT|timed out/i.test(m)) return candles(Object.assign({}, o, { count: 2000 })); // compte gratuit / anonyme : demande plus petite
+    throw e; } // plus ancien que ce que TradingView sert à ce compte = fin de l'historique
 }
 
 // direct : un « watcher » par symbole + unité + options, gardé tant que la page le relit (arrêté après 60 s sans lecture)
@@ -69,8 +80,8 @@ async function live(o) {
   if (!w) {
     w = { last: [], at: Date.now(), err: "", stop: null, starting: true }; W.set(key, w);
     (async () => {
-      try { const tv = await lib();
-        const watcher = await tv.watchCandles({ symbol, timeframe: tf, count: 5, settlementAsClose: set, backAdjustment: badj, timeoutMs: 45000 }, {
+      try { const tv = await lib(), credentials = await creds();
+        const watcher = await tv.watchCandles({ symbol, timeframe: tf, count: 5, settlementAsClose: set, backAdjustment: badj, credentials, timeoutMs: 45000 }, {
           onData(c) { w.last = toBars(c); w.err = ""; }, onError(e) { w.err = String((e && e.message) || e); } });
         w.stop = () => watcher.stop().catch(() => {}); w.starting = false;
         watcher.closed.then(() => { if (W.get(key) === w) W.delete(key); }).catch(() => { if (W.get(key) === w) W.delete(key); });
@@ -87,4 +98,4 @@ function stopAll() { for (const w of W.values()) { w.dead = true; if (w.stop) w.
 
 /** chargée tôt (au démarrage) : modules en mémoire, plus de lecture de fichiers au premier graphique TradingView */
 function preload() { setTimeout(() => { lib().catch(() => {}); }, 4000); }
-module.exports = { search, candles, live, stopAll, preload, tfOf, check, _libDir: libDir };
+module.exports = { search, candles, live, stopAll, preload, setCreds, tfOf, check, _libDir: libDir };
