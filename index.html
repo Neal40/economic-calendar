@@ -2039,6 +2039,58 @@ table.tbl:has(#subT){min-width:900px}
 
 /* v1.116.6 : écran 4K = pas de flou transparent (voir econcal-litefx) */
 body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* ---------- Checklist pré-trade (v1.117.0) ---------- */
+#v-checklist{--ck-bg:#ffffff;--ck-ink:#0b0b10;--ck-mute:#5b6168;--ck-line:#e3e6e8;--ck-card:#f6f8f7;--ck-go:#00a862;--ck-mist:#eafaf2;--ck-stop:#d93b30;background:var(--ck-bg);color:var(--ck-ink)}
+.ck{max-width:560px;margin:0 auto;padding:16px 14px 40px;font:16px/1.5 Inter,system-ui,sans-serif}
+.ck *{box-sizing:border-box;min-width:0}
+.ck h1{font:700 26px/1.1 "Space Grotesk",sans-serif;margin:4px 0 2px}
+.ck-sub{color:var(--ck-mute);font-size:14px;margin:0 0 14px}
+.ck-top{position:sticky;top:0;z-index:5;background:var(--ck-bg);padding:8px 0 10px;margin:0 0 6px}
+.ck-verdict{border-radius:18px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;transition:background .25s,color .25s;background:var(--ck-card);border:1px solid var(--ck-line)}
+.ck-verdict.go{background:var(--ck-go);color:#fff;border-color:var(--ck-go)}
+.ck-verdict.stop{border-color:var(--ck-stop)}
+.ck-vbig{font:700 clamp(34px,10vw,48px)/1 "Space Grotesk",sans-serif;letter-spacing:-.01em}
+.ck-verdict.stop .ck-vbig{color:var(--ck-stop)}
+.ck-vmsg{grid-column:1/-1;font-size:14px;opacity:.9}
+.ck-count{font:700 20px/1 "Space Grotesk",sans-serif;white-space:nowrap}
+.ck-bar{grid-column:1/-1;height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 15%,transparent);overflow:hidden;margin-top:6px}
+.ck-bar i{display:block;height:100%;width:0;background:currentColor;transition:width .25s}
+.ck-clock{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:10px;font-size:14px}
+.ck-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--ck-card);border:1px solid var(--ck-line);white-space:nowrap}
+.ck-pill.on{background:var(--ck-mist);border-color:var(--ck-go)}
+.ck-dot{width:8px;height:8px;border-radius:50%;background:var(--ck-mute)}
+.ck-pill.on .ck-dot{background:var(--ck-go)}
+.ck section{margin-top:18px}
+.ck h2{font:700 18px/1.2 "Space Grotesk",sans-serif;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.ck h2 small{font:500 13px Inter,system-ui,sans-serif;color:var(--ck-mute)}
+.ck-item{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;padding:12px 4px;border-bottom:1px solid var(--ck-line);cursor:pointer;min-height:44px}
+.ck-item input{appearance:none;width:28px;height:28px;margin:0;border:2px solid var(--ck-mute);border-radius:8px;display:grid;place-content:center;cursor:pointer;background:var(--ck-bg)}
+.ck-item input:checked,.ck-tick.ok{background:var(--ck-go);border-color:var(--ck-go)}
+.ck-item input:checked::after,.ck-tick.ok::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.ck-item input:focus-visible,.ck button:focus-visible,.ck-risk input:focus-visible{outline:3px solid var(--ck-go);outline-offset:2px}
+.ck-t{font-weight:600}
+.ck-t b{font:600 11px Inter,system-ui,sans-serif;color:var(--ck-stop);border:1px solid var(--ck-stop);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.ck-d{display:block;color:var(--ck-mute);font-size:14px;margin-top:2px}
+.ck-item.choice{cursor:default}
+.ck-tick{width:28px;height:28px;border:2px solid var(--ck-mute);border-radius:8px;display:grid;place-content:center}
+.ck-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:8px}
+.ck-seg button{min-height:44px;font-size:15px;border-radius:10px}
+.ck-seg button.on{color:#fff;border-color:transparent;background:var(--ck-go)}
+.ck-seg button.on.baissier{background:var(--ck-stop)}
+.ck-seg button.on.neutre{background:var(--ck-mute)}
+.ck-item:has(input:checked) .ck-t{color:var(--ck-mute);text-decoration:line-through;text-decoration-color:var(--ck-go)}
+.ck-risk{background:var(--ck-card);border:1px solid var(--ck-line);border-radius:14px;padding:12px;margin-bottom:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ck-risk label{font-size:13px;color:var(--ck-mute);display:grid;gap:4px}
+.ck-risk input{font:500 16px Inter,system-ui,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--ck-line);background:var(--ck-bg);color:var(--ck-ink);width:100%;min-height:44px}
+.ck-res{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ck-res strong{font:700 28px/1 "Space Grotesk",sans-serif;white-space:nowrap}
+.ck-res span{font-size:13px;color:var(--ck-mute)}
+.ck-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:22px}
+.ck button{font:600 16px Inter,system-ui,sans-serif;min-height:48px;border-radius:12px;border:1px solid var(--ck-line);background:var(--ck-card);color:var(--ck-ink);cursor:pointer}
+.ck button.ck-main{background:var(--ck-ink);color:var(--ck-bg);border-color:var(--ck-ink)}
+.ck-note{color:var(--ck-mute);font-size:13px;margin-top:14px}
+@media(prefers-reduced-motion:reduce){.ck *{transition:none!important}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 </head>
@@ -2058,6 +2110,7 @@ body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!im
       <button class="nav" data-go="journal"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15Z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Journal de trading</span></button>
       <button class="nav sub" data-go="review"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Review</span></button>
       <button class="nav sub" data-go="graphique"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v3M7 17v4M17 5v3M17 16v3"/><rect x="5" y="6" width="4" height="11" rx="1"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg><span>Graphique</span></button>
+      <button class="nav sub" data-go="checklist"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h3M14 14h3"/></svg><span>Checklist</span></button>
       <button class="nav sub" data-go="backtest"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>Backtesteur</span></button>
       <button class="nav sub" data-go="saison"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M6 15c2-6 4-6 6-2s4 4 6-4"/><path d="M6 9c2 3 4 4 6 2"/></svg><span>Saisonnalité</span></button>
       <button class="nav sub" data-go="copier"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Trade copier</span></button>
@@ -2178,6 +2231,28 @@ body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!im
     <select id="langSel" class="btn gray" style="min-width:180px"><option value="fr">Français</option><option value="en">English</option></select></div>
 </div></section>
 
+<section class="view" id="v-checklist"><div class="ck" id="ckRoot">
+  <h1>Checklist pré-trade</h1>
+  <p class="ck-sub">ICT Kesik · MNQ / MES · Topstep</p>
+  <div class="ck-top">
+    <div class="ck-verdict" id="ckVerdict" aria-live="polite">
+      <div class="ck-vbig" id="ckVbig">PAS ENCORE</div>
+      <div class="ck-count" id="ckCount">0 / 0</div>
+      <div class="ck-vmsg" id="ckVmsg">Coche chaque point avant de cliquer.</div>
+      <div class="ck-bar"><i id="ckBar"></i></div>
+    </div>
+    <div class="ck-clock">
+      <span class="ck-pill" id="ckNyPill"><span class="ck-dot"></span><span id="ckNy">NY --:--</span></span>
+      <span class="ck-pill" id="ckMacroPill"><span class="ck-dot"></span><span id="ckMacro">Hors macro</span></span>
+    </div>
+  </div>
+  <div id="ckLists"></div>
+  <div class="ck-btns">
+    <button class="ck-main" id="ckNewTrade" type="button">Nouveau trade</button>
+    <button id="ckNewDay" type="button">Nouvelle journée</button>
+  </div>
+  <p class="ck-note">« Nouveau trade » décoche le setup et le risque mais garde le contexte du jour. Les cases se remettent à zéro toutes seules chaque jour (heure de New York). Tes coches sont gardées dans l'app.</p>
+</div></section>
 <section class="view" id="v-saison"><div class="page" style="max-width:1300px">
   <h2>Saisonnalité</h2><p class="lead">Comment le marché a évolué, année par année, à la même période (comme les « Seasonals » de TradingView) : courbes depuis le début de l'année, moyenne et variations mensuelles.</p>
   <div id="ssRoot"></div>
@@ -3012,7 +3087,7 @@ function navOrdDraw(keep){ const box=$("navOrd"); if(!box) return; if(!keep||!na
 })();
 
 /* ---------- shell / routing ---------- */
-const VIEWS=["marche","calendrier","financialjuice","journal","review","graphique","backtest","copier","comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","profil","affiliation","abonnement","factures","skillia","excalidraw","saison"];
+const VIEWS=["marche","calendrier","financialjuice","journal","review","graphique","backtest","copier","comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","profil","affiliation","abonnement","factures","skillia","excalidraw","saison","checklist"];
 function shell(){
   const b=S.brand; $("sName").textContent=b.name||"Trader"; $("sHandle").textContent=b.handle||"";
   $("sAv").innerHTML=b.img?`<img src="${b.img}" alt="">`:esc(b.logo||"");
@@ -3028,7 +3103,7 @@ function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v
   if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); }
   if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus"].includes(v) && window.comptesRender) comptesRender(v);
   if(v==="excalidraw"&&window.exdShow) exdShow(); else if(window.exdHide) exdHide();
-  if(v==="saison"&&window.saisonShow) saisonShow(); if(v==="financialjuice") loadFJ(); if(v==="marche"&&window.marcheShow) marcheShow(); if(v==="profil"){ loadProfile(); if(window.appVerRender) appVerRender(); navOrdDraw(); } if(v==="skillia"){ setTimeout(()=>window.profilRender&&profilRender(),0); if(window.comptesLoad) comptesLoad().then(()=>window.profilRender&&profilRender()); } if(v==="affiliation") renderAff(); if(v==="abonnement") renderSubs(); if(v==="factures") renderBills(); if(v==="journal") setTimeout(()=>window.jdash&&jdash.redraw(),0); if(v==="backtest") setTimeout(()=>window.bt&&(bt.route?bt.route(sub):bt.show()),0); if(v==="copier") setTimeout(()=>window.copierUI&&copierUI.show(),0);
+  if(v==="saison"&&window.saisonShow) saisonShow(); if(v==="checklist"&&window.ckShow) ckShow(); if(v==="financialjuice") loadFJ(); if(v==="marche"&&window.marcheShow) marcheShow(); if(v==="profil"){ loadProfile(); if(window.appVerRender) appVerRender(); navOrdDraw(); } if(v==="skillia"){ setTimeout(()=>window.profilRender&&profilRender(),0); if(window.comptesLoad) comptesLoad().then(()=>window.profilRender&&profilRender()); } if(v==="affiliation") renderAff(); if(v==="abonnement") renderSubs(); if(v==="factures") renderBills(); if(v==="journal") setTimeout(()=>window.jdash&&jdash.redraw(),0); if(v==="backtest") setTimeout(()=>window.bt&&(bt.route?bt.route(sub):bt.show()),0); if(v==="copier") setTimeout(()=>window.copierUI&&copierUI.show(),0);
   try{ const h=v+(sub?"/"+sub:""); if(location.hash.slice(1)!==h) history.replaceState(null,"","#"+h) }catch(e){}
   $("app").querySelector(".main").scrollTop=0;
 }
@@ -17188,6 +17263,75 @@ window.grApi = { TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, LAYOUTS
   addEventListener("popstate", () => { if (b.classList.contains("mdrawer")) b.classList.remove("mdrawer"); });
   // calendrier sur téléphone : faire défiler jusqu'à aujourd'hui
   if (matchMedia("(max-width:760px)").matches) setTimeout(() => { const t = document.querySelector(".day.today"); if (t && (location.hash || "#calendrier") === "#calendrier") t.scrollIntoView({ block: "start" }); }, 400);
+})();
+</script>
+<script>
+/* ---------- Checklist pré-trade (v1.117.0) : page #checklist, coches du jour en localStorage « econcal-checklist » (remise à zéro chaque jour, heure NY) ---------- */
+(() => {
+  const SECTIONS = [
+    { id: "ctx", title: "Contexte du jour", keep: true, items: [
+      { id: "news", t: "Pas de news rouge à venir", d: "FOMC, NFP, CPI, PPI, PMI : on ne trade pas.", block: true },
+      { id: "bias", t: "Biais daily", choice: ["Haussier", "Baissier", "Neutre"] },
+      { id: "levels", t: "Niveaux marqués", d: "High/low d'Asia et de London non pris, NDOG, Midnight Open." } ] },
+    { id: "setup", title: "Le setup", items: [
+      { id: "macro", t: "Je suis dans une macro", d: "xxh50 – xxh10 (heure NY).", block: true },
+      { id: "liq", t: "Liquidité prise", d: "" },
+      { id: "htf", t: "Réaction sur une FVG ou un OB HTF", d: "Le prix réagit sur un PD Array de timeframe supérieure." },
+      { id: "mss", t: "MSS confirmé", d: "Cassure de structure avec déplacement." },
+      { id: "fvg", t: "Entrée sur la 1ère FVG M1 après le MSS", d: "Pas la deuxième, pas une entrée au marché." },
+      { id: "aplus", t: "C'est un setup A+", d: "Si j'hésite, ce n'est pas un A+.", block: true } ] },
+    { id: "risk", title: "Le risque", calc: true, items: [
+      { id: "size", t: "Risque ≤ limite calculée", d: "Nombre de contrats ajusté au stop.", block: true },
+      { id: "sl", t: "Stop placé au bon endroit", d: "Derrière le swing qui invalide l'idée." },
+      { id: "tp", t: "TP posé selon le setup", choice: ["Reversal → 3R", "Continuation → 2R"] } ] }
+  ];
+  const all = SECTIONS.flatMap((x) => x.items), KEY = "econcal-checklist", $ = (id) => document.getElementById(id);
+  const nyFmt = new Intl.DateTimeFormat("fr-FR", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false });
+  const nyDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let st = { day: nyDay(), checks: {}, choices: {}, bal: "", mll: "" };
+  try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v) st = Object.assign(st, v); } catch (e) { /* */ }
+  const resetDay = () => { st.day = nyDay(); st.checks = {}; st.choices = {}; };
+  if (st.day !== nyDay()) resetDay();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* */ } };
+  let built = false, timer = 0;
+  function build() {
+    const calc = `<div class="ck-risk"><label>Solde du compte ($)<input id="ckBal" type="number" inputmode="decimal" placeholder="50000" value="${esc(st.bal)}"></label><label>Plancher MLL ($)<input id="ckMll" type="number" inputmode="decimal" placeholder="48000" value="${esc(st.mll)}"></label><div class="ck-res"><span>Risque max = 10 % de la marge</span><strong id="ckMaxr">—</strong></div></div>`;
+    $("ckLists").innerHTML = SECTIONS.map((x) => `<section><h2>${x.title}<small id="ckc-${x.id}"></small></h2>${x.calc ? calc : ""}${x.items.map((i) => i.choice
+      ? `<div class="ck-item choice"><span class="ck-tick" id="ckk-${i.id}" aria-hidden="true"></span><span><span class="ck-t">${i.t}</span><span class="ck-seg" role="radiogroup" aria-label="${esc(i.t)}">${i.choice.map((o) => `<button type="button" role="radio" data-choice="${i.id}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</span></span></div>`
+      : `<label class="ck-item" for="ckk-${i.id}"><input type="checkbox" id="ckk-${i.id}" data-id="${i.id}" ${st.checks[i.id] ? "checked" : ""}><span><span class="ck-t">${i.t}${i.block ? "<b>bloquant</b>" : ""}</span>${i.d ? `<span class="ck-d">${i.d}</span>` : ""}</span></label>`).join("")}</section>`).join("");
+    const L = $("ckLists");
+    L.addEventListener("change", (e) => { const id = e.target.dataset.id; if (id) { st.checks[id] = e.target.checked; save(); render(); } });
+    L.addEventListener("click", (e) => { const b = e.target.closest("[data-choice]"); if (!b) return; const id = b.dataset.choice; st.choices[id] = st.choices[id] === b.dataset.v ? "" : b.dataset.v; save(); render(); });
+    L.addEventListener("input", (e) => { if (e.target.id === "ckBal" || e.target.id === "ckMll") { st[e.target.id === "ckBal" ? "bal" : "mll"] = e.target.value; save(); render(); } });
+    const clear = (ids) => { ids.forEach((id) => { delete st.checks[id]; delete st.choices[id]; const c = $("ckk-" + id); if (c) c.checked = false; }); save(); render(); const m = document.querySelector("#app .main"); if (m) m.scrollTo({ top: 0, behavior: "smooth" }); };
+    $("ckNewTrade").onclick = () => clear(SECTIONS.filter((x) => !x.keep).flatMap((x) => x.items.map((i) => i.id)));
+    $("ckNewDay").onclick = () => clear(all.map((i) => i.id));
+    built = true;
+  }
+  function render() {
+    document.querySelectorAll("#ckLists [data-choice]").forEach((b) => { const on = st.choices[b.dataset.choice] === b.dataset.v; b.setAttribute("aria-checked", on); b.className = on ? "on " + b.dataset.v.toLowerCase() : ""; });
+    all.filter((i) => i.choice).forEach((i) => { const on = !!st.choices[i.id]; st.checks[i.id] = on; $("ckk-" + i.id).classList.toggle("ok", on); });
+    const done = all.filter((i) => st.checks[i.id]).length, miss = all.filter((i) => i.block && !st.checks[i.id]), v = $("ckVerdict");
+    v.className = "ck-verdict"; $("ckCount").textContent = done + " / " + all.length; $("ckBar").style.width = (done / all.length) * 100 + "%";
+    if (done === all.length) { v.classList.add("go"); $("ckVbig").textContent = "GO"; $("ckVmsg").textContent = "Tout est validé. Exécute le plan, rien de plus."; }
+    else if (miss.length && done >= all.length - miss.length) { v.classList.add("stop"); $("ckVbig").textContent = "STOP"; $("ckVmsg").textContent = "Manque : " + miss.map((i) => i.t.toLowerCase()).join(" · "); }
+    else { const n = all.length - done; $("ckVbig").textContent = "PAS ENCORE"; $("ckVmsg").textContent = n + " point" + (n > 1 ? "s" : "") + " à valider" + (miss.length ? ", dont " + miss.length + " bloquant" + (miss.length > 1 ? "s" : "") : "") + "."; }
+    SECTIONS.forEach((x) => { $("ckc-" + x.id).textContent = x.items.filter((i) => st.checks[i.id]).length + "/" + x.items.length; });
+    const b = parseFloat(st.bal), m = parseFloat(st.mll);
+    $("ckMaxr").textContent = isFinite(b) && isFinite(m) && b > m ? Math.floor((b - m) * 0.1).toLocaleString("fr-FR") + " $" : "—";
+  }
+  function tick() {
+    const p = nyFmt.formatToParts(new Date()), h = +p.find((x) => x.type === "hour").value % 24, mi = +p.find((x) => x.type === "minute").value, t = h * 60 + mi;
+    $("ckNy").textContent = "NY " + String(h).padStart(2, "0") + "h" + String(mi).padStart(2, "0");
+    let macro = null; for (let k = 0; k < 4; k++) { const s0 = (7 + k) * 60 + 50; if (t >= s0 && t < s0 + 20) macro = { n: k + 1, s: 7 + k, e: 8 + k }; }
+    const pill = $("ckMacroPill");
+    if (macro) { pill.classList.add("on"); $("ckMacro").textContent = `Macro ${macro.n} en cours (${macro.s}h50–${macro.e}h10)`; }
+    else { pill.classList.remove("on"); const next = [0, 1, 2, 3].map((k) => (7 + k) * 60 + 50).find((s0) => s0 > t); $("ckMacro").textContent = next !== undefined ? `Hors macro · prochaine dans ${next - t} min` : "Plus de macro aujourd'hui"; }
+    if (st.day !== nyDay()) { resetDay(); save(); document.querySelectorAll("#ckLists input[type=checkbox]").forEach((c) => (c.checked = false)); render(); }
+  }
+  window.ckShow = () => { if (!built) build(); render(); tick(); clearInterval(timer); timer = setInterval(() => { if ($("v-checklist").classList.contains("on")) tick(); else clearInterval(timer); }, 15000); };
+  if ($("v-checklist").classList.contains("on")) window.ckShow();
 })();
 </script>
 <script>

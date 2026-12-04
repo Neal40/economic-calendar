@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.117.0] — 2026-12-04
+### Ajouté
+- Nouvelle page **Checklist** (menu Laboratoire, sous Graphique) : checklist pré-trade ICT Kesik (contexte du jour, setup, risque) avec verdict GO / STOP / PAS ENCORE, heure de New York, macro en cours ou prochaine macro, calcul du risque max (10 % de la marge au-dessus du MLL), boutons « Nouveau trade » et « Nouvelle journée ». Les coches repartent à zéro chaque jour (heure NY).
+
 ## [1.116.8] — 2026-12-04
 ### Corrigé
 - Windows : la fenêtre de l'app s'attache maintenant à **son icône épinglée** dans la barre des tâches, au lieu d'apparaître sous une icône générique séparée. Le nom affiché sur l'icône devient **Terminal ICT**.
