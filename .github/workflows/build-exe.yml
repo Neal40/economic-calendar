@@ -33,8 +33,8 @@ jobs:
       - name: Contrôle bibliothèque TradingView dans l'exe
         shell: bash
         run: |
-          ls dist/win-unpacked/resources/ || true
-          test -f dist/win-unpacked/resources/app.asar.unpacked/vendor/tradingview/lib/data/index.js && echo "vendor/tradingview sorti de l'archive : OK" || echo "::warning::vendor/tradingview absent de app.asar.unpacked (repli : copie dans userData au premier usage)"
+          npx --yes @electron/asar@3 list dist/win-unpacked/resources/app.asar | grep -c "vendor[\\/]tradingview" | xargs -I{} echo "fichiers vendor/tradingview dans app.asar : {}"
+          npx --yes @electron/asar@3 list dist/win-unpacked/resources/app.asar | grep -q "tradingview[\\/]MANIFEST.json" || { echo "::error::MANIFEST.json absent de app.asar"; exit 1; }
       - uses: actions/upload-artifact@v6
         with:
           name: InnerCircleTrader-windows

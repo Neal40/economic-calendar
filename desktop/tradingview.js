@@ -11,14 +11,14 @@ const { pathToFileURL } = require("url");
 const SYM_RE = /^[A-Z0-9_]{1,24}:[A-Z0-9_.!&-]{1,32}$/; // EXCHANGE:SYMBOL (ex. CME_MINI:NQ1!)
 const TF_RE = /^(\d{1,3}S|\d{1,4}|\d{0,2}[DWM])$/;       // 1S, 5S, 1, 5, 60, 240, D, W, M, 3M, 12M…
 
-// Dans l'exe, import() ne sait pas lire dans app.asar : on prend la copie sortie de l'archive (asarUnpack) ;
-// à défaut (v1.109.3), on recopie vendor/tradingview une fois dans userData (contrôle des empreintes de MANIFEST.json).
+// Dans l'exe : vendor/tradingview est lu dans app.asar puis recopié une fois dans userData (contrôle des empreintes de MANIFEST.json),
+// pour ne dépendre ni du dossier temporaire de l'exe portable ni de app.asar.unpacked.
 function libDir() {
   const v = path.join(__dirname, "vendor", "tradingview"), d = path.join(v, "lib");
   if (!/app\.asar([\\/]|$)/.test(__dirname)) return d;
   // exe portable : les fichiers de l'app vivent dans un dossier temporaire qui peut disparaître pendant que l'app tourne
   // (erreur ENOENT vue en v1.109.2) → copie vérifiée et stable dans userData, sinon la copie sortie de l'archive
-  try { return path.join(extract(v), "lib"); } catch (e) { const u = d.replace(/app\.asar([\\/])/, "app.asar.unpacked$1"); if (fs.existsSync(path.join(u, "data", "index.js"))) return u; throw e; }
+  return path.join(extract(v), "lib"); // v1.116.7 : plus d'asarUnpack (le dossier app.asar.unpacked manquait dans l'exe portable) : lecture dans app.asar puis copie vérifiée
 }
 function extract(src) {
   const { app } = require("electron"), crypto = require("crypto");
@@ -32,7 +32,7 @@ function extract(src) {
   fs.writeFileSync(path.join(dst, ".ok"), tag); return dst;
 }
 let modP = null;
-const lib = () => modP || (modP = import(pathToFileURL(path.join(libDir(), "data", "index.js")).href).catch((e) => { modP = null; throw e; }));
+const lib = () => modP || (modP = (async () => import(pathToFileURL(path.join(libDir(), "data", "index.js")).href))().catch((e) => { modP = null; throw e; })); // erreurs toujours rendues à l'appelant, jamais une exception non gérée dans le process principal
 
 // file d'attente : 2 demandes d'historique à la fois au plus (chaque demande ouvre une connexion)
 let busy = 0; const waitQ = [];

@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.116.7] — 2026-12-04
+### Corrigé
+- Graphique : symboles TradingView (NQ1!, ES1!…) dans l'app Windows — fini l'erreur « ENOENT … MANIFEST.json » et la fenêtre « A JavaScript error occurred in the main process ». La bibliothèque TradingView est lue dans l'app puis recopiée (empreintes vérifiées) dans le dossier de l'app ; une erreur de chargement ne fait plus planter l'app.
+
 ## [1.116.6] — 2026-12-03
 ### Corrigé
 - Écran 4K : l'app ne devrait plus clignoter **sans avoir à couper l'accélération graphique** (qui la rend très lente). Sur un écran 4K, l'app enlève automatiquement les effets de flou transparent, qui saturaient la mémoire graphique et faisaient sauter des morceaux de l'interface. Sur Mac, l'app réserve aussi plus de mémoire graphique. Réglage dans Paramètres › Profil › Application › « Effets allégés (écran 4K) » : Auto (par défaut), Toujours ou Jamais.
