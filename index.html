@@ -12922,7 +12922,9 @@ async function imgAdd(file, c, x, y) {
 function imgPick(c) { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) imgAdd(f, c).catch((e) => toast("Image : " + (e.message || e), true)); }; inp.click(); }
 /* coller une capture (Cmd / Ctrl+V) sur la page Graphique : image du presse-papiers posée sous la souris */
 document.addEventListener("paste", (e) => { if (!viewOn() || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") || (document.activeElement && document.activeElement.isContentEditable)) return;
-  const f = [...((e.clipboardData && e.clipboardData.items) || [])].find((i) => i.kind === "file" && /^image\//.test(i.type)); if (!f) return; clearTimeout(PASTE.t); e.preventDefault(); e.stopPropagation();
+  const f = [...((e.clipboardData && e.clipboardData.items) || [])].find((i) => i.kind === "file" && /^image\//.test(i.type)); if (!f) return;
+  try { if (DS.clip && /copié \(Inner Circle Trader\)/.test(e.clipboardData.getData("text/plain") || "")) return; } catch (er) { /* */ } // v1.118.0 : dessin copié en dernier → c'est lui qu'on colle
+  clearTimeout(PASTE.t); e.preventDefault(); e.stopPropagation();
   const c = activeCell(), mp = c && c.mouseP; imgAdd(f.getAsFile(), c, mp ? mp.x : NaN, mp ? mp.y : NaN).catch((er) => toast("Image : " + (er.message || er), true)); }, true);
 const CSVMEM = new Map(); let CSVLIST = [];
 IDB.keys().then((k) => { CSVLIST = (k || []).map(String); }).catch(() => {});
@@ -13405,6 +13407,7 @@ class Pen {
     const lh = Math.round(fs * 1.3), hh = lines.length * lh, W = w + pad * 2, H = hh + pad * 2;
     const rot = o.rot || 0, ox = x, oy = y; if (rot) { x = 0; y = (o.dy || 0); } /* v1.110 : texte tourné dans le sens de la ligne (o.rot en radians, autour de (x, y), o.dy = décalage perpendiculaire) */
     let bx = o.al === "center" ? x - W / 2 : o.al === "right" ? x - W : x, by = o.bl === "middle" ? y - H / 2 : o.bl === "bottom" ? y - H : y;
+    if (o.fit && (W > o.fit[0] + 0.5 || H > o.fit[1] + 0.5)) return null; // v1.118.0 : o.fit = [largeur, hauteur] de la forme : texte masqué s'il en dépasse (dézoom, grande taille)
     if (rot && (this.hit || this.pre)) { const cs = Math.cos(rot), sn = Math.sin(rot), P = [[bx, by], [bx + W, by], [bx, by + H], [bx + W, by + H]].map(([u, v]) => [ox + u * cs - v * sn, oy + u * sn + v * cs]), X = P.map((q) => q[0]), Y = P.map((q) => q[1]);
       const r = { x: Math.min(...X), y: Math.min(...Y), w: Math.max(...X) - Math.min(...X), h: Math.max(...Y) - Math.min(...Y) }; if (this.hit) this.sh.push([2, r.x, r.y, r.w, r.h]); return r; }
     if (this.hit) { this.sh.push([2, bx, by, W, H]); return { x: bx, y: by, w: W, h: H }; }
@@ -13607,8 +13610,9 @@ const T = {
   rect: { n: "Rectangle", g: "shape", np: 2, key: "Alt+E", def: { c: "rgba(156,39,176,0.5)", w: 1, f: "rgba(156,39,176,0.18)", d: 0 }, draw(pen, P, d, G) { const xlo = Math.min(P[0][0], P[1][0]), xhi = Math.max(P[0][0], P[1][0]), x1 = d.s.er ? G.W + 10 : xhi, x0 = d.s.el ? -10 : xlo; /* v1.106 : prolongé = rempli depuis le bord gauche du rectangle, même tracé de droite à gauche */ pen.fl(d.s.f).st(d.s.c, d.s.w, d.s.d).rect(x0, P[0][1], x1 - x0, P[1][1] - P[0][1], true, d.s.w > 0);
     if (d.s.mid) pen.st(d.s.mc || d.s.c, d.s.mw || 1, d.s.md ?? 2).seg(x0, (P[0][1] + P[1][1]) / 2, x1, (P[0][1] + P[1][1]) / 2);
     if (d.txt) { const th = d.s.th, tv = d.s.tv, xl = Math.min(x0, x1), xr = Math.max(x0, x1), yt = Math.min(P[0][1], P[1][1]), yb = Math.max(P[0][1], P[1][1]);
-      if (!th && !tv) pen.text((P[0][0] + P[1][0]) / 2, yt + 4, d.txt, { col: d.s.tc || "#fff", fs: d.s.fs || 12, al: "center", bl: "top", bold: d.s.b, italic: d.s.i });
-      else { const xr2 = d.s.er ? Math.min(xr, G.W - 6) : xr; pen.text(th === "l" ? xl + 4 : th === "r" ? xr2 - 4 : (xl + xr2) / 2, tv === "t" ? yt + 3 : tv === "b" ? yb - 3 : (yt + yb) / 2, d.txt, { col: d.s.tc || "#fff", fs: d.s.fs || 12, al: th === "l" ? "left" : th === "r" ? "right" : "center", bl: tv === "t" ? "top" : tv === "b" ? "bottom" : "middle", bold: d.s.b, italic: d.s.i }); } } },
+      const fit = [Math.abs(xr - xl) - 6, Math.abs(yb - yt) - 4]; // v1.118.0 : le texte reste dans le rectangle
+      if (!th && !tv) pen.text((P[0][0] + P[1][0]) / 2, yt + 4, d.txt, { col: d.s.tc || "#fff", fs: d.s.fs || 12, al: "center", bl: "top", bold: d.s.b, italic: d.s.i, fit: [fit[0], fit[1] - 4] });
+      else { const xr2 = d.s.er ? Math.min(xr, G.W - 6) : xr; pen.text(th === "l" ? xl + 4 : th === "r" ? xr2 - 4 : (xl + xr2) / 2, tv === "t" ? yt + 3 : tv === "b" ? yb - 3 : (yt + yb) / 2, d.txt, { col: d.s.tc || "#fff", fs: d.s.fs || 12, al: th === "l" ? "left" : th === "r" ? "right" : "center", bl: tv === "t" ? "top" : tv === "b" ? "bottom" : "middle", bold: d.s.b, italic: d.s.i, fit: [Math.abs(xr2 - xl) - 6, fit[1]] }); } } },
     handles(P) { if (P.length < 2) return P.map((q, i) => ({ x: q[0], y: q[1], i })); const mx = (P[0][0] + P[1][0]) / 2, my = (P[0][1] + P[1][1]) / 2;
       return [{ x: P[0][0], y: P[0][1], i: 0 }, { x: P[1][0], y: P[1][1], i: 1 }, { x: P[1][0], y: P[0][1], k: "c10" }, { x: P[0][0], y: P[1][1], k: "c01" }, { x: mx, y: P[0][1], k: "e0", sq: 1 }, { x: mx, y: P[1][1], k: "e1", sq: 1 }, { x: P[0][0], y: my, k: "l0", sq: 1 }, { x: P[1][0], y: my, k: "l1", sq: 1 }]; } },
   circle: { n: "Cercle", g: "shape", np: 2, def: { c: "#ff9800", w: 1, f: "rgba(255,152,0,0.15)" }, draw(pen, P, d) { pen.fl(d.s.f).st(d.s.c, d.s.w, d.s.d).circ(P[0][0], P[0][1], Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), true); } },
@@ -13714,7 +13718,7 @@ const PDEF = { theme: "dark", tz: NYZ, up: "#089981", dn: "#f23645", wickUp: "#0
   poll: 1000, rightOffset: 10, mTop: 10, mBot: 8, lineC: "#2962ff", lineW: 2, left: false, h24: true, rth: false, scaleW: 76, indLbl: true, symLbl: false,
   /* v1.73 : réglages façon TradingView */
   colorPrev: false, bodyOn: true, borderOn: true, wickOn: true, ethBg: "rgba(0,0,0,0)", legLogo: false, legTitle: "sym", legDay: false, legBgA: 40,
-  scaleBtns: "always", scalePos: "right", symLine: "vl", pcMode: "h", pcC: "#787b86", hlMode: "h", hlC: "#9598a1", tsDow: true, dateFmt: "fr",
+  scaleBtns: "always", scalePos: "right", symLine: "vl", pcMode: "h", pcC: "#787b86", hlMode: "h", hlC: "#9598a1", tsDow: true, zoomExt: false, dateFmt: "fr",
   vgridC: "", hgridC: "", wmC: "", scaleLineC: "", navBtns: "hover", trLbl: true, trPL: true, trPLu: "money",
   /* v1.88 : réglages Trading façon TopstepX (compte démo de la page) */
   trBtns: true, tr1Click: true, trSnd: true, trSndV: 50, trSndT: "thin", trRejOnly: false, trPos: true, trRev: true, trCtl: "always", trDraft: false,
@@ -13845,7 +13849,7 @@ class Cell {
       crosshair: { mode: DS.cursor === "cross" ? (P.crossMag ? 1 : 0) : 2, vertLine: { color: P.crossC, style: P.crossS, width: 1, labelBackgroundColor: P.theme === "light" ? "#131722" : "#363a45" }, horzLine: { color: P.crossC, style: P.crossS, width: 1, labelBackgroundColor: P.theme === "light" ? "#131722" : "#363a45" } },
       rightPriceScale: { visible: !P.left, borderColor: P.scaleLineC || P.gridC, minimumWidth: P.scaleW, scaleMargins: isMain ? { top: P.mTop / 100, bottom: P.mBot / 100 } : { top: 0.1, bottom: 0.08 }, entireTextOnly: true },
       leftPriceScale: { visible: !!P.left, borderColor: P.scaleLineC || P.gridC, minimumWidth: P.scaleW },
-      timeScale: { visible: !!last, borderColor: P.scaleLineC || P.gridC, tickMarkFormatter: tickFmt, timeVisible: intra, secondsVisible: sec, rightOffset: P.rightOffset, barSpacing: 7, minBarSpacing: 0.3, shiftVisibleRangeOnNewBar: true, allowShiftVisibleRangeOnWhitespaceReplacement: true, lockVisibleTimeRangeOnResize: true },
+      timeScale: { visible: !!last, borderColor: P.scaleLineC || P.gridC, tickMarkFormatter: tickFmt, timeVisible: intra, secondsVisible: sec, rightOffset: P.rightOffset, barSpacing: 7, minBarSpacing: PR.zoomExt ? 0.02 : 0.3, shiftVisibleRangeOnNewBar: true, allowShiftVisibleRangeOnWhitespaceReplacement: true, lockVisibleTimeRangeOnResize: true },
       localization: { locale: "fr-FR", timeFormatter: (t) => fmtTimeLbl(typeof t === "number" ? t : Date.UTC(t.year, t.month - 1, t.day) / 1000, intra, sec), priceFormatter: isMain ? (p) => fmtPx(p, this.spec) : undefined },
       watermark: { visible: isMain && !!P.wm, text: symCode(this.st.sym) + (P.wm === 2 ? "" : ", " + ivLabel(this.st.iv)), color: P.wmC || (P.theme === "light" ? "rgba(19,23,34,0.07)" : "rgba(209,212,220,0.07)"), fontSize: 56, horzAlign: "center", vertAlign: "center" },
       handleScale: { axisPressedMouseMove: { time: true, price: true }, mouseWheel: false, pinch: true }, handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }, kineticScroll: { mouse: false, touch: true } };
@@ -14841,7 +14845,7 @@ function syncCross(src, p) { if (!STATE.sync.cross || CELLS.length < 2 || !src.p
 let syncingT = false;
 function syncTime(src) { if (!STATE.sync.time || syncingT || CELLS.length < 2 || STATE.active !== src.idx) return; const r = src.main.chart.timeScale().getVisibleLogicalRange(); if (!r || !src.DB.length) return;
   const t0 = tOfLi(src.DB, src.st.iv, r.from), t1 = tOfLi(src.DB, src.st.iv, r.to); syncingT = true; CELLS.forEach((c) => { if (c === src || !c.DB.length) return; c.setRange({ from: liOf(c.DB, c.st.iv, t0), to: liOf(c.DB, c.st.iv, t1) }); }); syncingT = false; }
-Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); this.mkMain(); this.bind(); saveState(); };
+Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) delete this.st.scale.auto; this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
 Cell.prototype.setIv = function (iv) { if (this.st.iv === iv) return; this.st.iv = iv; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); this.applyFmt(); this.bind(); saveState(); };
 Cell.prototype.setType = function (t) { this.st.type = t; this.mkMain(); this.full(false); saveState(); refreshHeader(); };
 const targets = (kind) => (STATE.sync[kind] ? CELLS : [activeCell()]).filter(Boolean);
@@ -15004,7 +15008,7 @@ function indMenu(c, x, px, py) {
     "-",
     { t: "Code source…", ic: ICO.code, dis: !isP, f: () => openIndCode(x) },
     "-",
-    { t: "Copier", ic: IXI.copy, f: () => { DS.clip = { kind: "ind", x: JSON.parse(JSON.stringify(x)) }; toast("Indicateur copié : Ctrl+V sur un graphique pour le coller"); } },
+    { t: "Copier", ic: IXI.copy, f: () => { clipSet({ kind: "ind", x: JSON.parse(JSON.stringify(x)) }); toast("Indicateur copié : Ctrl+V sur un graphique pour le coller"); } },
     { t: "Dupliquer", ic: ICO.clone, f: () => { const y = JSON.parse(JSON.stringify(x)); y.id = uid(); L.splice(i + 1, 0, y); done(); } },
     { t: x.hide ? "Afficher" : "Cacher", ic: x.hide ? ICO.eye : ICO.eyeoff, f: () => { x.hide = !x.hide; done(); } },
     { t: "Retirer", ic: ICO.trash, f: () => removeInd(c, x.id) },
@@ -15305,7 +15309,7 @@ function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [..
     { t: "Ordre de visualisation", ic: FI.layers, sub: [{ t: "Mettre au premier plan", f: () => zMove(d, c, 1e9) }, { t: "Mettre au Fond", f: () => zMove(d, c, -1e9) }, { t: "Mettre en avant", f: () => zMove(d, c, 1) }, { t: "Mettre vers l'Arrière", f: () => zMove(d, c, -1) }] },
     { t: "Visibilité des intervalles", ic: " ", sub: [["ge", "Intervalle actuel et supérieur"], ["le", "Intervalle actuel et inférieur"], ["eq", "Intervalle actuel uniquement"], ["all", "Tous les intervalles"]].map(([k, t]) => ({ t, on: vr === k, f: () => setVis(k) })) }, "-",
     { t: "Créer un groupe de dessins" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.gplus, f: () => { const u = undOf(c.st.sym), G = dGroups(u), ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); snap(); TG.forEach((x) => (x.grp = ng.id)); drawChanged(d); refreshTree(); toast("« " + ng.name + " » créé avec " + (TG.length > 1 ? TG.length + " dessins" : "ce dessin")); } }, // v1.107 : toute la sélection
-    { t: "Cloner" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.clone, f: () => TG.forEach((x) => cloneD(x, c)) }, { t: "Copier", ic: " ", k: "Ctrl + C", f: () => { DS.clip = JSON.parse(JSON.stringify(d)); toast("Dessin copié"); } },
+    { t: "Cloner" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.clone, f: () => TG.forEach((x) => cloneD(x, c)) }, { t: "Copier", ic: " ", k: "Ctrl + C", f: () => { clipSet(JSON.parse(JSON.stringify(d)), c); toast("Dessin copié"); } },
     { t: "Renommer", ic: FI.ren, f: () => askText("Renommer", nm, (n) => { snap(); d.name = n; drawChanged(d); refreshTree(); }) }, "-",
     // v1.94 : synchro comme TradingView (ce graphique / cette mise en page / toutes les mises en page)
     ...SYNCS.map(([k, t, tip]) => ({ t: TG.length > 1 ? `${t.replace("…", "")} (${TG.length})${k === "layouts" ? "…" : ""}` : t, tip, on: TG.length === 1 && syncOf(d) === k, f: () => { if (k === "layouts") pickLays(d.lays, (L) => { setSync(TG, k, L, c); toast(`${TG.length} dessin(s) : ${L.length} mise(s) en page`); }); else { setSync(TG, k, null, c); toast((TG.length > 1 ? TG.length + " dessins : " : "") + tip.toLowerCase()); } } })), "-",
@@ -15623,7 +15627,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
     if (g("data-tgnew")) { const name = "Groupe " + (G.length + 1), ng = { id: uid(), name, open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); const sel = selList().length ? selList() : DS.sel ? L.filter((d) => d.id === DS.sel) : []; if (sel.length) { snap(); sel.forEach((d) => (d.grp = ng.id)); drawChanged(); } TSEL.clear(); renderTree(); toast("« " + name + " » créé : glisse des dessins dedans, double-clic pour renommer"); return; }
     if (g("data-tman")) { drawManager(); return; }
     if (g("data-tcopy")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tcopy]");
-      menuAt(b, [{ t: "Cloner", dis: !S.length, f: () => S.forEach((d) => cloneD(d, c)) }, { t: "Copier", k: "Ctrl+C", dis: !S.length, f: () => { DS.clip = JSON.parse(JSON.stringify(S[S.length - 1])); toast(S.length > 1 ? "Dernier dessin sélectionné copié" : "Dessin copié"); } }]); return; }
+      menuAt(b, [{ t: "Cloner", dis: !S.length, f: () => S.forEach((d) => cloneD(d, c)) }, { t: "Copier", k: "Ctrl+C", dis: !S.length, f: () => { clipSet(JSON.parse(JSON.stringify(S[S.length - 1])), c); toast(S.length > 1 ? "Dernier dessin sélectionné copié" : "Dessin copié"); } }]); return; }
     if (g("data-tmove")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tmove]"), one = S.length === 1 ? S[0] : null, mvG = (gid) => { snap(); S.forEach((d) => { if (gid) d.grp = gid; else delete d.grp; }); drawChanged(); renderTree(); };
       menuAt(b, [{ t: "Nouveau groupe", dis: !S.length, f: () => { const ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); mvG(ng.id); } }, ...GV.map((x) => ({ t: x.name, ic: TVI.folder, dis: !S.length, f: () => mvG(x.id) })), { t: "Hors groupe", dis: !S.length, f: () => mvG(null) }, "-",
         { t: "Mettre au premier plan", dis: !one, f: () => zMove(one, c, 1e9) }, { t: "Avancer d'un niveau", dis: !one, f: () => zMove(one, c, 1) }, { t: "Reculer d'un niveau", dis: !one, f: () => zMove(one, c, -1) }, { t: "Mettre en arrière-plan", dis: !one, f: () => zMove(one, c, -1e9) }]); return; }
@@ -15743,7 +15747,7 @@ function openSettings(tab) {
       + row(ck("legBg", "Arrière-plan"), `<input type="range" min="0" max="100" data-pn="legBgA" value="${E(PR.legBgA ?? 40)}" class="tv-rng">`)],
     ["sc", "Échelles et lignes", sec("Échelle de prix") + row("Modes d'échelle (%, log, auto)", sl("scaleBtns", vis)) + row("Placement des échelles", sl("scalePos", [["right", "Droite"], ["left", "Gauche"]]))
       + sec("Étiquettes de prix & lignes") + row(ck("countdown", "Compte à rebours jusqu'à la fermeture de la barre", true)) + row("Symbole", sl("symLine", shown)) + row("Clôture du jour précédent", sl("pcMode", shown) + sw("pcC")) + row("Haut et bas", sl("hlMode", shown) + sw("hlC")) + row(ck("indLbl", "Étiquettes des indicateurs sur l'échelle", true))
-      + sec("Échelle de temps") + row(ck("tsDow", "Jour de la semaine sur les étiquettes", true)) + row("Format de la date", sl("dateFmt", [["fr", "lun. 29 sept. '97"], ["long", "lun. 29 sept. 1997"], ["dmy", "29/09/1997"], ["mdy", "09/29/1997"], ["ymd", "1997-09-29"]])) + row("Format de l'heure", sl("h24", [["true", "24 heures"], ["false", "12 heures"]], "sm"))],
+      + sec("Échelle de temps") + row(ck("tsDow", "Jour de la semaine sur les étiquettes", true)) + row("Format de la date", sl("dateFmt", [["fr", "lun. 29 sept. '97"], ["long", "lun. 29 sept. 1997"], ["dmy", "29/09/1997"], ["mdy", "09/29/1997"], ["ymd", "1997-09-29"]])) + row("Format de l'heure", sl("h24", [["true", "24 heures"], ["false", "12 heures"]], "sm")) + row(ck("zoomExt", "Autoriser le zoom arrière étendu")) + `<div class="gr-mut" style="font-size:11.5px;margin:-2px 0 4px 26px">Permet de dézoomer davantage pour afficher plus de données à l'écran. Par défaut, le dézoom est limité pour garder les bougies lisibles.</div>`],
     ["canvas", "Toile", sec("Styles de base des graphiques") + row("Arrière-plan", `<select class="gr-in tv-sel sm" data-grad="1"><option value="">Uni</option><option value="g" ${PR.bg2 ? "selected" : ""}>Dégradé</option></select>` + sw("bg") + (PR.bg2 ? sw("bg2") : ""))
       + row(ck("vgrid", "Lignes de grille verticales", true), colorInput("p:vgridC", PR.vgridC || PR.gridC)) + row(ck("hgrid", "Lignes de grille horizontales", true), colorInput("p:hgridC", PR.hgridC || PR.gridC))
       + row("Mire", sw("crossC") + sl("crossS", [[0, "Plein"], [1, "Pointillés"], [2, "Tirets"], [3, "Longs tirets"]], "sm")) + row(ck("crossMag", "Mire aimantée (OHLC)")) + row(ck("measMag", "Règle aimantée (suit l'aimant, accroche OHLC)")) + row(ck("ohlcHold", "Bulle Ouverture / Haut / Bas / Fermeture au clic gauche maintenu", true)) + row("Filigrane", sl("wm", [["", "Masqué"], [1, "Symbole et unité"], [2, "Symbole"]]) + colorInput("p:wmC", PR.wmC || (PR.theme === "light" ? "rgba(19,23,34,0.07)" : "rgba(209,212,220,0.07)")))
@@ -15800,7 +15804,7 @@ function openSettings(tab) {
         names.length ? { t: "Utiliser par défaut", sub: [{ t: "Aucun", on: !def, f: () => LS.set("gr-ctpldef", "") }, ...names.map((n) => ({ t: n, on: n === def, f: () => { LS.set("gr-ctpldef", n); toast("« " + n + " » sera appliqué aux nouveaux réglages par défaut"); } }))] } : null,
         "-", { t: "Réinitialiser les réglages", f: () => { const dn = LS.get("gr-ctpldef", ""); PR = Object.assign({}, PDEF, dn && all[dn] ? all[dn] : {}, { tz: PR.tz, poll: PR.poll }); applyPrefs(); savePrefs(); reopen(); } }].filter(Boolean)); } });
 }
-function applyPrefs() { prDerive(); ROOT.classList.toggle("light", PR.theme === "light"); ROOT.style.setProperty("--grbg", PR.bg); CELLS.forEach((c) => { c.applyFmt(); c.mkMain(); c.full(false); c.redraw(); }); refreshBottom(); try { PA.ovSig = ""; paLines(); paQuick(); } catch (e) { /* compte démo pas encore prêt */ } }
+function applyPrefs() { prDerive(); ROOT.classList.toggle("light", PR.theme === "light"); ROOT.style.setProperty("--grbg", PR.bg); CELLS.forEach((c) => { c.applyFmt(); c.mkMain(); try { c.allCharts().forEach((ch) => ch.timeScale().applyOptions({ minBarSpacing: PR.zoomExt ? 0.02 : 0.3 })); } catch (e) { /* */ } c.full(false); c.redraw(); }); /* v1.118.0 : zoom arrière étendu */ refreshBottom(); try { PA.ovSig = ""; paLines(); paQuick(); } catch (e) { /* compte démo pas encore prêt */ } }
 
 /* ---------- disposition, mises en page ---------- */
 const gridIco = (k, w = 28) => { const g = GRIDS[k] || GRIDS["1"], X = 5, Y = 5, S = 18, cw = S / g.c, ch = S / g.r; let d = "";
@@ -15878,6 +15882,16 @@ function openReplay(c) { if (!c) return; const s = c.st.sym; if (!["NQ", "ES", "
 
 /* ---------- raccourcis clavier (repris de ton doc « TO DO APP ICT », modifiables) ---------- */
 const curC = () => activeCell();
+/** v1.118.0 : copier un dessin = garde la vue d'où il vient (plage de prix visible) et remplace le presse-papiers système
+ *  par un texte, pour que Ctrl+V colle le dessin et pas une ancienne capture d'écran restée dans le presse-papiers */
+function clipSet(v, c) { if (v && v.kind !== "ind" && c) { try { const G = c.geo(); v._from = { und: undOf(c.st.sym), top: G.p(0), bot: G.p(G.H) }; } catch (e) { /* */ } } DS.clip = v;
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v && v.kind === "ind" ? "Indicateur copié (Inner Circle Trader)" : "Dessin copié (Inner Circle Trader)").catch(() => {}); } catch (e) { /* */ } }
+/** dessin collé : s'il vient d'un autre actif (NQ → ES) ou s'il serait hors de la vue, il est replacé dans la plage de prix (et de temps) visible */
+function clipPlace(cp, c) { const G = c.geo(), top = G.p(0), bot = G.p(G.H), f = cp._from; delete cp._from; if (!fin(top) || !fin(bot) || !cp.p || !cp.p.length) return;
+  const lo = Math.min(top, bot), hi = Math.max(top, bot), ps = cp.p.map((q) => q.p).filter(fin), out = ps.some((p) => p < lo || p > hi), other = f && f.und && f.und !== undOf(c.st.sym);
+  if (ps.length && (other || out)) { if (f && fin(f.top) && fin(f.bot) && f.top !== f.bot && other) { const k = (top - bot) / (f.top - f.bot); cp.p.forEach((q) => { if (fin(q.p)) q.p = bot + (q.p - f.bot) * k; }); }
+    else { const mid = (Math.min(...ps) + Math.max(...ps)) / 2, d = (lo + hi) / 2 - mid; cp.p.forEach((q) => { if (fin(q.p)) q.p += d; }); } }
+  try { const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (r) { const L = cp.p.map((q) => G.li(q.t)); if (L.every((l) => l < r.from || l > r.to)) { const dl = Math.round((r.from + r.to) / 2 - Math.min(...L)); cp.p.forEach((q) => (q.t = G.tOfL(G.li(q.t) + dl))); } } } catch (e) { /* */ } }
 const KDEF = [
   ["reset", "Recentrer / réinitialiser le graphique", ["Alt+R"], () => resetChart(curC())], ["rth", "Basculer ETH / RTH", ["Alt+Shift+E"], toggleRTH], ["goto", "Aller à la date", ["Alt+G", "Ctrl+G"], openGoto],
   ["line", "Ligne ⇄ bougies", ["Alt+L"], () => { const c = curC(); targets("iv").forEach((x) => x.setType(c.st.type === "line" ? (c.st.prevType || "candles") : (c.st.prevType = c.st.type, "line"))); }],
@@ -15895,7 +15909,7 @@ const KDEF = [
   ["vline", "Ligne verticale", ["Alt+V"], () => toolNow("vline")], ["xline", "Ligne croisée", ["Alt+C"], () => toolNow("xline")], ["fib", "Retracement de Fibonacci", ["Alt+F"], () => setTool("fib")], ["rect", "Rectangle", ["Alt+E"], () => setTool("rect")],
   ["long", "Position longue", ["Alt+Shift+B"], () => setTool("long")], ["short", "Position courte", ["Alt+Shift+V"], () => setTool("short")],
   ["undo", "Annuler", ["Ctrl+Z"], () => undoRedo(false)], ["redo", "Rétablir", ["Ctrl+Y", "Ctrl+Shift+Z"], () => undoRedo(true)], ["del", "Supprimer le dessin sélectionné", ["Delete", "Backspace", "Clic molette"], deleteSel],
-  ["copy", "Copier le dessin", ["Ctrl+C"], () => { const d = selD(); if (d) { DS.clip = JSON.parse(JSON.stringify(d)); toast("Dessin copié"); } }], ["paste", "Coller le dessin", ["Ctrl+V"], () => { if (!DS.clip) return; if (DS.clip.kind === "ind") { pasteInd(curC(), DS.clip.x); return; } const c = curC(); snap(); const cp = stampD(JSON.parse(JSON.stringify(DS.clip)), c, true); cp.id = uid(); delete cp.anch; cp.sym = undOf(c.st.sym); const G = c.geo(); cp.p = cp.p.map((q) => ({ t: G.tOfL(G.li(q.t) + 3), p: q.p })); drawsOf(c.st.sym).push(cp); selectD(cp, c); drawChanged(cp); }],
+  ["copy", "Copier le dessin", ["Ctrl+C"], () => { const d = selD(); if (d) { clipSet(JSON.parse(JSON.stringify(d)), curC()); toast("Dessin copié"); } }], ["paste", "Coller le dessin", ["Ctrl+V"], () => { if (!DS.clip) return; if (DS.clip.kind === "ind") { pasteInd(curC(), DS.clip.x); return; } const c = curC(); snap(); const cp = stampD(JSON.parse(JSON.stringify(DS.clip)), c, true); cp.id = uid(); delete cp.anch; cp.sym = undOf(c.st.sym); const G = c.geo(); cp.p = cp.p.map((q) => ({ t: G.tOfL(G.li(q.t) + 3), p: q.p })); clipPlace(cp, c); drawsOf(c.st.sym).push(cp); selectD(cp, c); drawChanged(cp); }],
   ["zin", "Zoom avant", ["Ctrl+ArrowUp"], () => zoomBy(0.8)], ["zout", "Zoom arrière", ["Ctrl+ArrowDown"], () => zoomBy(1.25)], ["left", "Défiler à gauche", ["ArrowLeft"], () => scrollBy(-10)], ["right", "Défiler à droite", ["ArrowRight"], () => scrollBy(10)],
   ["tabNew", "Nouvel onglet", ["Ctrl+T"], () => tabNew()], ["tabDup", "Dupliquer l'onglet", ["Ctrl+U"], () => tabDup()], ["tabReload", "Recharger l'onglet", ["Ctrl+R"], tabReload], ["tabClose", "Fermer l'onglet", ["Ctrl+W"], () => tabClose()],
   ["tabNext", "Onglet suivant", ["Ctrl+Tab", "Ctrl+PageDown"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i + 1) % L.length].id); }], ["tabPrev", "Onglet précédent", ["Ctrl+Shift+Tab", "Ctrl+PageUp"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i - 1 + L.length) % L.length].id); }],

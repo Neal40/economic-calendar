@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.118.0] — 2026-12-04
+### Ajouté
+- Graphique : option « Autoriser le zoom arrière étendu » (Réglages › Échelles et lignes) pour dézoomer beaucoup plus loin, comme sur TradingView.
+### Modifié
+- Le texte d'un rectangle reste dans le rectangle : s'il ne tient plus (grande taille, gros dézoom), il est masqué jusqu'à ce qu'il retienne.
+- Un dessin copié d'un actif et collé sur un autre (ex. NQ → ES) est replacé dans la partie visible du graphique, à la même place à l'écran (plus de rectangle collé à 27 000 sur l'ES à 7 000). Un dessin collé hors de la vue est aussi ramené dans la vue.
+- Changer de symbole remet l'échelle de prix en auto, même si « auto » était coupé : on voit tout de suite le prix en cours.
+### Corrigé
+- Ctrl+C sur un dessin puis Ctrl+V colle bien le dessin, et plus une ancienne capture du graphique restée dans le presse-papiers.
+
 ## [1.117.0] — 2026-12-04
 ### Ajouté
 - Nouvelle page **Checklist** (menu Laboratoire, sous Graphique) : checklist pré-trade ICT Kesik (contexte du jour, setup, risque) avec verdict GO / STOP / PAS ENCORE, heure de New York, macro en cours ou prochaine macro, calcul du risque max (10 % de la marge au-dessus du MLL), boutons « Nouveau trade » et « Nouvelle journée ». Les coches repartent à zéro chaque jour (heure NY).
