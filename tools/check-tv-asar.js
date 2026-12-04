@@ -1,8 +1,8 @@
 // Contrôle de l'exe (v1.120.1) : charge la bibliothèque TradingView depuis le VRAI app.asar construit, par le même chemin que l'app
 // (desktop/tradingview.js → copie vérifiée dans userData → import de lib/data/index.js). Attrape un fichier manquant dans l'archive
 // (ex. v1.116.7 → v1.120.0 : « ENOENT … chart.d.ts not found in app.asar », graphiques TradingView « Données indisponibles »).
-// Lancer avec Electron en mode Node (lecture de app.asar) :
-//   ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron[.exe] ../tools/check-tv-asar.js dist/win-unpacked/resources/app.asar
+// Lancer avec Electron en mode Node (lecture de app.asar), par exemple l'exe qui vient d'être construit :
+//   ELECTRON_RUN_AS_NODE=1 "dist/win-unpacked/Inner Circle Trader.exe" ../tools/check-tv-asar.js dist/win-unpacked/resources/app.asar
 "use strict";
 const Module = require("module");
 const path = require("path");

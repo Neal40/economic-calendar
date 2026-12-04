@@ -36,9 +36,10 @@ jobs:
       # v1.120.1 : chargement réel de la bibliothèque TradingView depuis app.asar (même chemin que l'app)
       - name: Contrôle bibliothèque TradingView dans l'app
         run: |
-          a=$(find dist -path "*.app/Contents/Resources/app.asar" | head -1)
-          echo "archive : $a"
-          ELECTRON_RUN_AS_NODE=1 "$(node -p "require('electron')")" ../tools/check-tv-asar.js "$a"
+          app=$(ls -d dist/mac-universal/*.app 2>/dev/null | head -1); [ -n "$app" ] || app=$(find dist -maxdepth 2 -name "*.app" | head -1)
+          bin=$(find "$app/Contents/MacOS" -maxdepth 1 -type f | head -1)
+          echo "app : $app"
+          ELECTRON_RUN_AS_NODE=1 "$bin" ../tools/check-tv-asar.js "$app/Contents/Resources/app.asar"
       - uses: actions/upload-artifact@v6
         with:
           name: InnerCircleTrader-mac
