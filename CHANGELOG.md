@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.121.2] — 2026-12-04
+### Corrigé
+- Graphique : quand tu tiens un point d'un dessin avec la souris, ← / → déplacent **seulement ce point**, d'une bougie par appui (Maj = 10). ↑ / ↓ le déplacent d'un tick. Le graphique ne défile plus et le reste du dessin ne bouge pas : le début d'une ligne de tendance reste en place. Le décalage est gardé quand tu relâches, et si tu bouges encore la souris, le point la suit avec ce décalage.
+- Si tu tiens le dessin entier, les flèches le déplacent en entier. Sans tenir le dessin, elles le déplacent d'une bougie, comme avant.
+
 ## [1.121.1] — 2026-12-04
 ### Modifié
 - Graphique, sorties partielles des positions : chaque palier se règle maintenant **en contrats** (par pas de 0,1). Le pourcentage de la position s'affiche à côté, à 2 décimales, par exemple « 0,1 ct (16,67 %) ». Plus de quantités comme « 0,096 contrat ».

@@ -14466,8 +14466,9 @@ Cell.prototype.capture = function () { // suivre la souris hors du graphique pen
   const mv = (e) => this.drag(e), up = (e) => { removeEventListener("pointermove", mv, true); removeEventListener("pointerup", up, true); this.up(e); };
   addEventListener("pointermove", mv, true); addEventListener("pointerup", up, true);
 };
-Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0 && g0.cell === this) g0.lastPtr = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey }; } // v1.121.1 : rejoué par dragScroll (glisser en cours seulement)
-  KEYMOD.ctrl = e.ctrlKey || e.metaKey; const { x, y } = this.evPos(e), G = this.geo();
+Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0 && g0.cell === this) g0.lastPtr = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey }; } // v1.121.1 : rejoué par dragNudge (glisser en cours seulement)
+  KEYMOD.ctrl = e.ctrlKey || e.metaKey; const G = this.geo(); let { x, y } = this.evPos(e);
+  { const gk = DS.drag || DS.creating; if (gk && gk.cell === this) { if (gk.kOff) x = G.lx(G.lOfX(x) + gk.kOff); if (gk.pOff) y = G.y(G.p(y) + gk.pOff); } } // v1.121.2 : décalage au clavier du point tenu (dragNudge)
   if (DS.zoom && DS.zoom.cell === this) { DS.zoom.x1 = x; DS.zoom.y1 = y; this.zoomBox(); return; }
   if (DS.box && DS.box.cell === this) { DS.box.x1 = x; DS.box.y1 = y; this.selBox(); return; }
   if (DS.measure && DS.measure.cell === this && !DS.measure.done) { DS.measure.d.p[1] = this.ptAt(x, y, G, { mag: measMag() }); if (Math.hypot(x - DS.measure.x0, y - DS.measure.y0) > 4) DS.measure.dragged = true; this.redraw(); return; }
@@ -16172,12 +16173,14 @@ const IVB = { s: "", t: null };
 function ivBuf(ch) { IVB.s += ch; clearTimeout(IVB.t); let o = $r(".gr-ivbuf"); if (!o) { o = el("div", "gr-ivbuf"); ROOT.append(o); } const iv = ivFromText(IVB.s); o.innerHTML = `<b>${E(IVB.s)}</b><span>${iv ? E(ivLabel(iv, true)) + " · Entrée" : "…"}</span>`; IVB.t = setTimeout(() => ivCommit(), 1800); }
 function ivCommit() { clearTimeout(IVB.t); const iv = ivFromText(IVB.s); IVB.s = ""; const o = $r(".gr-ivbuf"); if (o) o.remove(); if (iv) applyIv(iv); }
 const viewOn = () => { const v = document.getElementById("v-graphique"); return !!v && v.classList.contains("on"); };
-/** v1.121.1 : point (ou dessin) tenu à la souris + ← → = le graphique défile d'une bougie (Maj = 10) et le point tenu reste sous la souris, comme TradingView ;
-    les autres points gardent leur place. Avant, tout le dessin bougeait d'une bougie (son début aussi). ↑ ↓ ne font rien pendant qu'on tient le dessin. */
-function dragScroll(e) { const g = DS.drag || DS.creating, c = g && g.cell; if (!c || c.dead) return false; e.preventDefault(); e.stopPropagation(); if (e.key === "ArrowUp" || e.key === "ArrowDown") return true;
-  const r = g.rng || c.main.chart.timeScale().getVisibleLogicalRange(); if (!r) return true; const n = (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1); g.rng = { from: r.from + n, to: r.to + n }; c.setRange(g.rng); // g.rng : appuis rapprochés cumulés (le graphique n'applique la plage qu'à l'image suivante)
+/** v1.121.2 : point tenu à la souris + flèches = seul ce point bouge (← → d'une bougie, ↑ ↓ d'un tick ; Maj = ×10), le graphique et les autres points restent en place.
+    Le décalage (kOff en bougies, pOff en prix) s'ajoute à la position de la souris jusqu'au relâchement (Cell.drag) ; dessin entier tenu = tout le dessin bouge d'autant.
+    (v1.121.1 faisait défiler le graphique : le début du dessin bougeait à l'écran.) */
+function dragNudge(e) { const g = DS.drag || DS.creating, c = g && g.cell; if (!c || c.dead) return false; e.preventDefault(); e.stopPropagation();
+  const m = e.shiftKey ? 10 : 1, tick = (c.spec && c.spec.tick) || 0.01;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") g.kOff = (g.kOff || 0) + (e.key === "ArrowLeft" ? -m : m); else g.pOff = +((g.pOff || 0) + (e.key === "ArrowUp" ? m : -m) * tick).toFixed(8);
   let pe = g.lastPtr; if (!pe && fin(g.x0) && fin(g.y0)) { const b = c.main.host.getBoundingClientRect(); pe = { clientX: b.left + g.x0, clientY: b.top + g.y0, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false }; } // souris pas encore bougée : point de départ
-  if (DS.drag && !DS.drag.moved) { snap(); DS.drag.moved = true; } requestAnimationFrame(() => { g.rng = null; if (pe && (DS.drag || DS.creating) === g && !c.dead) c.drag(pe); }); return true; } // le graphique applique le défilement à l'image suivante
+  if (DS.drag && !DS.drag.moved) { snap(); DS.drag.moved = true; } if (pe) c.drag(pe); return true; }
 /** v1.95 : dessin sélectionné + flèches = il bouge (↑ ↓ d'un tick, ← → d'une bougie ; Maj = ×10) au lieu du graphique */
 let arrowT = 0;
 function arrowMove(e) { const d = selD(), c = activeCell(); if (!d || !c || d.lock || DS.lockAll || !c.DB.length) return false; e.preventDefault(); e.stopPropagation();
@@ -16190,7 +16193,7 @@ document.addEventListener("keydown", (e) => {
   if (!viewOn() || STATE.mode === "tv") return; KEYMOD.ctrl = e.ctrlKey || e.metaKey; KEYMOD.shift = e.shiftKey;
   if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable=true]")) return; if (ROOT.querySelector(".gr-ov")) return;
   if (IVB.s && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); e.stopPropagation(); if (e.key === "Enter") ivCommit(); else { IVB.s = ""; ivCommit(); } return; }
-  if ((DS.drag || (DS.creating && DS.creating.down)) && !e.ctrlKey && !e.metaKey && !e.altKey && /^Arrow(Up|Down|Left|Right)$/.test(e.key) && dragScroll(e)) return; // v1.121.1
+  if ((DS.drag || (DS.creating && DS.creating.down)) && !e.ctrlKey && !e.metaKey && !e.altKey && /^Arrow(Up|Down|Left|Right)$/.test(e.key) && dragNudge(e)) return; // v1.121.2
   if (DS.sel && !e.ctrlKey && !e.metaKey && !e.altKey && /^Arrow(Up|Down|Left|Right)$/.test(e.key) && arrowMove(e)) return;
   const k = KMAP.get(comboOf(e).toLowerCase());
   if (k && k[0] === "paste") { clearTimeout(PASTE.t); PASTE.fn = k[3]; PASTE.t = setTimeout(() => PASTE.fn(), 150); return; } // v1.116 : l'événement « paste » décide (image du presse-papiers ou dessin copié)
