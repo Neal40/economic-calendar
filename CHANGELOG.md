@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.121.1] — 2026-12-04
+### Modifié
+- Graphique, sorties partielles des positions : chaque palier se règle maintenant **en contrats** (par pas de 0,1). Le pourcentage de la position s'affiche à côté, à 2 décimales, par exemple « 0,1 ct (16,67 %) ». Plus de quantités comme « 0,096 contrat ».
+  - Le choix « % de la position » disparaît. Les paliers déjà réglés en % sont convertis en contrats, arrondis au 0,1.
+  - Le récapitulatif et les étiquettes du graphique montrent aussi le pourcentage, par exemple « 2R · −0,1 (16,67 %) ».
+### Corrigé
+- Graphique : si tu tiens un point d'un dessin avec la souris et que tu appuies sur ← ou →, le graphique défile d'une bougie (Maj = 10). Le point tenu reste sous la souris et le reste du dessin ne bouge pas. Avant, tout le dessin se décalait, y compris son point de départ. ↑ et ↓ ne font rien pendant que tu tiens le dessin.
+
 ## [1.121.0] — 2026-12-04
 ### Ajouté
 - Graphique, positions longues / courtes : **sorties partielles par paliers de R:R** (Paramètres en entrée › Sorties partielles).

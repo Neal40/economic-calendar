@@ -510,12 +510,14 @@ try {
 
 // v1.121.0 : sorties partielles des positions (paliers de R:R) : lecture, plan, résultat bougie par bougie
 try {
-  const P = new Function(grab("posPlan") + "; return { posLevels, posPlan, posSim };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`posPlan ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const P = new Function(grab("posPlan") + "; return { posLevels, posPlan, posSim, ptCt };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`posPlan ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
   eq("lecture", P.posLevels("2:25;1:50;x;0:10;1.5:"), [{ r: 1, q: 50 }, { r: 2, q: 25 }]);
   const S = (o) => Object.assign({ pt: true, ptL: "1:1;2:1", ptU: "qty" }, o);
   eq("paliers en contrats", P.posPlan(S(), 3, 100, 103, 99, 1), [{ r: 1, p: 101, q: 1 }, { r: 2, p: 102, q: 1 }]);
   eq("paliers en %", P.posPlan(S({ ptL: "1:50;2:25", ptU: "pct" }), 4, 100, 103, 99, 1).map((l) => l.q), [2, 1]);
   eq("0,5 contrat à 1R", P.posPlan(S({ ptL: "1:0.5" }), 1, 100, 103, 99, 1).map((l) => l.q), [0.5]);
+  eq("contrats par pas de 0,1 (0,6 → 0,1 + reste 0,5)", P.posPlan(S({ ptL: "2:0.1" }), 0.6, 100, 106, 99, 1).map((l) => l.q), [0.1]);
+  eq("ancien palier en % → contrats arrondis (16 % de 0,6 = 0,1 et non 0,096)", P.posPlan(S({ ptL: "2:16", ptU: "pct" }), 0.6, 100, 106, 99, 1).map((l) => l.q), [0.1]);
   eq("palier à l'objectif ou au-delà ignoré", P.posPlan(S({ ptL: "1:1;3:1;4:1" }), 3, 100, 103, 99, 1).map((l) => l.r), [1]);
   eq("quantité plafonnée au reste", P.posPlan(S({ ptL: "1:2;2:2" }), 3, 100, 103, 99, 1).map((l) => l.q), [2, 1]);
   eq("désactivé", P.posPlan(S({ pt: false }), 3, 100, 103, 99, 1), []);
