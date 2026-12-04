@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.7] — 2026-12-04
+### Amélioré
+- Graphique, positions longues / courtes : les flèches des champs **Prix** (entrée, niveau de profit, niveau du stop) avancent d'**un tick** (ex. 26870,5 → 26870,75 ou 26870,25 sur NQ) au lieu d'un point entier. Les ticks liés se mettent à jour.
+- Même chose dans l'onglet Coordonnées de tous les dessins.
+
 ## [1.120.6] — 2026-12-04
 ### Amélioré
 - Graphique, positions longues / courtes : en Risque « Contrats », tu peux mettre de **0,1 à 0,9 contrat** (et plus, par pas de 0,1).
