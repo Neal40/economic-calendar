@@ -755,6 +755,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-ls{display:flex;align-items:baseline;gap:5px;color:var(--gt)}.gr-ls b{font-size:14px}.gr-ls i{color:var(--gm);font-style:normal}.gr-live{font-style:normal;color:var(--gup);font-size:9px;animation:grBlink 2s infinite}
 @keyframes grBlink{50%{opacity:.25}}
 .gr-lo{display:flex;gap:6px;color:var(--gm)}.gr-lo b{font-weight:400;margin-left:2px}.gr-lo.up b{color:var(--gup)}.gr-lo.dn b{color:var(--gdn)}.gr-lc,.gr-lv{color:var(--gm)}.gr-lv b{font-weight:400;color:var(--gt)}
+.gr-ldv{pointer-events:auto;cursor:pointer;align-self:center;font-size:11px;line-height:16px;padding:0 7px;border-radius:9px;border:1px solid var(--ga);color:var(--ga);white-space:nowrap}.gr-ldv:hover{background:var(--ga);color:#fff}
 .gr-lind{display:flex;align-items:center;gap:6px;pointer-events:auto;align-self:flex-start;padding:1px 4px;margin-left:-4px;border-radius:4px;font-size:12px;color:var(--gt)}
 .gr-lind b{font-weight:400}.gr-lind.off{opacity:.45}.gr-lind:hover{background:rgba(127,127,127,.12)}
 .gr-ln{cursor:pointer}.gr-lb{display:none;gap:1px}.gr-lind:hover .gr-lb,.gr-lind.hov .gr-lb{display:flex}.gr-lind.hov{background:rgba(127,127,127,.12)}
@@ -14050,6 +14051,7 @@ class Cell {
     if (P.legLogo) h += symLogo(this.st.sym, "gr-slogo gr-llg") || `<span class="gr-llogo" title="${E(sp.n || symCode(this.st.sym))}">${E(String(undOf(this.st.sym)).replace(/^M(?=NQ|ES|YM|RTY|GC|CL)/, "").slice(0, 2))}</span>`;
     const ttl = P.legTitle === "name" ? sp.n || symCode(this.st.sym) : P.legTitle === "symname" ? symCode(this.st.sym) + " · " + (sp.n || "") : symCode(this.st.sym);
     if (P.legSym !== false) h += `<span class="gr-ls"><b>${E(ttl)}</b><i>·</i>${E(ivLabel(this.st.iv))}<i>·</i>${E(sp.src === "ff" ? "Forex Factory" : sp.src === "csv" ? "CSV" : sp.src === "tsx" ? "TopstepX" : sp.x)}${this.feed && this.feed.spec.src !== "csv" && (HAS_TSX || sp.src === "ff") ? `<em class="gr-live" title="Données en direct">●</em>` : ""}</span>`;
+    if (this.st.div) h += `<span class="gr-ldv" title="Dessins affichés comme sur un graphique ${E(ivLabel(this.st.div, true))} (bougies en ${E(ivLabel(this.st.iv, true))}). Cliquer pour changer.">Dessins ${E(ivLabel(this.st.div))}</span>`; // v1.117.1
     if (b) { const prev = i > 0 ? B[i - 1][4] : b[1], ch = b[4] - prev, cls = b[4] >= b[1] ? "up" : "dn";
       if (P.legOhlc !== false) h += `<span class="gr-lo ${cls}">O<b>${f(b[1])}</b> H<b>${f(b[2])}</b> B<b>${f(b[3])}</b> C<b>${f(b[4])}</b></span>`;
       if (P.legChg !== false) h += `<span class="gr-lc ${ch >= 0 ? "up" : "dn"}">${ch >= 0 ? "+" : ""}${f(ch)} (${ch >= 0 ? "+" : ""}${(prev ? ch / prev * 100 : 0).toFixed(2)} %)</span>`;
@@ -14086,7 +14088,8 @@ class Cell {
     this.el.addEventListener("pointerover", (e) => { const r = e.target.closest(".gr-lind[data-ind]"); if (!r) return; clearTimeout(LEGHOV.t); if (LEGHOV.id !== r.dataset.ind) { LEGHOV.id = r.dataset.ind; ROOT.querySelectorAll(".gr-lind.hov").forEach((x) => x.classList.toggle("hov", x.dataset.ind === LEGHOV.id)); } r.classList.add("hov"); });
     this.el.addEventListener("pointerout", (e) => { const r = e.target.closest(".gr-lind[data-ind]"); if (!r) return; const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(".gr-lind[data-ind]") : null; if (to && to.dataset.ind === r.dataset.ind) return;
       clearTimeout(LEGHOV.t); LEGHOV.t = setTimeout(() => { LEGHOV.id = null; ROOT.querySelectorAll(".gr-lind.hov").forEach((x) => x.classList.remove("hov")); }, 1200); });
-    this.el.addEventListener("click", (e) => { const b = e.target.closest(".gr-lind button, .gr-lind .gr-ln"); if (!b) return; const row = b.closest(".gr-lind"); if (row.dataset.cmp) { this.st.cmp = this.st.cmp.filter((c) => c.s !== row.dataset.cmp); const s = this.cmpS.get(row.dataset.cmp); if (s) { this.main.chart.removeSeries(s); this.cmpS.delete(row.dataset.cmp); } this.scaleMode(); this.legend(); saveState(); return; }
+    this.el.addEventListener("click", (e) => { const dvb = e.target.closest(".gr-ldv"); if (dvb) { const r = dvb.getBoundingClientRect(); setActive(this.idx); menu(r.left, r.bottom + 4, dvItems(this)); return; } // v1.117.1
+      const b = e.target.closest(".gr-lind button, .gr-lind .gr-ln"); if (!b) return; const row = b.closest(".gr-lind"); if (row.dataset.cmp) { this.st.cmp = this.st.cmp.filter((c) => c.s !== row.dataset.cmp); const s = this.cmpS.get(row.dataset.cmp); if (s) { this.main.chart.removeSeries(s); this.cmpS.delete(row.dataset.cmp); } this.scaleMode(); this.legend(); saveState(); return; }
       if (row.dataset.tog) { this.st.legCol = !this.st.legCol; this.legend(); saveState(); return; }
       const x = this.st.inds.find((y) => y.id === row.dataset.ind); if (!x) return; const a = b.dataset.a || "set";
       if (a === "eye") { x.hide = !x.hide; this.inds(true); this.legend(); saveState(); } else if (a === "del") removeInd(this, x.id); else if (a === "set") openIndSettings(this, x); else if (a === "code") openIndCode(x); else if (a === "more") { const r = b.getBoundingClientRect(); indMenu(this, x, r.left, r.bottom); } });
@@ -14103,8 +14106,10 @@ class Cell {
     const x0 = ts.logicalToCoordinate(0) ?? 0, x1 = ts.logicalToCoordinate(1) ?? 1, bs = (x1 - x0) || 1;
     return { bars: B, iv, spec: sp, W: sz.width, H: sz.height, bs, li: (t) => liOf(B, iv, t), lx: (l) => x0 + l * bs, x: (t) => x0 + liOf(B, iv, t) * bs, y: (p) => { const v = s.priceToCoordinate(p); return v == null ? NaN : v; }, p: (y) => s.coordinateToPrice(y), lOfX: (x) => (x - x0) / bs, tOfL: (l) => tOfLi(B, iv, l), fp: (p) => fmtPx(p, sp) };
   }
-  visibleD(d) { if (d.hide || DS.hideAll) return false; if (!this.syncOk(d)) return false; if (d.vis && !visOk(d.vis, this.st.iv)) return false;
-    if (d.visR) { const s = ivSec(this.st.iv), op = d.visR.op, iv = d.visR.iv; if ((op === "ge" && s < iv) || (op === "le" && s > iv) || (op === "eq" && s !== iv)) return false; } return true; }
+  /** v1.117.1 : UT des dessins de l'écran = st.div si choisie (ex. bougies en 1m, dessins vus comme sur le M), sinon l'UT des bougies */
+  dIv() { return this.st.div || this.st.iv; }
+  visibleD(d) { if (d.hide || DS.hideAll) return false; if (!this.syncOk(d)) return false; const dv = this.dIv(); if (d.vis && !visOk(d.vis, dv)) return false;
+    if (d.visR) { const s = ivSec(dv), op = d.visR.op, iv = d.visR.iv; if ((op === "ge" && s < iv) || (op === "le" && s > iv) || (op === "eq" && s !== iv)) return false; } return true; }
   syncOk(d) { const m = syncOf(d); if (m === "global") return true; if (m === "layouts") return (d.lays || []).includes(curLay()) || (d.lay || null) === curLay(); if ((d.lay || null) !== curLay()) return false; return m !== "none" || (d.cell || 0) === this.idx; }
   pts(d, G) { if (d.anch && d.anch.length === d.p.length) { const w = this.main.host.clientWidth, h = this.main.host.clientHeight; return d.anch.map((a) => [a[0] * w, a[1] * h]); } return d.p.map((q) => [G.x(q.t), G.y(q.p)]); } // v1.94 : dessin ancré = fixe à l'écran
   redraw() { if (this.lay) this.lay.update(); if (this.ilay) this.ilay.update(); }
@@ -14440,6 +14445,7 @@ Cell.prototype.ctxMenu = function (e) {
     px != null && { t: `Ligne horizontale à ${fmtPx(px, sp)}`, f: () => { snap(); const d = { id: uid(), tool: "hline", sym: undOf(this.st.sym), p: [{ t: G.tOfL(Math.round(G.lOfX(x))), p: px }], s: defStyle("hline"), at: Date.now() }; stampD(d, this); drawsOf(this.st.sym).push(d); drawChanged(d); } },
     "-",
     { t: "Ordre de visualisation", ic: FI.layers, sub: [{ t: "Graphique au premier plan", on: !!PR.priceFront, f: () => setPriceFront(true) }, { t: "Dessins au premier plan", on: !PR.priceFront, f: () => setPriceFront(false) }] },
+    { t: "Dessins de l'unité de temps" + (this.st.div ? " : " + ivLabel(this.st.div) : ""), ic: ICO.eye, tip: "Afficher sur cet écran les dessins comme sur une autre unité de temps (ex. bougies en 1m, dessins de l'analyse M)", sub: dvItems(this) }, // v1.117.1
     { t: DS.hideAll ? "Afficher les dessins" : "Masquer les dessins", k: "Ctrl+Alt+H", f: () => toggleHideAll() },
     { t: DS.lockAll ? "Déverrouiller les dessins" : "Verrouiller les dessins", f: () => toggleLockAll() },
     { t: "Supprimer les dessins de " + undOf(this.st.sym), f: () => removeAllDrawings(this.st.sym) },
@@ -14451,6 +14457,15 @@ Cell.prototype.ctxMenu = function (e) {
     { t: "Paramètres du graphique…", f: () => openSettings() },
   ]);
 };
+
+/* v1.117.1 : dessins d'une autre unité de temps sur un écran (st.div) — ex. 3 écrans en 1m qui montrent l'analyse M / W / D, sans copier les dessins.
+   Seule la visibilité par UT des dessins (d.vis / d.visR) est évaluée avec st.div ; synchro (mise en page / écran) inchangée. */
+const DV_IVS = ["12M", "3M", "1M", "1W", "1D", "240", "60", "15", "5"];
+function setDrawIv(c, iv) { if (!c) return; if (iv) c.st.div = iv; else delete c.st.div; c.legend(); c.redraw(); saveState();
+  toast(iv ? `Écran ${c.idx + 1} : dessins de l'analyse ${ivLabel(iv)} (bougies en ${ivLabel(c.st.iv)})` : `Écran ${c.idx + 1} : dessins de sa propre unité de temps (${ivLabel(c.st.iv)})`); }
+function dvItems(c) { const cur = c.st.div || null, L = [...new Set(DV_IVS.concat(CELLS.map((x) => x.st.iv), cur ? [cur] : []))].filter((v) => ivParse(v)).sort((a, b) => ivSec(b) - ivSec(a));
+  return [{ t: `Celle des bougies (${ivLabel(c.st.iv)})`, on: !cur, f: () => setDrawIv(c, null) }, "-",
+    ...L.map((v) => ({ t: `${ivLabel(v)} · ${ivLabel(v, true)}`, on: cur === v, tip: `Dessins visibles comme sur un graphique ${ivLabel(v, true)}, quelle que soit l'unité des bougies`, f: () => setDrawIv(c, v) }))]; }
 
 /* ---------- icônes (28 px, tracé fin façon TradingView) ---------- */
 const sv = (d, x = "") => `<svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" ${x}>${d}</svg>`;
@@ -15302,8 +15317,8 @@ function tplItems(d, after) { const tpl = tplOf(d.tool), names = tplNames(d.tool
     { t: "Réinitialiser le style par défaut", f: () => { const all = LS.get("gr-tpldef", {}); delete all[d.tool]; LS.set("gr-tpldef", all); toast("Style par défaut de « " + T[d.tool].n + " » réinitialisé"); } }].filter(Boolean); }
 tsxSeed();
 function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [...TSEL].map((id) => (findD(id) || {}).d).filter(Boolean) : [d]; // v1.100 : sélection multiple = l'action vaut pour tous
-  const nm = dName(d), low = nm.charAt(0).toLowerCase() + nm.slice(1), names = tplNames(d.tool), tpl = tplOf(d.tool), cur = ivSec(c.st.iv), vr = d.visR && d.visR.iv === cur ? d.visR.op : d.visR ? "x" : d.vis && Object.values(d.vis).includes(false) ? "x" : "all";
-  const setVis = (op) => { snap(); delete d.vis; if (op === "all") delete d.visR; else d.visR = { op, iv: cur }; drawChanged(d); toast(op === "all" ? "Visible sur tous les intervalles" : `Visible sur l'intervalle ${ivLabel(c.st.iv)}${op === "ge" ? " et supérieurs" : op === "le" ? " et inférieurs" : " uniquement"}`); };
+  const nm = dName(d), low = nm.charAt(0).toLowerCase() + nm.slice(1), names = tplNames(d.tool), tpl = tplOf(d.tool), cur = ivSec(c.dIv()), vr = d.visR && d.visR.iv === cur ? d.visR.op : d.visR ? "x" : d.vis && Object.values(d.vis).includes(false) ? "x" : "all";
+  const setVis = (op) => { snap(); delete d.vis; if (op === "all") delete d.visR; else d.visR = { op, iv: cur }; drawChanged(d); toast(op === "all" ? "Visible sur tous les intervalles" : `Visible sur l'intervalle ${ivLabel(c.dIv())}${op === "ge" ? " et supérieurs" : op === "le" ? " et inférieurs" : " uniquement"}`); };
   const goTo = () => { try { const G = c.geo(), li = G.li(d.p[0].t), ts = c.main.chart.timeScale(), r = ts.getVisibleLogicalRange(), w = r ? r.to - r.from : 120; ts.setVisibleLogicalRange({ from: li - w / 2, to: li + w / 2 }); selectD(d, c); } catch (e) { /* */ } };
   menu(x, y, [
     { t: `Ajouter une alerte pour ${low}…`, k: "Alt + A", ic: FI.alert, f: () => openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p }) }, "-",
@@ -15823,10 +15838,13 @@ const SYNC_INFO = { sym: "Tous les graphiques de la mise en page affichent le m�
 function gridMenu(btn) {
   const byN = {}; Object.keys(GRIDS).forEach((k) => { const n = GRIDS[k].a.length; (byN[n] = byN[n] || []).push(k); });
   const html = () => `<div class="gr-lay2">${Object.keys(byN).map(Number).sort((a, b) => a - b).map((n) => `<div class="gr-lrow"><span class="gr-lnum">${n}</span><div class="gr-lics">${byN[n].map((k) => `<button class="${STATE.grid === k ? "on" : ""}" data-g="${k}">${gridIco(k)}</button>`).join("")}</div></div>`).join("")}
-    <div class="gr-lsync">Synchroniser dans la mise en page</div>${[["sym", "Symbole"], ["iv", "Intervalle"], ["cross", "Mire"], ["time", "Heure"], ["range", "Plage de dates"]].map(([k, t]) => `<div class="gr-ltg"><span>${t}</span><i class="gr-linf" title="${E(SYNC_INFO[k])}">i</i><span class="gr-fill"></span><button class="gr-sw ${STATE.sync[k] ? "on" : ""}" data-s="${k}" aria-label="${t}"></button></div>`).join("")}</div>`;
+    <div class="gr-lsync">Synchroniser dans la mise en page</div>${[["sym", "Symbole"], ["iv", "Intervalle"], ["cross", "Mire"], ["time", "Heure"], ["range", "Plage de dates"]].map(([k, t]) => `<div class="gr-ltg"><span>${t}</span><i class="gr-linf" title="${E(SYNC_INFO[k])}">i</i><span class="gr-fill"></span><button class="gr-sw ${STATE.sync[k] ? "on" : ""}" data-s="${k}" aria-label="${t}"></button></div>`).join("")}
+    <div class="gr-lsync">Dessins par écran</div><div class="gr-ltg"><span>Garder les dessins de l'UT de chaque écran</span><i class="gr-linf" title="${E("Chaque écran garde les dessins de son unité de temps actuelle (ex. M, W, D), même quand ses bougies passent en 1m. Active-le avant de changer les unités de temps. Réglable écran par écran : clic droit › Dessins de l'unité de temps.")}">i</i><span class="gr-fill"></span><button class="gr-sw ${CELLS.some((c) => c.st.div) ? "on" : ""}" data-dv="1" aria-label="Garder les dessins de l'UT de chaque écran"></button></div></div>`;
   menuAt(btn, [{ html: html(), init: (w) => (w.onclick = (e) => { const b = e.target.closest("[data-g]"), sw = e.target.closest("[data-s]");
     if (b) { STATE.grid = b.dataset.g; STATE.max = false; closeMenu(); renderGrid(); return; }
-    if (sw) { const k = sw.dataset.s; STATE.sync[k] = !STATE.sync[k]; sw.classList.toggle("on", !!STATE.sync[k]); saveState(); } }) }], { cls: "gr-laymenu" });
+    if (sw) { const k = sw.dataset.s; STATE.sync[k] = !STATE.sync[k]; sw.classList.toggle("on", !!STATE.sync[k]); saveState(); }
+    const dv = e.target.closest("[data-dv]"); if (dv) { const on = !CELLS.some((c) => c.st.div); CELLS.forEach((c) => { if (on) c.st.div = c.st.div || c.st.iv; else delete c.st.div; c.legend(); c.redraw(); }); dv.classList.toggle("on", on); saveState(); // v1.117.1
+      toast(on ? `Dessins gardés : ${CELLS.map((c) => "écran " + (c.idx + 1) + " = " + ivLabel(c.st.div)).join(", ")}. Tu peux passer les bougies en 1m.` : "Chaque écran montre de nouveau les dessins de sa propre unité de temps"); } }) }], { cls: "gr-laymenu" });
 }
 function toggleMax() { if (CELLS.length < 2) return; STATE.max = !STATE.max; $r("#grGrid").classList.toggle("max", STATE.max); saveState(); refreshHeader(); requestAnimationFrame(() => CELLS.forEach((c) => c.redraw())); }
 // v1.94 : dessins « mise en page » / « ce graphique » : passent à la nouvelle mise en page (copiés si on part d'une mise en page enregistrée)

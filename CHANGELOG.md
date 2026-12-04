@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.119.1] — 2026-12-04
+### Ajouté
+- Graphique : **chaque écran peut montrer les dessins d'une autre unité de temps**. Exemple : tes 3 écrans en 1m, qui montrent chacun ton analyse M, W ou D, sans rien copier-coller. Ce sont les mêmes dessins, pas des copies : une modif dans ton analyse se voit aussi sur les écrans en 1m.
+  - Pour tout l'onglet : bouton de mise en page (les carrés) › **Dessins par écran** › « Garder les dessins de l'UT de chaque écran ». Active-le quand les écrans sont encore en M / W / D, puis passe leurs bougies en 1m.
+  - Écran par écran : clic droit sur le graphique › **Dessins de l'unité de temps** › M, W, D… (« Celle des bougies » pour revenir comme avant).
+  - Une pastille « Dessins M » dans la légende de l'écran rappelle le réglage. Clique dessus pour le changer.
+
 ## [1.119.0] — 2026-12-04
 ### Ajouté
 - Graphique : **tous les actifs TradingView** dans la recherche de symbole — actions, futures, forex, crypto, indices, fonds, obligations, données économiques. Nouvelles catégories Actions, Futures, Fonds, Économie ; chaque catégorie lance la recherche TradingView du bon type. On peut aussi taper un symbole complet tel quel (ex. BINANCE:BTCUSDT, NASDAQ:AAPL).
