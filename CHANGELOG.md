@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.1] — 2026-12-04
+### Corrigé
+- Graphique : les symboles **TradingView** (NQ1!, ES1!…) s'affichent de nouveau dans l'app. Depuis la v1.116.7, les graphiques restaient sur « Données indisponibles » avec l'erreur « ENOENT … chart.d.ts not found in app.asar ». L'app essayait de recopier des fichiers d'aide au développement qui ne sont pas dans l'exe ; elle ne recopie plus que les fichiers dont elle a besoin.
+- Chaque nouvelle version est maintenant testée avant sa publication : si la bibliothèque TradingView ne se charge pas dans l'app construite, la version n'est pas publiée.
+
 ## [1.120.0] — 2026-12-04
 ### Ajouté
 - Graphique : **54 indicateurs de plus**, ceux de la liste « Advanced Charts » de TopstepX / TradingView, dans Indicateurs (Ctrl+K / bouton Indicateurs) :

@@ -35,6 +35,8 @@ jobs:
         run: |
           npx --yes @electron/asar@3 list dist/win-unpacked/resources/app.asar | grep -c "vendor[\\/]tradingview" | xargs -I{} echo "fichiers vendor/tradingview dans app.asar : {}"
           npx --yes @electron/asar@3 list dist/win-unpacked/resources/app.asar | grep -q "tradingview[\\/]MANIFEST.json" || { echo "::error::MANIFEST.json absent de app.asar"; exit 1; }
+          # v1.120.1 : chargement réel de la bibliothèque depuis app.asar (même chemin que l'app) : bloque la release si un fichier manque
+          ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron.exe ../tools/check-tv-asar.js dist/win-unpacked/resources/app.asar
       - uses: actions/upload-artifact@v6
         with:
           name: InnerCircleTrader-windows

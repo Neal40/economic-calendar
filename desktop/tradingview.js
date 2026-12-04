@@ -20,16 +20,22 @@ function libDir() {
   // (erreur ENOENT vue en v1.109.2) → copie vérifiée et stable dans userData, sinon la copie sortie de l'archive
   return path.join(extract(v), "lib"); // v1.116.7 : plus d'asarUnpack (le dossier app.asar.unpacked manquait dans l'exe portable) : lecture dans app.asar puis copie vérifiée
 }
+// v1.120.1 : seuls les fichiers que Node charge sont copiés et vérifiés. electron-builder retire les .d.ts (types TypeScript) de app.asar :
+// exiger tout MANIFEST.json faisait échouer la copie (« ENOENT … lib/backtest/chart.d.ts not found in app.asar ») → TradingView indisponible dans l'exe depuis la v1.116.7
+const RUNTIME = /\.(m?js|cjs|json)$/i;
+const runtimeFiles = (man) => Object.fromEntries(Object.entries(man || {}).filter(([f]) => RUNTIME.test(f) && !/\.d\.ts$/i.test(f)));
 function extract(src) {
   const { app } = require("electron"), crypto = require("crypto");
-  const man = JSON.parse(fs.readFileSync(path.join(src, "MANIFEST.json"), "utf8")).files;
+  const man = runtimeFiles(JSON.parse(fs.readFileSync(path.join(src, "MANIFEST.json"), "utf8")).files);
   const tag = crypto.createHash("sha256").update(JSON.stringify(man)).digest("hex").slice(0, 12);
-  const dst = path.join(app.getPath("userData"), "tradingview-lib", tag);
+  const root = path.join(app.getPath("userData"), "tradingview-lib"), dst = path.join(root, tag);
   const ok = () => Object.entries(man).every(([f, h]) => { try { return crypto.createHash("sha256").update(fs.readFileSync(path.join(dst, f))).digest("hex") === h; } catch (e) { return false; } });
   if (fs.existsSync(path.join(dst, ".ok")) && ok()) return dst;
   for (const f of Object.keys(man)) { const to = path.join(dst, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, fs.readFileSync(path.join(src, f))); }
   if (!ok()) throw new Error("copie de la bibliothèque TradingView invalide (empreintes)");
-  fs.writeFileSync(path.join(dst, ".ok"), tag); return dst;
+  fs.writeFileSync(path.join(dst, ".ok"), tag);
+  try { for (const d of fs.readdirSync(root)) if (d !== tag) fs.rmSync(path.join(root, d), { recursive: true, force: true }); } catch (e) { /* anciennes copies (ou copie ratée) : ménage facultatif */ }
+  return dst;
 }
 let modP = null;
 const lib = () => modP || (modP = (async () => import(pathToFileURL(path.join(libDir(), "data", "index.js")).href))().catch((e) => { modP = null; throw e; })); // erreurs toujours rendues à l'appelant, jamais une exception non gérée dans le process principal
@@ -98,4 +104,4 @@ function stopAll() { for (const w of W.values()) { w.dead = true; if (w.stop) w.
 
 /** chargée tôt (au démarrage) : modules en mémoire, plus de lecture de fichiers au premier graphique TradingView */
 function preload() { setTimeout(() => { lib().catch(() => {}); }, 4000); }
-module.exports = { search, candles, live, stopAll, preload, setCreds, tfOf, check, _libDir: libDir };
+module.exports = { search, candles, live, stopAll, preload, setCreds, tfOf, check, _libDir: libDir, _runtimeFiles: runtimeFiles };
