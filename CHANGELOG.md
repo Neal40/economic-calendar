@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.4] — 2026-12-04
+### Modifié
+- Graphique : le réglage d'onglet devient **« Réinitialiser chaque fenêtre à chaque changement d'onglet (Alt + R) »** (Réglages › Échelles et lignes, activé par défaut).
+  - Quand tu ouvres un onglet, une mise en page ou l'app, chaque fenêtre revient sur les dernières bougies avec l'échelle de prix en auto, comme si tu faisais Alt + R dessus.
+  - Décoché, chaque fenêtre garde son zoom et son échelle.
+### Corrigé
+- Graphique : à l'ouverture d'un onglet, des fenêtres pouvaient s'afficher très dézoomées, avec toutes les bougies tassées sur le bord droit (surtout avec « Autoriser le zoom arrière étendu »). La vue est maintenant posée une fois que la fenêtre a sa taille.
+
 ## [1.120.3] — 2026-12-04
 ### Ajouté
 - Graphique : **Risque en contrats** dans les positions longues / courtes (Paramètres en entrée). La liste à côté de « Risque » propose maintenant **USD / % / Contrats**.
