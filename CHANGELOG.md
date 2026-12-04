@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.2] — 2026-12-04
+### Corrigé
+- Graphique : un clic sur un dessin dans l'**arborescence des objets** ne la fait plus remonter tout en haut. Elle reste sur le dessin cliqué, y compris avec Ctrl / Maj + clic, le clic droit et le renommage par double-clic.
+- Quand tu sélectionnes un dessin directement sur le graphique, l'arborescence défile jusqu'à lui s'il n'était pas visible.
+
 ## [1.120.1] — 2026-12-04
 ### Corrigé
 - Graphique : les symboles **TradingView** (NQ1!, ES1!…) s'affichent de nouveau dans l'app. Depuis la v1.116.7, les graphiques restaient sur « Données indisponibles » avec l'erreur « ENOENT … chart.d.ts not found in app.asar ». L'app essayait de recopier des fichiers d'aide au développement qui ne sont pas dans l'exe ; elle ne recopie plus que les fichiers dont elle a besoin.

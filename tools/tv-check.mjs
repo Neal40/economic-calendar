@@ -84,7 +84,9 @@ if (!args.has('--offline')) {
       if (l.length) ok(`App : direct ${l.length} bougies, dernière ${new Date(l.at(-1)[0] * 1000).toISOString().slice(0, 16)}`); else ko('App : direct sans données après 20 s'); app.stopAll(); }); }
   // profondeur de l'historique 1 min (pages successives avec « to »), pour info
   await step('Historique 1 min', async () => { let to, first = null, tot = 0, pages = 0;
-    for (let k = 0; k < 6; k++) { let c; try { c = await tv.getCandles({ symbol: SYM, timeframe: '1', count: 2000, to, ...base }); } catch (e) { lines.push(`  - page ${k + 1} : fin de l'historique servi (${e.code || e.message})`); break; } // au-delà de la limite du compte, TradingView ne répond plus : c'est la fin de l'historique, pas une panne lines.push(`  - page ${k + 1} : ${c ? c.length : 0} bougies${c && c.length ? ', du ' + new Date(c[0].time * 1000).toISOString().slice(0, 16) + ' au ' + new Date(c.at(-1).time * 1000).toISOString().slice(0, 16) : ''}`); pages++; if (!c || !c.length) break; tot += c.length;
+    // au-delà de la limite du compte, TradingView ne répond plus : c'est la fin de l'historique, pas une panne
+    for (let k = 0; k < 6; k++) { let c; try { c = await tv.getCandles({ symbol: SYM, timeframe: '1', count: 2000, to, ...base }); } catch (e) { lines.push(`  - page ${k + 1} : fin de l'historique servi (${e.code || e.message})`); break; }
+      lines.push(`  - page ${k + 1} : ${c ? c.length : 0} bougies${c && c.length ? ', du ' + new Date(c[0].time * 1000).toISOString().slice(0, 16) + ' au ' + new Date(c.at(-1).time * 1000).toISOString().slice(0, 16) : ''}`); pages++; if (!c || !c.length) break; tot += c.length;
       if (first !== null && c[0].time >= first) { warn(`Historique 1 min : la page ${pages} ne recule pas (bloqué à ${new Date(first * 1000).toISOString().slice(0, 16)})`); break; }
       first = c[0].time; to = first - 1; }
     ok(`Historique 1 min : ${tot} bougies en ${pages} page(s), jusqu'au ${first ? new Date(first * 1000).toISOString().slice(0, 16) : '?'} (${credentials ? 'compte' : 'anonyme'})`); });

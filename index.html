@@ -15718,7 +15718,7 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
 // ----- arborescence des objets -----
 /* arborescence des objets (façon TopstepX) : groupes (gr-dgroups = { sous-jacent: [{ id, name, open }] }, d.grp), glisser-déposer = ordre d'affichage (premier plan en haut) et rangement dans un groupe,
    renommer (double-clic sur le nom → d.name), sélection multiple (Ctrl / Maj), masquer / verrouiller / supprimer par ligne, par groupe ou pour la sélection, recherche */
-const TSEL = new Set(); let treeQ = "", treeLast = null, treeClk = {};
+const TSEL = new Set(); let treeQ = "", treeLast = null, treeClk = {}, treeScr = { u: "", top: 0 }, treeRev = null;
 const dGroups = (u) => { const all = LS.get("gr-dgroups", {}); return all[u] || []; }, dGroupsSet = (u, L) => { const all = LS.get("gr-dgroups", {}); all[u] = L; LS.set("gr-dgroups", all); };
 const dName = (d) => d.name || (d.txt ? d.txt.split("\n")[0] : T[d.tool] ? T[d.tool].n : d.tool);
 function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || STATE.panel !== "tree") return; const u = undOf(c.st.sym), L = drawsOf(c.st.sym).filter((d) => c.syncOk(d)), G = dGroups(u), GV = G.filter((g) => g.lay === curLay() || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(curLay())) || L.some((d) => d.grp === g.id)), gid = new Set(G.map((g) => g.id));
@@ -15734,12 +15734,17 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
     `<div class="gr-tree gr-ttv"><div class="gr-tr gr-tsym"><span class="gr-tic">${ICO.candles || ICO.fx}</span><span class="gr-tn"><b>${E(symCode(c.st.sym))} · ${E(ivLabel(c.st.iv))}</b></span></div>`
     + c.st.inds.map((x) => `<div class="gr-tr${x.hide ? " off" : ""}" data-i="${x.id}"><span class="gr-tic">${TVI.wave}</span><span class="gr-tn">${E(indTitle(x))}</span><span class="gr-tact"><button class="gr-ib" data-is="${x.id}" title="Paramètres">${ICO.gear}</button>${act(x.id, "ih", x.hide, TVI.eyeoff, TVI.eye, x.hide ? "Afficher" : "Masquer")}<button class="gr-ib" data-ix="${x.id}" title="Supprimer">${ICO.trash}</button></span></div>`).join("")
     + `${free.map((d) => row(d, false)).join("")}${groups}${!L.length && !GV.length ? `<div class="gr-empty">Aucun dessin.</div>` : ""}${GV.length ? `<div class="gr-tdrop gr-tend gr-tdsec" data-g="">Glisse ici pour sortir d'un groupe</div>` : ""}</div>`;
+  /* v1.120.2 : l'arborescence garde sa position de défilement quand elle se redessine (un clic sur un dessin la faisait remonter en haut).
+     Un dessin sélectionné sur le graphique est amené dans la zone visible ; un clic dans l'arborescence ne la fait pas bouger. */
+  { const tv = P.querySelector(".gr-ttv"); if (tv) { if (treeScr.u !== u) treeScr = { u, top: 0 }; tv.scrollTop = treeScr.top; tv.onscroll = () => { treeScr.top = tv.scrollTop; };
+      if (!DS.sel) treeRev = null; else if (DS.sel !== treeRev) { treeRev = DS.sel; const r = tv.querySelector(`[data-d="${CSS.escape(DS.sel)}"]`);
+        if (r) { const a = r.getBoundingClientRect(), b = tv.getBoundingClientRect(); if (a.bottom <= b.top || a.top >= b.bottom) tv.scrollTop += a.top + a.height / 2 - (b.top + b.height / 2); else if (a.top < b.top) tv.scrollTop -= b.top - a.top; else if (a.bottom > b.bottom) tv.scrollTop += a.bottom - b.bottom; treeScr.top = tv.scrollTop; } } } }
   const members = (g) => L.filter((d) => d.grp === g), selList = () => L.filter((d) => TSEL.has(d.id));
   const rename = (el, cur, cb) => { const inp = document.createElement("input"); inp.className = "gr-in sm gr-tren"; inp.value = cur; el.replaceWith(inp); inp.focus(); inp.select(); let done = false; const fin2 = (ok) => { if (done) return; done = true; if (ok && inp.value.trim() !== cur) cb(inp.value.trim()); renderTree(); };
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") fin2(true); if (e.key === "Escape") fin2(false); }; inp.onblur = () => fin2(true); inp.onpointerdown = (e) => e.stopPropagation(); };
   P.oncontextmenu = (e) => { // v1.90 : clic droit dans l'arborescence = même menu que sur le graphique (façon TradingView)
     const r = e.target.closest("[data-d]"), gr = !r && e.target.closest("[data-g]"); if (!r && !gr) return; e.preventDefault();
-    if (r) { const d = L.find((x) => x.id === r.dataset.d); if (d) { selectD(d, c); drawMenu(d, c, e.clientX, e.clientY); } return; }
+    if (r) { const d = L.find((x) => x.id === r.dataset.d); if (d) { treeRev = d.id; selectD(d, c); drawMenu(d, c, e.clientX, e.clientY); } return; }
     const g = G.find((x) => x.id === gr.dataset.g); if (!g) return; const M = L.filter((d) => d.grp === g.id), hid = M.length && M.every((d) => d.hide), lk = M.length && M.every((d) => d.lock);
     menu(e.clientX, e.clientY, [{ t: "Renommer", ic: FI.ren, f: () => askText("Renommer le groupe", g.name, (n) => { g.name = n; dGroupsSet(u, G); renderTree(); }) }, "-",
       { t: lk ? "Déverrouiller" : "Verrouiller", ic: lk ? ICO.lock : ICO.unlock, dis: !M.length, f: () => { snap(); M.forEach((d) => (d.lock = !lk)); drawChanged(); renderTree(); } },
@@ -15772,7 +15777,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
       treeClk = { id, t: now };
       if (e.ctrlKey || e.metaKey) { if (TSEL.has(id)) TSEL.delete(id); else TSEL.add(id); if (DS.sel && DS.sel !== id) TSEL.add(DS.sel); treeLast = id; renderTree(); return; }
       if (e.shiftKey && (treeLast || DS.sel)) { const rows = [...P.querySelectorAll(".gr-tdr")].map((r) => r.dataset.d), a = rows.indexOf(treeLast || DS.sel), b = rows.indexOf(id); if (a >= 0 && b >= 0) rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => TSEL.add(x)); renderTree(); return; }
-      TSEL.clear(); treeLast = id; selectD(f.d, c); } }; // v1.107 : un clic sélectionne seulement (aller au dessin = clic droit › Aller à)
+      TSEL.clear(); treeLast = id; treeRev = id; selectD(f.d, c); } }; // v1.107 : un clic sélectionne seulement (aller au dessin = clic droit › Aller à)
   P.ondblclick = (e) => { if (P.querySelector(".gr-tren")) return; const tn = e.target.closest("[data-tn]"), gn = e.target.closest("[data-gn]");
     if (gn) { const grp = G.find((x) => x.id === gn.dataset.gn); if (grp) rename(gn, grp.name, (n) => dGroupsSet(u, dGroups(u).map((x) => (x.id === grp.id ? Object.assign({}, x, { name: n || x.name }) : x)))); return; }
     if (tn) { const f = findD(tn.dataset.tn); if (f) rename(tn, dName(f.d), (n) => { snap(); if (n) f.d.name = n; else delete f.d.name; drawChanged(); }); } };
