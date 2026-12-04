@@ -497,6 +497,9 @@ try {
   eq("0,5 contrat", ES({ risk: 0, riskU: "qty", qty: 0.5 }), 0.5);
   eq("taille du lot 2", ES({ risk: 225, riskU: "usd", lot: 2 }), 0.2);
   eq("précision 0 (au moins 1)", ES({ risk: 225, riskU: "usd", qp: "0" }), 1);
+  eq("0,1 contrat", ES({ risk: 0, riskU: "qty", qty: 0.1 }), 0.1);
+  eq("0,9 contrat", ES({ risk: 0, riskU: "qty", qty: 0.9 }), 0.9);
+  eq("0,5 contrat malgré précision 0", ES({ risk: 0, riskU: "qty", qty: 0.5, qp: "0" }), 0.5);
 } catch (e) { errors.push("posQty : " + e.message); }
 
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));

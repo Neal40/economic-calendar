@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.120.6] — 2026-12-04
+### Amélioré
+- Graphique, positions longues / courtes : en Risque « Contrats », tu peux mettre de **0,1 à 0,9 contrat** (et plus, par pas de 0,1).
+  - Les flèches du champ vont de 0,1 en 0,1 (1 → 0,9 → … → 0,1). Tu peux aussi taper 0,5 directement.
+  - La quantité saisie est gardée telle quelle, même si « Précision QTY » est réglée sur 0.
+  - En passant de USD ou % à Contrats, la quantité est arrondie au 0,1 inférieur.
+  - Sur le graphique et sous le champ, la quantité s'affiche « 0,5 » au lieu de « 0,500 ».
+
 ## [1.120.5] — 2026-12-04
 ### Modifié
 - Graphique : par défaut, chaque fenêtre garde **exactement** sa vue d'un onglet à l'autre : zoom, position et échelle de prix, même réglée à la main. C'est aussi le cas au redémarrage de l'app.
