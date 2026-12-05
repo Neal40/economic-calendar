@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.121.3] — 2026-12-05
+### Corrigé
+- Windows : la fenêtre de l'app **s'attache à son icône épinglée** dans la barre des tâches, au lieu d'apparaître à part sous une icône blanche. L'icône de l'app était enregistrée dans un format que la barre des tâches ne lisait pas, et l'icône épinglée n'avait pas la même identité que la fenêtre. Au lancement, l'app met maintenant à jour toute seule l'icône déjà épinglée.
+- L'app s'appelle **Terminal ICT** dans le menu Démarrer et la recherche Windows (raccourci créé tout seul au lancement).
+- Si l'ancienne icône épinglée affiche encore « USD economic calendar (New York time) », c'est un vieux raccourci : détache-la (clic droit › « Détacher de la barre des tâches »), puis épingle **Terminal ICT** depuis le menu Démarrer ou depuis l'icône de l'app ouverte. À faire une seule fois.
+
 ## [1.121.2] — 2026-12-04
 ### Corrigé
 - Graphique : quand tu tiens un point d'un dessin avec la souris, ← / → déplacent **seulement ce point**, d'une bougie par appui (Maj = 10). ↑ / ↓ le déplacent d'un tick. Le graphique ne défile plus et le reste du dessin ne bouge pas : le début d'une ligne de tendance reste en place. Le décalage est gardé quand tu relâches, et si tu bouges encore la souris, le point la suit avec ce décalage.

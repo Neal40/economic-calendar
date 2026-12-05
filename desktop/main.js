@@ -15,13 +15,18 @@ const tradingview = require("./tradingview"); // v1.109 : bougies TradingView (c
 const updater = require("./updater");
 app.setPath("userData", backup.migrate(path.join(app.getPath("appData"), "Economic Calendar"), path.join(app.getPath("appData"), "Inner Circle Trader")));
 const ICT = () => path.join(app.getPath("desktop"), "Inner Circle Trader"); // dossier de travail : data/ + backups/
-/* v1.116.8 : barre des tâches Windows. L'exe portable se décompresse dans %TEMP% et s'y lance : sans identité, Windows rangeait la fenêtre sous une icône
-   Electron générique à part, au lieu de l'icône épinglée. Même AppUserModelID pour toutes les fenêtres + relance / icône / nom = le vrai .exe → un seul groupe « Terminal ICT ». */
-const TASKBAR_ID = "com.nealict.economiccalendar", TASKBAR_NAME = "Terminal ICT";
+/* v1.116.8 → v1.121.3 : barre des tâches Windows (détails dans desktop/taskbar.js). L'exe portable se décompresse dans %TEMP% et s'y lance :
+   Windows rangeait la fenêtre sous une icône à part. Même AppUserModelID pour le processus et toutes les fenêtres ; au lancement, taskbar.setup()
+   copie l'icône .ico hors de app.asar, écrit le raccourci « Terminal ICT » du menu Démarrer avec cet identifiant et rattache les icônes déjà épinglées. */
+const taskbar = require("./taskbar");
+const TASKBAR_ID = taskbar.ID, TASKBAR_NAME = taskbar.NAME;
+const WIN_ICON = process.platform === "win32" && fs.existsSync(path.join(__dirname, "build", "icon.ico")) ? path.join(__dirname, "build", "icon.ico") : path.join(__dirname, "app", "icon.png");
+let taskbarIco = "";
 if (process.platform === "win32") {
   try { app.setAppUserModelId(TASKBAR_ID); } catch (e) { /* ignore */ }
+  app.whenReady().then(() => { try { taskbarIco = taskbar.setup({ exe: process.env.PORTABLE_EXECUTABLE_FILE, icoSrc: path.join(__dirname, "build", "icon.ico"), userData: app.getPath("userData"), appData: app.getPath("appData"), shell, fs }).ico || ""; } catch (e) { /* ignore */ } });
   app.on("browser-window-created", (_e, w) => { try { const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
-    w.setAppDetails({ appId: TASKBAR_ID, appIconPath: exe, appIconIndex: 0, relaunchCommand: '"' + exe + '"', relaunchDisplayName: TASKBAR_NAME }); } catch (err) { /* ignore */ } });
+    w.setAppDetails({ appId: TASKBAR_ID, appIconPath: taskbarIco || exe, appIconIndex: 0, relaunchCommand: '"' + exe + '"', relaunchDisplayName: TASKBAR_NAME }); } catch (err) { /* ignore */ } });
 }
 /* v1.98 macOS : une fois les secrets passés à la clé du trousseau (desktop/secret.js, repère secrets-v2.ok), Chromium utilise un trousseau factice
    (use-mock-keychain) : plus de fenêtre « Inner Circle Trader Safe Storage » au lancement, même après une mise à jour (signature ad-hoc qui change). */
@@ -405,7 +410,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 1000, minWidth: 900, minHeight: 600,
     backgroundColor: "#060607", title: "Inner Circle Trader",
-    icon: path.join(__dirname, "app", "icon.png"),
+    icon: WIN_ICON,
     autoHideMenuBar: true, show: false,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") }
   });
@@ -418,7 +423,7 @@ function createWindow() {
 // Backtesteur › ⋯ › Ouvrir une nouvelle fenêtre : même page, même préchargement, vue choisie par le hash
 ipcMain.handle("app:newWindow", (e, view) => {
   const w = new BrowserWindow({ width: 1400, height: 900, minWidth: 900, minHeight: 600, backgroundColor: "#060607", title: "Inner Circle Trader",
-    icon: path.join(__dirname, "app", "icon.png"), autoHideMenuBar: true,
+    icon: WIN_ICON, autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") } });
   w.loadFile(path.join(__dirname, "app", "index.html"), { hash: /^[a-z]+(\/[a-z0-9-]+)*$/.test(view || "") ? view : "backtest" }); // v1.67 : sous-page (ex. backtest/chart)
   w.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
