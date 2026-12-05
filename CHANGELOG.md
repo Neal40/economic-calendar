@@ -2,6 +2,19 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.123.0] — 2026-12-05
+### Ajouté
+- Graphique : **modèles de fenêtre**. Une nouvelle icône à droite de la barre d'onglets, juste avant « Nouvelle fenêtre », ouvre la liste. Un clic sur un modèle ouvre une nouvelle fenêtre avec tous ses onglets, chacun avec sa mise en page et son titre.
+  - **Matrix** : NWOG & NDOG Matrix, RTH ORG Matrix, 1st p.FVG et STDV Matrix. Chaque onglet porte le nom de sa mise en page.
+  - **TopDown** :
+    - NQ1! en 4 écrans (4h, 1h, 15m, 5m) ;
+    - QMS | NQ1! HTF (Monthly, Weekly, Daily) et QMS | NQ1! LTF (1m, 1m, 1m), sur la mise en page Quarterly Market Shift ;
+    - les mêmes trois onglets en ES1!.
+  - **Autres** : Streaming, Review et Naked.
+  - « Enregistrer cette fenêtre comme modèle… » garde les onglets de la fenêtre en cours tels quels. « Gérer et réordonner les modèles… » permet de renommer, réordonner ou supprimer. La suppression depuis le menu se fait en deux clics.
+  - Chaque fenêtre reprend les indicateurs de la fenêtre de la mise en page qui a déjà la bonne unité de temps. Si une mise en page est introuvable, l'onglet est créé vide et un message la nomme.
+  - Les modèles sont inclus dans l'export / import (fichier).
+
 ## [1.122.0] — 2026-12-05
 ### Ajouté
 - **Nouveau thème « Ascension »** (Paramètres › Profil › Apparence) : une interface « système » holographique en bleu néon.
