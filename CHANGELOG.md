@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.122.0] — 2026-12-05
+### Ajouté
+- **Nouveau thème « Ascension »** (Paramètres › Profil › Apparence) : une interface « système » holographique en bleu néon.
+  - Fenêtres en verre bleu nuit avec des coins lumineux, titres qui brillent, boutons en dégradé bleu électrique.
+  - Fond animé : particules bleues qui montent, grille en perspective, anneau de visée qui tourne lentement.
+  - Petite animation à l'ouverture de chaque page.
+- **Nouvelles icônes** dans le menu et dans la barre d'onglets du téléphone avec ce thème.
+- Le thème habille toutes les pages, sur ordinateur et sur téléphone, y compris la Checklist pré-trade, Marché, Mes comptes et Saisonnalité. Le Backtesteur garde son look TopstepX, et le Graphique garde les couleurs que tu as choisies pour le graphique.
+- Les animations se mettent en pause dans le Backtesteur, le Graphique et Excalidraw, et se coupent si Windows est réglé pour réduire les animations.
+
 ## [1.121.3] — 2026-12-05
 ### Corrigé
 - Windows : la fenêtre de l'app **s'attache à son icône épinglée** dans la barre des tâches, au lieu d'apparaître à part sous une icône blanche. L'icône de l'app était enregistrée dans un format que la barre des tâches ne lisait pas, et l'icône épinglée n'avait pas la même identité que la fenêtre. Au lancement, l'app met maintenant à jour toute seule l'icône déjà épinglée.

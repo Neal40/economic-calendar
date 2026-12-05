@@ -612,6 +612,144 @@ body.th-ict .side .nav.on,body.th-ict .nav.on{box-shadow:0 0 0 1px #000,0 0 0 2p
 body.th-ict .side .who .av{box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 26px rgba(255,255,255,.35);animation:thCorona 7s ease-in-out infinite}
 @keyframes thCorona{0%,100%{box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 18px rgba(255,255,255,.25)}50%{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 38px rgba(255,255,255,.5)}}
 body.th-ict .day,body.th-ict .wrow{border-radius:2px}
+/* ---------- Thème signature Ascension (v1.122.0) : interface « système » holographique, bleu néon, particules — construit sur Noir (body.noir + body.thx + body.th-ascension) ---------- */
+body.th-ascension{--acc:#38bdff;--acc-ink:#021022;--acc-soft:rgba(56,189,255,.32);--glass:rgba(8,18,42,.64);--line:rgba(96,170,255,.24);--ink:#e2eefc;--muted:#8ea6c9;--faint:#4f6890;--title:#8fd8ff;--side:rgba(5,12,30,.84);--barbg:rgba(4,10,26,.82);--modal:rgba(5,12,28,.97);--field:rgba(3,10,26,.72);--up:#3ff0c2;--dn:#ff4d6d;--teal:#3ff0c2;--hand:#8fd8ff;
+  --asc-glow:rgba(56,189,255,.55);--asc-brk:rgba(150,224,255,.92);
+  --tkbg:linear-gradient(180deg,rgba(6,14,34,.96),rgba(3,8,20,.96));--tkline:rgba(96,170,255,.45);--tkink:#cfe6ff;--tkacc:#8fd8ff;--tklbl:linear-gradient(90deg,#2a7dff,#38bdff);--tklblink:#021022}
+body.th-ascension *{scrollbar-color:rgba(56,150,255,.42) transparent}
+/* fond : lueurs bleu / violet, grille en perspective, anneau de visée qui tourne, particules (canvas), lignes de balayage */
+body.th-ascension #thFx{background:radial-gradient(1100px 680px at 88% -12%,rgba(56,150,255,.22),transparent 62%),radial-gradient(900px 640px at -12% 112%,rgba(124,96,255,.20),transparent 62%),radial-gradient(720px 420px at 50% 118%,rgba(56,189,255,.12),transparent 70%),linear-gradient(180deg,#050c1e,#02040c 72%)}
+body.th-ascension #thFx svg,body.th-ascension #thFx canvas{position:absolute;inset:0;width:100%;height:100%}
+body.th-ascension #thFx svg *{vector-effect:non-scaling-stroke}
+body.th-ascension #thFx::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(150,224,255,.022) 0 1px,transparent 1px 4px)}
+body.th-ascension #thFx .ring{animation:thRot 180s linear infinite}
+body.th-ascension #thFx .ring2{animation:thRot 110s linear infinite reverse}
+body.th-ascension #thFx .pulse{animation:thBreath 7s ease-in-out infinite}
+/* fenêtres : verre bleu nuit, liseré lumineux, coins en équerre */
+body.th-ascension .panel,body.th-ascension .kpi,body.th-ascension .pf-card,body.th-ascension .pf-head,body.th-ascension .poster,body.th-ascension .rv-cal,body.th-ascension .tsx-card,body.th-ascension .idstats,body.th-ascension .etk{border-radius:6px;border:1px solid var(--line);
+  background:linear-gradient(var(--asc-brk),var(--asc-brk)) left top/14px 1.5px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) left top/1.5px 14px no-repeat border-box,
+    linear-gradient(var(--asc-brk),var(--asc-brk)) right top/14px 1.5px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) right top/1.5px 14px no-repeat border-box,
+    linear-gradient(var(--asc-brk),var(--asc-brk)) left bottom/14px 1.5px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) left bottom/1.5px 14px no-repeat border-box,
+    linear-gradient(var(--asc-brk),var(--asc-brk)) right bottom/14px 1.5px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) right bottom/1.5px 14px no-repeat border-box,
+    linear-gradient(180deg,rgba(16,34,72,.72),rgba(6,14,34,.68) 42%,rgba(5,11,28,.72));
+  box-shadow:inset 0 1px 0 rgba(150,224,255,.10),inset 0 0 40px rgba(56,150,255,.05),0 18px 50px rgba(0,0,0,.45),0 0 30px rgba(56,150,255,.07);backdrop-filter:blur(8px) saturate(140%);-webkit-backdrop-filter:blur(8px) saturate(140%)}
+body.th-ascension .kpi{box-shadow:inset 0 1px 0 rgba(150,224,255,.10),0 10px 30px rgba(0,0,0,.35)}
+/* titres */
+body.th-ascension .page h2{text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:#eef7ff;text-shadow:0 0 20px rgba(56,170,255,.55),0 0 2px rgba(150,224,255,.9)}
+body.th-ascension .page h2::after{content:"";display:block;width:132px;height:2px;margin-top:12px;background:linear-gradient(90deg,var(--acc),rgba(56,189,255,0));box-shadow:0 0 10px var(--asc-glow)}
+body.th-ascension .page .lead{color:var(--muted)}
+body.th-ascension h1{color:#eef7ff;text-shadow:0 0 28px rgba(56,170,255,.5),0 0 2px rgba(150,224,255,.8)}
+body.th-ascension .ptitle{color:var(--title);letter-spacing:.22em;text-shadow:0 0 12px rgba(56,189,255,.45)}
+body.th-ascension .ptitle::before{content:"";display:inline-block;width:7px;height:7px;margin:0 10px 2px 1px;transform:rotate(45deg);border:1.5px solid var(--acc);box-shadow:0 0 8px var(--asc-glow);vertical-align:middle}
+body.th-ascension .kicker{color:var(--title);letter-spacing:.24em}
+body.th-ascension .kicker .usd{border-color:var(--acc);color:var(--acc);box-shadow:0 0 12px var(--asc-glow),inset 0 0 8px rgba(56,189,255,.2)}
+body.th-ascension .mlabel{color:var(--faint)}
+/* boutons : dégradé bleu électrique, halo */
+body.th-ascension .btn,body.th-ascension .nav.on,body.th-ascension .side .nav.on,body.th-ascension .rv-tab.on,body.th-ascension .bar .seg button.on,body.th-ascension #earnBtn,body.th-ascension .modal .primary,body.th-ascension .imp.both,body.th-ascension .pstrats .pchip.on{background:linear-gradient(135deg,#2a7dff,#38bdff 58%,#86dcff);color:#021022;border-color:#6fd0ff}
+body.th-ascension .btn{border-radius:4px;letter-spacing:.08em;text-transform:uppercase;font-size:12px;font-weight:700;box-shadow:0 0 0 1px rgba(150,224,255,.45),0 0 18px rgba(56,189,255,.32),inset 0 1px 0 rgba(255,255,255,.35);transition:box-shadow .18s,filter .18s,transform .12s}
+body.th-ascension .btn:hover{filter:brightness(1.08);box-shadow:0 0 0 1px #a6e6ff,0 0 28px rgba(56,189,255,.55),inset 0 1px 0 rgba(255,255,255,.45)}
+body.th-ascension .btn:active{transform:translateY(1px)}
+body.th-ascension .btn.gray,body.th-ascension .bar button,body.th-ascension .bar label.btn{background:rgba(10,24,54,.62);color:var(--ink);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(150,224,255,.06)}
+body.th-ascension .btn.gray:hover,body.th-ascension .bar button:hover,body.th-ascension .bar label.btn:hover{background:rgba(16,36,76,.72);border-color:rgba(125,211,255,.6);box-shadow:0 0 16px rgba(56,189,255,.22);filter:none}
+body.th-ascension .bar .seg button.on{box-shadow:0 0 16px rgba(56,189,255,.45)}
+body.th-ascension .rv-tabs,body.th-ascension .bar .seg,body.th-ascension .tsx-chip{background:rgba(6,16,38,.7);border-color:var(--line)}
+/* menu latéral */
+body.th-ascension .app .side{border:1px solid rgba(96,170,255,.32);background:linear-gradient(180deg,rgba(10,22,50,.88),rgba(4,10,26,.88));box-shadow:inset 0 1px 0 rgba(150,224,255,.22),0 24px 60px rgba(0,0,0,.6),0 0 36px rgba(56,150,255,.16)}
+body.th-ascension .side .nav,body.th-ascension .side .gh{color:#b9d3f3}
+body.th-ascension .side .nav:hover{background:rgba(56,150,255,.15);color:#e6f4ff}
+body.th-ascension .side .nav.on{color:#021022;box-shadow:0 0 0 1px #a6e6ff,0 0 22px rgba(56,189,255,.65),0 0 46px rgba(56,150,255,.25)}
+body.th-ascension .side .nav .ic{filter:drop-shadow(0 0 3px rgba(125,211,255,.38))}
+body.th-ascension .side .nav.on .ic{filter:none}
+body.th-ascension .side .grp+.grp,body.th-ascension .side .sfoot{border-color:rgba(96,170,255,.2)}
+body.th-ascension .side .sfoot button{background:rgba(56,150,255,.10);border:1px solid rgba(96,170,255,.25);color:#b9d3f3}
+body.th-ascension .side .who .av{box-shadow:0 0 0 1px rgba(150,224,255,.75),0 0 20px rgba(56,189,255,.5);animation:ascAura 6s ease-in-out infinite}
+@keyframes ascAura{0%,100%{box-shadow:0 0 0 1px rgba(150,224,255,.6),0 0 14px rgba(56,189,255,.35)}50%{box-shadow:0 0 0 1px rgba(180,232,255,.95),0 0 30px rgba(56,189,255,.7)}}
+/* icônes du thème (bicolores : trait + aplat léger) */
+body.th-ascension svg.asc-ic{stroke-width:1.6}
+body.th-ascension svg.asc-ic .d{fill:currentColor;fill-opacity:.16;stroke:none}
+body.th-ascension svg.asc-ic .f{fill:currentColor;stroke:none}
+/* champs, tableaux, chiffres */
+body.th-ascension .page input:focus,body.th-ascension .page select:focus,body.th-ascension .page textarea:focus,body.th-ascension .modal input:focus,body.th-ascension .modal select:focus,body.th-ascension .modal textarea:focus{outline:none;border-color:#6fd0ff!important;box-shadow:0 0 0 3px rgba(56,189,255,.22)}
+body.th-ascension .tbl th{color:var(--title);letter-spacing:.12em}
+body.th-ascension .tbl td,body.th-ascension .tbl th{border-color:rgba(96,170,255,.12)}
+body.th-ascension .tbl tbody tr:hover td{background:rgba(56,150,255,.07)}
+body.th-ascension .kpi b:not(.pos):not(.neg),body.th-ascension .num{color:#eef7ff;text-shadow:0 0 14px rgba(56,170,255,.45);font-variant-numeric:tabular-nums}
+body.th-ascension .pos{color:var(--up);text-shadow:0 0 10px rgba(63,240,194,.3)}body.th-ascension .neg{color:var(--dn);text-shadow:0 0 10px rgba(255,77,109,.3)}
+/* calendrier */
+body.th-ascension .day,body.th-ascension .wrow{background-color:rgba(8,20,46,.66);border:1px solid rgba(96,170,255,.14);border-radius:6px}
+body.th-ascension .day:hover,body.th-ascension .wrow:hover{box-shadow:0 0 0 1px rgba(125,211,255,.55),0 0 18px rgba(56,189,255,.18)}
+body.th-ascension .day.today,body.th-ascension .wrow.today{box-shadow:0 0 0 1px #8fd8ff,0 0 24px rgba(56,189,255,.38),inset 0 0 26px rgba(56,189,255,.12)}
+body.th-ascension .ev .t{color:#8fd8ff}
+body.th-ascension .wk{border-left-color:var(--acc)}
+/* fenêtres modales */
+body.th-ascension .modal{border:1px solid rgba(96,170,255,.42);border-radius:10px;
+  background:linear-gradient(var(--asc-brk),var(--asc-brk)) left top/18px 2px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) left top/2px 18px no-repeat border-box,
+    linear-gradient(var(--asc-brk),var(--asc-brk)) right top/18px 2px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) right top/2px 18px no-repeat border-box,
+    linear-gradient(var(--asc-brk),var(--asc-brk)) left bottom/18px 2px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) left bottom/2px 18px no-repeat border-box,
+    linear-gradient(var(--asc-brk),var(--asc-brk)) right bottom/18px 2px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) right bottom/2px 18px no-repeat border-box,
+    linear-gradient(180deg,rgba(12,26,58,.97),rgba(4,10,26,.97));
+  box-shadow:0 0 0 1px rgba(56,150,255,.10),0 30px 80px rgba(0,0,0,.65),0 0 60px rgba(56,150,255,.18)}
+body.th-ascension .wn-box{background:linear-gradient(180deg,#0b1a3a,#050b1c);border-color:rgba(96,170,255,.42);box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 60px rgba(56,150,255,.18)}
+/* bandeau des news */
+body.th-ascension #thTicker .lbl{font-family:"Space Mono",monospace;letter-spacing:.24em;font-weight:700}
+body.th-ascension #thTicker b{text-shadow:0 0 8px rgba(125,211,255,.6)}
+/* téléphone : barre d'onglets et tiroir */
+body.th-ascension #mtabs{background:linear-gradient(180deg,rgba(10,22,50,.92),rgba(4,10,26,.94));border:1px solid rgba(96,170,255,.32);box-shadow:0 0 30px rgba(56,150,255,.18),0 18px 40px rgba(0,0,0,.5)}
+body.th-ascension #mtabs button{color:#7f9bc4}
+body.th-ascension #mtabs button.on{color:#8fd8ff}
+body.th-ascension #mtabs button.on svg{filter:drop-shadow(0 0 7px rgba(56,189,255,.85))}
+@media (max-width:760px){body.th-ascension .page h2{font-size:26px;letter-spacing:.06em}body.th-ascension .page h2::after{width:96px;margin-top:8px}}
+@media (prefers-reduced-motion:reduce){body.th-ascension .side .who .av{animation:none!important}}
+/* Ascension : blocs des pages à couleurs fixes (Marché, Mes comptes, Affiliation, ordre du menu, états vides, InnerDiscipline, Saisonnalité) */
+body.th-ascension .mk-box,body.th-ascension .mk-card,body.th-ascension .ma-allc,body.th-ascension .ma-k,body.th-ascension .aff-card,body.th-ascension .navord-i{background:linear-gradient(180deg,rgba(14,30,66,.66),rgba(6,14,34,.66));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(150,224,255,.08)}
+body.th-ascension .ma-k b:not(.pos):not(.neg){color:#eef7ff;text-shadow:0 0 12px rgba(56,170,255,.4)}
+body.th-ascension .mk-inst,body.th-ascension .mk-btn,body.th-ascension .ss-in{background:rgba(8,20,46,.72);border-color:var(--line);color:var(--ink)}
+body.th-ascension .mk-btn:hover{border-color:rgba(125,211,255,.6);box-shadow:0 0 14px rgba(56,189,255,.22)}
+body.th-ascension .mk-ses .tr{background:rgba(8,20,46,.85);box-shadow:inset 0 0 0 1px rgba(96,170,255,.14)}
+body.th-ascension .jempty,body.th-ascension .tsx-empty{background:rgba(6,16,38,.55);border:1px dashed rgba(96,170,255,.35);border-radius:8px;color:var(--muted)}
+body.th-ascension .navord-l{border-color:rgba(96,170,255,.25)}
+body.th-ascension .navord-i button{border-color:var(--line);color:var(--ink)}
+body.th-ascension .idstats th{background:rgba(10,24,54,.75);color:var(--title)}
+body.th-ascension .idstats th,body.th-ascension .idstats td{border-color:rgba(96,170,255,.16)}
+body.th-ascension .fjwrap{border:1px solid var(--line);border-radius:8px;box-shadow:0 0 30px rgba(56,150,255,.1)}
+/* champs de saisie des pages */
+body.th-ascension .page input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),body.th-ascension .page select,body.th-ascension .page textarea{background-color:var(--field);border-color:var(--line);color:var(--ink)}
+body.th-ascension .page select option{background:#071230;color:var(--ink)}
+/* Checklist pré-trade : mêmes réglages, en bleu nuit (vert = GO, rouge = STOP gardés) */
+body.th-ascension #v-checklist{--ck-bg:transparent;--ck-ink:#e2eefc;--ck-mute:#8ea6c9;--ck-line:rgba(96,170,255,.2);--ck-card:rgba(10,24,54,.66);--ck-go:#1fc8a0;--ck-mist:rgba(63,240,194,.12);--ck-stop:#ff4d6d;background:transparent}
+body.th-ascension .ck-top{background:linear-gradient(180deg,rgba(3,8,20,.96) 80%,rgba(3,8,20,0))}
+body.th-ascension .ck h1{text-transform:uppercase;letter-spacing:.08em;color:#eef7ff;text-shadow:0 0 20px rgba(56,170,255,.55),0 0 2px rgba(150,224,255,.9)}
+body.th-ascension .ck h2{text-transform:uppercase;letter-spacing:.14em;font-size:14px;color:var(--title);text-shadow:0 0 12px rgba(56,189,255,.4)}
+body.th-ascension .ck-verdict,body.th-ascension .ck-risk{background:linear-gradient(180deg,rgba(16,34,72,.72),rgba(6,14,34,.7));border-color:var(--line);box-shadow:inset 0 1px 0 rgba(150,224,255,.1),0 14px 40px rgba(0,0,0,.4)}
+body.th-ascension .ck-verdict.go{background:linear-gradient(135deg,#0d9e7e,#1fc8a0);border-color:#3ff0c2;box-shadow:0 0 30px rgba(31,200,160,.35)}
+body.th-ascension .ck-verdict.stop{border-color:var(--ck-stop);box-shadow:0 0 26px rgba(255,77,109,.18)}
+body.th-ascension .ck-item input{background:rgba(3,10,26,.6);border-color:rgba(142,166,201,.55)}
+body.th-ascension .ck-item input:checked,body.th-ascension .ck-tick.ok{background:var(--ck-go);border-color:var(--ck-go);box-shadow:0 0 10px rgba(31,200,160,.5)}
+body.th-ascension .ck button{background:rgba(10,24,54,.66);border-color:var(--line);color:var(--ink)}
+body.th-ascension .ck button:hover{border-color:rgba(125,211,255,.6);box-shadow:0 0 14px rgba(56,189,255,.2)}
+body.th-ascension .ck button.ck-main{background:linear-gradient(135deg,#2a7dff,#38bdff 58%,#86dcff);color:#021022;border-color:#6fd0ff;box-shadow:0 0 18px rgba(56,189,255,.35)}
+body.th-ascension .ck-seg button.on{background:var(--ck-go);color:#021022;border-color:transparent;box-shadow:0 0 14px rgba(31,200,160,.4)}
+body.th-ascension .ck-seg button.on.baissier{background:var(--ck-stop);color:#fff;box-shadow:0 0 14px rgba(255,77,109,.4)}
+body.th-ascension .ck-seg button.on.neutre{background:#5b7398;color:#fff;box-shadow:none}
+body.th-ascension .ck-risk input{background:var(--field)}
+/* Graphique en mode sombre : habillage bleu nuit (le graphique garde ses propres couleurs) */
+body.th-ascension #v-graphique .gr:not(.light){--gb:#050c1e;--gp:#0a1834;--gl:#16284a;--gt:#d6e6fb;--gm:#7f9bc4;--ga:#38bdff;--gh:#11234a}
+body.th-ascension .ma-perf{background:linear-gradient(135deg,#2a7dff,#38bdff 58%,#86dcff)!important;color:#021022!important;border-color:#6fd0ff!important}
+body.th-ascension .ss-seg button.on,body.th-ascension .mk-btn.pri,body.th-ascension .mk-tf.on,body.th-ascension .mk-ses .bk.on,body.th-ascension .rv-new,body.th-ascension .jm-btn,body.th-ascension .hx-tg button.on[data-hx="me"]{background:linear-gradient(135deg,#2a7dff,#38bdff 58%,#86dcff);color:#021022;border-color:#6fd0ff;box-shadow:0 0 14px rgba(56,189,255,.35)}
+body.th-ascension .mk-ec.sel{background:rgba(56,150,255,.2)}
+body.th-ascension .idstats .bar{background:linear-gradient(90deg,#2a7dff,#38bdff)}
+body.th-ascension .rv-car-b:hover{background:#38bdff;color:#021022}
+/* ouverture d'une page : apparition holographique courte */
+body.th-ascension .view.on>.page,body.th-ascension .view.on .poster,body.th-ascension .view.on>.ck{animation:ascIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ascIn{from{opacity:0;transform:translateY(8px);filter:blur(3px) brightness(1.4)}to{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){body.th-ascension .view.on>.page,body.th-ascension .view.on .poster,body.th-ascension .view.on>.ck{animation:none!important}}
+body.th-ascension .side .applogo{background:linear-gradient(135deg,#2a7dff,#38bdff 58%,#86dcff);color:#021022;box-shadow:0 0 16px rgba(56,189,255,.45)}
+/* aperçu dans Apparence */
+.pv-ascension{background:radial-gradient(110px 70px at 82% 0,rgba(56,150,255,.5),transparent),radial-gradient(90px 60px at 0 100%,rgba(124,96,255,.4),transparent),linear-gradient(180deg,#071230,#02050e)}
+.pv-ascension i:nth-child(1){left:18px;right:18px;top:14px;bottom:14px;border:1px solid rgba(150,224,255,.75);border-radius:4px;box-shadow:0 0 12px rgba(56,189,255,.55),inset 0 0 16px rgba(56,189,255,.22);background:rgba(8,20,46,.5)}
+.pv-ascension i:nth-child(2){left:30px;top:26px;width:62px;height:5px;border-radius:3px;background:linear-gradient(90deg,#8fd8ff,rgba(143,216,255,0));box-shadow:0 0 8px rgba(56,189,255,.8)}
+.pv-ascension i:nth-child(3){left:30px;top:40px;right:30px;height:24px;background:repeating-linear-gradient(180deg,rgba(143,216,255,.35) 0 2px,transparent 2px 8px)}
+.pv-ascension i:nth-child(4){left:10px;top:74px;width:3px;height:3px;border-radius:50%;background:#bfe9ff;box-shadow:24px -44px 0 0 rgba(143,216,255,.85),126px -58px 0 0 rgba(167,139,250,.85),146px 4px 0 0 #bfe9ff,74px 10px 0 0 rgba(143,216,255,.7),0 0 6px #8fd8ff}
 @media (prefers-reduced-motion:reduce){body.thx #thFx *,body.thx #thTicker .tk,body.th-ict .side .who .av{animation:none!important;stroke-dashoffset:0!important}}
 /* Paramètres › Profil › Application : version de l'app + mise à jour depuis GitHub ; pastille sur le menu quand une mise à jour est dispo */
 .apv-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.apv-top .apv-name{font-weight:600;font-size:14.5px}
@@ -2217,7 +2355,7 @@ body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!im
     <div class="navord" id="navOrd"></div>
     <div class="row2"><button class="btn" id="navOrdSave" type="button">Enregistrer</button><button class="btn gray" id="navOrdCancel" type="button">Annuler</button><button class="btn gray" id="navOrdReset" type="button">Ordre par défaut</button><span id="navOrdOk" class="hintd" style="margin:0"></span></div></div>
   <div class="panel"><div class="ptitle">Apparence</div><div class="pform">
-    <label>Thème</label><div><div class="th-grid" id="thGrid"></div><select id="thSel" hidden><option value="classique">Classique</option><option value="noir">Noir</option><option value="matrix">Matrix</option><option value="wallstreet">Wall Street</option><option value="ict">ICT épuré</option></select></div>
+    <label>Thème</label><div><div class="th-grid" id="thGrid"></div><select id="thSel" hidden><option value="classique">Classique</option><option value="noir">Noir</option><option value="matrix">Matrix</option><option value="wallstreet">Wall Street</option><option value="ict">ICT épuré</option><option value="ascension">Ascension</option></select></div>
     <label>Image de fond (thème Noir)</label>
     <div style="display:flex;gap:12px;align-items:center"><input type="file" id="thWall" accept="image/*" style="flex:1;background:none;border:none;padding:0"><button class="btn gray" id="thNoWall" type="button">Retirer</button></div>
   </div><p class="hintd" style="margin:8px 0 0">L'image reste sur cet ordinateur ; elle est assombrie pour garder le texte lisible.</p></div>
@@ -5252,8 +5390,8 @@ function payoutCalc(a, fk, pays) {
   const isMac = (window.desktop && window.desktop.platform === "darwin") || !!window.Capacitor || matchMedia("(max-width:760px)").matches;
   const get = (k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:v }catch(e){ return d } };
   const set = (k,v)=>{ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v) }catch(e){ alert("Image trop lourde pour être enregistrée."); } };
-  const THEMES = [["classique","Classique","Clair, papier"],["noir","Noir","Verre, pilules blanches"],["matrix","Matrix","Pluie de code, vert phosphore"],["wallstreet","Wall Street","Marine, or, rosaces"],["ict","ICT épuré","Noir & blanc, éclipse, spirale d'or"]];
-  const DARK = ["noir","matrix","wallstreet","ict"], SIG = ["matrix","wallstreet","ict"];
+  const THEMES = [["classique","Classique","Clair, papier"],["noir","Noir","Verre, pilules blanches"],["matrix","Matrix","Pluie de code, vert phosphore"],["wallstreet","Wall Street","Marine, or, rosaces"],["ict","ICT épuré","Noir & blanc, éclipse, spirale d'or"],["ascension","Ascension","Système holographique, bleu néon"]];
+  const DARK = ["noir","matrix","wallstreet","ict","ascension"], SIG = ["matrix","wallstreet","ict","ascension"];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fx = document.createElement("div"); fx.id="thFx"; fx.setAttribute("aria-hidden","true"); document.body.prepend(fx);
   const tick = document.createElement("div"); tick.id="thTicker"; tick.setAttribute("aria-hidden","true"); document.body.append(tick);
@@ -5308,13 +5446,79 @@ function payoutCalc(a, fk, pays) {
       <g class="fib">${F.map(f=>{ const yy=140+f*720; return `<line x1="1180" x2="${W}" y1="${yy}" y2="${yy}"/><text x="1186" y="${yy-6}">${f===0||f===1?f:f.toFixed(3).replace(/0+$/,"")}</text>`; }).join("")}</g></svg>`;
     return null;
   }
+  // --- Ascension : interface « système » holographique (grille en perspective, anneau de visée, particules bleues qui montent ; en pause dans le Backtesteur / Graphique / Excalidraw)
+  function ascension(){
+    const W=1600,H=1000,cx=1310,cy=760,vx=800,vy=640,P=(a,r)=>`${(cx+r*Math.cos(a)).toFixed(1)},${(cy+r*Math.sin(a)).toFixed(1)}`;
+    const ticks=Array.from({length:72},(_,i)=>{ const a=i*Math.PI/36, r2=i%6?240:252; const [x1,y1]=P(a,232).split(","), [x2,y2]=P(a,r2).split(","); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join("");
+    const hex=Array.from({length:6},(_,i)=>P((i*60-30)*Math.PI/180,150)).join(" "), grid=[];
+    for(let i=-12;i<=12;i++) grid.push(`<line x1="${vx}" y1="${vy}" x2="${vx+i*150}" y2="${H}"/>`);
+    for(let k=1;k<=9;k++){ const y=(vy+(H-vy)*Math.pow(k/9,2.2)).toFixed(1); grid.push(`<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`); }
+    fx.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs>
+        <linearGradient id="ascFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff"/></linearGradient>
+        <mask id="ascMask"><rect x="0" y="${vy}" width="${W}" height="${H-vy}" fill="url(#ascFade)"/></mask>
+        <radialGradient id="ascCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#38bdff" stop-opacity=".2"/><stop offset="1" stop-color="#38bdff" stop-opacity="0"/></radialGradient></defs>
+      <g mask="url(#ascMask)" stroke="#5fb8ff" stroke-opacity=".15">${grid.join("")}</g>
+      <circle class="pulse" cx="${cx}" cy="${cy}" r="300" fill="url(#ascCore)"/>
+      <g fill="none" stroke="#8fd8ff">
+        <g class="ring" style="transform-origin:${cx}px ${cy}px" stroke-opacity=".16"><circle cx="${cx}" cy="${cy}" r="262"/>${ticks}<circle cx="${cx}" cy="${cy}" r="214" stroke-dasharray="2 10"/></g>
+        <g class="ring2" style="transform-origin:${cx}px ${cy}px" stroke-opacity=".14"><circle cx="${cx}" cy="${cy}" r="186" stroke-dasharray="60 18 4 18"/><polygon points="${hex}"/></g>
+        <circle cx="${cx}" cy="${cy}" r="96" stroke-opacity=".1"/></g></svg>`;
+    const c=document.createElement("canvas"), x=c.getContext("2d"); fx.append(c);
+    const sprite=(rgb)=>{ const s=document.createElement("canvas"); s.width=s.height=32; const g=s.getContext("2d"), r=g.createRadialGradient(16,16,0,16,16,16);
+      r.addColorStop(0,`rgba(${rgb},1)`); r.addColorStop(.22,`rgba(${rgb},.55)`); r.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle=r; g.fillRect(0,0,32,32); return s; };
+    const SP=[sprite("150,224,255"),sprite("56,170,255"),sprite("167,139,250")], N=Math.min(90,Math.round(innerWidth*innerHeight/26000));
+    let w=0,h=0,pts=[],raf=0,last=0;
+    const mk=(init)=>({ x:Math.random()*w, y:init?Math.random()*h:h+12, r:.6+Math.random()*1.7, v:.12+Math.random()*.42, ph:Math.random()*6.283, k:Math.random()<.14?2:Math.random()<.55?1:0 });
+    const size=()=>{ w=c.width=innerWidth; h=c.height=innerHeight; pts=Array.from({length:N},()=>mk(true)); };
+    const paused=()=>document.hidden||["on-bt","on-gr","on-ex"].some((k)=>document.body.classList.contains(k));
+    const draw=(t)=>{ raf=requestAnimationFrame(draw); if(t-last<33||paused()) return; last=t; x.clearRect(0,0,w,h);
+      for(const p of pts){ p.y-=p.v; p.x+=Math.sin(t/1800+p.ph)*.22; if(p.y<-14) Object.assign(p,mk(false));
+        const s=p.r*9; x.globalAlpha=.35+.55*(.5+.5*Math.sin(t/700+p.ph*3)); x.drawImage(SP[p.k],p.x-s/2,p.y-s/2,s,s); }
+      x.globalAlpha=1; };
+    size(); addEventListener("resize",size);
+    if(reduce){ draw(1e3); cancelAnimationFrame(raf); } else raf=requestAnimationFrame(draw);
+    return ()=>{ cancelAnimationFrame(raf); removeEventListener("resize",size); };
+  }
+  // icônes du thème Ascension (menu latéral, en-têtes de groupe, onglets du téléphone) ; les logos des prop firms restent les leurs
+  const ASC_IC={
+    marche:'<path class="d" d="M5 9h3v7H5zM10.5 6h3v6h-3zM16 11h3v5h-3z"/><path d="M6.5 6v3M6.5 16v3M12 3v3M12 12v3M17.5 8v3M17.5 16v2M3 21h18"/><path d="M5 9h3v7H5zM10.5 6h3v6h-3zM16 11h3v5h-3z"/>',
+    calendrier:'<path class="d" d="M3.5 9.5h17v8.5a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path class="f" d="m12 11.8 2.2 2.4-2.2 2.4-2.2-2.4z"/>',
+    financialjuice:'<path class="d" d="M6 6.5h8.5a2 2 0 0 1 2 2V20H6a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2z"/><path d="M4 18V8.5a2 2 0 0 1 2-2h8.5a2 2 0 0 1 2 2V19a1.5 1.5 0 0 0 3 0v-8h-3"/><path d="M4 18a2 2 0 0 0 2 2h12.5M7.5 10.5h5.5M7.5 13.5h5.5M7.5 16.5h3"/>',
+    journal:'<path class="d" d="M6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z"/><path d="M5 19.5v-15A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5 1.5 1.5 0 0 0 6.5 21H19v-3"/><path class="f" d="M10 3h4v6.5l-2-1.5-2 1.5z"/>',
+    review:'<circle class="d" cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6M7.5 12l2-2.2 1.8 1.6 2.2-2.9"/>',
+    graphique:'<rect x="3" y="3.5" width="18" height="17" rx="2.5"/><path class="d" d="M7 8h3v7H7zM14 10h3v5h-3z"/><path d="M8.5 5.5V8M8.5 15v3.5M15.5 7v3M15.5 15v2M7 8h3v7H7zM14 10h3v5h-3z"/>',
+    checklist:'<path class="d" d="M7.5 4h9A2.5 2.5 0 0 1 19 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-12A2.5 2.5 0 0 1 7.5 4z"/><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 2.8h6v2.6H9zM8.5 11l1.4 1.4 2.6-2.6M8.5 16l1.4 1.4 2.6-2.6M14.5 11.2h2M14.5 16.2h2"/>',
+    backtest:'<circle class="d" cx="12" cy="12" r="7.5"/><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7"/><path class="f" d="m10.6 9 4.4 3-4.4 3z"/>',
+    saison:'<path class="d" d="M3 15c2.5 0 3-7 6-7s3.5 9 6.5 9S19 11 21 11v9H3z"/><path d="M3 20h18M3 15c2.5 0 3-7 6-7s3.5 9 6.5 9S19 11 21 11"/><circle class="f" cx="9" cy="8" r="1.4"/>',
+    copier:'<rect x="3.5" y="3.5" width="11" height="11" rx="2"/><path class="d" d="M11.5 9.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><rect x="9.5" y="9.5" width="11" height="11" rx="2"/><path d="m12.5 15 2 2 3.2-3.6"/>',
+    skillia:'<path class="d" d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z"/><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9zM5.5 16v4M3.5 18h4"/><path class="f" d="m18.5 15.5.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    excalidraw:'<path class="d" d="M15.5 4.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4z"/><path d="M15.5 4.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4zM14 6l3 3M12 21h8"/>',
+    comptes:'<path class="d" d="M3 10h18v6.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4M6.5 6 15 3.5 16.5 6"/>',
+    payouts:'<path class="d" d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-4c0 1.4-2.5 2.5-5.5 2.5S3.5 12.4 3.5 11z"/><ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v8c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7M3.5 11c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5M18.5 21v-8M15.5 16l3-3 3 3"/>',
+    recus:'<path class="d" d="M6 3h12v18l-2.25-1.5L13.5 21 12 19.5 10.5 21l-2.25-1.5L6 21z"/><path d="M6 3h12v18l-2.25-1.5L13.5 21 12 19.5 10.5 21l-2.25-1.5L6 21zM9 8h6M9 11.5h6M9 15h3.5"/>',
+    profil:'<path class="d" d="M4.5 20.5a7.5 7.5 0 0 1 15 0z"/><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+    affiliation:'<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.2 1.2M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.2-1.2"/><circle class="f" cx="12" cy="12" r="1.1"/>',
+    abonnement:'<path class="d" d="M4 8l4 3.5L12 5l4 6.5L20 8l-1.5 10h-13z"/><path d="M4 8l4 3.5L12 5l4 6.5L20 8l-1.5 10h-13zM6 21h12"/>',
+    factures:'<path class="d" d="M14 3v5h5z"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 10.5v6M14 12h-3a1.25 1.25 0 0 0 0 2.5h2a1.25 1.25 0 0 1 0 2.5h-3"/>',
+    gLab:'<path class="d" d="M7.4 15h9.2l2.4 3.5a1.8 1.8 0 0 1-1.6 2.5H6.6A1.8 1.8 0 0 1 5 18.5z"/><path d="M9.5 3h5M10.5 3v6L5 18.5A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.6-2.5L13.5 9V3"/><circle class="f" cx="11" cy="17.6" r=".9"/><circle class="f" cx="14" cy="16.6" r=".7"/>',
+    gSet:'<path class="d" d="M10.19 4.93 L10.55 2.41 L13.45 2.41 L13.81 4.93 L15.72 5.72 L17.76 4.19 L19.81 6.24 L18.28 8.28 L19.07 10.19 L21.59 10.55 L21.59 13.45 L19.07 13.81 L18.28 15.72 L19.81 17.76 L17.76 19.81 L15.72 18.28 L13.81 19.07 L13.45 21.59 L10.55 21.59 L10.19 19.07 L8.28 18.28 L6.24 19.81 L4.19 17.76 L5.72 15.72 L4.93 13.81 L2.41 13.45 L2.41 10.55 L4.93 10.19 L5.72 8.28 L4.19 6.24 L6.24 4.19 L8.28 5.72Z"/><path d="M10.19 4.93 L10.55 2.41 L13.45 2.41 L13.81 4.93 L15.72 5.72 L17.76 4.19 L19.81 6.24 L18.28 8.28 L19.07 10.19 L21.59 10.55 L21.59 13.45 L19.07 13.81 L18.28 15.72 L19.81 17.76 L17.76 19.81 L15.72 18.28 L13.81 19.07 L13.45 21.59 L10.55 21.59 L10.19 19.07 L8.28 18.28 L6.24 19.81 L4.19 17.76 L5.72 15.72 L4.93 13.81 L2.41 13.45 L2.41 10.55 L4.93 10.19 L5.72 8.28 L4.19 6.24 L6.24 4.19 L8.28 5.72Z"/><circle cx="12" cy="12" r="3"/>',
+    plus:'<path d="M5 7h14M5 12h14M5 17h9"/><circle class="f" cx="18.5" cy="17" r="1.4"/>'
+  };
+  ASC_IC.gAcc=ASC_IC.comptes;
+  function ascIcons(on){
+    document.querySelectorAll(".side .nav[data-go],.side .gh[data-grp],#mtabs button[data-mt]").forEach((n)=>{
+      const k=n.dataset.go||n.dataset.grp||n.dataset.mt, s=n.querySelector("svg:not(.chev)"); if(!s||!ASC_IC[k]) return;
+      if(on){ if(!s.hasAttribute("data-ic0")) s.setAttribute("data-ic0",s.innerHTML); s.innerHTML=ASC_IC[k]; s.classList.add("asc-ic"); }
+      else if(s.hasAttribute("data-ic0")){ s.innerHTML=s.getAttribute("data-ic0"); s.removeAttribute("data-ic0"); s.classList.remove("asc-ic"); } });
+  }
   function apply(){
     let th=get("econcal-theme", isMac?"noir":"classique"); if(!THEMES.some(t=>t[0]===th)) th="noir";
     const w=get("econcal-wall",""), b=document.body;
     b.classList.toggle("noir", DARK.includes(th)); b.classList.toggle("thx", SIG.includes(th)); SIG.forEach(k=>b.classList.toggle("th-"+k, th===k));
     b.classList.toggle("wall", !!w && th==="noir"); b.style.setProperty("--wall", w?`url("${w}")`:"none");
     if(stopFx){ stopFx(); stopFx=null; } fx.innerHTML=""; fillTick();
-    if(th==="matrix") stopFx=matrix(); else if(th==="wallstreet") stopFx=wallstreet(); else if(th==="ict") stopFx=ict();
+    if(th==="matrix") stopFx=matrix(); else if(th==="wallstreet") stopFx=wallstreet(); else if(th==="ict") stopFx=ict(); else if(th==="ascension") stopFx=ascension();
+    ascIcons(th==="ascension");
     if(DARK.includes(th)) set("econcal-theme-dark", th);
     const s=document.getElementById("thSel"); if(s) s.value=th;
     document.querySelectorAll(".th-card").forEach(c=>c.classList.toggle("on", c.dataset.th===th));
@@ -5323,7 +5527,7 @@ function payoutCalc(a, fk, pays) {
   const grid=document.getElementById("thGrid");
   if(grid){ const mx=()=>Array.from({length:8},(_,i)=>`<i style="left:${8+i*20}px;top:${(i*23)%40-10}px;writing-mode:vertical-rl">${"アイ01ウエ9IC".slice(i%4,i%4+6)}</i>`).join("");
     const ictPv=()=>{ const g=goldenSVG(28,10,76,9); return `<svg viewBox="0 0 168 96"><g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".6">${g.rects.replace(/class="rect"/g,'stroke-opacity=".18"')}<path d="${g.d}"/></g><circle cx="${g.eye[0]}" cy="${g.eye[1]}" r="9" fill="#000" stroke="#fff" stroke-width="1"/><circle cx="${g.eye[0]}" cy="${g.eye[1]}" r="14" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/></svg>`; };
-    const PV={classique:"<i></i><i></i><i></i>",noir:"<i></i><i></i><i></i>",matrix:mx(),wallstreet:"<i>Wall Street</i><i>CPI 8:30 · FOMC 2:00 · NFP 8:30 ·</i><i></i>",ict:ictPv()};
+    const PV={classique:"<i></i><i></i><i></i>",noir:"<i></i><i></i><i></i>",matrix:mx(),wallstreet:"<i>Wall Street</i><i>CPI 8:30 · FOMC 2:00 · NFP 8:30 ·</i><i></i>",ict:ictPv(),ascension:"<i></i><i></i><i></i><i></i>"};
     grid.innerHTML=THEMES.map(([k,n,d])=>`<button type="button" class="th-card" data-th="${k}"><div class="pv pv-${k}">${PV[k]}</div><span class="cap">${n}<small>${d}</small></span></button>`).join("");
     grid.onclick=e=>{ const c=e.target.closest(".th-card"); if(!c) return; set("econcal-theme", c.dataset.th); apply(); }; }
   // Backtesteur ouvert : animations en pause, ticker masqué
@@ -5336,6 +5540,7 @@ function payoutCalc(a, fk, pays) {
   hot.addEventListener("mouseenter",show); side.addEventListener("mouseenter",show); side.addEventListener("mouseleave",hide);
   side.addEventListener("click",e=>{ if(e.target.closest(".nav")) hide(); });
   apply();
+  document.addEventListener("DOMContentLoaded",()=>ascIcons(document.body.classList.contains("th-ascension"))); // onglets du téléphone : plus bas dans la page
   window.themeRefresh=()=>fillTick();
   setInterval(fillTick, 60*60*1000); // nouvelles news du jour / jours suivants
   document.getElementById("thBtn").onclick=()=>{ set("econcal-theme", document.body.classList.contains("noir")?"classique":get("econcal-theme-dark","noir")); apply(); };
