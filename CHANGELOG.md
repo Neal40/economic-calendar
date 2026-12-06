@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.137.1] — 2026-12-06
+### Modifié
+- Calendrier Économique, vue semaine : les jours sont écrits en entier (MONDAY, TUESDAY…), en liste comme en Focus.
+- Thème Ascension : la note manuscrite du jour (la 1re ligne du plan) est en rouge, comme l'annonce l'éditeur du jour.
+### Corrigé
+- Vue Focus : un résultat publié après la clôture a maintenant le symbole ☾ de la légende (il avait ○, qu'on confondait avec « Time TBD »), et un résultat dont l'heure n'est pas connue a ◌ sur les cartes grisées (il avait ✳, comme le pré-market).
+
 ## [1.137.0] — 2026-12-06
 ### Ajouté
 - **Replay du Backtesteur : bouton du pas** (ex. « 5m ▾ ») dans la barre de replay, comme sur FX Replay :

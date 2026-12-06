@@ -688,6 +688,7 @@ body.th-ascension .day:hover,body.th-ascension .wrow:hover{box-shadow:0 0 0 1px 
 body.th-ascension .day.today,body.th-ascension .wrow.today{box-shadow:0 0 0 1px #8fd8ff,0 0 24px rgba(56,189,255,.38),inset 0 0 26px rgba(56,189,255,.12)}
 body.th-ascension .ev .t{color:#8fd8ff}
 body.th-ascension .wrow .wp .plan,body.th-ascension .fc .fplan .plan{color:#fff} /* v1.136.0 : plan du jour en blanc */
+body.th-ascension .note{color:#ff5a5f} /* v1.137.1 : note manuscrite en rouge, comme l'annonce l'éditeur du jour (« Note manuscrite (rouge) ») */
 body.th-ascension .tw .s{color:rgba(255,255,255,.82)}
 body.th-ascension .wk{border-left-color:var(--acc)}
 /* fenêtres modales */
@@ -3410,13 +3411,14 @@ function autoWeek(days,m){
   return {l,s:subs.slice(0,2).join(" · ")};
 }
 
+/* icône d'un résultat (earnings), la même partout que dans la légende : ☾ après la clôture, ✳ avant l'ouverture, ◌ heure à confirmer */
+const earnIc=k=>k==="after"?"☾":k==="pre"?"✳":"◌";
 function evHTML(e){
   if(e.k==="ev"){
     const show=filt[e.i==="high"?"high":e.i==="low"?"low":"med"];
     return `<div class="ev${e.i==="low"?" lowi":""}${show?"":" hidden-ev"}"><span class="dot ${e.i||"low"}"></span><span class="t">${esc(e.t)}</span><span class="n">${esc(e.n)}</span></div>`;
   }
-  const ic=e.k==="after"?"☾":e.k==="pre"?"✳":"◌";
-  return `<div class="ev earn${filt.earn?"":" hidden-ev"}"><span class="ic">${ic}</span><span>${esc(e.n)}</span></div>`;
+  return `<div class="ev earn${filt.earn?"":" hidden-ev"}"><span class="ic">${earnIc(e.k)}</span><span>${esc(e.n)}</span></div>`;
 }
 function footHTML(footNotes){
   const fmt=d=>`${DOW[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
@@ -3463,7 +3465,7 @@ function renderWeek(){
     let plan=(info.note?`<div class="note">${esc(info.note)}</div>`:"")+(info.plan?`<div class="plan">${esc(info.plan)}</div>`:"");
     if(!plan) plan=`<div class="empty">Cliquer pour écrire ton plan</div>`;
     const cls="wrow"+(info.st==="closed"?" closed":info.st==="bank"?" bank":"")+(info.k===today?" today":"");
-    h+=`<div class="${cls}" data-d="${info.k}"><div class="wd"><span class="dw">${SH[d.getDay()].toUpperCase()}</span><span class="wnum">${d.getDate()}<small>${m3(d).toUpperCase()}</small></span>${stBadge(info.st)}${accPill(info.acc)}</div><div class="wn">${news}</div><div class="wp">${plan}</div></div>`;
+    h+=`<div class="${cls}" data-d="${info.k}"><div class="wd"><span class="dw">${DOW[d.getDay()].toUpperCase()}</span><span class="wnum">${d.getDate()}<small>${m3(d).toUpperCase()}</small></span>${stBadge(info.st)}${accPill(info.acc)}</div><div class="wn">${news}</div><div class="wp">${plan}</div></div>`;
     if(HOLST(info.st)&&info.h) footNotes.push({d,info});
   });
   const g=document.getElementById("grid"); g.classList.remove("wkfocus"); g.style.gridTemplateColumns=""; g.classList.add("wkview"); g.innerHTML=h;
@@ -3490,17 +3492,17 @@ function renderFocus(){
     let body;
     if(on){
       body=evs.map(e=>e.k==="ev"?`<div class="fl${e.i==="low"?" lowi":""}"><span class="dot ${e.i||"low"}"></span><span class="t">${esc(e.t)}</span><span class="n">${esc(e.n)}</span></div>`
-        :`<div class="fl earn"><span class="ic">${e.k==="after"?"○":e.k==="pre"?"✳":"◌"}</span><span class="t">${e.k==="after"?"After close":e.k==="pre"?"Pre-market":"Time TBD"}</span><span class="n">${esc(e.n)}</span></div>`).join("")||`<div class="none">No news</div>`;
+        :`<div class="fl earn"><span class="ic">${earnIc(e.k)}</span><span class="t">${e.k==="after"?"After close":e.k==="pre"?"Pre-market":"Time TBD"}</span><span class="n">${esc(e.n)}</span></div>`).join("")||`<div class="none">No news</div>`;
       body=`<div>${body}</div><div class="fplan"><div class="k">MY PLAN</div>${info.note?`<div class="note">${esc(info.note)}</div>`:""}${info.plan?`<div class="plan">${esc(info.plan)}</div>`:""}${!info.note&&!info.plan?`<div class="empty">Cliquer pour écrire ton plan</div>`:""}</div>`;
     } else {
       // carte grisée : les news (sans les Low) groupées par heure
       const L=evs.filter(e=>e.i!=="low"), byT=[];
       L.forEach(e=>{ const t=e.k==="ev"?e.t:(e.k==="after"?"After close":e.k==="pre"?"Pre-market":"TBD"); const g=byT.find(x=>x.t===t); if(g) g.e.push(e); else byT.push({t,e:[e]}); });
-      body=byT.map(g=>{ const i=g.e[0]; const dot=i.k==="ev"?`<span class="dot ${i.i||"low"}"></span>`:`<span class="ic">${i.k==="after"?"○":"✳"}</span>`;
+      body=byT.map(g=>{ const i=g.e[0]; const dot=i.k==="ev"?`<span class="dot ${i.i||"low"}"></span>`:`<span class="ic">${earnIc(i.k)}</span>`;
         return `<div class="fe"><div class="t">${dot}${esc(g.t)}</div>${g.e.map(e=>`<div class="n">${esc(e.n)}</div>`).join("")}</div>`; }).join("")||`<div class="none">No news</div>`;
     }
     const cls="fc"+(on?" on":" dim")+(info.k<today?" past":"")+(info.st==="closed"?" closed":info.st==="bank"?" bank":"");
-    h+=`<div class="${cls}" data-f="${info.k}"><div class="fh"><span class="dw">${SH[d.getDay()].toUpperCase()}${info.k===today?'<span class="tdy">TODAY</span>':""}</span><span class="fnum">${d.getDate()}<small>${m3(d).toUpperCase()}</small></span></div>${body}<div class="ff">${stBadge(info.st)}${accPill(info.acc)}</div></div>`;
+    h+=`<div class="${cls}" data-f="${info.k}"><div class="fh"><span class="dw">${DOW[d.getDay()].toUpperCase()}${info.k===today?'<span class="tdy">TODAY</span>':""}</span><span class="fnum">${d.getDate()}<small>${m3(d).toUpperCase()}</small></span></div>${body}<div class="ff">${stBadge(info.st)}${accPill(info.acc)}</div></div>`;
     if(HOLST(info.st)&&info.h) footNotes.push({d,info});
   });
   const g=document.getElementById("grid"); g.classList.remove("wkview"); g.classList.add("wkfocus");
