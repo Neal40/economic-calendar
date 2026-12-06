@@ -1066,6 +1066,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-rpmt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:8px;cursor:pointer}.gr-rpmt:hover{background:#1e222d}.gr-rpmt input{display:none}
 .gr-rpmt i{width:36px;height:20px;border-radius:10px;background:#2a2e39;position:relative;flex:none;transition:background .15s}.gr-rpmt i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 .gr-rpmt input:checked+i{background:#4caf50}.gr-rpmt input:checked+i::after{left:18px}
+.gr-rje{display:grid;grid-template-columns:1fr 150px 120px 46px 30px;gap:6px;margin-bottom:6px;align-items:center}.gr-rje .gr-in{width:100%;box-sizing:border-box}.gr-rjk{text-align:center;text-transform:uppercase;font-weight:600}.gr-rjd{background:none;border:0;color:#888;cursor:pointer;font-size:14px}.gr-rjd:hover{color:#f23645}
 .gr-rpms{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;border-top:1px solid #2a2e39;margin-top:6px;padding-top:6px;max-height:180px;overflow:auto}.gr-rpms button{justify-content:center;padding:7px 4px}.gr-rpms button.on{background:#2a2e39;color:#fff}.gr-rpms.off{opacity:.35;pointer-events:none}
 /* v1.131 : barre de compte et panneau Order du replay (façon TopstepX) */
 .gr-acbar{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#0c0e12;color:#e6e8ef;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;flex:none;overflow-x:auto;white-space:nowrap}.gr-acbar[hidden]{display:none}
@@ -7134,7 +7135,7 @@ function ictWheelScale(o) { const st = { man: null }, prov = (orig) => (st.man ?
   const geom = () => { const ch = o.chart(), r = o.el.getBoundingClientRect(), ts = ch.timeScale(); let lw = 0; try { lw = ch.priceScale("left").width(); } catch (e) { lw = 0; } return { r, lw, pw: ts.width(), ph: r.height - ts.height() }; };
   const onAxis = (g, x, y) => (x < g.lw || x > g.lw + g.pw) && y < g.ph;
   o.el.addEventListener("wheel", (e) => { const ch = o.chart && o.chart(); if (!ch || (o.enabled && !o.enabled())) return; const g = geom(), x = e.clientX - g.r.left, y = e.clientY - g.r.top, onP = onAxis(g, x, y), onT = y >= g.ph && x >= g.lw && x <= g.lw + g.pw; if (!onP && !onT) return;
-    e.preventDefault(); e.stopPropagation(); const f = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+    e.preventDefault(); e.stopPropagation(); const dy = Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1))), f = Math.exp(dy * 0.0007); // v1.138 : selon la force de la molette / du trackpad (avant : 12 % par événement, beaucoup trop rapide au trackpad)
     if (onT) { const ts = ch.timeScale(), lr = ts.getVisibleLogicalRange(); if (!lr) return; ts.setVisibleLogicalRange({ from: lr.to - (lr.to - lr.from) * f, to: lr.to }); return; }
     const ser = o.series().filter(Boolean).find((q) => { try { return q.options().visible !== false; } catch (er) { return false; } }); if (!ser) return; const top = ser.coordinateToPrice(0), bot = ser.coordinateToPrice(g.ph), c = ser.coordinateToPrice(y); if (top == null || bot == null || c == null) return;
     const id = o.scaleId(), m = ch.priceScale(id).options().scaleMargins || { top: 0.1, bottom: 0.1 }, nt = c + (top - c) * f, nb = c + (bot - c) * f, H = nt - nb; if (!(H > 0)) return;
@@ -14204,7 +14205,7 @@ function rpUI() {
     rpBar = el("div", "gr-rpbar", `<span class="gr-rpg" title="Déplacer (double-clic : en bas au centre)"><svg viewBox="0 0 10 18" width="10" height="18"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="9" r="1.4"/><circle cx="7.5" cy="9" r="1.4"/><circle cx="2.5" cy="15" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/></g></svg></span>
       <button data-rp="start" title="Revenir au départ du replay">⏮</button><button data-rp="back" title="Pas précédent (Maj+←)">◀</button><button data-rp="play" class="gr-rpp" title="Lecture / pause (Maj+Espace)">▶</button><button data-rp="fwd" title="Pas suivant (Maj+→)">▶|</button>
       <select data-rp="spd" title="Vitesse (pas par seconde)">${RP_SPD.map((v) => `<option value="${v}">${String(v).replace(".", ",")}×</option>`).join("")}</select>
-      <button data-rp="stepm" class="gr-rpsm" title="Pas du replay, synchro avec le graphique, heures de marché fermé"></button><button data-rp="jump" title="Aller à : ouverture du jour suivant (Y), prochaine séance (Z), New York (N), Londres (L)">↪</button>
+      <button data-rp="stepm" class="gr-rpsm" title="Pas du replay, synchro avec le graphique, heures de marché fermé"></button><button data-rp="jump" title="Aller à (personnalisable)">↪</button>
       <span class="gr-rpt" data-rp="go" title="Aller à une date"></span><button data-rp="x" title="Quitter le replay (retour au direct)">✕</button>`);
     ROOT.append(rpBar);
     rpBar.addEventListener("click", (e) => { const k = e.target.closest("[data-rp]"); if (!k || k.tagName === "SELECT") return; const a = k.dataset.rp;
@@ -14237,11 +14238,32 @@ function rpNextAt(hm) { // prochaine heure NY « hh:mm » après RP.t, marché o
     if (t <= RP.t + 30) continue; if (wd === 6 || (wd === 0 && h < 18) || (wd === 5 && h >= 17)) continue; return t; }
   return null;
 }
-const RP_JUMPS = [["Y", "Ouverture du jour suivant", "18:00"], ["Z", "Prochaine séance", null], ["N", "Début de la séance de New York", "09:30"], ["L", "Début de la séance de Londres", "02:00"]];
-function rpJump(k) {
-  let t = null; if (k === "Z") t = Math.min(...["20:00", "02:00", "09:30"].map(rpNextAt).filter((x) => x != null)); // séances : Asie 20:00, Londres 02:00, New York 09:30 (heure NY)
-  else { const j = RP_JUMPS.find((x) => x[0] === k), cu = (LS.get("gr-rp", {}).jumps || []).find((x) => x.k === k); const hm = j ? j[2] : cu ? cu.hm : null; if (hm) t = rpNextAt(hm); }
-  if (!isFinite(t) || t == null) return toast("Pas de prochaine heure trouvée.", true); rpPlay(false); rpGo(t);
+/* v1.138 : « Aller à » personnalisable — liste gr-rp.jl = [{ id, n (nom), h ("HH:MM" heure NY, "" = prochaine séance), k (touche A–Z ou "") }] */
+const RP_JDEF = () => [{ id: "y", n: "Ouverture du jour suivant", h: "18:00", k: "Y" }, { id: "z", n: "Prochaine séance", h: "", k: "Z" }, { id: "n", n: "Début de la séance de New York", h: "09:30", k: "N" }, { id: "l", n: "Début de la séance de Londres", h: "02:00", k: "L" }];
+function rpJL() { const sv = LS.get("gr-rp", {}); if (Array.isArray(sv.jl)) return sv.jl;
+  return RP_JDEF().concat((sv.jumps || []).map((x, i) => ({ id: "c" + i, n: `Prochaine ${x.hm} (NY)`, h: x.hm, k: x.k }))); } // anciennes heures perso (v1.137) reprises
+const rpJLSet = (L) => LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { jl: L, jumps: undefined }));
+function rpJump(id) { // id d'une entrée, ou sa touche
+  const L = rpJL(), j = L.find((x) => x.id === id) || L.find((x) => x.k && x.k === String(id).toUpperCase()); if (!j) return;
+  const t = j.h ? rpNextAt(j.h) : Math.min(...["20:00", "02:00", "09:30"].map(rpNextAt).filter((x) => x != null)); // séances : Asie 20:00, Londres 02:00, New York 09:30 (heure NY)
+  if (t == null || !isFinite(t)) return toast("Pas de prochaine heure trouvée.", true); rpPlay(false); rpGo(t);
+}
+function rpJumpEdit() {
+  let W = rpJL().map((x) => Object.assign({}, x));
+  const row = (x, i) => `<div class="gr-rje" data-i="${i}"><input class="gr-in" data-f="n" value="${E(x.n)}" placeholder="Nom"><select class="gr-in" data-f="ty"><option value="t"${x.h ? " selected" : ""}>Heure (NY)</option><option value="s"${x.h ? "" : " selected"}>Prochaine séance</option></select>`
+    + `<input class="gr-in" type="time" data-f="h" value="${E(x.h || "")}"${x.h ? "" : " disabled"}><input class="gr-in gr-rjk" data-f="k" value="${E(x.k || "")}" maxlength="1" placeholder="—" title="Raccourci : une lettre (vide = aucun)"><button class="gr-rjd" data-del="${i}" title="Supprimer">✕</button></div>`;
+  const d = (dlg("Personnaliser « Aller à »", `<div class="gr-mut" style="margin-bottom:10px">Heures de New York. Le replay va à la prochaine heure choisie (marché ouvert). Raccourci : une lettre, à taper quand le menu ↪ est ouvert.</div><div class="gr-rjl"></div><button class="gr-btn" data-add style="margin-top:8px">+ Ajouter</button>`, { w: 620, ok: "Enregistrer",
+    onOk: () => { const L = W.map((x) => ({ id: x.id, n: (x.n || "").trim() || (x.h ? `Prochaine ${x.h}` : "Prochaine séance"), h: x.h || "", k: (x.k || "").toUpperCase() })).filter((x) => x.h || x.n);
+      const ks = L.map((x) => x.k).filter(Boolean), dup = ks.find((k, n) => ks.indexOf(k) !== n); if (dup) { toast(`La touche ${dup} sert deux fois.`, true); return false; }
+      rpJLSet(L); toast("« Aller à » enregistré."); } })).el;
+  const box = d.querySelector(".gr-rjl"), draw = () => { box.innerHTML = W.length ? W.map(row).join("") : `<div class="gr-mut">Aucune entrée.</div>`; };
+  const sync = (e) => { const r = e.target.closest(".gr-rje"); if (!r) return; const x = W[+r.dataset.i], f = e.target.dataset.f;
+    if (f === "n") x.n = e.target.value; else if (f === "h") x.h = e.target.value; else if (f === "k") { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); e.target.value = v; x.k = v; }
+    else if (f === "ty") { x.h = e.target.value === "t" ? x.h || "09:30" : ""; draw(); } };
+  box.addEventListener("input", sync); box.addEventListener("change", sync);
+  box.addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (b) { W.splice(+b.dataset.del, 1); draw(); } });
+  d.querySelector("[data-add]").onclick = () => { W.push({ id: "c" + Date.now().toString(36), n: "", h: "08:30", k: "" }); draw(); const ins = box.querySelectorAll('[data-f="n"]'); ins[ins.length - 1].focus(); };
+  draw();
 }
 function rpMenu(kind, btn) {
   const old = document.querySelector(".gr-rpmenu"); if (old) { const same = old.dataset.k === kind; old.remove(); if (same) return; }
@@ -14249,24 +14271,26 @@ function rpMenu(kind, btn) {
   const tg = (k, on, t, tip) => `<label class="gr-rpmt" title="${E(tip)}"><span>${t}</span><input type="checkbox" data-rpo="${k}"${on ? " checked" : ""}><i></i></label>`;
   if (kind === "stepm") m.innerHTML = tg("sync", RP.sync, "Synchro avec le graphique", "Le pas suit l'unité du graphique actif : en 15m, chaque pas avance de 15 minutes.") + tg("closed", RP.closed, "Afficher les heures de marché fermé", "Les pas ne sautent plus les nuits et les week-ends sans bougie.")
     + `<div class="gr-rpms${RP.sync ? " off" : ""}">${RP_STEPS.map(([v, l]) => `<button data-rps="${v}" class="${!RP.sync && RP.step === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  else m.innerHTML = RP_JUMPS.map(([k, l]) => `<button data-rpj="${k}"><span>${l}</span><kbd>${k}</kbd></button>`).join("") + (sv.jumps || []).map((x) => `<button data-rpj="${x.k}"><span>Prochaine ${x.hm} (NY)</span><kbd>${x.k}</kbd></button>`).join("") + `<hr><button data-rpj="custom"><span>Heures personnalisées…</span></button>`;
+  else m.innerHTML = rpJL().map((x) => `<button data-rpj="${E(x.id)}"><span>${E(x.n)}</span>${x.k ? `<kbd>${E(x.k)}</kbd>` : ""}</button>`).join("") + `<hr><button data-rpj="custom"><span>Personnaliser…</span></button>`;
   ROOT.append(m); const r = btn.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(innerWidth - m.offsetWidth - 4, r.left + r.width / 2 - m.offsetWidth / 2)) + "px";
   const up = r.top > innerHeight / 2; m.style.top = (up ? r.top - m.offsetHeight - 8 : r.bottom + 8) + "px";
   m.addEventListener("change", (e) => { const k = e.target.dataset.rpo; if (!k) return; RP[k] = e.target.checked; LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { [k]: RP[k] })); m.querySelector(".gr-rpms") && m.querySelector(".gr-rpms").classList.toggle("off", RP.sync); rpUI(); });
   m.addEventListener("click", (e) => { const b = e.target.closest("[data-rps],[data-rpj]"); if (!b) return;
     if (b.dataset.rps) { if (RP.sync) return; RP.step = +b.dataset.rps; LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { step: RP.step })); m.remove(); return rpUI(); }
     m.remove(); const k = b.dataset.rpj;
-    if (k === "custom") { const L0 = LS.get("gr-rp", {}).jumps || []; dlg("Heures personnalisées", `<div class="gr-mut" style="margin-bottom:8px">Ajoute des heures (New York) dans le menu ↪ avec une touche. Une ligne par heure : « HH:MM touche », ex. « 08:30 C ». Lettres déjà prises : Y, Z, N, L.</div><textarea class="gr-in" data-rjc rows="5" style="width:100%">${E(L0.map((x) => x.hm + " " + x.k).join("\n"))}</textarea>`, { w: 420, ok: "Enregistrer",
-      onOk: (x) => { const L = x.querySelector("[data-rjc]").value.split(/\n/).map((l) => /^\s*(\d{1,2}):(\d{2})\s+([A-Za-z])\s*$/.exec(l)).filter(Boolean).map((r2) => ({ hm: `${r2[1].padStart(2, "0")}:${r2[2]}`, k: r2[3].toUpperCase() })).filter((x2) => !"YZNL".includes(x2.k));
-        LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { jumps: L })); toast(`${L.length} heure(s) personnalisée(s) enregistrée(s).`); } }); return; }
+    if (k === "custom") return rpJumpEdit();
     rpJump(k); });
+  if (kind === "jump") { const kd = (e) => { if (!m.isConnected) return removeEventListener("keydown", kd, true); if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return; const tg = e.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+    if (e.key === "Escape") { m.remove(); return; } if (rpJumpKey(e.key)) { e.preventDefault(); e.stopPropagation(); removeEventListener("keydown", kd, true); rpJumpMenuKey(e.key); } }; addEventListener("keydown", kd, true); }
   setTimeout(() => { const off = (e) => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("pointerdown", off, true); } }; document.addEventListener("pointerdown", off, true); }, 0);
 }
 // raccourcis : Maj+Espace = lecture / pause, Maj+→ / Maj+← = pas suivant / précédent (page Graphique, replay en cours)
 document.addEventListener("keydown", (e) => { if (!RP.on || !viewOn() || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
   if (e.code === "Space") { e.preventDefault(); e.stopPropagation(); rpPlay(!RP.play); } else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); rpPlay(false); rpStepF(); } else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); rpPlay(false); rpStepB(); } }, true);
-// v1.137 : en replay, Y / Z / N / L (et les touches des heures perso) = « aller à » au lieu d'ouvrir la recherche de symbole
-const rpJumpKey = (key) => { const k = String(key || "").toUpperCase(); return k.length === 1 && ("YZNL".includes(k) || (LS.get("gr-rp", {}).jumps || []).some((x) => x.k === k)); };
+// v1.138 : raccourcis de « Aller à » actifs seulement quand son menu est ouvert
+const rpJumpOpen = () => !!document.querySelector('.gr-rpmenu[data-k="jump"]');
+function rpJumpMenuKey(key) { const m = document.querySelector('.gr-rpmenu[data-k="jump"]'); if (m) m.remove(); rpJump(key); }
+const rpJumpKey = (key) => { const k = String(key || "").toUpperCase(); return k.length === 1 && rpJL().some((x) => x.k === k); };
 window.grReplay = { state: RP, start: (t) => rpStart(t), stop: () => rpStop(), go: (t) => rpGo(t), step: () => rpStepF(), ask: () => rpAsk(), openSession: (id) => rpOpenSession(id) };
 /* v1.132 : le Backtesteur se joue sur ce chart. Session (« Créer la session », « Revenir au chart ») : son compte, ses règles, sa date ; trades et temps renvoyés au Backtesteur (window.btSync) */
 RP.ses = null; RP.tm = { real: 0, mk: 0, last: 0, input: 0, flush: Date.now() }; let rpSesAt = 0;
@@ -15143,11 +15167,11 @@ class Cell {
     /* v1.116.2 : zoom à la molette / au pavé tactile à la vitesse de TradingView : proportionnel au mouvement (Lightweight Charts zoomait d'un cran entier à chaque petit événement du trackpad du Mac) ; sur l'échelle de prix, zoom autour du bord droit */
     this.el.addEventListener("wheel", (e) => { if (!e.target.closest || !e.target.closest("canvas") || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); e.stopPropagation();
       const ts = this.main.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const host = this.main.host.getBoundingClientRect(), sw = (() => { try { return this.main.chart.priceScale("right").width() || 0; } catch (er) { return 0; } })();
-      let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); dy = clamp(dy, -240, 240); const f = Math.exp(dy * (e.ctrlKey ? 0.006 : 0.0016)), x = e.clientX - host.left;
+      let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); dy = clamp(dy, -120, 120); const f = Math.exp(dy * (e.ctrlKey ? 0.003 : 0.0007)), /* v1.138 : molette plus lente */ x = e.clientX - host.left;
       const onScale = PR.scalePos === "left" ? x < sw : x >= host.width - sw, m = this.st.scale || {};
       if (onScale && this.wsc && this.series && !m.mode && !m.inv) { /* v1.116.3 : molette sur l'échelle de prix = zoom vertical des prix autour du curseur, comme TradingView */
         const ph = host.height - ts.height(), top = this.series.coordinateToPrice(0), bot = this.series.coordinateToPrice(ph), y = clamp(e.clientY - host.top, 0, ph), pa = this.series.coordinateToPrice(y);
-        if (fin(top) && fin(bot) && fin(pa) && top > bot) { const fv = Math.exp(dy * 0.0016); this.wsc.setView(pa - (pa - bot) * fv, pa + (top - pa) * fv); clearTimeout(this._wsv); this._wsv = setTimeout(() => { saveState(); if (STATE.active === this.idx) refreshBottom(); }, 300); }
+        if (fin(top) && fin(bot) && fin(pa) && top > bot) { const fv = Math.exp(dy * 0.0007); this.wsc.setView(pa - (pa - bot) * fv, pa + (top - pa) * fv); clearTimeout(this._wsv); this._wsv = setTimeout(() => { saveState(); if (STATE.active === this.idx) refreshBottom(); }, 300); }
         return; }
       let a = !onScale ? ts.coordinateToLogical(x) : r.to; if (!fin(a)) a = r.to; const span = r.to - r.from, ns = clamp(span * f, 8, 20000); if (Math.abs(ns - span) < 1e-6) return; const k = ns / span;
       let nf = a - (a - r.from) * k, nt = a + (r.to - a) * k; /* v1.116.5 : en dézoomant, le vide à droite de la dernière bougie ne grandit pas (comme TradingView) et on ne dézoome pas au-delà de l'historique chargé */
@@ -17478,7 +17502,7 @@ document.addEventListener("keydown", (e) => {
   const k = KMAP.get(comboOf(e).toLowerCase());
   if (k && k[0] === "paste") { clearTimeout(PASTE.t); PASTE.fn = k[3]; PASTE.t = setTimeout(() => PASTE.fn(), 150); return; } // v1.116 : l'événement « paste » décide (image du presse-papiers ou dessin copié)
   if (k && !(k[0] === "next" || k[0] === "prev") || (k && CELLS.length > 1)) { e.preventDefault(); e.stopPropagation(); k[3](); return; }
-  if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key.length === 1) { if (/[0-9]/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (IVB.s && /^[smhdwSHDWMjJ]$/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (/[a-zA-Z]/.test(e.key)) { if (RP.on && !e.shiftKey && rpJumpKey(e.key)) { e.preventDefault(); rpJump(e.key.toUpperCase()); return; } e.preventDefault(); openSymbolSearch(undefined, e.key.toUpperCase()); } }
+  if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key.length === 1) { if (/[0-9]/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (IVB.s && /^[smhdwSHDWMjJ]$/.test(e.key)) { e.preventDefault(); ivBuf(e.key); return; } if (/[a-zA-Z]/.test(e.key)) { if (RP.on && !e.shiftKey && rpJumpOpen() && rpJumpKey(e.key)) { e.preventDefault(); e.stopPropagation(); rpJumpMenuKey(e.key); return; } e.preventDefault(); openSymbolSearch(undefined, e.key.toUpperCase()); } }
 }, true);
 document.addEventListener("keyup", (e) => { KEYMOD.ctrl = e.ctrlKey || e.metaKey; KEYMOD.shift = e.shiftKey; magKeyRefresh(e); });
 /* v1.113 : Cmd / Ctrl appuyé ou relâché sans bouger la souris → la mire suit tout de suite l'aimant inversé */

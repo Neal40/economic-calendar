@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.138.0] — 2026-12-06
+### Modifié
+- **Replay : « Aller à » se personnalise.** Le bouton « Personnaliser… » du menu ↪ ouvre une fenêtre où tu peux :
+  - ajouter un « aller à » (nom, heure de New York ou « prochaine séance ») ;
+  - supprimer ceux qui existent, y compris ceux de départ ;
+  - changer la lettre du raccourci, ou n'en mettre aucune.
+- Les raccourcis de « Aller à » marchent **seulement quand le menu ↪ est ouvert**. Le reste du temps, taper une lettre ouvre la recherche de symbole, comme avant.
+- **Molette plus lente** sur l'échelle des prix, l'échelle du temps et le zoom du graphique (Graphique et Backtesteur). Elle suit la force de la molette ou du trackpad au lieu d'avancer d'un cran fixe à chaque événement.
 ## [1.137.1] — 2026-12-06
 ### Modifié
 - Calendrier Économique, vue semaine : les jours sont écrits en entier (MONDAY, TUESDAY…), en liste comme en Focus.
