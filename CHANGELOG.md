@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.134.0] — 2026-12-06
+### Ajouté
+- Graphique : **Ctrl+A sélectionne tous les dessins** du graphique, ceux de l'arborescence d'objets (seulement ceux de la recherche si tu filtres). Ensuite Ctrl+C pour les copier, Suppr pour les retirer.
+
+### Corrigé
+- Graphique : **copier plusieurs dessins copie bien tous les dessins sélectionnés**, et Ctrl+V les colle tous d'un coup (avant, un seul était collé). Ça marche avec Ctrl+C, le bouton Copier de l'arborescence et le clic droit › Copier.
+  - Collés dans un autre onglet ou une autre mise en page du même actif, ils restent exactement sur les mêmes bougies et aux mêmes prix, dans leur dossier (le même, ou un dossier du même nom créé pour l'occasion).
+  - Collés sur le graphique d'où ils viennent, ils sont décalés de 3 bougies, comme avant, sans changer de prix.
+  - Collés sur un autre actif (NQ → ES), ils sont replacés ensemble dans la vue, sans se déformer.
+
 ## [1.133.0] — 2026-12-06
 ### Modifié
 - **Backtesteur › Testing › Tableau de bord refait**, sur le modèle de FX Replay, centré sur la page :

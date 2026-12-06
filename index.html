@@ -13680,7 +13680,7 @@ function imgPick(c) { const inp = document.createElement("input"); inp.type = "f
 /* coller une capture (Cmd / Ctrl+V) sur la page Graphique : image du presse-papiers posée sous la souris */
 document.addEventListener("paste", (e) => { if (!viewOn() || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") || (document.activeElement && document.activeElement.isContentEditable)) return;
   const f = [...((e.clipboardData && e.clipboardData.items) || [])].find((i) => i.kind === "file" && /^image\//.test(i.type)); if (!f) return;
-  try { if (DS.clip && /copié \(Inner Circle Trader\)/.test(e.clipboardData.getData("text/plain") || "")) return; } catch (er) { /* */ } // v1.118.0 : dessin copié en dernier → c'est lui qu'on colle
+  try { if (DS.clip && /copiés? \(Inner Circle Trader\)/.test(e.clipboardData.getData("text/plain") || "")) return; } catch (er) { /* */ } // v1.118.0 : dessin copié en dernier → c'est lui qu'on colle
   clearTimeout(PASTE.t); e.preventDefault(); e.stopPropagation();
   const c = activeCell(), mp = c && c.mouseP; imgAdd(f.getAsFile(), c, mp ? mp.x : NaN, mp ? mp.y : NaN).catch((er) => toast("Image : " + (er.message || er), true)); }, true);
 const CSVMEM = new Map(); let CSVLIST = [];
@@ -15525,7 +15525,7 @@ Cell.prototype.ctxMenu = function (e) {
     ...paCtxItems(this, px),
     { t: "Réinitialiser le graphique", k: "Alt+R", f: () => resetChart(this) },
     px != null && { t: `Copier le prix ${fmtPx(px, sp)}`, f: () => { try { navigator.clipboard.writeText(fmtPx(px, sp)); } catch (er) { /* */ } } },
-    DS.clip && DS.clip.kind !== "ind" && { t: "Coller le dessin", k: "Ctrl+V", f: () => { const k = KDEF.find((z) => z[0] === "paste"); if (k) k[3](); } }, // v1.116
+    DS.clip && DS.clip.kind !== "ind" && { t: DS.clip.kind === "draws" && DS.clip.L.length > 1 ? `Coller les ${DS.clip.L.length} dessins` : "Coller le dessin", k: "Ctrl+V", f: () => { const k = KDEF.find((z) => z[0] === "paste"); if (k) k[3](); } }, // v1.116
     px != null && paSym() && { t: `Ajouter un ordre @ ${fmtPx(px, sp)}…`, tip: "Ouvre le ticket du compte démo avec ce prix (limite ou stop selon le côté)", f: () => { const q = paPx(this.st.sym); TPF.pxMode = "price"; TPF.px = px; if (q) TPF.type = TPF.side === "sell" ? (px > q.bid ? "limit" : "stop") : (px < q.ask ? "limit" : "stop"); else TPF.type = "limit"; tpSave(); openPanel("trade"); renderTrade(); } },
     { t: DS.lockT != null ? "Déverrouiller la ligne verticale du curseur" : "Verrouiller la ligne verticale du curseur à cette heure", f: () => { DS.lockT = DS.lockT != null ? null : G.tOfL(Math.round(G.lOfX(x))); CELLS.forEach((cc) => cc.redraw()); } },
     px != null && { t: `Ajouter une alerte à ${fmtPx(px, sp)}`, k: "Alt+Maj+N", f: () => openAlert({ sym: this.st.sym, val: px }) },
@@ -16474,7 +16474,7 @@ function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [..
     { t: "Ordre de visualisation", ic: FI.layers, sub: [{ t: "Mettre au premier plan", f: () => zMove(d, c, 1e9) }, { t: "Mettre au Fond", f: () => zMove(d, c, -1e9) }, { t: "Mettre en avant", f: () => zMove(d, c, 1) }, { t: "Mettre vers l'Arrière", f: () => zMove(d, c, -1) }] },
     { t: "Visibilité des intervalles", ic: " ", sub: [["ge", "Intervalle actuel et supérieur"], ["le", "Intervalle actuel et inférieur"], ["eq", "Intervalle actuel uniquement"], ["all", "Tous les intervalles"]].map(([k, t]) => ({ t, on: vr === k, f: () => setVis(k) })) }, "-",
     { t: "Créer un groupe de dessins" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.gplus, f: () => { const u = undOf(c.st.sym), G = dGroups(u), ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); snap(); TG.forEach((x) => (x.grp = ng.id)); drawChanged(d); refreshTree(); toast("« " + ng.name + " » créé avec " + (TG.length > 1 ? TG.length + " dessins" : "ce dessin")); } }, // v1.107 : toute la sélection
-    { t: "Cloner" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.clone, f: () => TG.forEach((x) => cloneD(x, c)) }, { t: "Copier", ic: " ", k: "Ctrl + C", f: () => { clipSet(JSON.parse(JSON.stringify(d)), c); toast("Dessin copié"); } },
+    { t: "Cloner" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.clone, f: () => TG.forEach((x) => cloneD(x, c)) }, { t: "Copier" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: " ", k: "Ctrl + C", f: () => copyDraws(TG, c) },
     { t: "Renommer", ic: FI.ren, f: () => askText("Renommer", nm, (n) => { snap(); d.name = n; drawChanged(d); refreshTree(); }) }, "-",
     // v1.94 : synchro comme TradingView (ce graphique / cette mise en page / toutes les mises en page)
     ...SYNCS.map(([k, t, tip]) => ({ t: TG.length > 1 ? `${t.replace("…", "")} (${TG.length})${k === "layouts" ? "…" : ""}` : t, tip, on: TG.length === 1 && syncOf(d) === k, f: () => { if (k === "layouts") pickLays(d.lays, (L) => { setSync(TG, k, L, c); toast(`${TG.length} dessin(s) : ${L.length} mise(s) en page`); }); else { setSync(TG, k, null, c); toast((TG.length > 1 ? TG.length + " dessins : " : "") + tip.toLowerCase()); } } })), "-",
@@ -16840,8 +16840,8 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
   P.onclick = (e) => { const g = (k) => { const b = e.target.closest(`[${k}]`); return b && b.getAttribute(k); }; let id; if (Date.now() - treeDragAt < 300) return; if (e.target.closest(".gr-tren")) return;
     if (g("data-tgnew")) { const name = "Groupe " + (G.length + 1), ng = { id: uid(), name, open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); const sel = selList().length ? selList() : DS.sel ? L.filter((d) => d.id === DS.sel) : []; if (sel.length) { snap(); sel.forEach((d) => (d.grp = ng.id)); drawChanged(); } TSEL.clear(); renderTree(); toast("« " + name + " » créé : glisse des dessins dedans, double-clic pour renommer"); return; }
     if (g("data-tman")) { drawManager(); return; }
-    if (g("data-tcopy")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tcopy]");
-      menuAt(b, [{ t: "Cloner", dis: !S.length, f: () => S.forEach((d) => cloneD(d, c)) }, { t: "Copier", k: "Ctrl+C", dis: !S.length, f: () => { clipSet(JSON.parse(JSON.stringify(S[S.length - 1])), c); toast(S.length > 1 ? "Dernier dessin sélectionné copié" : "Dessin copié"); } }]); return; }
+    if (g("data-tcopy")) { const S = selDraws(); const b = e.target.closest("[data-tcopy]");
+      menuAt(b, [{ t: "Cloner", dis: !S.length, f: () => S.forEach((d) => cloneD(d, c)) }, { t: "Copier" + (S.length > 1 ? ` (${S.length})` : ""), k: "Ctrl+C", dis: !S.length, f: () => copyDraws(S, c) }]); return; }
     if (g("data-tmove")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tmove]"), one = S.length === 1 ? S[0] : null, mvG = (gid) => { snap(); S.forEach((d) => { if (gid) d.grp = gid; else delete d.grp; }); drawChanged(); renderTree(); };
       menuAt(b, [{ t: "Nouveau groupe", dis: !S.length, f: () => { const ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); mvG(ng.id); } }, ...GV.map((x) => ({ t: x.name, ic: TVI.folder, dis: !S.length, f: () => mvG(x.id) })), { t: "Hors groupe", dis: !S.length, f: () => mvG(null) }, "-",
         { t: "Mettre au premier plan", dis: !one, f: () => zMove(one, c, 1e9) }, { t: "Avancer d'un niveau", dis: !one, f: () => zMove(one, c, 1) }, { t: "Reculer d'un niveau", dis: !one, f: () => zMove(one, c, -1) }, { t: "Mettre en arrière-plan", dis: !one, f: () => zMove(one, c, -1e9) }]); return; }
@@ -17107,13 +17107,50 @@ const curC = () => activeCell();
 /** v1.118.0 : copier un dessin = garde la vue d'où il vient (plage de prix visible) et remplace le presse-papiers système
  *  par un texte, pour que Ctrl+V colle le dessin et pas une ancienne capture d'écran restée dans le presse-papiers */
 function clipSet(v, c) { if (v && v.kind !== "ind" && c) { try { const G = c.geo(); v._from = { und: undOf(c.st.sym), top: G.p(0), bot: G.p(G.H) }; } catch (e) { /* */ } } DS.clip = v;
-  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v && v.kind === "ind" ? "Indicateur copié (Inner Circle Trader)" : "Dessin copié (Inner Circle Trader)").catch(() => {}); } catch (e) { /* */ } }
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v && v.kind === "ind" ? "Indicateur copié (Inner Circle Trader)" : v && v.kind === "draws" && v.L.length > 1 ? "Dessins copiés (Inner Circle Trader)" : "Dessin copié (Inner Circle Trader)").catch(() => {}); } catch (e) { /* */ } }
 /** dessin collé : s'il vient d'un autre actif (NQ → ES) ou s'il serait hors de la vue, il est replacé dans la plage de prix (et de temps) visible */
 function clipPlace(cp, c) { const G = c.geo(), top = G.p(0), bot = G.p(G.H), f = cp._from; delete cp._from; if (!fin(top) || !fin(bot) || !cp.p || !cp.p.length) return;
   const lo = Math.min(top, bot), hi = Math.max(top, bot), ps = cp.p.map((q) => q.p).filter(fin), out = ps.some((p) => p < lo || p > hi), other = f && f.und && f.und !== undOf(c.st.sym);
   if (ps.length && (other || out)) { if (f && fin(f.top) && fin(f.bot) && f.top !== f.bot && other) { const k = (top - bot) / (f.top - f.bot); cp.p.forEach((q) => { if (fin(q.p)) q.p = bot + (q.p - f.bot) * k; }); }
     else { const mid = (Math.min(...ps) + Math.max(...ps)) / 2, d = (lo + hi) / 2 - mid; cp.p.forEach((q) => { if (fin(q.p)) q.p += d; }); } }
   try { const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (r) { const L = cp.p.map((q) => G.li(q.t)); if (L.every((l) => l < r.from || l > r.to)) { const dl = Math.round((r.from + r.to) / 2 - Math.min(...L)); cp.p.forEach((q) => (q.t = G.tOfL(G.li(q.t) + dl))); } } } catch (e) { /* */ } }
+/* ---------- v1.134.0 : plusieurs dessins à la fois (Ctrl+A, copier / coller une sélection, dossiers suivis) ---------- */
+/** sélection courante : tous les dessins choisis (Ctrl / Maj + clic dans l'arborescence ou sur le graphique, rectangle, Ctrl+A), dans l'ordre des calques */
+function selDraws() { const S = new Set(TSEL); if (DS.sel) S.add(DS.sel); const out = []; if (!S.size) return out; for (const k in DRAW) DRAW[k].forEach((d) => { if (S.has(d.id)) out.push(d); }); return out; }
+/** Ctrl+A : sélectionne tous les dessins du graphique actif, ceux de son arborescence (et seulement ceux de la recherche si elle filtre) */
+function selectAllD() { const c = curC(); if (!c) return; let L = drawsOf(c.st.sym).filter((d) => c.syncOk(d)); const q = STATE.panel === "tree" ? treeQ.trim().toLowerCase() : "";
+  if (q) L = L.filter((d) => dName(d).toLowerCase().includes(q) || (T[d.tool] && T[d.tool].n.toLowerCase().includes(q)));
+  if (!L.length) { toast("Aucun dessin sur ce graphique"); return; } if (L.length === 1) { selectD(L[0], c); return; }
+  TSEL.clear(); L.forEach((d) => TSEL.add(d.id)); DS.sel = L[L.length - 1].id; hideFloat(); CELLS.forEach((cc) => cc.redraw()); refreshTree();
+  toast(`${L.length} dessins sélectionnés : Ctrl+C pour les copier, Suppr pour les retirer`); }
+/** copie un ou plusieurs dessins, avec le nom de leur dossier pour le retrouver (ou le recréer) là où on les colle */
+function copyDraws(S, c) { S = (S || selDraws()).filter(Boolean); c = c || curC(); if (!S.length) return false; const groups = {};
+  S.forEach((d) => { if (!d.grp || groups[d.grp]) return; const k = Object.keys(DRAW).find((x) => DRAW[x].includes(d)), g = k ? dGroups(k).find((x) => x.id === d.grp) : null; if (g) groups[d.grp] = g.name; });
+  clipSet({ kind: "draws", L: JSON.parse(JSON.stringify(S)), groups }, c); toast(S.length > 1 ? `${S.length} dessins copiés : Ctrl+V pour les coller` : "Dessin copié"); return true; }
+/** colle le presse-papiers des dessins (un ou plusieurs, ensemble) :
+ *  - sur le graphique d'où ils viennent (les originaux y sont) : décalés de 3 bougies (un dessin seul est aussi ramené dans la vue, comme avant) ;
+ *  - ailleurs sur le même actif (autre onglet, autre mise en page, autre graphique) : à l'identique, aux mêmes bougies et aux mêmes prix ;
+ *  - sur un autre actif (NQ → ES) : replacés ensemble dans la vue, sans bouger les uns par rapport aux autres.
+ *  Chaque dessin garde son dossier : le même s'il est visible ici, sinon un dossier du même nom (créé au besoin). */
+function pasteDraws(c) { const clip = DS.clip; c = c || curC(); if (!clip || clip.kind === "ind" || !c || !c.DB || !c.DB.length) return;
+  const src = (clip.kind === "draws" ? clip.L : [clip]).filter((d) => d && Array.isArray(d.p) && d.p.length); if (!src.length) return;
+  const from = clip._from || null, u = undOf(c.st.sym), G = c.geo(), list = drawsOf(c.st.sym), here = list.filter((x) => c.syncOk(x)), lay = curLay();
+  const same = src.some((d) => here.some((x) => x.id === d.id)), other = !!(from && from.und && from.und !== u);
+  const GR = dGroups(u).slice(), seen = (g) => g.lay === lay || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(lay)) || here.some((x) => x.grp === g.id);
+  const names = clip.groups || {}, gmap = {}; let made = false;
+  const grpFor = (gid) => { if (!gid) return null; if (gid in gmap) return gmap[gid]; let g = GR.find((x) => x.id === gid && seen(x));
+    if (!g && names[gid]) g = GR.find((x) => x.name === names[gid] && seen(x)) || null;
+    if (!g && names[gid]) { g = { id: uid(), name: names[gid], open: true, lay }; GR.push(g); made = true; }
+    return (gmap[gid] = g ? g.id : null); };
+  snap();
+  const out = src.map((d0) => { const cp = stampD(JSON.parse(JSON.stringify(d0)), c, true); delete cp._from; delete cp.anch; cp.id = uid(); cp.sym = u;
+    cp.p = cp.p.map((q) => (same ? { t: G.tOfL(G.li(q.t) + 3), p: q.p } : Object.assign({}, q)));
+    const g = grpFor(cp.grp); if (g) cp.grp = g; else delete cp.grp; return cp; });
+  // un seul dessin sur son graphique : ramené dans la vue comme avant ; autre actif : tous les points ensemble (la sélection garde sa forme)
+  if (other || (same && out.length === 1)) clipPlace({ p: [].concat(...out.map((d) => d.p)), _from: from }, c);
+  if (made) dGroupsSet(u, GR); out.forEach((cp) => list.push(cp));
+  if (out.length === 1) { selectD(out[0], c); drawChanged(out[0]); return; }
+  TSEL.clear(); out.forEach((d) => TSEL.add(d.id)); DS.sel = out[out.length - 1].id; hideFloat(); drawChanged(); toast(`${out.length} dessins collés (Ctrl+Z pour annuler)`); }
 const KDEF = [
   ["reset", "Recentrer / réinitialiser le graphique", ["Alt+R"], () => resetChart(curC())], ["rth", "Basculer ETH / RTH", ["Alt+Shift+E"], toggleRTH], ["goto", "Aller à la date", ["Alt+G", "Ctrl+G"], openGoto],
   ["line", "Ligne ⇄ bougies", ["Alt+L"], () => { const c = curC(); targets("iv").forEach((x) => x.setType(c.st.type === "line" ? (c.st.prevType || "candles") : (c.st.prevType = c.st.type, "line"))); }],
@@ -17131,7 +17168,8 @@ const KDEF = [
   ["vline", "Ligne verticale", ["Alt+V"], () => toolNow("vline")], ["xline", "Ligne croisée", ["Alt+C"], () => toolNow("xline")], ["fib", "Retracement de Fibonacci", ["Alt+F"], () => setTool("fib")], ["rect", "Rectangle", ["Alt+E"], () => setTool("rect")],
   ["long", "Position longue", ["Alt+Shift+B"], () => setTool("long")], ["short", "Position courte", ["Alt+Shift+V"], () => setTool("short")],
   ["undo", "Annuler", ["Ctrl+Z"], () => undoRedo(false)], ["redo", "Rétablir", ["Ctrl+Y", "Ctrl+Shift+Z"], () => undoRedo(true)], ["del", "Supprimer le dessin sélectionné", ["Delete", "Backspace", "Clic molette"], deleteSel],
-  ["copy", "Copier le dessin", ["Ctrl+C"], () => { const d = selD(); if (d) { clipSet(JSON.parse(JSON.stringify(d)), curC()); toast("Dessin copié"); } }], ["paste", "Coller le dessin", ["Ctrl+V"], () => { if (!DS.clip) return; if (DS.clip.kind === "ind") { pasteInd(curC(), DS.clip.x); return; } const c = curC(); snap(); const cp = stampD(JSON.parse(JSON.stringify(DS.clip)), c, true); cp.id = uid(); delete cp.anch; cp.sym = undOf(c.st.sym); const G = c.geo(); cp.p = cp.p.map((q) => ({ t: G.tOfL(G.li(q.t) + 3), p: q.p })); clipPlace(cp, c); drawsOf(c.st.sym).push(cp); selectD(cp, c); drawChanged(cp); }],
+  ["selall", "Sélectionner tous les dessins", ["Ctrl+A"], selectAllD],
+  ["copy", "Copier les dessins sélectionnés", ["Ctrl+C"], () => copyDraws(null, curC())], ["paste", "Coller les dessins", ["Ctrl+V"], () => { if (!DS.clip) return; if (DS.clip.kind === "ind") { pasteInd(curC(), DS.clip.x); return; } pasteDraws(curC()); }],
   ["zin", "Zoom avant", ["Ctrl+ArrowUp"], () => zoomBy(0.8)], ["zout", "Zoom arrière", ["Ctrl+ArrowDown"], () => zoomBy(1.25)], ["left", "Défiler à gauche", ["ArrowLeft"], () => scrollBy(-10)], ["right", "Défiler à droite", ["ArrowRight"], () => scrollBy(10)],
   ["tabNew", "Nouvel onglet", ["Ctrl+T"], () => tabNew()], ["tabDup", "Dupliquer l'onglet", ["Ctrl+U"], () => tabDup()], ["tabReload", "Recharger l'onglet", ["Ctrl+R"], tabReload], ["tabClose", "Fermer l'onglet", ["Ctrl+W"], () => tabClose()],
   ["tabNext", "Onglet suivant", ["Ctrl+Tab", "Ctrl+PageDown"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i + 1) % L.length].id); }], ["tabPrev", "Onglet précédent", ["Ctrl+Shift+Tab", "Ctrl+PageUp"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i - 1 + L.length) % L.length].id); }],
@@ -18094,7 +18132,7 @@ function onView() { document.body.classList.toggle("on-gr", viewOn()); if (viewO
 new MutationObserver(onView).observe(document.getElementById("v-graphique"), { attributes: true, attributeFilter: ["class"] });
 onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
-window.grApi = { TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>
