@@ -2,6 +2,24 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.126.0] — 2026-12-06
+### Ajouté
+- **Journal de trading : nouvel onglet « Performance »**, sur tes positions TopstepX, après frais.
+  - **En haut** : net après frais (avec le brut et les frais), espérance par position en $ et en R, profit factor, drawdown max (le plus long et celui en cours), série en cours avec tes records, jours verts.
+  - **« Ce que disent tes chiffres »** : ton seuil de rentabilité, ton meilleur et ton pire créneau, tes meilleures et pires heures d'entrée, tes résultats après une perte, selon l'avis du matin et les jours de news, et le poids de ton meilleur jour.
+  - **Courbe d'équité** nette et brute (l'écart entre les deux, ce sont tes frais), avec le drawdown juste en dessous. Passe la souris, le doigt ou les flèches du clavier pour lire chaque position.
+  - **Distribution des R** et **heure d'entrée** à New York, par tranches de 15 min, 30 min ou 1 h.
+  - **Jour × killzone** : net, espérance, % de gagnants ou nombre de positions, pour chaque jour de la semaine et chaque killzone de ta Checklist.
+  - **Contexte** : tes résultats selon l'avis du check-in du matin, les jours avec ou sans news rouge, et dans tes règles ou non.
+  - **Séries** : ton % de gagnants après une perte, après deux pertes d'affilée et après un gain.
+  - **Par setup** (Model, PDA HTF, PD Array M1, prise de liquidité, macro, note, sens, contrat) et **par compte**, avec le drawdown de chaque compte.
+  - **Comparer deux périodes** : ce mois-ci et le mois dernier, cette semaine et la précédente, 30 ou 90 jours, ou tes propres dates. Les chiffres côte à côte avec l'écart, et les deux courbes.
+  - Le R vient de tes tags « RR fait » ou « Risque », sinon de la fiche Notion liée, sinon du risque par trade de ton check-in.
+- **Hexagone de performance** (Stats TopstepX) : un 6e axe, **Discipline**. C'est la part de tes positions sans règle du plan cassée, sans erreur taguée et avec le plan respecté (« Entre les deux » compte pour moitié).
+
+### Corrigé
+- Journal de trading sur téléphone : la barre d'onglets défile pour de bon et se place sur l'onglet ouvert.
+
 ## [1.125.0] — 2026-12-06
 ### Ajouté
 - **Journal de trading : nouvel onglet « Discipline »**. Ton plan du matin est vérifié sur tes trades TopstepX, position par position.

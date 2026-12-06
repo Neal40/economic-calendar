@@ -1394,7 +1394,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .bt-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}.bt-table th,.bt-table td{border-bottom:1px solid #e3e5ea;padding:5px 8px;text-align:left}
 .nauto.on{background:#1f7a3a!important;color:#fff!important}.nauto:not(.on){opacity:.75}
 body.jt-neal-on .jt-tsx,body:not(.jt-neal-on) .jt-neal{display:none!important}
-body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx,body.jt-disc-on .jt-tsx{display:none!important}
+body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx,body.jt-disc-on .jt-tsx,body.jt-perf-on .jt-tsx{display:none!important}
 .tx-jt{width:100%;border-collapse:collapse;font-size:14px}.tx-jt th{color:var(--mut);font-weight:400;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.tx-jt td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.tx-jt tr[data-id]:hover td{background:#10141a}
 .rv-new{background:#2f54eb!important;border:none!important;color:#fff!important;font-weight:600}
 .rv-add{float:left;visibility:hidden;background:#26262d;border:none;color:#e3e4ea;border-radius:4px;width:20px;height:20px;line-height:18px;cursor:pointer;font-size:15px;margin-right:4px}
@@ -2409,6 +2409,7 @@ body.calm #thFx *,body.calm #thTicker .tk,body.calm .side .who .av{animation:non
 /* ---------- Journal › Discipline (v1.125.0) ---------- */
 .ds-head{margin:0 0 14px;align-items:center;gap:10px;flex-wrap:wrap}
 .jtabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.jtabs::-webkit-scrollbar{display:none}.jtabs .rv-tab{white-space:nowrap;flex:none}
+#v-journal .jtop>.acts{max-width:100%;min-width:0} /* v1.126.0 : la barre des onglets défile au lieu de déborder sur téléphone */
 .ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;margin-bottom:14px}
 .ds-grid .panel+.panel{margin-top:0}
 .ds-ins{margin:0;padding-left:18px;line-height:1.75;color:#c9cbd2}
@@ -2421,6 +2422,70 @@ body.calm #thFx *,body.calm #thTicker .tk,body.calm .side .who .av{animation:non
 .ds-chip{display:inline-block;margin:1px 4px 1px 0;padding:2px 7px;border-radius:5px;font-size:11.5px;background:rgba(255,92,101,.1);color:#ffb3b8;white-space:nowrap}
 .ds-days td:first-child{white-space:nowrap}.ds-days td:nth-child(4){white-space:nowrap}
 .ds-cfg{margin-bottom:14px}.ds-cfg input[type=checkbox]{width:18px;height:18px;accent-color:#2f54eb;margin:0}
+/* ---------- Journal › Performance (v1.126.0) ---------- */
+#jtPerf{--pa-acc:#5b7cff;--pa-up:#2fd37c;--pa-dn:#ff5c65;--pa-grid:rgba(255,255,255,.07);--pa-zero:rgba(255,255,255,.3);--pa-ax:#8b8d98;--pa-ink:#e6e8ef;--pa-mute:#737887;--pa-surf:#0e0e11;--pa-tipbg:#16171b;--pa-tipline:#2a2b31}
+body.noir #jtPerf{--pa-up:#3ddc97;--pa-acc:#7d97ff;--pa-surf:#0a0a0c}
+body.thx #jtPerf{--pa-acc:var(--acc,#5b7cff);--pa-up:var(--up,#2fd37c);--pa-dn:var(--dn,#ff5c65);--pa-ax:var(--muted,#8b8d98);--pa-ink:var(--ink,#e6e8ef);--pa-surf:#05070a;--pa-tipbg:var(--modal,#16171b);--pa-tipline:var(--line,#2a2b31)}
+body.pnl-on #jtPerf,body.pnl-on #jtPerf .panel,body.pnl-on #jtPerf .kpi{--pa-up:var(--pnl-up);--pa-dn:var(--pnl-dn)}
+.pa-sel{background:#141418;border:1px solid #24242b;color:#e3e4ea;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;max-width:320px;color-scheme:dark}
+body.noir .pa-sel{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);border-radius:12px}
+body.thx .pa-sel{background:var(--field);border-color:var(--line);color:var(--ink)}
+.pa-ph{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:0 0 12px}.pa-ph .ptitle{margin:0}
+.pa-seg .rv-tab{padding:4px 10px;font-size:12px}
+.pa-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container main (max-width:900px){.pa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container main (max-width:480px){.pa-kpis{grid-template-columns:1fr}}
+.pa-ch{position:relative}
+.pa-ch svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.pa-ch:focus{outline:none}.pa-ch:focus-visible{outline:2px solid var(--pa-acc);outline-offset:4px;border-radius:6px}
+.pa-g{stroke:var(--pa-grid);stroke-width:1;shape-rendering:crispEdges}
+.pa-z{stroke:var(--pa-zero);stroke-width:1;shape-rendering:crispEdges}
+.pa-t{fill:var(--pa-ax);font-size:11px;font-variant-numeric:tabular-nums}
+.pa-ann{fill:var(--pa-ink);font-weight:600}
+.pa-end{fill:var(--pa-ax);font-weight:600}.pa-endn{fill:var(--pa-ink)}
+.pa-val{fill:var(--pa-ink);font-weight:600}
+.pa-net{fill:none;stroke:var(--pa-acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.pa-gross{fill:none;stroke:var(--pa-mute);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.pa-uwa{fill:color-mix(in srgb,var(--pa-dn) 16%,transparent)}
+.pa-uwl{fill:none;stroke:var(--pa-dn);stroke-width:1.5;stroke-linejoin:round}
+.pa-up{fill:var(--pa-up)}.pa-dn{fill:var(--pa-dn)}.pa-nil{fill:var(--pa-mute)}
+.pa-col{cursor:default}.pa-col.on rect{fill:rgba(255,255,255,.045)}.pa-col.on path{filter:brightness(1.25)}
+.pa-xh{stroke:var(--pa-ink);stroke-opacity:.35;stroke-width:1}
+.pa-dot{stroke:var(--pa-surf);stroke-width:2}.pa-dotn{fill:var(--pa-acc)}.pa-dotg{fill:var(--pa-mute)}.pa-dotdn{fill:var(--pa-dn)}
+.pa-tip{position:absolute;left:0;top:0;z-index:5;min-width:180px;max-width:270px;pointer-events:none;background:var(--pa-tipbg);border:1px solid var(--pa-tipline);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.35;color:var(--pa-ink);box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transition:opacity .12s}
+.pa-th{font-weight:600}.pa-ts{color:var(--pa-ax);margin:1px 0 2px}
+.pa-tr{display:flex;justify-content:space-between;gap:16px;margin-top:3px}.pa-tr span{color:var(--pa-ax)}.pa-tr b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pa-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--pa-ax);margin:0 0 6px}
+.pa-ph .pa-leg{margin:0}
+.pa-leg i{display:inline-block;width:16px;height:2px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.pa-ln{background:var(--pa-acc)}.pa-lg{background:var(--pa-mute)}.pa-leg i.pa-ld{height:8px;background:color-mix(in srgb,var(--pa-dn) 40%,transparent);box-shadow:inset 0 2px 0 var(--pa-dn)}
+.pa-heatw{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.pa-heat{border-collapse:separate;border-spacing:3px;width:100%;font-size:12.5px}
+.pa-heat th{font-weight:600;color:var(--pa-ax);padding:4px 6px 6px;text-align:center;white-space:nowrap;font-size:12px;vertical-align:bottom}
+.pa-heat th small{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:1px}
+.pa-heat tbody th{text-align:left;color:var(--pa-ink);font-weight:500;padding-right:10px;vertical-align:middle}
+.pa-hc{position:relative;isolation:isolate;text-align:center;padding:7px 6px;border-radius:6px;min-width:70px;background:rgba(255,255,255,.025);font-variant-numeric:tabular-nums}
+.pa-hc::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--hc,transparent);opacity:calc(var(--ho,0) * var(--pa-heatk,1))}
+body.th-ict #jtPerf,body.pnl-mono #jtPerf{--pa-heatk:.55} /* couleurs très claires : cases plus pâles, texte lisible */
+.pa-hc b{display:block;font-weight:600;color:var(--pa-ink)}.pa-hc small{display:block;color:var(--pa-ax);font-size:11px;margin-top:1px}
+.pa-hc.pa-he{color:var(--pa-mute)}
+.pa-heat .pa-tot{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.pa-heat thead .pa-tot,.pa-heat td.pa-tot:empty{box-shadow:none;background:none}
+.pa-totr th{padding-top:8px}
+.pa-sub td{color:#8b8d98;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding-top:14px!important}
+.pa-ser{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@container main (max-width:700px){.pa-ser{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pa-ser>div{border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:10px 12px;background:rgba(255,255,255,.02)}
+.pa-ser small{display:block;font-size:12px;color:#8b8d98}.pa-ser b{display:block;font-size:20px;font-weight:600;margin-top:3px}.pa-ser i{font-style:normal;font-size:11.5px;color:#6f727d}
+body.thx .pa-ser>div{border-color:var(--line)}
+.pa-grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,620px),1fr))}
+.pa-tw{overflow-x:auto;max-width:100%}.pa-tw .tbl td:first-child{min-width:120px}
+.pa-cmp{margin-bottom:14px}
+.pa-cmpctl{margin:0 0 14px}.pa-cmpctl label{font-size:13px;color:#9a9ca7}
+.pa-dates{display:inline-flex;gap:6px;align-items:center}.pa-dates b{font-size:12px;color:#9a9ca7;margin-right:2px}
+.pa-cmpgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+@container main (max-width:900px){.pa-cmpgrid{grid-template-columns:1fr}}
+.pa-ctbl th{white-space:nowrap}.pa-ctbl th small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:#6f727d;font-size:11px;margin-top:2px}
 /* ---------- Checklist › Après la session (v1.125.0) ---------- */
 #v-checklist .ck-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:520px){#v-checklist .ck-tabs button{padding:4px 3px}#v-checklist .ck-tabs button span{font-size:13px}#v-checklist .ck-tabs small{font-size:11px}}
@@ -2657,7 +2722,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <div class="jtop">
     <div><h2>Journal de trading</h2><p class="lead" style="margin:0"><span id="jSync" class="jt-tsx">Stats TopstepX par compte.</span><span class="jt-neal" id="rvStampJ"></span></p></div>
     <div class="acts">
-      <div class="rv-tabs jtabs"><button class="rv-tab jtab on" data-jt="tsx">Stats TopstepX</button><button class="rv-tab jtab" data-jt="neal">Journal de Neal</button><button class="rv-tab jtab" data-jt="bt">Journal backtest</button><button class="rv-tab jtab" data-jt="p80">20/80</button><button class="rv-tab jtab" data-jt="disc">Discipline</button></div>
+      <div class="rv-tabs jtabs"><button class="rv-tab jtab on" data-jt="tsx">Stats TopstepX</button><button class="rv-tab jtab" data-jt="neal">Journal de Neal</button><button class="rv-tab jtab" data-jt="bt">Journal backtest</button><button class="rv-tab jtab" data-jt="p80">20/80</button><button class="rv-tab jtab" data-jt="perf">Performance</button><button class="rv-tab jtab" data-jt="disc">Discipline</button></div>
       <button class="btn jt-neal" id="rvSync2">⟳ Synchroniser Notion</button><button class="btn gray jt-neal nauto" id="rvAuto2" title="Synchro automatique app ⇄ Notion">Synchro Notion : On</button>
       <button class="btn jt-tsx" id="jSyncBtn" hidden title="Récupère tes comptes et tes trades TopstepX (mode de connexion : Paramètres › Profil › Connexion TopstepX)">⟳ Synchro TopstepX</button>
       <span class="jt-tsx" id="jRecWrap" hidden style="position:relative"><button class="btn gray" id="jRecBtn" title="Récupérer un compte qui a disparu de TopstepX (challenge passé, compte fermé…)">＋ Récupérer un compte</button>
@@ -2759,6 +2824,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <div id="jtNeal" hidden><div id="rvBodyJ"></div></div>
   <div id="jtBt" hidden></div>
   <div id="jtP80" hidden></div>
+  <div id="jtPerf" hidden></div>
   <div id="jtDisc" hidden></div>
 </div></section>
 <section class="view" id="v-review"><div class="page" style="max-width:none;padding:26px 28px 60px">
@@ -3055,6 +3121,7 @@ if((S.seedV||1)<5){ // v1.57 : semaine du 16 nov. (Warsh, Waller) + plans du jou
 const tOrd=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t||"");if(!m)return /all day/i.test(t)?-1:9999;return (+m[1]%12+(m[3].toUpperCase()==="PM"?12:0))*60+ +m[2]};
 for(const k in S.events) S.events[k].sort((a,b)=>(a.k!=="ev")-(b.k!=="ev")||tOrd(a.t)-tOrd(b.t));
 window.calEvents=k=>(S.events[k]||[]); // utilisé par le backtesteur (news sous les bougies)
+window.calMonths=()=>new Set(Object.keys(S.events).filter(k=>(S.events[k]||[]).some(e=>e&&e.i==="high")).map(k=>k.slice(0,7))); // Journal › Performance : mois couverts par le calendrier
 S.seedV=5; SEED.seedV=5;
 if(S.brand&&S.brand.name===undefined){S.brand.name="Neal";} if(S.brand&&!S.brand.notion) S.brand.notion=SEED.brand.notion; S.subs=S.subs||[]; S.bills=S.bills||[]; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 const DS=window.desktop;
@@ -3465,7 +3532,7 @@ function loadFJ(){ if(fjLoaded) return; fjLoaded=true; const box=$("fjBox"); con
 function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v.slice(0,i)==="backtest"){ sub=v.slice(i+1).replace(/[^a-z0-9/_-]/gi,""); v="backtest"; } } if(!VIEWS.includes(v)) v="calendrier"; // v1.67 : pages du Backtesteur (#backtest/sessions, #backtest/chart…)
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
   document.querySelectorAll(".nav[data-go]").forEach(x=>x.classList.toggle("on",x.dataset.go===v));
-  if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on","jt-disc-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); document.body.classList.toggle("jt-disc-on", t==="disc"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); }
+  if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on","jt-disc-on","jt-perf-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); document.body.classList.toggle("jt-disc-on", t==="disc"); document.body.classList.toggle("jt-perf-on", t==="perf"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); if(t==="perf") setTimeout(()=>window.perfRender&&perfRender(),0); setTimeout(jtabCenter,0); }
   if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus"].includes(v) && window.comptesRender) comptesRender(v);
   if(v==="excalidraw"&&window.exdShow) exdShow(); else if(window.exdHide) exdHide();
   if(v==="saison"&&window.saisonShow) saisonShow(); if(v==="checklist"&&window.ckShow) ckShow(); if(v==="financialjuice") loadFJ(); if(v==="marche"&&window.marcheShow) marcheShow(); if(v==="profil"){ loadProfile(); if(window.appVerRender) appVerRender(); navOrdDraw(); } if(v==="skillia"){ setTimeout(()=>window.profilRender&&profilRender(),0); if(window.comptesLoad) comptesLoad().then(()=>window.profilRender&&profilRender()); } if(v==="affiliation") renderAff(); if(v==="abonnement") renderSubs(); if(v==="factures") renderBills(); if(v==="journal") setTimeout(()=>window.jdash&&jdash.redraw(),0); if(v==="backtest") setTimeout(()=>window.bt&&(bt.route?bt.route(sub):bt.show()),0); if(v==="copier") setTimeout(()=>window.copierUI&&copierUI.show(),0);
@@ -3474,12 +3541,13 @@ function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v
 }
 document.querySelectorAll("[data-go]").forEach(x=>x.addEventListener("click",()=>go(x.dataset.go)));
 document.querySelectorAll("[data-grp]").forEach(x=>x.addEventListener("click",()=>{ $(x.dataset.grp).classList.toggle("closed"); }));
-function jtab(t){ document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); $("jtTsx").hidden = t!=="tsx"; $("jtNeal").hidden = t!=="neal"; $("jtBt").hidden = t!=="bt"; $("jtP80").hidden = t!=="p80"; document.body.classList.toggle("jt-p80-on", t==="p80"); $("jtDisc").hidden = t!=="disc"; document.body.classList.toggle("jt-disc-on", t==="disc"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0);
+function jtabCenter(){ const ab=document.querySelector(".jtab.on"), bar=ab&&ab.parentNode; if(bar&&bar.scrollWidth>bar.clientWidth) bar.scrollLeft=Math.max(0, bar.scrollLeft+ab.getBoundingClientRect().left-bar.getBoundingClientRect().left-bar.clientWidth/2+ab.offsetWidth/2); }
+function jtab(t){ document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); $("jtTsx").hidden = t!=="tsx"; $("jtNeal").hidden = t!=="neal"; $("jtBt").hidden = t!=="bt"; $("jtP80").hidden = t!=="p80"; document.body.classList.toggle("jt-p80-on", t==="p80"); $("jtDisc").hidden = t!=="disc"; document.body.classList.toggle("jt-disc-on", t==="disc"); $("jtPerf").hidden = t!=="perf"; document.body.classList.toggle("jt-perf-on", t==="perf"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); if(t==="perf") setTimeout(()=>window.perfRender&&perfRender(),0);
   document.querySelectorAll(".jtab").forEach(b=>b.classList.toggle("on", b.dataset.jt===t)); try{localStorage.setItem("econcal-jtab",t)}catch(e){}
-  { const ab=document.querySelector(".jtab.on"), bar=ab&&ab.parentNode; if(bar&&bar.scrollWidth>bar.clientWidth) bar.scrollLeft=Math.max(0, ab.offsetLeft-bar.clientWidth/2+ab.offsetWidth/2); }
-  if(t==="tsx") setTimeout(()=>window.jdash&&jdash.redraw(),0); else if(t!=="p80"&&t!=="disc") setTimeout(()=>window.reviewRender&&reviewRender(),0); }
+  jtabCenter();
+  if(t==="tsx") setTimeout(()=>window.jdash&&jdash.redraw(),0); else if(t!=="p80"&&t!=="disc"&&t!=="perf") setTimeout(()=>window.reviewRender&&reviewRender(),0); }
 document.querySelectorAll(".jtab").forEach(b=>b.onclick=()=>jtab(b.dataset.jt));
-try{ const t=localStorage.getItem("econcal-jtab"); if(t==="neal"||t==="bt"||t==="p80"||t==="disc") jtab(t); }catch(e){}
+try{ const t=localStorage.getItem("econcal-jtab"); if(t==="neal"||t==="bt"||t==="p80"||t==="disc"||t==="perf") jtab(t); }catch(e){}
 const NARROW=1100, isNarrow=()=>innerWidth<NARROW;
 const miniPref=()=>{ try{return !!localStorage.getItem("econcal-mini")}catch(e){return false} };
 $("miniBtn").onclick=()=>{ $("app").classList.toggle("mini"); if(!isNarrow()) try{localStorage.setItem("econcal-mini",$("app").classList.contains("mini")?"1":"")}catch(e){} };
@@ -4388,12 +4456,18 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     try { if (A && A.state && A.state.macro) for (const r of A.state.macro.rows) { if (typeof r["RR fait"] !== "number") continue; const h = A.tsxMatch(r);
       if (h && h.some((t) => c._all || String(t["ID TopstepX"]) === String(c["ID TopstepX"]))) L.push(r["RR fait"]); } } catch (e) {}
     return { n: L.length, avg: L.length ? d3.mean(L) : null }; };
+  /* Discipline de l'hexagone (v1.126.0) = part des positions propres : aucune règle du plan cassée, aucune erreur taguée, plan respecté (« Entre les deux » compte pour moitié),
+     sur les positions où une règle ou un de ces tags s'applique (mêmes positions et règles que Journal › Discipline) */
+  const discOf = (c) => { const A = window.discAPI; if (!A || !A.calc) return { n: 0, v: null };
+    const T = (dash.data("fills_calc").data || []).filter((t) => c._all || t["ID TopstepX"] === String(c["ID TopstepX"])); let n = 0, sc = 0;
+    try { for (const g of A.calc(T).pos) { if (!g.applied.length && g.plan == null && !g.errs.length) continue; n++; sc += (g.broken.length || g.errs.length ? 0 : 1) * (g.plan == null ? 1 : g.plan); } } catch (e) { return { n: 0, v: null }; }
+    return { n, v: n ? sc / n : null }; };
   const hexaStats = (c) => {
     const T = (dash.data("fills_calc").data || []).filter((t) => c._all || t["ID TopstepX"] === String(c["ID TopstepX"])).sort((a, b) => String(a.Entry).localeCompare(String(b.Entry)));
     const start = Number(c["Solde de départ"]) || 50000; let bal = start, peak = start, dd = 0;
     for (const t of T) { bal += t["Net P&L"]; peak = Math.max(peak, bal); dd = Math.max(dd, peak - bal); }
-    const rk = riskOf(c), rr = rrFaitOf(c);
-    return { Winrate: Number(c["Trade Win %"]) || 0, RR: rr.avg, _rr: rr, DD: (dd / start) * 100, Positions: Number(c["Total Trades"]) || 0, Risque: rk.pct, _risk: rk };
+    const rk = riskOf(c), rr = rrFaitOf(c), ds = discOf(c);
+    return { Winrate: Number(c["Trade Win %"]) || 0, RR: rr.avg, _rr: rr, DD: (dd / start) * 100, Positions: Number(c["Total Trades"]) || 0, Risque: rk.pct, _risk: rk, Discipline: ds.v, _disc: ds };
   };
   R().addEventListener("click", (e) => { const b = e.target.closest("[data-hx]"); if (b) dash.setParams({ hx: b.dataset.hx }); });
   dash.draw("hexa", (el) => {
@@ -4402,25 +4476,26 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     R().querySelectorAll("[data-hx]").forEach((b) => b.classList.toggle("on", b.dataset.hx === mode));
     const real = all.data.filter((a) => !a._all);
     const me = hexaStats(c), avgs = real.map(hexaStats), avg = {};
-    const AXES = [["Winrate", 1, (v) => (v * 100).toFixed(2) + "%"], ["RR", 5, (v) => (v == null ? "—" : v.toFixed(2))], ["DD", 10, (v) => v.toFixed(2) + "%"], ["Positions", Math.max(10, d3.max(avgs, (a) => a.Positions) || 0, me.Positions), (v) => String(Math.round(v))], ["Risque", 50, (v) => v.toFixed(1) + "%"]];
-    AXES.forEach(([k]) => (avg[k] = k === "RR" ? d3.mean(avgs, (a) => a.RR) ?? null : d3.mean(avgs, (a) => a[k]) || 0));
+    const AXES = [["Winrate", 1, (v) => (v * 100).toFixed(2) + "%"], ["RR", 5, (v) => (v == null ? "—" : v.toFixed(2))], ["DD", 10, (v) => v.toFixed(2) + "%"], ["Positions", Math.max(10, d3.max(avgs, (a) => a.Positions) || 0, me.Positions), (v) => String(Math.round(v))], ["Risque", 50, (v) => v.toFixed(1) + "%"], ["Discipline", 1, (v) => (v == null ? "—" : Math.round(v * 100) + "%")]];
+    const NUL = (k) => k === "RR" || k === "Discipline"; // pas de valeur → « — », pas 0
+    AXES.forEach(([k]) => (avg[k] = NUL(k) ? d3.mean(avgs, (a) => a[k]) ?? null : d3.mean(avgs, (a) => a[k]) || 0));
     const rkAll = riskOf(all.data.find((a) => a._all) || { _all: true }), rk = mode === "avg" ? rkAll : me._risk, usd0 = (v) => "$" + Math.round(v).toLocaleString("en-US");
     const rkTip = rk && rk.n ? `<div class="tl">Risque moyen : ${usd0(rk.avg)} sur 2 000 $ de vrai capital · ${rk.n} position(s)${rk.est ? `, dont ${rk.est} estimée(s) par la perte réalisée` : ""}</div><div class="tl">Règle des tranches (500 $, 250 $ sous 1 500 $ de DD) : ${rk.ok} / ${rk.n} respectée(s)</div>` : `<div class="tl">Aucun risque connu : ajoute le tag « Risque » ou le RR fait dans Notion</div>`;
     const data = mode === "avg" ? avg : me, fill = mode === "avg" ? "rgba(226,179,61,.30)" : "rgba(47,84,235,.38)", stroke = mode === "avg" ? "#e2b33d" : "#3b5bff", tagBg = mode === "avg" ? "#e2b33d" : "#2f54eb", tagFg = mode === "avg" ? "#17130a" : "#fff";
-    const W = Math.max(280, el.clientWidth || 520), H = 300, cx = W / 2, cy = H / 2 + 6, Rr = Math.min(108, W / 2 - 84);
+    const W = Math.max(280, el.clientWidth || 520), H = 300, cx = W / 2, cy = H / 2 + 6, Rr = Math.min(108, W / 2 - 84), lfs = W < 420 ? 12.5 : 14; // 6 axes : libellés un peu plus petits sur une carte étroite
     const svg = d3.select(el).append("svg").attr("width", "100%").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`);
     const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length, pt = (i, r) => [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r];
     for (let l = 1; l <= 5; l++) svg.append("polygon").attr("points", AXES.map((a, i) => pt(i, (Rr * l) / 5).join(",")).join(" ")).attr("fill", "none").attr("stroke", "#232a33");
     AXES.forEach((a, i) => { const [x, y] = pt(i, Rr); svg.append("line").attr("x1", cx).attr("y1", cy).attr("x2", x).attr("y2", y).attr("stroke", "#232a33");
-      const [lx, ly] = pt(i, Rr + 30); svg.append("text").attr("x", lx).attr("y", ly).attr("dy", "0.35em").attr("text-anchor", Math.abs(lx - cx) < 10 ? "middle" : lx > cx ? "start" : "end").attr("fill", "#eef1f5").attr("font-size", 14).attr("font-weight", 700).text(a[0]); });
+      const [lx, ly] = pt(i, Rr + 30); svg.append("text").attr("x", lx).attr("y", ly).attr("dy", "0.35em").attr("text-anchor", Math.abs(lx - cx) < 10 ? "middle" : lx > cx ? "start" : "end").attr("fill", "#eef1f5").attr("font-size", lfs).attr("font-weight", 700).text(a[0]); });
     const mp = AXES.map(([k, max], i) => pt(i, Math.max(0.04, Math.min(1, (data[k] || 0) / max)) * Rr));
     svg.append("polygon").attr("points", mp.map((p) => p.join(",")).join(" ")).attr("fill", fill).attr("stroke", stroke).attr("stroke-width", 2);
     const tip = d3.select(el).append("div").attr("class", "tsx-tip").style("opacity", 0); el.style.position = "relative";
-    AXES.forEach(([k, , f], i) => { const [x, y] = mp[i]; const txt = f(k === "RR" ? data[k] : data[k] || 0); const w = txt.length * 7 + 12;
+    AXES.forEach(([k, , f], i) => { const [x, y] = mp[i]; const txt = f(NUL(k) ? data[k] : data[k] || 0); const w = txt.length * 7 + 12;
       const g = svg.append("g").attr("transform", `translate(${x},${y})`).style("cursor", "default");
       g.append("rect").attr("x", -w / 2).attr("y", -10).attr("width", w).attr("height", 20).attr("rx", 5).attr("fill", tagBg);
       g.append("text").attr("text-anchor", "middle").attr("dy", "0.35em").attr("fill", tagFg).attr("font-size", 11.5).attr("font-weight", 700).text(txt);
-      g.on("mousemove", (ev) => { const r = el.getBoundingClientRect(); tip.html(`<div class="th">${k}</div><div class="tl" style="color:#7d9bff">Ce compte : ${f(k === "RR" ? me[k] : me[k] || 0)}</div><div class="tl" style="color:#e2b33d">Moyenne de tes ${real.length} comptes : ${f(k === "RR" ? avg[k] : avg[k] || 0)}</div>${k === "Risque" ? rkTip : k === "RR" ? `<div class="tl">RR fait moyen des setups du Journal de Neal liés à ce compte : ${me._rr.n} setup(s)${me._rr.n ? "" : " — aucun setup Notion lié avec un RR fait"}</div>` : ""}`).style("left", ev.clientX - r.left + 12 + "px").style("top", ev.clientY - r.top - 10 + "px").style("opacity", 1); })
+      g.on("mousemove", (ev) => { const r = el.getBoundingClientRect(); tip.html(`<div class="th">${k}</div><div class="tl" style="color:#7d9bff">Ce compte : ${f(NUL(k) ? me[k] : me[k] || 0)}</div><div class="tl" style="color:#e2b33d">Moyenne de tes ${real.length} comptes : ${f(NUL(k) ? avg[k] : avg[k] || 0)}</div>${k === "Discipline" ? `<div class="tl">Positions propres : aucune règle du plan cassée, aucune erreur taguée, plan respecté (« Entre les deux » compte pour moitié) · ${me._disc.n} position(s) prises en compte (Journal › Discipline)</div>` : k === "Risque" ? rkTip : k === "RR" ? `<div class="tl">RR fait moyen des setups du Journal de Neal liés à ce compte : ${me._rr.n} setup(s)${me._rr.n ? "" : " — aucun setup Notion lié avec un RR fait"}</div>` : ""}`).style("left", ev.clientX - r.left + 12 + "px").style("top", ev.clientY - r.top - 10 + "px").style("opacity", 1); })
        .on("mouseleave", () => tip.style("opacity", 0)); });
   });
 
@@ -18836,7 +18911,7 @@ function discCalc(fills, o) {
     const all = fillsAll(), N = accNames(), D = window.jdash && window.jdash.data("comptes"), comptes = D && D.status === "ok" ? D.data.filter((c) => !c._all) : [];
     if (acct !== "all" && !comptes.some((c) => String(c["ID TopstepX"]) === acct)) acct = "all";
     const head = `<div class="row2 ds-head"><b style="font-size:15px">Discipline</b>
-      <select id="dsAcct" aria-label="Compte" style="max-width:320px"><option value="all">Tous les comptes</option>${comptes.map((c) => `<option value="${esc(c["ID TopstepX"])}"${String(c["ID TopstepX"]) === acct ? " selected" : ""}>${esc(c.Nom || c["ID TopstepX"])}</option>`).join("")}</select>
+      <select id="dsAcct" class="pa-sel" aria-label="Compte"><option value="all">Tous les comptes</option>${comptes.map((c) => `<option value="${esc(c["ID TopstepX"])}"${String(c["ID TopstepX"]) === acct ? " selected" : ""}>${esc(c.Nom || c["ID TopstepX"])}</option>`).join("")}</select>
       <div class="rv-tabs" role="group" aria-label="Période">${[["30", "30 jours"], ["90", "90 jours"], ["all", "Tout"]].map(([k, l]) => `<button class="rv-tab dsper${per === k ? " on" : ""}" data-p="${k}" type="button">${l}</button>`).join("")}</div>
       <button class="btn gray" id="dsCfgBtn" type="button" aria-expanded="${cfgOpen}">Règles…</button>
       <span class="hintd" style="margin:0">Ton plan du matin, vérifié sur tes trades TopstepX, et ce que coûtent tes erreurs.</span></div>`;
@@ -18884,12 +18959,421 @@ function discCalc(fills, o) {
   window.discAPI = {
     day: (ymd) => { const all = fillsAll(); if (!all) return { has: false, pos: [], total: { n: 0, net: 0, broken: 0 } }; const rows = all.filter((t) => nyYmd(t.Entry) === ymd), R = calc(rows), N = accNames();
       return { has: true, pos: R.pos.map((p) => Object.assign({}, p, { accName: N(p.acc) })), total: R.total, rules: R.rules }; },
-    labels: LBL, cfg: () => CFG
+    labels: LBL, cfg: () => CFG,
+    calc: (rows) => calc(rows) // positions + règles du plan (Journal › Performance, axe Discipline de l'hexagone)
   };
   if (window.jdash && window.jdash.load) { const L0 = window.jdash.load; window.jdash.load = function () { const r = L0.apply(this, arguments);
     setTimeout(() => { try { alerts(); } catch (e) { console.error("règles", e); } const b = $("jtDisc"); if (b && !b.hidden) window.discRender(); if (window.ckEveRefresh) window.ckEveRefresh(); }, 0); return r; }; }
   // données déjà chargées avant ce script (version web : Journal lu tout de suite) : même passage une fois
-  setTimeout(() => { if (!fillsAll()) return; try { alerts(); } catch (e) { console.error("règles", e); } if (window.ckEveRefresh) window.ckEveRefresh(); }, 0);
+  setTimeout(() => { if (!fillsAll()) return; try { alerts(); } catch (e) { console.error("règles", e); } if (window.ckEveRefresh) window.ckEveRefresh();
+    const ts = $("jtTsx"); if (ts && !ts.hidden && window.jdash && window.jdash.redraw) window.jdash.redraw(); }, 0); // l'hexagone a pu se dessiner avant ce script (axe Discipline)
+})();
+</script>
+<script>
+/* ---------- Journal › Performance (v1.126.0) ----------
+   Onglet Journal de trading › Performance, sur les positions TopstepX (les mêmes que l'onglet Discipline, via discAPI.calc) :
+   chiffres clés après frais, phrases, courbe d'équité nette / brute avec le drawdown, distribution des R, heure d'entrée,
+   jour × killzone, séries, contexte (avis du matin, jours de news rouge, règles du plan), par setup (tags) et par compte,
+   comparaison de deux périodes. R : tag « RR fait » / « Risque », sinon fiche Notion liée, sinon risque par trade du check-in.
+   Logique pure perfCalc (marqueurs perfCalc:start/end). Réglages localStorage econcal-perf. Calcule et affiche seulement. */
+/* perfCalc:start — Journal › Performance : positions TopstepX (sortie de discCalc) → courbe d'équité nette et brute, drawdown (max, le plus long, actuel), espérance en $ et en R, distribution des R, séries, jours verts, croisement jour × killzone, heure d'entrée, contexte (avis du matin, jours de news, règles) et regroupement par compte ou par tag. Fonction pure (aucun DOM), testée par tools/check.js. */
+function perfCalc(P, o) {
+  o = o || {};
+  const rOf = o.rOf || ((g) => (g.r == null ? null : g.r));
+  const KZ = (Array.isArray(o.kz) ? o.kz : []).filter((z) => z && isFinite(z.a) && isFinite(z.b) && z.b > z.a);
+  const verdictOf = o.verdict || (() => null), newsOf = o.news || (() => null), dimOf = typeof o.dim === "function" ? o.dim : null;
+  const step = [15, 30, 60].includes(+o.bucket) ? +o.bucket : 30;
+  const r2 = (x) => Math.round(x * 100) / 100, fin = (x) => typeof x === "number" && isFinite(x);
+  const grossOf = (g) => { if (!Array.isArray(g.f) || !g.f.length) return g.net; let s = 0, ok = false; for (const t of g.f) { const v = Number(t["P&L"]); if (isFinite(v)) { s += v; ok = true; } } return ok ? r2(s) : g.net; };
+  const feesOf = (g) => r2(Math.max(0, grossOf(g) - g.net));
+  const R = (g) => { const v = rOf(g); return fin(v) ? v : null; };
+  const L = (P || []).filter((g) => g && fin(g.net) && fin(g.ms)).slice().sort((a, b) => (fin(a.xms) ? a.xms : a.ms) - (fin(b.xms) ? b.xms : b.ms) || a.ms - b.ms);
+  const xOf = (g) => (fin(g.xms) ? g.xms : g.ms);
+  /** statistiques d'une liste de positions */
+  function st(A) {
+    let n = 0, w = 0, l = 0, net = 0, gw = 0, gl = 0, rs = 0, rn = 0, gross = 0, fees = 0, size = 0;
+    for (const g of A) { n++; net += g.net; if (g.net > 0) { w++; gw += g.net; } else if (g.net < 0) { l++; gl += g.net; }
+      const r = R(g); if (r != null) { rs += r; rn++; } gross += grossOf(g); fees += feesOf(g); size += +g.size || 0; }
+    return { n, wins: w, losses: l, be: n - w - l, net: r2(net), gross: r2(gross), fees: r2(fees), wr: n ? w / n : null, exp: n ? r2(net / n) : null,
+      avgWin: w ? r2(gw / w) : null, avgLoss: l ? r2(gl / l) : null, pf: gl < 0 ? r2(gw / -gl) : null, payoff: w && l ? r2(gw / w / (-gl / l)) : null,
+      expR: rn ? r2(rs / rn) : null, rn, avgSize: n ? r2(size / n) : null };
+  }
+  /** drawdown d'une suite de positions triées par sortie : le plus haut part de 0 (début de la période) */
+  function ddOf(A) {
+    let cum = 0, peak = 0, peakI = -1, max = 0, maxAt = -1, maxPeak = -1, run = null, long = null, uw = 0; const pts = [];
+    A.forEach((g, i) => { cum = r2(cum + g.net);
+      if (cum >= peak - 1e-9) { if (run) { run.to = i; run.rec = true; if (!long || run.n > long.n) long = run; run = null; } peak = Math.max(peak, cum); peakI = i; }
+      else { uw++; if (!run) run = { from: peakI, to: i, n: 0, rec: false }; run.n++; run.to = i; }
+      const dd = r2(cum - peak); if (dd < max) { max = dd; maxAt = i; maxPeak = peakI; } pts.push({ cum, dd }); });
+    if (run && (!long || run.n > long.n)) long = Object.assign({}, run);
+    const t0 = A.length ? A[0].ms : null, msAt = (i) => (i < 0 ? t0 : xOf(A[i]));
+    const days = (a, b) => (a == null || b == null ? null : Math.max(0, Math.round((b - a) / 864e5)));
+    if (long) long.days = days(msAt(long.from), msAt(long.to));
+    let recAt = null; if (maxAt >= 0) { const top = maxPeak < 0 ? 0 : pts[maxPeak].cum; for (let i = maxAt + 1; i < pts.length; i++) if (pts[i].cum >= top - 1e-9) { recAt = i; break; } }
+    return { max: r2(-max), maxAt, maxPeak, recAt, long, cur: pts.length ? r2(-pts[pts.length - 1].dd) : 0, curN: run ? run.n : 0, uw: A.length ? uw / A.length : null, pts };
+  }
+  const all = st(L), D0 = ddOf(L);
+  // courbe d'équité : nette (après frais) et brute (avant frais), par position, dans l'ordre des sorties
+  let cg = 0; const eq = L.map((g, i) => { cg = r2(cg + grossOf(g)); return { i, id: g.id, acc: g.acc, day: g.day, ms: xOf(g), net: g.net, cum: D0.pts[i].cum, cumG: cg, dd: D0.pts[i].dd, r: R(g) }; });
+  // séries (ordre des sorties) ; « après une perte » = dernier résultat connu (sorti avant l'entrée), le même jour
+  let bw = 0, bl = 0, cw = 0, cl = 0; for (const g of L) { if (g.net > 0) { cw++; cl = 0; } else if (g.net < 0) { cl++; cw = 0; } else { cw = 0; cl = 0; } bw = Math.max(bw, cw); bl = Math.max(bl, cl); }
+  const after = { loss: { n: 0, wins: 0 }, loss2: { n: 0, wins: 0 }, win: { n: 0, wins: 0 } }, byDay = new Map();
+  for (const g of L) { if (!byDay.has(g.day)) byDay.set(g.day, []); byDay.get(g.day).push(g); }
+  for (const A of byDay.values()) { const E = A.slice().sort((a, b) => a.ms - b.ms);
+    for (const g of E) { const done = A.filter((x) => x !== g && xOf(x) <= g.ms).sort((a, b) => xOf(b) - xOf(a)); if (!done.length) continue;
+      const p1 = done[0], p2 = done[1], k = p1.net < 0 ? "loss" : p1.net > 0 ? "win" : null; if (!k) continue;
+      after[k].n++; if (g.net > 0) after[k].wins++;
+      if (k === "loss" && p2 && p2.net < 0) { after.loss2.n++; if (g.net > 0) after.loss2.wins++; } } }
+  for (const k in after) after[k].wr = after[k].n ? after[k].wins / after[k].n : null;
+  const streak = { win: bw, loss: bl, cur: cw ? { k: "win", n: cw } : cl ? { k: "loss", n: cl } : { k: null, n: 0 }, after };
+  // journées (jour de New York de l'entrée)
+  const DM = new Map(); for (const g of L) { const d = DM.get(g.day) || { day: g.day, n: 0, net: 0 }; d.n++; d.net = r2(d.net + g.net); DM.set(g.day, d); }
+  const dl = [...DM.values()].sort((a, b) => a.day.localeCompare(b.day)), green = dl.filter((d) => d.net > 0), red = dl.filter((d) => d.net < 0);
+  const best = dl.reduce((m, d) => (!m || d.net > m.net ? d : m), null), worst = dl.reduce((m, d) => (!m || d.net < m.net ? d : m), null);
+  const days = { n: dl.length, green: green.length, red: red.length, list: dl, best, worst, avgGreen: green.length ? r2(green.reduce((a, d) => a + d.net, 0) / green.length) : null,
+    avgRed: red.length ? r2(red.reduce((a, d) => a + d.net, 0) / red.length) : null, bestShare: all.net > 0 && best && best.net > 0 ? best.net / all.net : null };
+  // distribution des R : cases de 0,5 R centrées (−2 ou moins … +4 ou plus)
+  const hist = []; for (let c = -2; c <= 4 + 1e-9; c += 0.5) hist.push({ c: r2(c), n: 0, net: 0, ids: [] });
+  for (const g of L) { const r = R(g); if (r == null) continue; const c = Math.max(-2, Math.min(4, Math.round(r * 2) / 2)), h = hist[Math.round((c + 2) * 2)]; h.n++; h.net = r2(h.net + g.net); h.ids.push(g.id); }
+  // jour de la semaine × killzone (une position compte dans chaque killzone qui contient son heure d'entrée)
+  const wdOf = (ymd) => { const [y, m, d] = String(ymd).split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+  const cols = KZ.map((z) => ({ id: String(z.id), name: String(z.n), a: +z.a, b: +z.b })).concat([{ id: "_out", name: "Hors killzone", a: null, b: null }]);
+  const cellL = new Map(), colL = new Map(), rowL = new Map();
+  const push = (M, k, g) => { if (!M.has(k)) M.set(k, []); M.get(k).push(g); };
+  for (const g of L) { const wd = wdOf(g.day), ins = KZ.filter((z) => g.min >= z.a && g.min < z.b).map((z) => String(z.id)), ks = ins.length ? ins : ["_out"];
+    push(rowL, wd, g); for (const k of ks) { push(cellL, wd + "|" + k, g); push(colL, k, g); } }
+  const usedCols = cols.filter((c) => colL.has(c.id)), rows = [1, 2, 3, 4, 5].concat([6, 0].filter((d) => rowL.has(d)));
+  const grid = { cols: usedCols.map((c) => Object.assign({}, c, st(colL.get(c.id)))), rows: rows.map((wd) => ({ wd, tot: st(rowL.get(wd) || []), cells: usedCols.map((c) => st(cellL.get(wd + "|" + c.id) || [])) })) };
+  // heure d'entrée (New York), par tranche de 15, 30 ou 60 min, de la première à la dernière tranche jouée
+  const HB = new Map(); for (const g of L) push(HB, Math.floor(g.min / step) * step, g);
+  const hk = [...HB.keys()].sort((a, b) => a - b), hours = [];
+  if (hk.length) for (let a = hk[0]; a <= hk[hk.length - 1]; a += step) hours.push(Object.assign({ a, b: a + step }, st(HB.get(a) || [])));
+  // contexte : avis du matin, jours de news rouge, règles du plan
+  const grp = (key, order) => { const M = new Map(); let skip = 0; for (const g of L) { const k = key(g); if (k == null) { skip++; continue; } push(M, k, g); }
+    return { list: (order || [...M.keys()]).filter((k) => M.has(k)).map((k) => Object.assign({ k }, st(M.get(k)))), skip }; };
+  const ctx = {
+    verdict: grp((g) => verdictOf(g.day), ["ready", "cond", "stop", "none"]),
+    news: grp((g) => { const v = newsOf(g.day); return v == null ? null : v ? "yes" : "no"; }, ["yes", "no"]),
+    rules: grp((g) => (Array.isArray(g.applied) && g.applied.length ? (Array.isArray(g.broken) && g.broken.length ? "broken" : "ok") : null), ["ok", "broken"])
+  };
+  // par compte (avec le drawdown de chaque compte)
+  const AM = new Map(); for (const g of L) push(AM, String(g.acc), g);
+  const accounts = [...AM.entries()].map(([k, A]) => Object.assign({ k }, st(A), { dd: ddOf(A).max })).sort((a, b) => b.net - a.net);
+  // par tag (ou par sens / contrat) : une position compte dans chaque valeur de la dimension choisie
+  let dims = null;
+  if (dimOf) { const M = new Map(); for (const g of L) { let v = dimOf(g); v = (Array.isArray(v) ? v : v == null || v === "" ? [] : [v]).map(String).filter((x) => x && x !== "N/A"); if (!v.length) push(M, "\u0000", g); else for (const x of new Set(v)) push(M, x, g); }
+    const none = M.get("\u0000"); M.delete("\u0000"); dims = { list: [...M.entries()].map(([k, A]) => Object.assign({ k }, st(A))).sort((a, b) => b.net - a.net || b.n - a.n), none: none ? st(none) : null }; }
+  return { n: L.length, sum: Object.assign({}, all, { dd: D0.max, ddLong: D0.long, ddCur: D0.cur, ddCurN: D0.curN, uw: D0.uw, greenDays: days.n ? days.green / days.n : null, days: days.n }),
+    eq, dd: { max: D0.max, maxAt: D0.maxAt, peakAt: D0.maxPeak, recAt: D0.recAt, long: D0.long, cur: D0.cur, curN: D0.curN, uw: D0.uw },
+    streak, days, hist, grid, hours, step, ctx, accounts, dims, beWr: all.payoff ? 1 / (1 + all.payoff) : null };
+}
+/* perfCalc:end */
+(() => {
+  const $ = (id) => document.getElementById(id), PK = "econcal-perf";
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ST = Object.assign({ acct: "all", per: "90", cmp: false, pair: "month", a1: "", a2: "", b1: "", b2: "", dim: "Model", bucket: 30, metric: "net" },
+    (() => { try { const v = JSON.parse(localStorage.getItem(PK) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })());
+  const save = () => { try { localStorage.setItem(PK, JSON.stringify(ST)); } catch (e) { /* */ } };
+
+  /* ----- formats ----- */
+  const FMT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+  const todayNY = () => FMT.format(new Date());
+  const addDay = (ymd, k) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + k)).toISOString().slice(0, 10); };
+  const num = (v) => { if (v === "" || v == null) return null; const n = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : null; };
+  const usd = (v) => (v < 0 ? "-$" : "$") + Math.abs(+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const usd0 = (v) => (v < 0 ? "-$" : "$") + Math.round(Math.abs(+v || 0)).toLocaleString("en-US");
+  const usdK = (v) => { const a = Math.abs(v); return (v < 0 ? "-$" : "$") + (a >= 10000 ? Math.round(a / 1000) + "K" : a >= 1000 ? (a / 1000).toFixed(1).replace(".0", "") + "K" : Math.round(a)); };
+  const pc = (x) => (x == null ? "—" : Math.round(x * 100) + " %");
+  const n2 = (x) => (x == null ? "—" : x.toFixed(2).replace(".", ","));
+  const rf = (x) => (x == null ? "—" : (x > 0 ? "+" : "") + x.toFixed(2).replace(".", ",") + " R");
+  const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+  const hm = (m) => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`;
+  const plural = (n, a, b) => `${n} ${n > 1 ? b || a + "s" : a}`;
+  const dLong = (ymd) => new Date(ymd + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const dShort = (ymd) => new Date(ymd + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
+  const DTF = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "America/New_York" }), HMF = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/New_York" });
+  const dtNY = (ms) => { const d = new Date(ms), [h, m] = HMF.format(d).split(":").map(Number); return `${DTF.format(d)} · ${h}h${String(m).padStart(2, "0")}`; };
+  const range = (a, b) => (a === b ? dShort(a) : `${dShort(a)} – ${dShort(b)}`);
+  const WD = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
+  /* ----- données ----- */
+  const fillsAll = () => { const F = window.jdash && window.jdash.data("fills_calc"); return F && F.status === "ok" ? F.data : null; };
+  const comptes = () => { const D = window.jdash && window.jdash.data("comptes"); return D && D.status === "ok" ? D.data.filter((c) => !c._all) : []; };
+  const accNames = () => { const M = new Map(); comptes().forEach((c) => M.set(String(c["ID TopstepX"]), c.Nom || String(c["ID TopstepX"]))); return (id) => M.get(String(id)) || String(id); };
+  const sess = () => { try { return window.sessCheck ? { days: window.sessCheck.days() || {}, cfg: window.sessCheck.cfg() || {} } : { days: {}, cfg: {} }; } catch (e) { return { days: {}, cfg: {} }; } };
+  const KZ0 = [{ id: "london", n: "London", a: 120, b: 300 }, { id: "premarket", n: "Pre-Market", a: 420, b: 540 }, { id: "macros", n: "Macros AM", a: 470, b: 670 },
+    { id: "or", n: "Open Range", a: 570, b: 600 }, { id: "sbam", n: "Silver Bullet AM", a: 600, b: 660 }, { id: "nypm", n: "NY PM", a: 810, b: 960 }, { id: "sbpm", n: "Silver Bullet PM", a: 840, b: 900 }];
+  const tagsOf = (g) => (g.ids || [g.id]).map((id) => (window.jmeta && window.jmeta.tags(id)) || null).filter((x) => x && typeof x === "object");
+  const arr = (v) => (Array.isArray(v) ? v : v == null || v === "" ? [] : [v]).map(String);
+  const root = (c) => { const s = String(c || "").trim().toUpperCase(); const m = /^([A-Z0-9]+?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(s); return m ? m[1] : s || null; };
+  const DIMS = [["Model", "Model"], ["PDA HTF", "PDA HTF"], ["PD Array M1", "PD Array M1"], ["Prise de liquidité", "Prise de liquidité"], ["Time", "Macro (tag Time)"], ["Note", "Note"], ["_dir", "Sens"], ["_ctr", "Contrat"]];
+  const dimFn = (k) => (k === "_dir" ? (g) => g.dir || null : k === "_ctr" ? (g) => [...new Set(g.f.map((t) => root(t.Contract)).filter(Boolean))] : (g) => [...new Set(tagsOf(g).flatMap((x) => arr(x[k])))]);
+  /** contexte des positions : killzones, avis du matin, jours de news, R (tag, fiche Notion liée, risque du plan du matin) */
+  function context() {
+    const { days, cfg } = sess(), since = Object.keys(days).filter((d) => days[d] && days[d].fin).sort()[0] || "";
+    const kz = Array.isArray(cfg.kz) && cfg.kz.length ? cfg.kz : KZ0;
+    let months = null; try { months = window.calMonths ? window.calMonths() : null; } catch (e) { /* */ }
+    const NC = new Map(), news = (ymd) => { if (!months || !months.has(String(ymd).slice(0, 7))) return null; if (NC.has(ymd)) return NC.get(ymd);
+      let v = false; try { v = (window.calEvents(ymd) || []).some((e) => e && (!e.k || e.k === "ev") && e.i === "high"); } catch (e) { /* */ } NC.set(ymd, v); return v; };
+    const verdict = (ymd) => { if (!since || ymd < since) return null; const r = days[ymd]; return r && r.fin && ["ready", "cond", "stop"].includes(r.lvl) ? r.lvl : "none"; };
+    const rr = new Map(); try { const A = window.reviewAPI; if (A && A.state && A.state.macro) for (const r of A.state.macro.rows) { if (typeof r["RR fait"] !== "number") continue; const h = A.tsxMatch(r); if (h) h.forEach((t) => rr.set(String(t.ID), r["RR fait"])); } } catch (e) { /* */ }
+    const memo = new WeakMap(), info = (g) => { let v = memo.get(g); if (v) return v;
+      if (g.r != null && isFinite(g.r)) v = [g.r, "tag"];
+      else { const n = (g.ids || [g.id]).map((id) => rr.get(String(id))).find((x) => typeof x === "number");
+        if (n != null) v = [n, "notion"]; else { const p = days[g.day] && days[g.day].fin && days[g.day].plan, risk = p ? num(p.risk) : null; v = risk > 0 ? [Math.round((g.net / risk) * 100) / 100, "plan"] : [null, null]; } }
+      memo.set(g, v); return v; };
+    return { kz, news, verdict, since, rOf: (g) => info(g)[0], rSrc: (g) => info(g)[1] };
+  }
+  function positions(acct) {
+    const all = fillsAll(); if (!all) return null; const rows = all.filter((t) => acct === "all" || String(t["ID TopstepX"]) === acct);
+    const D = window.discAPI && window.discAPI.calc ? window.discAPI.calc(rows) : discCalc(rows, {}); return D.pos;
+  }
+  /** les deux périodes comparées (jours de New York, bornes incluses) */
+  function pairOf() {
+    const t = todayNY(), [y, m, d] = t.split("-").map(Number), wd = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+    const mon = addDay(t, -wd), m1 = t.slice(0, 8) + "01", pm1 = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10), pmEnd = addDay(m1, -1);
+    switch (ST.pair) {
+      case "week": return { a: [mon, t], b: [addDay(mon, -7), addDay(mon, -1)], la: "Cette semaine", lb: "Semaine dernière" };
+      case "30": return { a: [addDay(t, -29), t], b: [addDay(t, -59), addDay(t, -30)], la: "30 derniers jours", lb: "Les 30 jours d'avant" };
+      case "90": return { a: [addDay(t, -89), t], b: [addDay(t, -179), addDay(t, -90)], la: "90 derniers jours", lb: "Les 90 jours d'avant" };
+      case "custom": { const ok = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || ""), A = [ST.a1, ST.a2], B = [ST.b1, ST.b2];
+        if (![...A, ...B].every(ok)) return null; A.sort(); B.sort(); return { a: A, b: B, la: "Période A", lb: "Période B" }; }
+      default: return { a: [m1, t], b: [pm1, pmEnd], la: "Ce mois-ci", lb: "Le mois dernier" };
+    }
+  }
+
+  /* ----- graphiques SVG (aucune librairie) ----- */
+  function ticks(lo, hi, n) {
+    if (!(hi > lo)) { hi = lo + 1; } const raw = (hi - lo) / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, s = Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p); // dollars et nombres de positions : pas de graduation sous 1
+    const a = Math.floor(lo / s) * s, b = Math.ceil(hi / s) * s, T = []; for (let v = a; v <= b + s / 2; v += s) T.push(Math.round(v * 1e6) / 1e6); return { lo: a, hi: b, T };
+  }
+  const colPath = (x, y0, y1, w) => { const h = Math.abs(y1 - y0); if (h < 0.5) return ""; const r = Math.min(4, w / 2, h), up = y1 < y0;
+    return up ? `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y0}Z` : `M${x},${y0}V${y1 - r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 - r}V${y0}Z`; };
+  const tipBox = (el) => { let t = el.querySelector(".pa-tip"); if (!t) { t = document.createElement("div"); t.className = "pa-tip"; t.setAttribute("role", "status"); el.appendChild(t); } return t; };
+  function showTip(el, html, x, y) { const t = tipBox(el); t.innerHTML = html; t.style.opacity = 1; const W = el.clientWidth, tw = t.offsetWidth, th = t.offsetHeight;
+    let left = x + 14; if (left + tw > W) left = Math.max(0, x - tw - 14); t.style.left = left + "px"; t.style.top = Math.max(0, y - th - 10) + "px"; }
+  const hideTip = (el) => { const t = el.querySelector(".pa-tip"); if (t) t.style.opacity = 0; };
+  const row = (k, v, c) => `<div class="pa-tr"><span>${k}</span><b${c ? ` class="${c}"` : ""}>${v}</b></div>`;
+
+  /** courbe d'équité nette et brute (haut) et sous-l'eau (bas) : deux graphiques empilés, un seul axe des x */
+  function drawEq(el, R, N) {
+    const E = R.eq, n = E.length, W = Math.max(300, el.clientWidth || 600), narrow = W < 520;
+    const pl = narrow ? 48 : 60, pr = narrow ? 12 : 76, pt = 8, H1 = narrow ? 180 : 220, gap = 30, H2 = narrow ? 70 : 84, pb = 24, H = pt + H1 + gap + H2 + pb;
+    const vals = [0]; E.forEach((e) => vals.push(e.cum, e.cumG)); const Y = ticks(Math.min(...vals), Math.max(...vals), narrow ? 4 : 5);
+    const dmin = Math.min(0, ...E.map((e) => e.dd)), Y2 = dmin < 0 ? ticks(dmin, 0, 2) : { lo: -1, hi: 0, T: [0] };
+    const x = (i) => pl + (i * (W - pl - pr)) / Math.max(1, n), y = (v) => pt + ((Y.hi - v) / (Y.hi - Y.lo)) * H1, y2t = pt + H1 + gap, y2 = (v) => y2t + ((Y2.hi - v) / (Y2.hi - Y2.lo || 1)) * H2;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe d'équité après frais et drawdown, ${n} positions">`;
+    Y.T.forEach((v) => { s += `<line class="${v === 0 ? "pa-z" : "pa-g"}" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="pa-t" x="${pl - 8}" y="${y(v)}" dy="0.32em" text-anchor="end">${usdK(v)}</text>`; });
+    Y2.T.forEach((v) => { s += `<line class="${v === 0 ? "pa-z" : "pa-g"}" x1="${pl}" x2="${W - pr}" y1="${y2(v)}" y2="${y2(v)}"/><text class="pa-t" x="${pl - 8}" y="${y2(v)}" dy="0.32em" text-anchor="end">${usdK(v)}</text>`; });
+    s += `<text class="pa-t pa-cap" x="${pl}" y="${y2t - 10}">Sous ton plus haut</text>`;
+    const line = (k) => `M${x(0)},${y(0)}` + E.map((e, i) => `L${x(i + 1).toFixed(1)},${y(e[k]).toFixed(1)}`).join("");
+    s += `<path class="pa-gross" d="${line("cumG")}"/><path class="pa-net" d="${line("cum")}"/>`;
+    const uw = `M${x(0)},${y2(0)}` + E.map((e, i) => `L${x(i + 1).toFixed(1)},${y2(e.dd).toFixed(1)}`).join("");
+    s += `<path class="pa-uwa" d="${uw}L${x(n)},${y2(0)}Z"/><path class="pa-uwl" d="${uw}"/>`;
+    // creux du drawdown max
+    if (R.dd.maxAt >= 0 && R.dd.max > 0) { const cx = x(R.dd.maxAt + 1), cy = y(E[R.dd.maxAt].cum), below = cy + 26 < pt + H1;
+      s += `<circle class="pa-dot pa-dotdn" cx="${cx}" cy="${cy}" r="4.5"/><text class="pa-t pa-ann" x="${cx}" y="${below ? cy + 18 : cy - 12}" text-anchor="${cx > W - pr - 60 ? "end" : cx < pl + 60 ? "start" : "middle"}">DD max ${usd0(-R.dd.max)}</text>`; }
+    // étiquettes de fin (net, brut)
+    if (!narrow && n) { let yn = y(E[n - 1].cum), yg = y(E[n - 1].cumG); if (Math.abs(yg - yn) < 15) { const m = (yn + yg) / 2; yg = m - 8; yn = m + 8; }
+      s += `<text class="pa-t pa-end" x="${x(n) + 8}" y="${yg}" dy="0.32em">Brut ${usdK(E[n - 1].cumG)}</text><text class="pa-t pa-end pa-endn" x="${x(n) + 8}" y="${yn}" dy="0.32em">Net ${usdK(E[n - 1].cum)}</text>`; }
+    // dates
+    const lab = []; const m = Math.min(narrow ? 3 : 5, n); for (let j = 0; j <= m; j++) { const i = Math.max(1, Math.round((j * n) / Math.max(1, m))); const t = dShort(E[i - 1].day); if (!lab.length || lab[lab.length - 1][1] !== t) lab.push([i, t]); }
+    lab.forEach(([i, t], j) => { s += `<text class="pa-t" x="${x(i)}" y="${H - 6}" text-anchor="${j === 0 && x(i) - pl < 30 ? "start" : x(i) > W - pr - 30 ? "end" : "middle"}">${esc(t)}</text>`; });
+    s += `<g class="pa-hover" style="display:none"><line class="pa-xh" y1="${pt}" y2="${y2t + H2}"/><circle class="pa-dot pa-dotg" r="4"/><circle class="pa-dot pa-dotn" r="4.5"/><circle class="pa-dot pa-dotdn" r="4"/></g>`;
+    s += `<rect class="pa-hit" x="${pl}" y="${pt}" width="${W - pl - pr}" height="${y2t + H2 - pt}" fill="transparent"/></svg>`;
+    el.innerHTML = s; el.tabIndex = 0; el.setAttribute("aria-label", "Courbe d'équité : flèches gauche et droite pour parcourir les positions");
+    const svg = el.querySelector("svg"), hov = svg.querySelector(".pa-hover"); let cur = n;
+    const show = (i) => { if (!n) return; cur = Math.max(1, Math.min(n, i)); const e = E[cur - 1], X = x(cur);
+      hov.style.display = ""; hov.querySelector(".pa-xh").setAttribute("x1", X); hov.querySelector(".pa-xh").setAttribute("x2", X);
+      const set = (c, yy) => { const d = hov.querySelector(c); d.setAttribute("cx", X); d.setAttribute("cy", yy); }; set(".pa-dotn", y(e.cum)); set(".pa-dotg", y(e.cumG)); set(".pa-dotdn", y2(e.dd));
+      const sc = svg.getBoundingClientRect().width / W;
+      showTip(el, `<div class="pa-th">${esc(dtNY(e.ms))}</div><div class="pa-ts">${esc(N(e.acc))} · position ${cur} / ${n}</div>${row("Position", usd(e.net) + (e.r != null ? ` · ${rf(e.r)}` : ""), cls(e.net))}${row("Cumul net", usd(e.cum), cls(e.cum))}${row("Cumul brut", usd(e.cumG))}${row("Sous ton plus haut", e.dd < 0 ? usd(e.dd) : "nouveau plus haut", e.dd < 0 ? "neg" : "")}`, X * sc, y(e.cum) * sc); };
+    const mv = (ev) => { const r = svg.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * W; if (px < pl - 4 || px > W - pr + 4) return; show(Math.round(((px - pl) / (W - pl - pr)) * n)); };
+    svg.addEventListener("pointermove", mv); svg.addEventListener("pointerdown", mv);
+    svg.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "touch") return; hov.style.display = "none"; hideTip(el); }); // au doigt : la bulle reste jusqu'au prochain appui
+    el.onkeydown = (ev) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (k) { ev.preventDefault(); show(cur + k); } else if (ev.key === "Home") { ev.preventDefault(); show(1); } else if (ev.key === "End") { ev.preventDefault(); show(n); } else if (ev.key === "Escape") { hov.style.display = "none"; hideTip(el); } };
+    el.onfocus = () => show(cur); el.onblur = () => { hov.style.display = "none"; hideTip(el); };
+  }
+  /** colonnes : I = [{ lab, v, k (pos|neg|nil), tip, val }] ; zéro au milieu si des valeurs négatives */
+  function drawCols(el, I, o) {
+    const n = I.length, W = Math.max(280, el.clientWidth || 500), narrow = W < 460, pl = narrow ? 44 : 54, pr = 8, pt = 18, H1 = o.h || 190, pb = 26, H = pt + H1 + pb;
+    const lo = Math.min(0, ...I.map((d) => d.v)), hi = Math.max(0, ...I.map((d) => d.v)), Y = ticks(lo, hi === lo ? lo + 1 : hi, 4);
+    const band = (W - pl - pr) / Math.max(1, n), bw = Math.max(3, Math.min(24, band * 0.72)), y = (v) => pt + ((Y.hi - v) / (Y.hi - Y.lo)) * H1;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">`;
+    Y.T.forEach((v) => { s += `<line class="${v === 0 ? "pa-z" : "pa-g"}" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="pa-t" x="${pl - 8}" y="${y(v)}" dy="0.32em" text-anchor="end">${o.fmt(v)}</text>`; });
+    const every = Math.max(1, Math.ceil((o.labW || 34) / band));
+    I.forEach((d, i) => { const x0 = pl + i * band + (band - bw) / 2;
+      s += `<g class="pa-col" data-i="${i}"><rect x="${pl + i * band}" y="${pt}" width="${band}" height="${H1}" fill="transparent"/>${d.v ? `<path class="pa-${d.k}" d="${colPath(x0, y(0), y(d.v), bw)}"/>` : ""}`;
+      if (d.val) s += `<text class="pa-t pa-val" x="${x0 + bw / 2}" y="${d.v < 0 ? y(d.v) + 13 : y(d.v) - 5}" text-anchor="middle">${esc(d.val)}</text>`;
+      s += `</g>`; if (i % every === 0) s += `<text class="pa-t" x="${x0 + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(d.lab)}</text>`; });
+    s += `</svg>`; el.innerHTML = s; el.tabIndex = 0; el.setAttribute("aria-label", (o.aria || "") + " : flèches gauche et droite pour parcourir");
+    const svg = el.querySelector("svg"); let cur = -1;
+    const show = (i) => { cur = Math.max(0, Math.min(n - 1, i)); svg.querySelectorAll(".pa-col.on").forEach((g) => g.classList.remove("on")); const g = svg.querySelector(`.pa-col[data-i="${cur}"]`); if (g) g.classList.add("on");
+      const sc = svg.getBoundingClientRect().width / W, d = I[cur]; showTip(el, d.tip, (pl + cur * band + band / 2) * sc, Math.min(y(0), y(d.v)) * sc); };
+    const mv = (ev) => { const g = ev.target.closest(".pa-col"); if (g) show(+g.dataset.i); };
+    svg.addEventListener("pointermove", mv); svg.addEventListener("pointerdown", mv);
+    svg.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "touch") return; svg.querySelectorAll(".pa-col.on").forEach((g) => g.classList.remove("on")); hideTip(el); });
+    el.onkeydown = (ev) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (k) { ev.preventDefault(); show(cur < 0 ? 0 : cur + k); } else if (ev.key === "Escape") hideTip(el); };
+    el.onfocus = () => show(cur < 0 ? 0 : cur); el.onblur = () => { svg.querySelectorAll(".pa-col.on").forEach((g) => g.classList.remove("on")); hideTip(el); };
+  }
+  /** période A contre période B : net cumulé position par position */
+  function drawAB(el, A, B, la, lb) {
+    if (!A.eq.length && !B.eq.length) { el.innerHTML = `<p class="hintd" style="margin:24px 0">Aucune position sur ces deux périodes.</p>`; return; }
+    const W = Math.max(280, el.clientWidth || 500), narrow = W < 460, pl = narrow ? 44 : 54, pr = narrow ? 10 : 80, pt = 8, H1 = 150, pb = 22, H = pt + H1 + pb, n = Math.max(A.eq.length, B.eq.length, 1);
+    const vals = [0, ...A.eq.map((e) => e.cum), ...B.eq.map((e) => e.cum)], Y = ticks(Math.min(...vals), Math.max(...vals), 4);
+    const x = (i) => pl + (i * (W - pl - pr)) / n, y = (v) => pt + ((Y.hi - v) / (Y.hi - Y.lo)) * H1;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Net cumulé, période A contre période B">`;
+    Y.T.forEach((v) => { s += `<line class="${v === 0 ? "pa-z" : "pa-g"}" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="pa-t" x="${pl - 8}" y="${y(v)}" dy="0.32em" text-anchor="end">${usdK(v)}</text>`; });
+    const path = (E) => `M${x(0)},${y(0)}` + E.map((e, i) => `L${x(i + 1).toFixed(1)},${y(e.cum).toFixed(1)}`).join("");
+    s += `<path class="pa-gross" d="${path(B.eq)}"/><path class="pa-net" d="${path(A.eq)}"/>`;
+    if (!narrow) { let ya = A.eq.length ? y(A.eq[A.eq.length - 1].cum) : null, yb = B.eq.length ? y(B.eq[B.eq.length - 1].cum) : null;
+      if (ya != null && yb != null && Math.abs(ya - yb) < 15 && Math.abs(x(A.eq.length) - x(B.eq.length)) < 70) { const m = (ya + yb) / 2; if (ya <= yb) { ya = m - 8; yb = m + 8; } else { ya = m + 8; yb = m - 8; } }
+      if (ya != null) s += `<text class="pa-t pa-end pa-endn" x="${x(A.eq.length) + 8}" y="${ya}" dy="0.32em">A ${usdK(A.sum.net)}</text>`;
+      if (yb != null) s += `<text class="pa-t pa-end" x="${x(B.eq.length) + 8}" y="${yb}" dy="0.32em">B ${usdK(B.sum.net)}</text>`; }
+    s += `<text class="pa-t" x="${pl}" y="${H - 5}">position 1</text><text class="pa-t" x="${W - pr}" y="${H - 5}" text-anchor="end">position ${n}</text></svg>`;
+    el.innerHTML = s;
+  }
+
+  /* ----- phrases ----- */
+  function insights(R, cx) {
+    const s = R.sum, out = [], lvl = { ready: "« Prêt »", cond: "« Avec conditions »", stop: "« Pas aujourd'hui »", none: "sans check-in" };
+    if (s.gross > 0 && s.fees > 0 && s.fees / s.gross >= 0.08) out.push(`Les frais te coûtent <b>${usd(s.fees)}</b>, soit ${pc(s.fees / s.gross)} de ton gain brut (${usd(s.gross)}).`);
+    else if (s.gross <= 0 && s.fees > 0) out.push(`Avant frais tu es à <span class="${cls(s.gross)}">${usd(s.gross)}</span> ; les frais (${usd(s.fees)}) portent le net à <span class="${cls(s.net)}">${usd(s.net)}</span>.`);
+    if (s.n >= 10 && s.payoff && s.wr != null) out.push(`Ton gain moyen vaut ${n2(s.payoff)} fois ta perte moyenne : à ce ratio, l'équilibre est à ${pc(R.beWr)} de gagnants, et tu es à <b>${pc(s.wr)}</b>.`);
+    const cells = []; R.grid.rows.forEach((r) => r.cells.forEach((c, j) => { if (c.n >= 3) cells.push({ c, wd: r.wd, col: R.grid.cols[j] }); }));
+    if (cells.length >= 2) { cells.sort((a, b) => b.c.net - a.c.net); const b = cells[0], w = cells[cells.length - 1];
+      if (b.c.net > 0) out.push(`Ton meilleur créneau : <b>${WD[b.wd].toLowerCase()} en ${esc(b.col.name)}</b> (<span class="pos">${usd(b.c.net)}</span> sur ${plural(b.c.n, "position")}, ${pc(b.c.wr)} de gagnants).` + (w.c.net < 0 ? ` Le plus coûteux : <b>${WD[w.wd].toLowerCase()} en ${esc(w.col.name)}</b> (<span class="neg">${usd(w.c.net)}</span> sur ${plural(w.c.n, "position")}).` : "")); }
+    const H = R.hours.filter((h) => h.n >= 3); if (H.length >= 2) { const sorted = H.slice().sort((a, b) => b.exp - a.exp), b = sorted[0], w = sorted[sorted.length - 1];
+      if (b.exp > 0 && w.exp < 0) out.push(`Tes entrées de <b>${hm(b.a)} à ${hm(b.b)}</b> font <span class="pos">${usd(b.exp)}</span> par position ; celles de <b>${hm(w.a)} à ${hm(w.b)}</b>, <span class="neg">${usd(w.exp)}</span>.`); }
+    const aL = R.streak.after.loss; if (aL.n >= 5 && s.wr != null && Math.abs(aL.wr - s.wr) >= 0.1) out.push(`Après une perte le même jour, ${pc(aL.wr)} de tes positions suivantes sont gagnantes, contre ${pc(s.wr)} sur l'ensemble (${plural(aL.n, "position")}).`);
+    const V = R.ctx.verdict.list.filter((x) => x.n >= 3); if (V.length >= 2) { const v = V.slice().sort((a, b) => b.exp - a.exp), b = v[0], w = v[v.length - 1];
+      if (b.exp !== w.exp) out.push(`Les jours ${lvl[b.k]}, tu fais <span class="${cls(b.exp)}">${usd(b.exp)}</span> par position ; les jours ${lvl[w.k]}, <span class="${cls(w.exp)}">${usd(w.exp)}</span>.`); }
+    const Nw = R.ctx.news.list, ny = Nw.find((x) => x.k === "yes"), nn = Nw.find((x) => x.k === "no");
+    if (ny && nn && ny.n >= 5 && nn.n >= 5 && Math.abs(ny.exp - nn.exp) >= 20) out.push(`Les jours avec une news rouge, ton espérance est de <span class="${cls(ny.exp)}">${usd(ny.exp)}</span> par position, contre <span class="${cls(nn.exp)}">${usd(nn.exp)}</span> les autres jours.`);
+    if (R.dd.cur > 0 && R.dd.curN >= 2) out.push(`Tu es à <span class="neg">${usd(-R.dd.cur)}</span> de ton plus haut de la période, depuis ${plural(R.dd.curN, "position")}.`);
+    if (R.days.bestShare != null && R.days.bestShare >= 0.4 && R.days.n >= 3) out.push(`Ton meilleur jour (${esc(dLong(R.days.best.day))}, <span class="pos">${usd(R.days.best.net)}</span>) pèse ${pc(R.days.bestShare)} de ton net sur la période.`);
+    if (cx.rn < R.n / 2 && R.n >= 5) out.push(`Seules ${plural(cx.rn, "position")} sur ${R.n} ont un R : ajoute le tag « Risque » ou « RR fait », ou ton risque par trade dans le check-in du matin, pour lire tes résultats en R.`);
+    return out.slice(0, 6);
+  }
+
+  /* ----- onglet ----- */
+  const tbl = (heads, rows, nums, c) => `<div class="pa-tw"><table class="tbl${c ? " " + c : ""}"><thead><tr>${heads.map((h, i) => `<th${(nums || []).includes(i) ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  const seg = (name, cur, opts) => `<div class="rv-tabs pa-seg" role="group" aria-label="${esc(name)}">${opts.map(([k, l]) => `<button class="rv-tab${String(cur) === String(k) ? " on" : ""}" type="button" data-${name}="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join("")}</div>`;
+  const statRow = (label, x, extra) => `<tr><td>${label}</td><td class="num">${x.n}</td><td class="num">${pc(x.wr)}</td><td class="num ${cls(x.net)}">${usd(x.net)}</td><td class="num ${cls(x.exp)}">${x.exp == null ? "—" : usd(x.exp)}</td><td class="num">${rf(x.expR)}</td>${extra || ""}</tr>`;
+  const HEADS = ["", "Positions", "Gagnants", "Net", "Espérance", "R moyen"];
+  let lastW = 0;
+  window.perfRender = function () {
+    const box = $("jtPerf"); if (!box) return; lastW = box.clientWidth;
+    const all = fillsAll(), N = accNames(), CC = comptes();
+    if (ST.acct !== "all" && !CC.some((c) => String(c["ID TopstepX"]) === ST.acct)) ST.acct = "all";
+    const head = `<div class="row2 ds-head pa-head"><b style="font-size:15px">Performance</b>
+      <select id="paAcct" class="pa-sel" aria-label="Compte"><option value="all">Tous les comptes</option>${CC.map((c) => `<option value="${esc(c["ID TopstepX"])}"${String(c["ID TopstepX"]) === ST.acct ? " selected" : ""}>${esc(c.Nom || c["ID TopstepX"])}</option>`).join("")}</select>
+      ${seg("per", ST.per, [["30", "30 jours"], ["90", "90 jours"], ["all", "Tout"]])}
+      <button class="btn gray" id="paCmp" type="button" aria-pressed="${!!ST.cmp}">${ST.cmp ? "Fermer la comparaison" : "Comparer deux périodes"}</button>
+      <span class="hintd" style="margin:0">Tes positions TopstepX, après frais : où et quand tu gagnes, et ce que tu perds en route.</span></div>`;
+    const wire = () => {
+      const a = $("paAcct"); if (a) a.onchange = () => { ST.acct = a.value; save(); window.perfRender(); };
+      box.querySelectorAll("[data-per]").forEach((b) => (b.onclick = () => { ST.per = b.dataset.per; save(); window.perfRender(); }));
+      box.querySelectorAll("[data-bucket]").forEach((b) => (b.onclick = () => { ST.bucket = +b.dataset.bucket; save(); window.perfRender(); }));
+      box.querySelectorAll("[data-metric]").forEach((b) => (b.onclick = () => { ST.metric = b.dataset.metric; save(); window.perfRender(); }));
+      const c = $("paCmp"); if (c) c.onclick = () => { ST.cmp = !ST.cmp; save(); window.perfRender(); };
+      const p = $("paPair"); if (p) p.onchange = () => { ST.pair = p.value; save(); window.perfRender(); };
+      box.querySelectorAll("[data-cd]").forEach((i) => (i.onchange = () => { ST[i.dataset.cd] = i.value; save(); window.perfRender(); }));
+      const d = $("paDim"); if (d) d.onchange = () => { ST.dim = d.value; save(); window.perfRender(); };
+    };
+    if (!all || !all.length) { box.innerHTML = head + `<div class="jempty"><b>Pas encore de trades TopstepX</b>Synchronise TopstepX (onglet Stats TopstepX) pour voir ta performance.</div>`; wire(); return; }
+    const P = positions(ST.acct) || [], cx = context(), from = ST.per === "all" ? "" : addDay(todayNY(), -(+ST.per - 1));
+    const opt = { kz: cx.kz, verdict: cx.verdict, news: cx.news, rOf: cx.rOf, bucket: ST.bucket, dim: dimFn(ST.dim) };
+    const Pp = P.filter((g) => !from || g.day >= from), R = perfCalc(Pp, opt), s = R.sum;
+    // comparaison
+    let cmpH = "", AB = null;
+    if (ST.cmp) { const pr = pairOf();
+      const ctl = `<div class="row2 pa-cmpctl"><label for="paPair">Comparer</label><select id="paPair" class="pa-sel">${[["month", "Ce mois-ci / le mois dernier"], ["week", "Cette semaine / la semaine dernière"], ["30", "30 derniers jours / les 30 d'avant"], ["90", "90 derniers jours / les 90 d'avant"], ["custom", "Mes dates…"]].map(([k, l]) => `<option value="${k}"${ST.pair === k ? " selected" : ""}>${l}</option>`).join("")}</select>
+        ${ST.pair === "custom" ? `<span class="pa-dates"><b>A</b><input type="date" class="pa-sel" data-cd="a1" value="${esc(ST.a1)}" aria-label="Période A, début"><input type="date" class="pa-sel" data-cd="a2" value="${esc(ST.a2)}" aria-label="Période A, fin"></span><span class="pa-dates"><b>B</b><input type="date" class="pa-sel" data-cd="b1" value="${esc(ST.b1)}" aria-label="Période B, début"><input type="date" class="pa-sel" data-cd="b2" value="${esc(ST.b2)}" aria-label="Période B, fin"></span>` : ""}</div>`;
+      if (!pr) cmpH = `<div class="panel pa-cmp">${ctl}<p class="hintd">Choisis le début et la fin des deux périodes.</p></div>`;
+      else { const inA = (g) => g.day >= pr.a[0] && g.day <= pr.a[1], inB = (g) => g.day >= pr.b[0] && g.day <= pr.b[1];
+        const A = perfCalc(P.filter(inA), opt), B = perfCalc(P.filter(inB), opt); AB = { A, B, pr };
+        const M = [["Net après frais", (x) => x.sum.net, usd, 1, "usd"], ["Positions", (x) => x.sum.n, String, 0, "n"], ["Gagnants", (x) => x.sum.wr, pc, 1, "pt"], ["Espérance par position", (x) => x.sum.exp, (v) => (v == null ? "—" : usd(v)), 1, "usd"],
+          ["Espérance en R", (x) => x.sum.expR, rf, 1, "r"], ["Profit factor", (x) => x.sum.pf, n2, 1, "x"], ["Gain moyen / perte moyenne", (x) => x.sum.payoff, n2, 1, "x"], ["Drawdown max", (x) => (x.sum.n ? -x.sum.dd : null), (v) => (v == null ? "—" : usd(v)), 1, "usd"],
+          ["Jours verts", (x) => x.sum.greenDays, pc, 1, "pt"], ["Frais par position", (x) => (x.sum.n ? x.sum.fees / x.sum.n : null), (v) => (v == null ? "—" : usd(v)), -1, "usd"], ["Taille moyenne", (x) => x.sum.avgSize, (v) => (v == null ? "—" : String(v).replace(".", ",")), 0, "x"]];
+        const delta = (a, b, good, kind) => { if (a == null || b == null || !isFinite(a) || !isFinite(b)) return "—"; const d = a - b; if (Math.abs(d) < 1e-9) return "="; const c = good ? (d * good > 0 ? "pos" : "neg") : "";
+          const t = kind === "usd" ? (d > 0 ? "+" : "-") + "$" + Math.abs(d).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : kind === "pt" ? (d > 0 ? "+" : "−") + Math.round(Math.abs(d) * 100) + " pts" : kind === "r" ? (d > 0 ? "+" : "−") + Math.abs(d).toFixed(2).replace(".", ",") + " R" : kind === "n" ? (d > 0 ? "+" : "−") + Math.abs(d) : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(2).replace(".", ",");
+          return `<span class="${c}">${t}</span>`; };
+        const rowsC = M.map(([l, g, f, good, kind]) => { const a = g(A), b = g(B); return `<tr><td>${l}</td><td class="num">${a == null ? "—" : f(a)}</td><td class="num">${b == null ? "—" : f(b)}</td><td class="num">${delta(a, b, good, kind)}</td></tr>`; });
+        cmpH = `<div class="panel pa-cmp">${ctl}<div class="pa-cmpgrid"><div>${tbl(["", `A · ${esc(pr.la)}<small>${esc(range(pr.a[0], pr.a[1]))}</small>`, `B · ${esc(pr.lb)}<small>${esc(range(pr.b[0], pr.b[1]))}</small>`, "Écart"], rowsC, [1, 2, 3], "pa-ctbl")}</div>
+          <div><div class="pa-leg"><span><i class="pa-ln"></i>A · ${esc(pr.la)}</span><span><i class="pa-lg"></i>B · ${esc(pr.lb)}</span></div><div class="pa-ch" id="paAB"></div><p class="hintd" style="margin-top:6px">Net cumulé position par position, chaque période partant de 0.</p></div></div></div>`; } }
+    if (!R.n) { box.innerHTML = head + cmpH + `<div class="jempty"><b>Aucune position sur cette période</b>Choisis une période plus longue ou un autre compte.</div>`; wire(); if (AB) drawAB($("paAB"), AB.A, AB.B, AB.pr.la, AB.pr.lb); return; }
+    // couverture des R
+    let rn = 0; const rs = { tag: 0, notion: 0, plan: 0 }; Pp.forEach((g) => { const k = cx.rSrc(g); if (k) { rn++; rs[k]++; } });
+    const srcTxt = [rs.tag && `${rs.tag} par tes tags`, rs.notion && `${rs.notion} par tes fiches Notion`, rs.plan && `${rs.plan} par le risque du check-in`].filter(Boolean).join(", ");
+    const lg = s.ddLong, cur = R.streak.cur;
+    const kpis = `<div class="kpis pa-kpis">
+      <div class="kpi"><small>Net après frais</small><b class="${cls(s.net)}">${usd(s.net)}</b><i>brut ${usd(s.gross)} · frais ${usd(s.fees)}${s.gross > 0 ? ` (${pc(s.fees / s.gross)})` : ""}</i></div>
+      <div class="kpi"><small>Espérance par position</small><b class="${cls(s.exp)}">${usd(s.exp)}</b><i>${s.expR != null ? `${rf(s.expR)} en moyenne sur ${plural(s.rn, "position")} avec un R` : "Pas encore de R : tag « Risque » ou « RR fait »"}</i></div>
+      <div class="kpi"><small>Profit factor</small><b>${s.pf == null ? (s.wins ? "∞" : "—") : n2(s.pf)}</b><i>${pc(s.wr)} de gagnants · gain moyen ${s.payoff == null ? "—" : n2(s.payoff) + "×"} la perte moyenne</i></div>
+      <div class="kpi"><small>Drawdown max</small><b class="${s.dd > 0 ? "neg" : ""}">${s.dd > 0 ? usd(-s.dd) : "$0.00"}</b><i>${lg ? `le plus long : ${plural(lg.n, "position")}${lg.days ? `, ${plural(lg.days, "jour")}` : ""}${lg.rec ? "" : " (en cours)"}` : "jamais sous ton plus haut"}${R.dd.cur > 0 ? ` · en cours : ${usd(-R.dd.cur)}` : ""}</i></div>
+      <div class="kpi"><small>Série en cours</small><b class="${cur.k === "win" ? "pos" : cur.k === "loss" ? "neg" : ""}">${cur.k ? plural(cur.n, cur.k === "win" ? "gagnante" : "perdante") : "—"}</b><i>records : ${plural(R.streak.win, "gagnante")} · ${plural(R.streak.loss, "perdante")} d'affilée</i></div>
+      <div class="kpi"><small>Jours verts</small><b>${pc(s.greenDays)}</b><i>${R.days.green} sur ${R.days.n}${R.days.avgGreen != null ? ` · moyenne <span class="pos">${usd0(R.days.avgGreen)}</span>` : ""}${R.days.avgRed != null ? ` / <span class="neg">${usd0(R.days.avgRed)}</span>` : ""}</i></div></div>`;
+    const ins = insights(R, { rn });
+    const insH = ins.length ? `<div class="panel" style="margin-bottom:14px"><div class="ptitle">Ce que disent tes chiffres</div><ul class="ds-ins">${ins.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : "";
+    const eqH = `<div class="panel pa-eqp" style="margin-bottom:14px"><div class="pa-ph"><div class="ptitle">Courbe d'équité</div><div class="pa-leg"><span><i class="pa-ln"></i>Net, après frais</span><span><i class="pa-lg"></i>Brut, avant frais</span><span><i class="pa-ld"></i>Drawdown</span></div></div><div class="pa-ch" id="paEq"></div><p class="hintd" style="margin-top:6px">Une position = un point, dans l'ordre des sorties. L'écart entre les deux courbes, ce sont tes frais.</p></div>`;
+    const hasR = R.hist.some((h) => h.n);
+    const rH = `<div class="panel"><div class="pa-ph"><div class="ptitle">Distribution des R</div></div>${hasR ? `<div class="pa-ch" id="paHist"></div><p class="hintd" style="margin-top:6px">${plural(rn, "position")} sur ${R.n} avec un R${srcTxt ? ` (${srcTxt})` : ""}. Cases de 0,5 R.</p>` : `<p class="hintd">Aucune position avec un R sur la période. Ajoute le tag « Risque » (en $) ou « RR fait » à tes trades, ou ton risque par trade dans le check-in du matin.</p>`}</div>`;
+    const hH = `<div class="panel"><div class="pa-ph"><div class="ptitle">Heure d'entrée (New York)</div>${seg("bucket", ST.bucket, [[15, "15 min"], [30, "30 min"], [60, "1 h"]])}</div><div class="pa-ch" id="paHours"></div><p class="hintd" style="margin-top:6px">Net des positions ouvertes dans chaque tranche.</p></div>`;
+    // jour × killzone
+    const MET = { net: ["Net", (c) => c.net, usd0], exp: ["Espérance", (c) => c.exp, usd0], wr: ["Gagnants", (c) => c.wr, pc], n: ["Positions", (c) => c.n, String] }, mt = MET[ST.metric] ? ST.metric : "net", [, mv, mf] = MET[mt];
+    const mag = (c) => (mt === "wr" ? Math.abs(mv(c) - 0.5) : Math.abs(mv(c) || 0)), mxOf = (L) => Math.max(1e-9, ...L.filter((c) => c && c.n).map(mag));
+    const mxIn = mxOf(R.grid.rows.flatMap((r) => r.cells)), mxTot = mxOf(R.grid.cols.concat(R.grid.rows.map((r) => r.tot))); // cases et totaux, chacun à son échelle
+    const heat = (c, tot) => { if (!c || !c.n) return `<td class="pa-hc pa-he${tot ? " pa-tot" : ""}">—</td>`; const v = mv(c), mx = tot ? mxTot : mxIn; let bg = "";
+      if (mt === "n") bg = `--hc:var(--pa-acc);--ho:${(0.1 + 0.45 * (v / mx)).toFixed(3)}`;
+      else { const d = mt === "wr" ? v - 0.5 : v; if (Math.abs(d) > 1e-9) bg = `--hc:var(${d > 0 ? "--pa-up" : "--pa-dn"});--ho:${(0.08 + 0.44 * Math.min(1, Math.abs(d) / mx)).toFixed(3)}`; }
+      const lab = `${plural(c.n, "position")}, ${pc(c.wr)} de gagnants, net ${usd(c.net)}, espérance ${usd(c.exp)}`;
+      return `<td class="pa-hc${tot ? " pa-tot" : ""}" style="${bg}" aria-label="${esc(lab)}" title="${esc(lab)}"><b>${mf(v)}</b><small>${plural(c.n, "pos.", "pos.")}</small></td>`; };
+    const gridH = `<div class="panel" style="margin-bottom:14px"><div class="pa-ph"><div class="ptitle">Jour × killzone</div>${seg("metric", mt, [["net", "Net"], ["exp", "Espérance"], ["wr", "Gagnants"], ["n", "Positions"]])}</div>
+      <div class="pa-heatw"><table class="pa-heat"><thead><tr><th></th>${R.grid.cols.map((c) => `<th>${esc(c.name)}${c.a != null ? `<small>${hm(c.a)} – ${hm(c.b)}</small>` : ""}</th>`).join("")}<th class="pa-tot">Journée</th></tr></thead>
+      <tbody>${R.grid.rows.map((r) => `<tr><th>${WD[r.wd]}</th>${r.cells.map((c) => heat(c)).join("")}${heat(r.tot, true)}</tr>`).join("")}
+      <tr class="pa-totr"><th>Total</th>${R.grid.cols.map((c) => heat(c, true)).join("")}<td class="pa-hc pa-tot"></td></tr></tbody></table></div>
+      <p class="hintd" style="margin-top:8px">Heure d'entrée à New York, killzones de ta Checklist. Une position compte dans chaque killzone qui contient son heure d'entrée (certaines se chevauchent) ; « Journée » compte chaque position une fois.</p></div>`;
+    // séries + contexte
+    const A2 = R.streak.after, sr = (l, x) => `<div><small>${l}</small><b>${x.n ? pc(x.wr) : "—"}</b><i>de gagnantes · ${plural(x.n, "position")}</i></div>`;
+    const serH = `<div class="panel"><div class="ptitle">Séries</div><div class="pa-ser">${sr("Après une perte", A2.loss)}${sr("Après deux pertes d'affilée", A2.loss2)}${sr("Après un gain", A2.win)}${sr("Toutes les positions", { n: s.n, wr: s.wr })}</div>
+      <p class="hintd">Le résultat connu juste avant d'entrer : la dernière position sortie le même jour, tous comptes confondus. Records sur la période : ${plural(R.streak.win, "gagnante")} et ${plural(R.streak.loss, "perdante")} d'affilée. Sous ton plus haut ${pc(R.dd.uw)} du temps (en positions).</p></div>`;
+    const LV = { ready: "Prêt", cond: "Avec conditions", stop: "Pas aujourd'hui", none: "Sans check-in" }, ctxRows = [];
+    const sub = (t) => ctxRows.push(`<tr class="pa-sub"><td colspan="6">${t}</td></tr>`);
+    if (R.ctx.verdict.list.length) { sub("Avis du matin"); R.ctx.verdict.list.forEach((x) => ctxRows.push(statRow(`<span class="ds-pill ${x.k === "none" ? "" : x.k}">${LV[x.k]}</span>`, x))); }
+    if (R.ctx.news.list.length) { sub("Journée"); R.ctx.news.list.forEach((x) => ctxRows.push(statRow(x.k === "yes" ? "Avec une news rouge (USD)" : "Sans news rouge", x))); }
+    if (R.ctx.rules.list.length) { sub("Règles du plan"); R.ctx.rules.list.forEach((x) => ctxRows.push(statRow(x.k === "ok" ? "Dans tes règles" : "Au moins une règle cassée", x))); }
+    const notes = [R.ctx.verdict.skip && cx.since ? `${plural(R.ctx.verdict.skip, "position")} avant ton premier check-in (${esc(dShort(cx.since))}) ne comptent pas dans l'avis du matin.` : !cx.since ? "Fais ton check-in du matin (Checklist › Avant la session) pour voir tes résultats selon ton avis du matin." : "",
+      R.ctx.news.skip ? `${plural(R.ctx.news.skip, "position")} hors du calendrier économique de l'app ne comptent pas dans les news.` : ""].filter(Boolean).join(" ");
+    const ctxH = `<div class="panel"><div class="ptitle">Contexte</div>${ctxRows.length ? tbl(HEADS, ctxRows, [1, 2, 3, 4, 5], "pa-ctx") : ""}${notes ? `<p class="hintd">${notes}</p>` : ""}</div>`;
+    // par setup, par compte
+    const dl = R.dims ? R.dims.list : [], dmax = Math.max(1, ...dl.map((x) => Math.abs(x.net)));
+    const bar = (v) => `<div class="ds-bar"><i class="${v < 0 ? "neg" : "pos"}" style="width:${Math.min(100, (Math.abs(v) / dmax) * 100).toFixed(1)}%"></i></div>`;
+    const dimH = `<div class="panel"><div class="pa-ph"><div class="ptitle">Par setup</div><select id="paDim" class="pa-sel" aria-label="Regrouper par">${DIMS.map(([k, l]) => `<option value="${esc(k)}"${ST.dim === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
+      ${dl.length ? tbl(HEADS.concat([""]), dl.slice(0, 14).map((x) => statRow(`<b>${esc(x.k)}</b>`, x, `<td style="width:70px">${bar(x.net)}</td>`)).concat(R.dims.none ? [statRow('<span class="hintd" style="margin:0">Sans ce tag</span>', R.dims.none, "<td></td>")] : []), [1, 2, 3, 4, 5]) : `<p class="hintd">Aucune position taguée avec « ${esc((DIMS.find(([k]) => k === ST.dim) || [, ST.dim])[1])} » sur la période. Tague tes trades dans Stats TopstepX › colonne Tags.</p>`}
+      ${dl.length && ["PDA HTF", "PD Array M1", "Prise de liquidité", "Time"].includes(ST.dim) ? `<p class="hintd">Une position avec plusieurs valeurs compte dans chacune.</p>` : ""}</div>`;
+    const accH = R.accounts.length > 1 || ST.acct === "all" ? `<div class="panel"><div class="ptitle">Par compte</div>${tbl(["Compte", "Positions", "Gagnants", "Net", "Espérance", "PF", "DD max"], R.accounts.map((x) => `<tr><td>${esc(N(x.k))}</td><td class="num">${x.n}</td><td class="num">${pc(x.wr)}</td><td class="num ${cls(x.net)}">${usd(x.net)}</td><td class="num ${cls(x.exp)}">${usd(x.exp)}</td><td class="num">${x.pf == null ? (x.wins ? "∞" : "—") : n2(x.pf)}</td><td class="num ${x.dd > 0 ? "neg" : ""}">${x.dd > 0 ? usd(-x.dd) : "—"}</td></tr>`), [1, 2, 3, 4, 5, 6])}</div>` : "";
+    box.innerHTML = head + cmpH + kpis + insH + eqH + `<div class="ds-grid">${rH}${hH}</div>` + gridH + `<div class="ds-grid pa-grid2">${ctxH}${serH}</div>` + `<div class="ds-grid pa-grid2">${dimH}${accH}</div>`;
+    wire();
+    // graphiques (après la mise en page, pour connaître leur largeur)
+    if (AB) drawAB($("paAB"), AB.A, AB.B, AB.pr.la, AB.pr.lb);
+    drawEq($("paEq"), R, N);
+    if (hasR) { const lab = (c) => (c <= -2 ? "≤ −2" : c >= 4 ? "≥ 4" : (c > 0 ? "+" : c < 0 ? "−" : "") + String(Math.abs(c)).replace(".", ","));
+      drawCols($("paHist"), R.hist.map((h) => ({ lab: lab(h.c), v: h.n, k: h.c < 0 ? "dn" : h.c > 0 ? "up" : "nil", val: h.n ? String(h.n) : "",
+        tip: `<div class="pa-th">${h.c <= -2 ? "−2 R ou moins" : h.c >= 4 ? "+4 R ou plus" : `autour de ${lab(h.c)} R`}</div>${row("Positions", h.n)}${row("Net", usd(h.net), cls(h.net))}` })), { fmt: (v) => String(v), aria: "Distribution des R", labW: 30, h: 170 }); }
+    const hv = R.hours.map((h) => h.net), ib = hv.indexOf(Math.max(...hv)), iw = hv.indexOf(Math.min(...hv));
+    drawCols($("paHours"), R.hours.map((h, i) => ({ lab: hm(h.a), v: h.net, k: h.net > 0 ? "up" : h.net < 0 ? "dn" : "nil", val: (i === ib && h.net > 0) || (i === iw && h.net < 0) ? usdK(h.net) : "",
+      tip: `<div class="pa-th">${hm(h.a)} – ${hm(h.b)}</div>${h.n ? row("Positions", h.n) + row("Gagnants", pc(h.wr)) + row("Net", usd(h.net), cls(h.net)) + row("Espérance", usd(h.exp), cls(h.exp)) : '<div class="pa-ts">Aucune position</div>'}` })), { fmt: usdK, aria: "Net par heure d'entrée", labW: 40, h: 170 });
+  };
+
+  // redessine à la bonne largeur (fenêtre redimensionnée, menu replié…)
+  let rt = 0; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { const b = $("jtPerf"); if (b && !b.hidden && b.offsetParent && Math.abs(b.clientWidth - lastW) > 24) window.perfRender(); }, 180); };
+  window.addEventListener("resize", onResize);
+  if (window.ResizeObserver) { const b = $("jtPerf"); if (b) new ResizeObserver(onResize).observe(b); }
+  // au doigt : un appui ailleurs ferme la bulle d'un graphique
+  document.addEventListener("pointerdown", (ev) => { if (ev.pointerType !== "touch") return; document.querySelectorAll("#jtPerf .pa-ch").forEach((el) => { if (el.contains(ev.target)) return; hideTip(el);
+    el.querySelectorAll(".pa-col.on").forEach((g) => g.classList.remove("on")); const h = el.querySelector(".pa-hover"); if (h) h.style.display = "none"; }); }, true);
+  if (window.jdash && window.jdash.load) { const L0 = window.jdash.load; window.jdash.load = function () { const r = L0.apply(this, arguments); setTimeout(() => { const b = $("jtPerf"); if (b && !b.hidden) window.perfRender(); }, 0); return r; }; }
 })();
 </script>
 <script>

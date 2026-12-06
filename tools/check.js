@@ -596,6 +596,35 @@ try {
   eq("totaux", [R.total.n, R.total.net, R.total.broken, R.total.brokenNet, R.total.tagged, R.total.errN, R.total.errNet], [7, -350, 4, -520, 4, 2, -320]);
 } catch (e) { errors.push("discCalc : " + e.message); }
 
+// Journal › Performance (perfCalc, extrait d'index.html) : équité nette / brute, drawdown, espérance, R, séries, jour × killzone, heure d'entrée, contexte, comptes, tags
+try {
+  const D = new Function(grab("discCalc") + "; return discCalc;")(), PC = new Function(grab("perfCalc") + "; return perfCalc;")();
+  const eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`perfCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const ny = (ms) => { const d = new Date(ms - 5 * 3600e3); return { ymd: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
+  const T = (id, acc, e, x, dir, size, pnl, fee) => ({ ID: id, "ID TopstepX": acc, Entry: e, Exit: x, Direction: dir, Size: size, "P&L": pnl, "Net P&L": pnl - fee });
+  const F = [T("a", "1", "2026-12-07T14:00:00Z", "2026-12-07T14:10:00Z", "Long", 1, 300, 4), T("b", "1", "2026-12-07T14:30:00Z", "2026-12-07T14:40:00Z", "Long", 1, -200, 4),
+    T("c", "1", "2026-12-07T15:00:00Z", "2026-12-07T15:05:00Z", "Short", 1, -100, 4), T("d", "1", "2026-12-07T15:20:00Z", "2026-12-07T15:30:00Z", "Short", 1, 500, 4),
+    T("e", "2", "2026-12-08T13:00:00Z", "2026-12-08T13:20:00Z", "Long", 2, -400, 8), T("f", "2", "2026-12-08T19:00:00Z", "2026-12-08T19:10:00Z", "Long", 1, 100, 4)];
+  const tags = { a: { "RR fait": 1.5, "PDA HTF": ["FVG", "OB"] }, b: { Risque: 200 }, d: { "RR fait": 2.5 }, e: { "RR fait": -1 } };
+  const pos = D(F, { tags: (id) => tags[id] || null, ny, on: {} }).pos;
+  const R = PC(pos, { kz: [{ id: "macros", n: "Macros AM", a: 470, b: 670 }, { id: "sbam", n: "SB AM", a: 600, b: 660 }], verdict: (d) => (d === "2026-12-07" ? "ready" : d === "2026-12-08" ? "none" : null),
+    news: (d) => d === "2026-12-08", dim: (g) => (tags[g.id] || {})["PDA HTF"], bucket: 30 }), s = R.sum;
+  eq("net / brut / frais", [s.n, s.net, s.gross, s.fees], [6, 172, 200, 28]);
+  eq("gagnants, PF, espérance, R", [s.wins, s.losses, s.pf, s.exp, s.rn, s.expR, s.payoff], [3, 3, 1.24, 28.67, 4, 0.5, 1.24]);
+  eq("équité nette (ordre des sorties)", R.eq.map((e) => e.cum), [296, 92, -12, 484, 76, 172]);
+  eq("drawdown max, plus long, actuel", [R.dd.max, R.dd.maxAt, R.dd.peakAt, R.dd.recAt, R.dd.long.n, R.dd.long.rec, R.dd.cur, R.dd.curN], [408, 4, 3, null, 2, true, 312, 2]);
+  eq("séries et résultat juste avant l'entrée (même jour)", [R.streak.win, R.streak.loss, R.streak.cur.k, R.streak.after.loss.n, R.streak.after.loss.wins, R.streak.after.loss2.n, R.streak.after.win.n], [1, 2, "win", 3, 2, 1, 1]);
+  eq("journées", [R.days.n, R.days.green, R.days.best.net, R.days.worst.net], [2, 1, 484, -312]);
+  eq("distribution des R (cases de 0,5 R)", R.hist.filter((h) => h.n).map((h) => [h.c, h.n]), [[-1, 2], [1.5, 1], [2.5, 1]]);
+  eq("jour × killzone (chevauchement compté dans chaque killzone)", [R.grid.cols.map((c) => c.id), R.grid.rows.slice(0, 2).map((r) => r.cells.map((c) => c.n)), R.grid.rows.length], [["macros", "sbam", "_out"], [[4, 2, 0], [1, 0, 1]], 5]);
+  eq("heures d'entrée (tranches vides comprises)", R.hours.slice(0, 5).map((h) => [h.a, h.n]), [[480, 1], [510, 0], [540, 1], [570, 1], [600, 2]]);
+  eq("contexte (avis du matin, news)", [R.ctx.verdict.list.map((x) => [x.k, x.n]), R.ctx.news.list.map((x) => [x.k, x.n])], [[["ready", 4], ["none", 2]], [["yes", 2], ["no", 4]]]);
+  eq("par compte (drawdown de chaque compte)", R.accounts.map((a) => [a.k, a.net, a.dd]), [["1", 484, 308], ["2", -312, 408]]);
+  eq("par tag (plusieurs valeurs, sans tag à part)", [R.dims.list.map((x) => [x.k, x.n]), R.dims.none.n], [[["FVG", 1], ["OB", 1]], 5]);
+  eq("R par le plan du matin (rOf)", PC(pos, { rOf: (g) => (g.r != null ? g.r : Math.round((g.net / 200) * 100) / 100) }).sum.rn, 6);
+  eq("période vide", [PC([], {}).n, PC([], {}).dd.max, PC([], {}).sum.wr, PC([], {}).hours.length], [0, 0, null, 0]);
+} catch (e) { errors.push("perfCalc : " + e.message); }
+
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
 for (const c of invoked) if (!handled.has(c)) errors.push(`IPC : preload appelle "${c}" sans ipcMain.handle dans main.js`);
