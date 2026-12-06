@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.131.0] — 2026-12-06
+### Ajouté
+- **Page Graphique, Replay : panneau Order façon TopstepX** (ouvert tout seul au lancement du replay, icône en haut de la barre de droite) : Contract (MNQ, NQ, MES, ES), Order Type **Market / Limit / Stop** avec son prix, # of Contracts, Bid / Ask, position en cours avec son P&L, quantités rapides, **Position Bracket** (SL / TP en ticks, 40 / 80 par défaut), BUY / SELL, FLATTEN ALL, CANCEL ALL. Le SL et le TP se déplacent en glissant leurs lignes sur le chart.
+- **Barre de compte du replay** en haut de la page : nom du compte, heure du replay, **BAL, MLL, RP&L, UP&L et DLL** (avec sa jauge), ↺ compte neuf, ⚑ terminer le replay.
+- **Règles prop firm** (au choix au lancement du replay, avec la MLL, la DLL et les frais par contrat) : MLL trailing en fin de journée, DLL par séance CME (18:00 → 17:00 NY). Limite touchée : positions fermées, ordres annulés, nouveaux ordres refusés (jusqu'à la séance suivante pour la DLL).
+- **Retour arrière qui annule** : reculer dans le replay (pas précédent, ⏮, « Aller à » une date passée) remet le compte comme il était à cette heure : trades, ordres et solde d'après sont annulés.
+
+### Corrigé
+- MNQ / MES avant leur lancement (mai 2019) : les bougies du NQ / ES sont utilisées au lieu d'un graphique vide.
+
 ## [1.130.0] — 2026-12-06
 ### Ajouté
 - **Page Graphique, Replay : paper trading sur le replay.** Tout le trading de la page marche pendant le replay : panneau Trading (Market / Limite / Stop, TP / SL, plusieurs niveaux), boutons Vendre / Acheter, clic droit « Ajouter un ordre », positions longues / courtes transformées en ordres, TP / SL glissés sur le chart, breakeven au double-clic, panneau Paper Trading du bas.

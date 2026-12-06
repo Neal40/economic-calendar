@@ -1051,6 +1051,18 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-rpg{display:flex;align-items:center;justify-content:center;width:16px;height:30px;cursor:grab;color:#787b86;touch-action:none}.gr-rpg:active{cursor:grabbing}
 .gr-rpt{padding:0 8px;height:30px;line-height:30px;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;color:#fff}
 #grReplayBtn.on{color:#2962ff}
+/* v1.131 : barre de compte et panneau Order du replay (façon TopstepX) */
+.gr-acbar{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#0c0e12;color:#e6e8ef;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;flex:none;overflow-x:auto;white-space:nowrap}.gr-acbar[hidden]{display:none}
+.gr-acn{border:1px solid #df981c;color:#df981c;border-radius:16px;padding:4px 12px;cursor:pointer}.gr-acs{color:#9aa0aa;font-weight:500;padding:0 6px;font-variant-numeric:tabular-nums}
+.gr-ack{display:flex;align-items:center;gap:5px;border:1px solid #2a2e39;border-radius:5px;padding:4px 9px;background:#16181d}.gr-ack span{color:#9aa0aa;font-weight:600}.gr-ack b{font-variant-numeric:tabular-nums}
+.gr-ack.up{background:rgba(38,166,154,.25);border-color:rgba(38,166,154,.5)}.gr-ack.dn{background:rgba(239,83,80,.3);border-color:rgba(239,83,80,.6)}
+.gr-acd i{display:inline-block;width:110px;height:6px;border-radius:3px;background:#2a2e39;overflow:hidden}.gr-acd em{display:block;height:100%;background:#ef5350}
+.gr-acb{cursor:pointer;color:#e6e8ef;font:inherit}.gr-acb:hover{background:#22262f}
+.gr-rpanel.gr-rp-tx{width:220px}.gr-txp{display:flex;flex-direction:column;height:100%;background:var(--tx-bg,#1c1e23);color:var(--tx-fg,#e6e8ef)}
+.gr-txh{display:flex;align-items:center;gap:8px;padding:8px 10px;font-weight:600;border-bottom:1px solid #2a292f}.gr-txh .gr-mut{font-weight:400;font-size:11px}
+.gr-txp .tx-order{flex:1}.gr-txp .mf[hidden],.gr-txbr[hidden]{display:none}
+.gr-txbr{display:flex;gap:6px;font-size:11px;color:#9aa0aa}.gr-txbr label{display:flex;align-items:center;gap:3px}.gr-txbr input{width:46px;background:#121216;color:#e6e8ef;border:1px solid #3a3d44;border-radius:4px;padding:3px 4px;font:inherit}
+.gr-txn{font-size:10.5px;line-height:1.35}
 .gr-cnav{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:flex;gap:4px;z-index:6;opacity:0;transition:opacity .15s;pointer-events:none}.gr-cnav button{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.9);color:#000;font-size:17px;font-weight:700;line-height:1;border:1px solid rgba(0,0,0,.18);box-shadow:0 1px 3px rgba(0,0,0,.25);backdrop-filter:blur(2px)}.gr-cnav button:hover{background:#fff;border-color:rgba(0,0,0,.35)}.gr-cnav button svg{stroke:#000;stroke-width:2.2}
 #grRoot.gr-nav-always .gr-cnav{opacity:1;pointer-events:auto}#grRoot.gr-nav-hover .gr-cell:hover .gr-cnav{opacity:1;pointer-events:auto}
 #grRoot.gr-scb-never #grBot [data-b=pct],#grRoot.gr-scb-never #grBot [data-b=log],#grRoot.gr-scb-never #grBot [data-b=auto]{display:none}#grRoot.gr-scb-hover #grBot [data-b=pct],#grRoot.gr-scb-hover #grBot [data-b=log],#grRoot.gr-scb-hover #grBot [data-b=auto]{opacity:0}#grRoot.gr-scb-hover #grBot:hover [data-b]{opacity:1}
@@ -13774,7 +13786,8 @@ async function rpNextT() {
 }
 async function rpGo(t) { // déplace le replay et met à jour les flux affichés
   if (!RP.on || RP.busy) return; RP.busy = true; const prev = RP.t; RP.t = Math.max(0, Math.floor(t)); rpUI();
-  try { await Promise.all([...FEEDS.values()].filter((f) => f.subs.size).map((f) => f.rpTick(prev))); if (RP.t > prev) await rpFill(prev, RP.t); else if (RP.t < prev) rpBackNote(); } finally { RP.busy = false; } rpUI();
+  rpSnap(prev); if (RP.t < prev) rpRestore(RP.t);
+  try { await Promise.all([...FEEDS.values()].filter((f) => f.subs.size).map((f) => f.rpTick(prev))); if (RP.t > prev) { await rpFill(prev, RP.t); rpGuard(); } } finally { RP.busy = false; } rpUI(); rpAcUI();
 }
 /* v1.130 : compte démo sur le replay — ordres en attente exécutés sur chaque bougie fine close entre deux pas (m1, ou 1 s avec un pas en secondes),
    dans l'ordre, avec le plus haut / plus bas de la bougie : un stop et un take profit dans la même minute suivent la règle prudente du moteur grPaper. */
@@ -13788,10 +13801,15 @@ async function rpFill(prev, to) {
   if (fills.length) { paSound(); fills.forEach(([o, s]) => paNote(`Replay : ${o.kind === "tp" ? "take profit" : o.kind === "sl" ? "stop loss" : "ordre"} exécuté — ${o.side === "buy" ? "achat" : "vente"} ${o.qty} ${symCode(s)} à ${fmtPx(o.fpx, SYM(s))}`)); }
   if (ch) { paSave(); paRefresh(); } else paTickUI();
 }
-let rpBackWarned = false;
-function rpBackNote() { if (rpBackWarned || !PA.A || !PA.A.trades.length) return; rpBackWarned = true; toast("Replay en arrière : les trades déjà faits restent dans le compte du replay (le retour arrière qui les annule arrive avec les sessions du Backtesteur)."); }
+/* v1.131 : retour arrière = le compte revient à son état à cette heure (trades, ordres, solde annulés après ce point). Instantané pris à chaque pas où le compte a changé. */
+RP.snaps = [];
+function rpSnap(t) { if (!PA.A) return; const j = JSON.stringify(PA.A), L = RP.snaps; if (L.length && L[L.length - 1].j === j) return; while (L.length && L[L.length - 1].t >= t) L.pop(); L.push({ t, j }); if (L.length > 4000) L.splice(1, 1); }
+function rpRestore(t) { const L = RP.snaps; if (!L.length || !PA.A) return; let k = -1; for (let i = L.length - 1; i >= 0; i--) if (L[i].t <= t) { k = i; break; } if (k < 0) k = 0;
+  const A = JSON.parse(L[k].j), n0 = PA.A.trades.length, o0 = grPaper.live(PA.A).length; L.length = k + 1; PA.A = A; paSave(); paRefresh();
+  const dn = n0 - A.trades.length; if (dn > 0 || o0 !== grPaper.live(A).length) toast(`Retour arrière : ${dn > 0 ? dn + " trade(s) annulé(s), " : ""}compte remis à ${Math.round(A.bal).toLocaleString("fr-FR")} $.`); }
 // compte démo du replay : nouveau compte (solde choisi) à chaque nouveau replay, le compte démo habituel est rangé et revient au retour au direct
-function rpAccount(enter, bal) { if (PA.A) { RP.on = !enter; paSave(); RP.on = enter; } PA.A = null; PA.prev.clear(); if (enter) LS.set("gr-paper-replay", grPaper.fresh(bal || 50000)); paLoad(); rpBackWarned = false; try { paRefresh(); } catch (e) { /* */ } }
+function rpAccount(enter, bal) { if (PA.A) { RP.on = !enter; paSave(); RP.on = enter; } PA.A = null; PA.prev.clear();
+  if (enter) { const A = grPaper.fresh(bal || 50000), c = RPC(); A.rpc = Object.assign({}, c, { size: A.start }); A.fee = +c.fee || 0; LS.set("gr-paper-replay", A); } RP.snaps = []; paLoad(); try { paRefresh(); } catch (e) { /* */ } }
 const rpStepF = async () => rpGo(await rpNextT());
 const rpStepB = () => rpGo(RP.t - RP.step);
 const RP_SPD = [0.5, 1, 2, 3, 5, 10, 20, 30, 60];
@@ -13799,20 +13817,23 @@ function rpPlay(on) { RP.play = !!on && RP.on; clearTimeout(RP.timer); rpUI(); i
   const loop = async () => { if (!RP.play) return; const t0 = performance.now(); await rpStepF(); if (!RP.play) return; RP.timer = setTimeout(loop, Math.max(0, 1000 / RP.spd - (performance.now() - t0))); };
   loop(); }
 function rpReload() { RP.fine.clear(); FEEDS.forEach((f) => { f.ready = false; f.err = ""; f.rpT = null; f.done = false; }); CELLS.forEach((c) => c.bind()); }
-function rpStart(t, bal) { RP.on = true; RP.t = RP.t0 = Math.floor(t); RP.play = false; ROOT.classList.add("gr-rp"); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { t0: RP.t0, step: RP.step, spd: RP.spd })); rpAccount(true, bal); rpReload(); rpUI();
+function rpStart(t, bal) { RP.on = true; RP.t = RP.t0 = Math.floor(t); RP.play = false; ROOT.classList.add("gr-rp"); setTimeout(() => { if (RP.on && STATE.panel !== "tx") openPanel("tx"); rpAcUI(); renderStrip(); }, 0); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { t0: RP.t0, step: RP.step, spd: RP.spd })); rpAccount(true, bal); rpReload(); rpUI();
   toast("Replay : " + rpFmt(RP.t) + " (heure de New York). Compte démo du replay : " + Math.round(bal || 50000).toLocaleString("fr-FR") + " $. Le direct et les alertes sont en pause."); }
-function rpStop() { rpPlay(false); rpAccount(false); RP.on = false; ROOT.classList.remove("gr-rp"); rpReload(); rpUI(); try { paRefresh(); } catch (e) { /* */ } toast("Replay terminé : retour au direct et à ton compte démo habituel."); }
+function rpStop() { rpPlay(false); rpAccount(false); RP.on = false; ROOT.classList.remove("gr-rp"); if (STATE.panel === "tx") STATE.panel = null; renderStrip(); refreshPanels(); rpAcUI(); rpReload(); rpUI(); try { paRefresh(); } catch (e) { /* */ } toast("Replay terminé : retour au direct et à ton compte démo habituel."); }
 const rpFmt = (t) => { const o = {}; dtf(NYZ, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(t * 1000)).forEach((x) => (o[x.type] = x.value)); return `${o.day}/${o.month}/${o.year} ${o.hour}:${o.minute}${RP.step < 60 ? ":" + o.second : ""}`; };
 function rpAsk() { // choix de la date et de l'heure de départ (New York)
   const c = activeCell(); let t0 = RP.on ? RP.t : NOW() - 86400;
   if (!RP.on && c && c.DB && c.DB.length) { const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (r) t0 = tOfLi(c.DB, c.st.iv, (r.from + r.to) / 2); }
   const ds = sessDate(t0), sv = LS.get("gr-rp", {}), hm = sv.hm || "09:30";
   const d = dlg(RP.on ? "Replay : aller à" : "Replay", `<div class="gr-mut" style="margin-bottom:10px">Les bougies s'arrêtent à cette heure (New York) puis avancent avec la barre de replay. Dessins, indicateurs et mises en page restent actifs. Le replay lit les fichiers de bougies (data_csv, Historique 2010+, synchro) : NQ, ES, MNQ et MES.</div>
-    <div style="display:flex;gap:8px;align-items:center"><input type="date" class="gr-in" data-rd value="${ds}"><input type="time" class="gr-in" data-rh value="${hm}"></div>${RP.on ? "" : `<label class="gr-tgl" style="margin-top:10px">Solde du compte démo du replay ($)<input class="gr-in" data-rb type="number" min="1000" step="1000" value="${+sv.bal || 50000}"></label>`}`, { w: 440, ok: RP.on ? "Aller" : "Lancer le replay",
+    <div style="display:flex;gap:8px;align-items:center"><input type="date" class="gr-in" data-rd value="${ds}"><input type="time" class="gr-in" data-rh value="${hm}"></div>${RP.on ? "" : `<label class="gr-tgl" style="margin-top:10px">Solde du compte démo du replay ($)<input class="gr-in" data-rb type="number" min="1000" step="1000" value="${+sv.bal || 50000}"></label>
+      <label class="gr-tgl" style="margin-top:8px"><span><input type="checkbox" data-rprop${RPC().prop ? " checked" : ""}> Règles prop firm : MLL (perte max, trailing fin de journée) et DLL (perte max du jour)</span></label>
+      <div style="display:flex;gap:8px;margin-top:6px"><label class="gr-tgl" style="flex:1">MLL ($)<input class="gr-in" data-rmll type="number" min="100" step="100" value="${RPC().mll}"></label><label class="gr-tgl" style="flex:1">DLL ($)<input class="gr-in" data-rdll type="number" min="100" step="100" value="${RPC().dll}"></label><label class="gr-tgl" style="flex:1">Frais / contrat / côté ($)<input class="gr-in" data-rfee type="number" min="0" step="0.01" value="${+RPC().fee || 0}"></label></div>`}`, { w: 440, ok: RP.on ? "Aller" : "Lancer le replay",
     onOk: (x) => { const dv = x.querySelector("[data-rd]").value, hv = x.querySelector("[data-rh]").value || "09:30"; if (!/^\d{4}-\d\d-\d\d$/.test(dv)) return false;
       const [h, m] = hv.split(":").map(Number), t = nyTime(dv, h, m); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { hm: hv }));
       const bi = x.querySelector("[data-rb]"), bal = bi ? Math.max(1000, +bi.value || 50000) : 0; if (bi) LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { bal }));
-      if (RP.on) { rpPlay(false); RP.t = RP.t0 = t; rpReload(); rpUI(); } else rpStart(t, bal); } });
+      if (bi) { const c = RPC(), v = (k, d) => { const n = +x.querySelector(k).value; return fin(n) && n >= 0 ? n : d; }; LS.set("gr-rp-cfg", Object.assign(c, { prop: x.querySelector("[data-rprop]").checked, mll: v("[data-rmll]", 2000), dll: v("[data-rdll]", 1000), fee: v("[data-rfee]", 0), name: (bal >= 1000 ? Math.round(bal / 1000) + "K " : "") + (x.querySelector("[data-rprop]").checked ? "Prop firm" : "Classique") })); }
+      if (RP.on) { rpPlay(false); rpSnap(RP.t); if (t < RP.t) rpRestore(t); RP.t = RP.t0 = t; rpReload(); rpUI(); rpAcUI(); } else rpStart(t, bal); } });
   return d; }
 // barre de replay flottante (poignée, lecture, pas, vitesse, aller à, quitter), position gardée dans « gr-rpbar »
 let rpBar = null;
@@ -16481,8 +16502,9 @@ ICO.trade = sv('<path d="M14 4v20M18.5 8.5c-.8-1.3-2.5-2-4.5-2-2.6 0-4.5 1.3-4.5
 const RSICO = { wl: sv('<rect x="6.5" y="5.5" width="15" height="17" rx="2.5"/><path d="M10 10.5h8M10 14h8M10 17.5h5"/>'), al: sv('<circle cx="14" cy="15" r="7.5"/><path d="M14 11v4.5l3 2M5.8 8.8l3.2-3.2M22.2 8.8L19 5.6M9 22l-1.5 1.5M19 22l1.5 1.5"/>'),
   tree: sv('<path d="M14 5l9 5-9 5-9-5z"/><path d="M5 14l9 5 9-5"/>'), news: sv('<rect x="5.5" y="7" width="17" height="15.5" rx="2.5"/><path d="M5.5 11.5h17M10 5v4M18 5v4"/><path d="M9.5 15h2M13 15h2M16.5 15h2M9.5 18.5h2M13 18.5h2" stroke-linecap="round"/>') };
 const RS_TOP = ["wl", "al", "tree", "news", "trade", "pine"], RS_BOT = ["det", "keys"];
+PANELS.push(["tx", "trade", "Order (replay, façon TopstepX)"]); RSICO.tx = sv('<path d="M6 21V11M11 21V7M16 21v-6M21 21V5"/><path d="M4 23.5h20"/>');
 function renderStrip() { const b = (k) => { const x = PANELS.find((p) => p[0] === k); if (!x) return ""; const [, ic, t] = x; return `<button class="gr-rs${(k === "pine" ? STATE.bpanel === "pine" : STATE.panel === k || (k === "tree" && STATE.panel === "dw")) ? " on" : ""}" data-p="${k}" title="${E(t)}">${RSICO[k] || ICO[ic]}</button>`; };
-  $r("#grRStrip").innerHTML = RS_TOP.map(b).join("") + `<span class="gr-rsfill"></span>` + RS_BOT.map(b).join(""); }
+  $r("#grRStrip").innerHTML = (RP.on ? ["tx"].concat(RS_TOP) : RS_TOP).map(b).join("") + `<span class="gr-rsfill"></span>` + RS_BOT.map(b).join(""); }
 $r("#grRStrip").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const k = b.dataset.p; if (k === "pine") { STATE.bpanel = STATE.bpanel === "pine" ? null : "pine"; renderPine(); renderStrip(); saveState(); return; } if (k === "keys") { openKeys(); return; } openPanel(k, true); };
 function openPanel(k, toggle) { STATE.panel = toggle && STATE.panel === k ? null : k; renderStrip(); refreshPanels(); saveState(); }
 let lastPanelAt = 0;
@@ -16491,7 +16513,8 @@ function refreshPanels(light) {
   if (light && Date.now() - lastPanelAt < 900) return; lastPanelAt = Date.now();
   if (light && !["wl", "det"].includes(STATE.panel)) return;
   P.classList.toggle("gr-rp-trade", STATE.panel === "trade");
-  const k = STATE.panel; if (k === "wl") renderWL(); else if (k === "al") renderAL(); else if (k === "news") renderNews(); else if (k === "det") renderDet(); else if (k === "tree") renderTree(); else if (k === "trade") renderTrade(); else if (k === "dw") { const c = activeCell(); refreshDataWin(null, c); }
+  P.classList.toggle("gr-rp-tx", STATE.panel === "tx"); if (STATE.panel === "tx" && !RP.on) { STATE.panel = null; P.hidden = true; return; }
+  const k = STATE.panel; if (k === "tx") { renderTx(); return; } if (k === "wl") renderWL(); else if (k === "al") renderAL(); else if (k === "news") renderNews(); else if (k === "det") renderDet(); else if (k === "tree") renderTree(); else if (k === "trade") renderTrade(); else if (k === "dw") { const c = activeCell(); refreshDataWin(null, c); }
 }
 const refreshTree = () => { if (STATE.panel === "tree") renderTree(); };
 /* v1.96 : icônes façon TradingView de l'arborescence */
@@ -17364,6 +17387,7 @@ const paRound = (p, tick) => (fin(p) && tick > 0 ? +(Math.round(p / tick) * tick
 /** Bid = dernier prix du flux, Ask = Bid + écart (ticks) */
 function paPx(s) {
   let last = RP.on ? NaN : livePx(s); // v1.130 : en replay, prix = dernière bougie du replay (jamais le direct) if (!fin(last)) for (const c of CELLS) { const B = c.feed && c.feed.sym === s && c.feed.bars; if (B && B.length) { last = B[B.length - 1][4]; break; } }
+  if (!fin(last) && RP.on) for (const c of CELLS) { const B = c.feed && undOf(c.feed.sym) === undOf(s) && c.feed.bars; if (B && B.length) { last = B[B.length - 1][4]; break; } } // v1.131 : micro / mini du même sous-jacent
   if (!fin(last) && !RP.on) { const q = WLP.get(s); if (q && fin(q.last)) last = q.last; }
   if (!fin(last)) return null; const tick = paSpec(s).tick; return { bid: last, ask: paRound(last + Math.max(0, +TPF.spread || 0) * tick, tick) };
 }
@@ -17404,6 +17428,7 @@ function sesLockTxt(L) {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }); return (d.format(new Date(+L.until)) === d.format(new Date()) ? "" : p.weekday + " ") + (+p.hour) + "h" + p.minute;
 }
 function paBlocked(o) {
+  if (RP.on && PA.A && PA.A.rp && (PA.A.rp.blown || PA.A.rp.dllHit)) { const P = PA.A.pos[o && o.sym]; if (!(o && o.type === "market" && P && P.q && (o.side === "buy" ? P.q < 0 : P.q > 0))) { toast(PA.A.rp.blown ? "Compte du replay cramé (MLL) : ↺ dans la barre de compte pour en ouvrir un neuf." : "DLL atteinte : plus de trade jusqu'à la prochaine séance (18:00 NY).", true); return true; } }
   const L = sesLock(); if (!L || !o) return false;
   const P = paLoad().pos[o.sym]; if (o.type === "market" && P && P.q && (o.side === "buy" ? P.q < 0 : P.q > 0) && o.qty <= Math.abs(P.q) + 1e-9) return false; // réduit la position : permis
   toast(`Verrou de session jusqu'à ${sesLockTxt(L)} (NY) : pas de nouvel ordre sur le compte démo. Fermer une position ou annuler un ordre reste possible.`, true); return true;
@@ -17798,7 +17823,87 @@ let paLastDown = { k: "", t: 0 };
 function paDbl(it) { const now = performance.now(), dbl = it.kind === "sl" && paLastDown.k === it.key && now - paLastDown.t < 400; paLastDown = dbl ? { k: "", t: 0 } : { k: it.key, t: now }; if (dbl) { PA.drag = null; document.body.style.cursor = ""; paSlBE(it); } return dbl; }
 addEventListener("pointerup", (e) => { if (!PA.drag) return; e.stopImmediatePropagation(); const d = PA.drag; PA.drag = null; document.body.style.cursor = ""; paDropOv(d); }, true);
 paLoad();
-setInterval(() => { paEngine(); if (viewOn()) { paTickUI(); paLines(); } }, 500);
+setInterval(() => { paEngine(); if (viewOn()) { paTickUI(); paLines(); if (RP.on) { txTick(); rpAcUI(); } } }, 500);
+
+/* ---------- v1.131 : Backtesteur sur le chart Graphique, étape 3a — panneau Order façon TopstepX, barre de compte (BAL, MLL, RP&L, UP&L, DLL), règles prop firm du replay ----------
+   Réglages du compte du replay : localStorage « gr-rp-cfg » ({ name, prop, mll, dll, fee }), copiés dans le compte (A.rpc) ; état des règles dans A.rp (jour de séance, MLL trailing fin de journée, DLL). */
+function RPC() { return Object.assign({ name: "50K Prop firm", prop: true, mll: 2000, dll: 1000, fee: 0 }, LS.get("gr-rp-cfg", {})); }
+function rpRules(A) {
+  const c = A.rpc || RPC(), R = A.rp || (A.rp = { day: null, dayBal: A.start, eodHigh: A.start, mll: A.start - c.mll, dllHit: false, blown: false });
+  const k = sessDate(PNOW()); if (R.day !== k) { if (R.day) { R.eodHigh = Math.max(R.eodHigh, A.bal); R.mll = Math.min(A.start, Math.max(R.mll, R.eodHigh - c.mll)); } R.day = k; R.dayBal = A.bal; R.dllHit = false; }
+  return R;
+}
+const rpUpl = (A) => Object.keys(A.pos).reduce((a, k) => a + (A.pos[k] && A.pos[k].q ? grPaper.upnl(A, k, paPx(k), paSpec(k)) || 0 : 0), 0);
+function rpGuard() { // MLL / DLL vérifiées après chaque pas : positions fermées, nouveaux ordres refusés
+  const A = PA.A; if (!RP.on || !A) return; const c = A.rpc || RPC(), R = rpRules(A); if (!c.prop || R.blown) return;
+  const u = rpUpl(A), day = A.bal - R.dayBal + u, open = Object.keys(A.pos).some((k) => A.pos[k] && A.pos[k].q);
+  if (A.bal + u <= R.mll) { if (open) grPaper.flatten(A, null, paPx, PNOW(), paSpec); grPaper.live(A).forEach((o) => grPaper.cancel(A, o.id)); R.blown = true; paSave(); paRefresh(); rpPlay(false); toast("Compte du replay cramé : Maximum Loss Limit atteinte. ↺ dans la barre de compte pour en ouvrir un neuf.", true, true); }
+  else if (!R.dllHit && day <= -c.dll) { if (open) grPaper.flatten(A, null, paPx, PNOW(), paSpec); grPaper.live(A).forEach((o) => grPaper.cancel(A, o.id)); R.dllHit = true; paSave(); paRefresh(); toast("Daily Loss Limit atteinte : positions fermées, plus de trade jusqu'à la prochaine séance.", true, true); }
+}
+// barre de compte du replay (en haut de la page)
+let rpAc = null;
+const usd = (v) => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function rpAcUI() {
+  if (!RP.on || !PA.A) { if (rpAc) rpAc.hidden = true; return; }
+  if (!rpAc) { rpAc = el("div", "gr-acbar"); ROOT.prepend(rpAc);
+    rpAc.addEventListener("click", (e) => { const a = e.target.closest("[data-ac]"); if (!a) return;
+      if (a.dataset.ac === "reset") { if (!window.confirm("Ouvrir un compte du replay neuf (trades effacés, même solde et mêmes règles) ?")) return; const A = PA.A, c = A.rpc || RPC(); PA.A = grPaper.fresh(A.start); PA.A.rpc = c; PA.A.fee = +c.fee || 0; RP.snaps = []; paSave(); paRefresh(); rpAcUI(); toast("Compte du replay remis à " + usd(PA.A.start) + "."); }
+      if (a.dataset.ac === "end") { if (window.confirm("Terminer le replay et revenir au direct ?")) rpStop(); }
+      if (a.dataset.ac === "cfg") { rpPlay(false); rpAsk(); } }); }
+  const A = PA.A, c = A.rpc || RPC(), R = rpRules(A), u = rpUpl(A), rp = A.bal - R.dayBal, day = rp + u, pct = c.prop ? clamp(-day / c.dll * 100, 0, 100) : 0, col = (v) => (v > 0 ? " up" : v < 0 ? " dn" : "");
+  rpAc.hidden = false;
+  rpAc.innerHTML = `<span class="gr-acn" data-ac="cfg" title="Replay : aller à une date">${E(c.name || "Replay")} · Replay</span><span class="gr-acs" title="Le replay avance avec la barre de replay ; ce compte est séparé de ton compte démo habituel">${E(rpFmt(RP.t))}</span>
+    <div class="gr-ack"><span>BAL:</span><b>${usd(A.bal)}</b></div>${c.prop ? `<div class="gr-ack${R.blown ? " dn" : ""}"><span>MLL:</span><b>${usd(R.mll)}</b></div>` : ""}
+    <div class="gr-ack${col(rp)}"><span>RP&amp;L:</span><b>${usd(rp)}</b></div><div class="gr-ack${col(u)}"><span>UP&amp;L:</span><b>${usd(u)}</b></div>
+    ${c.prop ? `<div class="gr-ack gr-acd${R.dllHit ? " dn" : ""}"><span>DLL:</span><b>${usd(Math.min(0, day))}</b><i><em style="width:${pct}%"></em></i><b>${usd(c.dll)}</b></div>` : ""}
+    <button class="gr-ack gr-acb" data-ac="reset" title="Compte du replay neuf">↺</button><button class="gr-ack gr-acb" data-ac="end" title="Terminer le replay">⚑</button>`;
+}
+// panneau Order façon TopstepX (contrat, type, prix, quantité, Bid / Ask, position, quantités rapides, bracket, BUY / SELL, FLATTEN / CANCEL)
+const TX = Object.assign({ type: "market", px: null, qty: 1, br: true, sl: 40, tp: 80 }, LS.get("gr-tx", {}));
+const txSave = () => LS.set("gr-tx", TX);
+const TX_CTR = ["MNQ", "NQ", "MES", "ES"];
+function renderTx() {
+  const P = $r("#grRPanel"); if (!P || STATE.panel !== "tx") return; const s = paSym() || "NQ", sp = paSpec(s);
+  const ctrs = TX_CTR.includes(s) ? TX_CTR : [s].concat(TX_CTR);
+  P.innerHTML = `<div class="gr-txp"><div class="gr-txh">Order<span class="gr-mut">replay</span></div><div class="tx-order">
+    <div class="mf"><span class="ml">Contract</span><select data-tx="ctr">${ctrs.map((k) => `<option value="${k}"${k === s ? " selected" : ""}>${E(symCode(k))}</option>`).join("")}</select></div>
+    <div class="mf"><span class="ml">Order Type</span><select data-tx="type"><option value="market">Market</option><option value="limit">Limit</option><option value="stop">Stop</option></select></div>
+    <div class="mf" data-txw="px"${TX.type === "market" ? " hidden" : ""}><span class="ml">Price</span><input type="number" step="${sp.tick}" data-tx="px"></div>
+    <div class="mf"><span class="ml"># of Contracts</span><input type="number" min="1" step="1" data-tx="qty" value="${TX.qty}"></div>
+    <div class="tx-ba"><div class="b"><small>Bid:</small><b data-txv="bid">—</b></div><div class="m"><b data-txv="last">—</b><small data-txv="spr"></small></div><div class="a"><small>Ask:</small><b data-txv="ask">—</b></div></div>
+    <div class="tx-posl" data-txv="pos">No Active Position</div>
+    <div class="tx-qs"><button data-q="-">−</button><span>${[1, 3, 5, 10, 15, 20].map((q) => `<button data-q="${q}">${q}</button>`).join("")}</span><button data-q="+">+</button></div>
+    <div class="mf mf-g"><span class="ml">Position Bracket</span><select data-tx="br"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+    <div class="gr-txbr" data-txw="br"${TX.br ? "" : " hidden"}><label>SL <input type="number" min="1" step="1" data-tx="sl" value="${TX.sl}"> ticks</label><label>TP <input type="number" min="1" step="1" data-tx="tp" value="${TX.tp}"> ticks</label></div>
+    <button class="tx-buy" data-txa="buy">BUY</button><button class="tx-sell" data-txa="sell">SELL</button>
+    <div class="tx-2"><button data-txa="flat">FLATTEN ALL</button><button data-txa="cxl">CANCEL ALL</button></div>
+    <div class="gr-mut gr-txn">Le SL et le TP se déplacent en glissant leurs lignes sur le chart (double-clic sur le SL : breakeven).</div></div></div>`;
+  P.querySelector('[data-tx="type"]').value = TX.type; P.querySelector('[data-tx="br"]').value = TX.br ? "1" : "0";
+  if (TX.type !== "market") { const px = paPx(s), i = P.querySelector('[data-tx="px"]'); i.value = fin(+TX.px) && TX.px !== null ? TX.px : px ? px.bid : ""; }
+  P.onchange = P.oninput = (e) => { const k = e.target.dataset.tx; if (!k) return; const v = e.target.value;
+    if (k === "ctr") { if (v !== paSym()) applySym(v); setTimeout(renderTx, 50); return; }
+    if (k === "type") { TX.type = v; TX.px = null; txSave(); renderTx(); return; } if (k === "br") { TX.br = v === "1"; txSave(); renderTx(); return; }
+    if (k === "px") TX.px = +v; if (k === "qty") TX.qty = Math.max(1, Math.round(+v) || 1); if (k === "sl") TX.sl = Math.max(1, Math.round(+v) || 40); if (k === "tp") TX.tp = Math.max(1, Math.round(+v) || 80); txSave(); txTick(); };
+  P.onclick = (e) => { const q = e.target.closest("[data-q]"), a = e.target.closest("[data-txa]");
+    if (q) { const v = q.dataset.q; TX.qty = v === "+" ? TX.qty + 1 : v === "-" ? Math.max(1, TX.qty - 1) : +v; P.querySelector('[data-tx="qty"]').value = TX.qty; txSave(); txTick(); return; }
+    if (!a) return; const k = a.dataset.txa, s2 = paSym(); if (!s2) return; const A = paLoad();
+    if (k === "flat") { grPaper.flatten(A, null, paPx, PNOW(), paSpec); grPaper.live(A).forEach((o) => grPaper.cancel(A, o.id)); paSave(); paRefresh(); return; }
+    if (k === "cxl") { grPaper.live(A).filter((o) => o.par == null || !A.pos[o.sym]).forEach((o) => grPaper.cancel(A, o.id)); paSave(); paRefresh(); return; }
+    const px = paPx(s2); if (!px) return toast("Pas de prix pour " + symCode(s2) + " : avance le replay d'un pas.", true);
+    const sp2 = paSpec(s2), side = k, e0 = TX.type === "market" ? (side === "buy" ? px.ask : px.bid) : paRound(+TX.px || px.bid, sp2.tick), d = side === "buy" ? 1 : -1;
+    const o = { sym: s2, side, type: TX.type, qty: TX.qty, exits: TX.br ? [{ qty: TX.qty, sl: paRound(e0 - d * TX.sl * sp2.tick, sp2.tick), tp: paRound(e0 + d * TX.tp * sp2.tick, sp2.tick) }] : [], tif: TX.type === "market" ? null : "gtc", exp: null };
+    if (TX.type === "limit") o.price = e0; if (TX.type === "stop") o.stop = e0;
+    paPlace(o); txTick(); };
+  txTick();
+}
+function txTick() {
+  const P = $r("#grRPanel"); if (!P || STATE.panel !== "tx" || !P.querySelector(".gr-txp")) return; const s = paSym(); if (!s) return;
+  const spec = SYM(s), px = paPx(s), A = paLoad(), Pp = A.pos[s], f = (p) => fmtPx(p, spec), set = (k, v) => { const x = P.querySelector(`[data-txv="${k}"]`); if (x && x.textContent !== v) x.textContent = v; };
+  set("bid", px ? f(px.bid) : "—"); set("ask", px ? f(px.ask) : "—"); set("last", px ? f(px.bid) : "—"); set("spr", px ? f(px.ask - px.bid) : "");
+  set("pos", Pp && Pp.q ? `${Pp.q > 0 ? "Long" : "Short"} ${Math.abs(Pp.q)} @ ${f(Pp.avg)} · ${usd(grPaper.upnl(A, s, px, paSpec(s)) || 0)}` : "No Active Position");
+  const ty = TX.type.toUpperCase(), b = P.querySelector('[data-txa="buy"]'), sl = P.querySelector('[data-txa="sell"]');
+  if (b) b.textContent = `BUY +${TX.qty} @ ${ty}`; if (sl) sl.textContent = `SELL -${TX.qty} @ ${ty}`;
+}
 
 /* ---------- démarrage (à la première ouverture de la page) ---------- */
 let booted = false;

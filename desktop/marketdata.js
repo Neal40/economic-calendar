@@ -315,7 +315,9 @@ function create(baseDir, opts = {}) {
     for (const f of syncFiles(sym, from, to, res)) { const r = await rowsOf(f, from, to); if (r && r.length) fill = fill.length ? mergeRows(fill, r) : r; }
     // v1.127 : Databento (bougies du CME, propres) passe avant la synchro TopstepX ; data_csv reste prioritaire
     for (const f of dbFiles(sym, from, to, res)) { const r = await rowsOf(f, from, to); if (r && r.length) db = db.length ? mergeRows(db, r) : r; }
-    return mergeRows(main, mergeRows(db, fill));
+    const out = mergeRows(main, mergeRows(db, fill));
+    if (!out.length && sym in UND) return read(UND[sym], from, to, res, false); // v1.131 : micro sans bougie sur cette période (ex. MNQ avant mai 2019) -> bougies du sous-jacent
+    return out;
   }
 
   /* ---------- toutes les unités de temps (m2 … 12M) : NQ_all_tf.csv / ES_all_tf.csv + un CSV par unité ---------- */
@@ -396,7 +398,7 @@ function create(baseDir, opts = {}) {
     return sym in UND ? tfBank(UND[sym], tf) : null;
   }
   // bougies d'une unité de temps (clés : 1s 5s 15s 30s m1 m2 m3 m5 m15 H1 H4 D W M 3M 6M 12M) ; null = aucun fichier
-  async function readTf(sym, tf, from, to) { const b = await tfBank(sym, tf); return b ? sliceRows(b, from, to) : null; }
+  async function readTf(sym, tf, from, to) { const b = await tfBank(sym, tf), r = b ? sliceRows(b, from, to) : null; if ((!r || !r.length) && sym in UND) { const u = await tfBank(UND[sym], tf); if (u) return sliceRows(u, from, to); } return r; } // v1.131 : micro vide sur la période -> sous-jacent
   // [1re heure, dernière heure] couvertes par une unité de temps (pour dire à l'utilisateur ce qui existe)
   async function span(sym, tf) { const b = tf === "m1" || tf === "1s" ? await B.get(csvFile(sym, tf) || "") : await tfBank(sym, tf); return b && b.n ? [b.a[0], b.a[(b.n - 1) * 6]] : null; }
   /* v1.67 : actifs ayant des bougies m1 / 1 s (NAV-05) : data_csv (NQ_m1.csv, NQ_1s.csv…) puis data (NQ_m1_2026.csv, NQ_1s_2026-11.csv…), avec la 1re et la dernière heure.
