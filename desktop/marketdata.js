@@ -166,6 +166,17 @@ function sliceRows(b, from, to) {
   for (let i = lowerBound(b, from); i < b.n && a[i * 6] <= to; i++) { const k = i * 6; out.push([a[k], a[k + 1], a[k + 2], a[k + 3], a[k + 4], a[k + 5]]); }
   return out;
 }
+// v1.127 : banque « p » prolongée par les bougies de « d » plus anciennes que sa 1re (ou plus récentes que sa dernière), à au moins « gap » secondes
+// (une bougie D / H4 d'une autre source peut avoir une heure différente pour la même séance : pas de doublon de séance à la jonction)
+const DB_GAP = { m5: 300, m15: 900, H1: 3600, H4: 14400, D: 86400 };
+function extendBank(p, d, gap) {
+  const pf = p.a[0], pl = p.a[(p.n - 1) * 6];
+  const nb = lowerBound(d, pf - gap + 1), na = d.n - lowerBound(d, pl + gap);
+  if (!nb && !na) return p;
+  const a = new Float64Array((nb + p.n + na) * 6);
+  a.set(d.a.subarray(0, nb * 6), 0); a.set(p.a.subarray(0, p.n * 6), nb * 6); a.set(d.a.subarray((d.n - na) * 6, d.n * 6), (nb + p.n) * 6);
+  return { a, n: nb + p.n + na };
+}
 // réunion de deux listes triées : « main » gagne sur une même heure, « fill » comble les trous
 function mergeRows(main, fill) {
   if (!fill || !fill.length) return main || [];
@@ -187,8 +198,9 @@ function csvDirsOf(ict, extra) {
 }
 
 // opts.csvDirs : dossiers « data_csv » possibles (le 1er qui existe et contient des CSV est utilisé)
+// opts.dbDir (v1.127) : dossier « databento » (m1 NQ / ES depuis 2010 + m5 → D recalculés, écrits par databento.js)
 function create(baseDir, opts = {}) {
-  const dir = baseDir, B = bank();
+  const dir = baseDir, B = bank(), dbDir = opts.dbDir || null;
   let csvFound = null;
   const hasCsv = (d) => { try { return fs.readdirSync(d).some((f) => /^[A-Za-z]+_[0-9A-Za-z]+\.csv$/.test(f)); } catch (e) { return false; } };
   const csvDir = () => { if (csvFound && fs.existsSync(csvFound)) return csvFound; csvFound = (opts.csvDirs || []).find(hasCsv) || null; return csvFound; };
@@ -284,8 +296,13 @@ function create(baseDir, opts = {}) {
     if (res === "1s") { const a = ymOf(from), z = ymOf(to); let all; try { all = fs.readdirSync(dir); } catch (e) { return []; } return all.filter((f) => f.startsWith(`${sym}_1s_`) && f.slice(sym.length + 4, sym.length + 11) >= a && f.slice(sym.length + 4, sym.length + 11) <= z).sort().map((f) => path.join(dir, f)); }
     return Array.from({ length: Math.max(0, yearOf(to) - yearOf(from) + 1) }, (_, i) => fileM1(sym, yearOf(from) + i));
   }
-  // un symbole a-t-il ses propres bougies dans cette résolution (fichier data_csv, ou fichiers de la synchro) ?
-  const hasOwn = (sym, res) => { const f = csvFile(sym, res); if (f && fs.existsSync(f)) return true; try { return fs.readdirSync(dir).some((x) => x.startsWith(`${sym}_${res}_`) && x.endsWith(".csv")); } catch (e) { return false; } };
+  // v1.127 : fichiers m1 Databento d'un symbole entre deux heures (un par année UTC, dossier databento)
+  function dbFiles(sym, from, to, res) {
+    if (!dbDir || res !== "m1") return [];
+    return Array.from({ length: Math.max(0, yearOf(to) - yearOf(from) + 1) }, (_, i) => path.join(dbDir, `${sym}_m1_${yearOf(from) + i}.csv`)).filter((f) => fs.existsSync(f));
+  }
+  // un symbole a-t-il ses propres bougies dans cette résolution (fichier data_csv, fichiers de la synchro ou de Databento) ?
+  const hasOwn = (sym, res) => { const f = csvFile(sym, res); if (f && fs.existsSync(f)) return true; const own = (d) => { try { return fs.readdirSync(d).some((x) => x.startsWith(`${sym}_${res}_`) && x.endsWith(".csv")); } catch (e) { return false; } }; return own(dir) || (!!dbDir && res === "m1" && own(dbDir)); };
   // read bars of a symbol between two unix timestamps (m1 or 1s) : data_csv d'abord, trous comblés par la synchro du même symbole.
   // v1.67.1 (décision de l'arbitre du 20/11/2026) : un micro (MNQ, MES) n'utilise que ses propres bougies ; sans aucun fichier à lui dans cette résolution, il prend celles de son sous-jacent (NQ, ES)
   async function read(sym, from, to, res = "m1", clean = false) {
@@ -294,9 +311,11 @@ function create(baseDir, opts = {}) {
     if (clean) return cleanBars(await read(sym, from, to, res, false), res === "1s" ? { look: 3600, minBars: 0 } : {}).rows;
     to = Math.min(to, Math.floor(Date.now() / 1000) + 86400); from = Math.max(from, 0);
     const main = await rowsOf(csvFile(sym, res), from, to);
-    let fill = [];
+    let fill = [], db = [];
     for (const f of syncFiles(sym, from, to, res)) { const r = await rowsOf(f, from, to); if (r && r.length) fill = fill.length ? mergeRows(fill, r) : r; }
-    return mergeRows(main, fill);
+    // v1.127 : Databento (bougies du CME, propres) passe avant la synchro TopstepX ; data_csv reste prioritaire
+    for (const f of dbFiles(sym, from, to, res)) { const r = await rowsOf(f, from, to); if (r && r.length) db = db.length ? mergeRows(db, r) : r; }
+    return mergeRows(main, mergeRows(db, fill));
   }
 
   /* ---------- toutes les unités de temps (m2 … 12M) : NQ_all_tf.csv / ES_all_tf.csv + un CSV par unité ---------- */
@@ -358,8 +377,18 @@ function create(baseDir, opts = {}) {
     return { sym, counts: Object.fromEntries(TFS.map((tf) => [tf, (T[tf] || []).length])) };
   }
   // banque d'une unité de temps : data_csv, sinon dossier data ; W / M / 3M / 6M / 12M absents = recalculés depuis le D ; micros = repli sur NQ / ES
+  // v1.127 : le fichier Databento de l'unité (m5 / m15 / H1 / H4 / D) prolonge vers le passé (et l'avenir) le fichier choisi, sans se mêler à lui
+  const EXT = new Map();
   async function tfBank(sym, tf) {
-    for (const f of [csvFile(sym, tf), fileTf(sym, tf)]) { const b = f ? await B.get(f) : null; if (b && b.n) return b; }
+    let p = null;
+    for (const f of [csvFile(sym, tf), fileTf(sym, tf)]) { const b = f ? await B.get(f) : null; if (b && b.n) { p = b; break; } }
+    const dbf = dbDir && DB_GAP[tf] ? path.join(dbDir, `${sym}_${tf}.csv`) : null, d = dbf && fs.existsSync(dbf) ? await B.get(dbf) : null;
+    if (d && d.n) {
+      if (!p) return d;
+      const k = sym + "|" + tf, c = EXT.get(k); if (c && c.p === p && c.d === d) return c.out;
+      const out = extendBank(p, d, DB_GAP[tf]); EXT.set(k, { p, d, out }); return out;
+    }
+    if (p) return p;
     if (DERIVED[tf]) {
       const d = await tfBank(sym, "D");
       if (d && d.n) { const rows = agg(sliceRows(d, 0, Infinity), DERIVED[tf]), a = new Float64Array(rows.length * 6); rows.forEach((r, i) => a.set(r, i * 6)); return { a, n: rows.length }; }
@@ -382,6 +411,7 @@ function create(baseDir, opts = {}) {
     const cd = csvDir();
     for (const f of cd ? scan(cd) : []) { const m = /^([A-Za-z]+)_(m1|1s)\.csv$/i.exec(f); if (m) await add(m[1].toUpperCase(), m[2].toLowerCase(), path.join(cd, f), "data_csv"); }
     for (const f of scan(dir)) { const m = /^([A-Za-z]+)_(m1|1s)_\d{4}(-\d\d)?\.csv$/i.exec(f); if (m) await add(m[1].toUpperCase(), m[2].toLowerCase(), path.join(dir, f), "data"); }
+    for (const f of dbDir ? scan(dbDir) : []) { const m = /^([A-Za-z]+)_m1_\d{4}\.csv$/i.exec(f); if (m) await add(m[1].toUpperCase(), "m1", path.join(dbDir, f), "databento"); }
     return { csvDir: cd, dataDir: dir, syms };
   }
   // v1.85 : retélécharge tout l'historique m1 avec la synchro corrigée ; les anciens fichiers sont gardés dans data\_avant_reparation_AAAA-MM-JJ
@@ -392,7 +422,7 @@ function create(baseDir, opts = {}) {
     const st = readState(); SYMS.forEach((k) => { if (st[k]) { delete st[k].m1Last; delete st[k].m1LastClose; delete st[k].m1Removed; } }); writeState(st);
     const r = await sync(token, fetchFn, onProgress); return { ...r, backup: back, moved };
   }
-  return { sync, repair, status, read, readTf, span, assets, buildAllTf, importAllTf, TFS, dir, csvDir, isRunning: () => running };
+  return { sync, repair, status, read, readTf, span, assets, buildAllTf, importAllTf, TFS, dir, csvDir, dbDir, isRunning: () => running };
 }
 
 // parse a CSV chosen by the user (time_ny,ts,open,high,low,close,volume or any CSV with ts/open/high/low/close[/volume])
@@ -422,4 +452,4 @@ function parseNY(s) {
   return g;
 }
 
-module.exports = { create, csvDirsOf, parseCsv, parseNY, mergeRows, csvEdges, cleanBars, offSession, SYMS, UND, SEC_TFS };
+module.exports = { create, csvDirsOf, parseCsv, parseNY, mergeRows, csvEdges, cleanBars, offSession, extendBank, SYMS, UND, SEC_TFS };

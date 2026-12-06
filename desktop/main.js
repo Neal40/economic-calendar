@@ -3,6 +3,7 @@ const { app, BrowserWindow, shell, ipcMain, session, net, safeStorage, Notificat
 // v1.94.4 : plus aucun menu sur Windows / Linux (removeMenu) : Alt+lettre arrive toujours à la page (Alt+R recentrer…) ; copier / coller restent gérés par Chromium, F12 = outils de développement
 if (process.platform !== "darwin") app.on("browser-window-created", (_e, w) => { try { w.removeMenu(); w.webContents.on("before-input-event", (ev, inp) => { if (inp.type === "keyDown" && (inp.key === "F12" || (inp.control && inp.shift && /^i$/i.test(inp.key)))) { w.webContents.toggleDevTools(); ev.preventDefault(); } }); } catch (err) { /* ignore */ } });
 const marketdata = require("./marketdata");
+const databento = require("./databento"); // v1.127 : historique m1 NQ / ES depuis 2010 (CME, Databento)
 const copierLib = require("./copier");
 const path = require("path");
 const fs = require("fs");
@@ -434,7 +435,7 @@ ipcMain.handle("app:newWindow", (e, view) => {
 let mdStore = null;
 // dossier « data_csv » (un CSV par symbole et par unité de temps, téléchargé à la main) : dans le dossier ICT, ou dans le dépôt posé dans le dossier ICT (marketdata.csvDirsOf, v1.67.1)
 const csvDirs = () => marketdata.csvDirsOf(ICT(), app.isPackaged ? [] : [path.join(__dirname, "..", "data_csv")]);
-const md = () => (mdStore = mdStore || marketdata.create(path.join(ICT(), "data"), { csvDirs: csvDirs() }));
+const md = () => (mdStore = mdStore || marketdata.create(path.join(ICT(), "data"), { csvDirs: csvDirs(), dbDir: path.join(ICT(), "databento") }));
 async function mdSync(interactive) {
   const token = await getToken(!!interactive);
   if (!token) return { ok: false, reason: "login" };
@@ -470,6 +471,23 @@ ipcMain.handle("data:read", async (e, sym, from, to, res) => { try { return { ok
 ipcMain.handle("data:assets", async () => { try { return { ok: true, data: await md().assets() }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
 ipcMain.handle("data:readTf", async (e, sym, tf, from, to) => { try { const d = await md().readTf(sym, tf, from, to); return d ? { ok: true, data: d, span: await md().span(sym, tf) } : { ok: false, reason: "missing" }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
 ipcMain.handle("data:openDir", () => shell.openPath(md().dir));
+/* v1.127 : historique m1 NQ / ES depuis 2010 via Databento (CME Globex MDP 3.0) -> Bureau\Inner Circle Trader\databento.
+   Clé API chiffrée (secret.js) dans userData/databento-key.bin, jamais renvoyée au renderer ni loguée. L'estimation du coût est gratuite ;
+   le téléchargement consomme des crédits Databento : il n'est lancé que par le bouton « Télécharger » (confirmé dans l'app). */
+const DBKEY = () => path.join(app.getPath("userData"), "databento-key.bin");
+const dbKey = () => { try { return secRead(DBKEY()); } catch (e) { return null; } };
+let dbStore = null;
+const db = () => (dbStore = dbStore || databento.create(path.join(ICT(), "databento"), { fetch: (u, o) => net.fetch(u, o) }));
+ipcMain.handle("db:status", () => { try { return { ok: true, key: !!dbKey(), running: db().isRunning(), data: db().status() }; } catch (e) { return { ok: false, reason: String(e.message || e) }; } });
+ipcMain.handle("db:setKey", (e, k) => { k = String(k || "").trim();
+  if (!k) { try { fs.unlinkSync(DBKEY()); } catch (x) { /* déjà absente */ } return { ok: false, reason: "removed" }; }
+  if (!/^db-[A-Za-z0-9]{20,64}$/.test(k)) return { ok: false, reason: "format" };
+  secWrite(DBKEY(), k); return { ok: true }; });
+ipcMain.handle("db:estimate", async () => { const k = dbKey(); if (!k) return { ok: false, reason: "clé API manquante" }; try { return { ok: true, data: await db().estimate(k) }; } catch (e) { return { ok: false, reason: String(e.message || e) }; } });
+ipcMain.handle("db:download", async () => { const k = dbKey(); if (!k) return { ok: false, reason: "clé API manquante" };
+  const send = (ch, p) => { try { if (win && !win.isDestroyed()) win.webContents.send(ch, p); } catch (x) { /* fenêtre fermée */ } };
+  const r = await db().download(k, (p) => send("db:progress", p)); send("db:done", r); return r; });
+ipcMain.handle("db:openDir", () => { const d = path.join(ICT(), "databento"); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); });
 ipcMain.handle("data:import", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Importer un CSV de bougies", filters: [{ name: "CSV", extensions: ["csv", "txt"] }], properties: ["openFile"] });
   if (r.canceled || !r.filePaths[0]) return { ok: false, reason: "cancel" };
@@ -659,7 +677,7 @@ function macAutoUpdate() {
 /** macOS : relit une dernière fois les secrets au format safeStorage et les réécrit avec la clé du trousseau, puis pose le repère (une seule demande de mot de passe) */
 function macSecretsMigrate() {
   if (process.platform !== "darwin") return; try { if (fs.existsSync(MACKEY_OK())) return; if (!SECRET.macReady()) return;
-    let ok = true; for (const f of [TSXFILE(), AIFILE(), NFILE(), CPFILE()]) { if (!fs.existsSync(f)) continue; try { secRead(f); if (!SECRET._isNew(fs.readFileSync(f))) ok = false; } catch (e) { ok = false; } }
+    let ok = true; for (const f of [TSXFILE(), AIFILE(), NFILE(), CPFILE(), DBKEY()]) { if (!fs.existsSync(f)) continue; try { secRead(f); if (!SECRET._isNew(fs.readFileSync(f))) ok = false; } catch (e) { ok = false; } }
     if (ok) fs.writeFileSync(MACKEY_OK(), new Date().toISOString()); } catch (e) { /* ignore */ } }
 app.whenReady().then(() => {
   if (!LOCK) return; macSecretsMigrate();

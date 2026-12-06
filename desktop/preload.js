@@ -36,6 +36,12 @@ contextBridge.exposeInMainWorld("desktop", {
   dataAssets: () => ipcRenderer.invoke("data:assets"), // v1.67 : actifs des CSV (data_csv, data) et bornes de dates
   dataOpenDir: () => ipcRenderer.invoke("data:openDir"),
   dataImport: () => ipcRenderer.invoke("data:import"),
+  dbStatus: () => ipcRenderer.invoke("db:status"), // v1.127 : historique Databento (m1 NQ / ES depuis 2010)
+  dbSetKey: (k) => ipcRenderer.invoke("db:setKey", k),
+  dbEstimate: () => ipcRenderer.invoke("db:estimate"),
+  dbDownload: () => ipcRenderer.invoke("db:download"),
+  dbOpenDir: () => ipcRenderer.invoke("db:openDir"),
+  onDb: (cb) => { ipcRenderer.on("db:progress", (e, p) => cb("progress", p)); ipcRenderer.on("db:done", (e, r) => cb("done", r)); },
   onData: (cb) => { ipcRenderer.on("data:progress", (e, p) => cb("progress", p)); ipcRenderer.on("data:done", (e, r) => cb("done", r)); },
   notionChanged: (items, since) => ipcRenderer.invoke("notion:changed", items, since),
   notionBlocks: (id) => ipcRenderer.invoke("notion:blocks", id),

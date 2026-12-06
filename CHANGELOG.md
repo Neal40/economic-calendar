@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.127.0] — 2026-12-06
+### Ajouté
+- **Backtesteur : historique m1 depuis 2010.** Nouveau bouton **« Historique 2010+ »** dans la barre des données. Il télécharge les bougies 1 minute du CME pour **NQ et ES** (contrat front, prix bruts) chez **Databento**. Tu peux backtester bien avant juillet 2023.
+  - Colle ta clé API Databento (elle est chiffrée sur ton ordinateur). **« Estimer le coût »** est gratuit et affiche le prix avant tout téléchargement ; **« Télécharger »** te redemande confirmation.
+  - Les unités 5m, 15m, 1h, 4h et D sont recalculées depuis le m1 (W, M, 3M… suivent), en heure de New York : le contexte à gauche du replay remonte aussi jusqu'en 2010.
+  - MNQ / MES sans fichier à eux reprennent les bougies du NQ / ES, comme avant.
+  - En relançant plus tard, seule l'année en cours est retéléchargée.
+  - Fichiers dans `Bureau\Inner Circle Trader\databento`. Tes fichiers `data_csv` restent prioritaires ; Databento passe avant la synchro TopstepX pour combler les trous.
+- La fenêtre **Nouvelle session** propose les dates depuis 2010 une fois l'historique téléchargé.
+
 ## [1.126.0] — 2026-12-06
 ### Ajouté
 - **Journal de trading : nouvel onglet « Performance »**, sur tes positions TopstepX, après frais.

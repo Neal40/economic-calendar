@@ -2862,6 +2862,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
     <button class="tx-link" id="btSync" title="Télécharger les bougies TopstepX">Synchro données</button>
     <button class="tx-link" id="btClean" title="Écarter les données douteuses : bougies hors séance (week-end), sauts aberrants (fins de bloc corrompues de la synchro, contrat secondaire pendant un rollover) et séances clairsemées">Données : …</button>
     <button class="tx-link" id="btRepair" title="Retélécharger tout l'historique m1 NQ / ES depuis TopstepX avec la synchro corrigée (les anciens fichiers sont gardés dans data\_avant_reparation_…)">Réparer l'historique</button>
+    <button class="tx-link" id="btDb" title="Historique m1 NQ / ES depuis 2010 (bougies du CME via Databento)">Historique 2010+</button>
     <button class="tx-link" id="btImport">Importer CSV</button>
     <button class="tx-link" id="btDir" title="Ouvrir le dossier des données">Dossier</button>
     <input type="file" id="btFile" accept=".csv,.txt" hidden>
@@ -11463,6 +11464,48 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
       msg(r.ok ? `Historique réparé : ${Object.entries(r.summary || {}).filter(([k]) => k !== "allTf").map(([k, v]) => `${k} ${v.m1} bougies m1`).join(" · ")} (anciens fichiers : ${r.backup})` : r.reason === "login" ? "Connecte-toi à TopstepX (fenêtre ouverte) puis relance." : "Réparation impossible : " + r.reason, !r.ok); status();
     };
     if (D && D.onData) D.onData((k, p) => { if (k === "progress") msg(`Synchro ${p.sym} ${p.kind} : jusqu'au ${p.upTo} (+${p.added})`); if (k === "done") status(); });
+    // v1.127 : historique m1 NQ / ES depuis 2010 (Databento, CME) : clé API, estimation gratuite du coût, téléchargement dans le dossier « databento »
+    if (!D || !D.dbStatus) $("btDb").hidden = true;
+    $("btDb").onclick = async () => {
+      const old = document.getElementById("btDbDlg"); if (old) old.remove();
+      const ov = document.createElement("div"); ov.id = "btDbDlg";
+      ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center";
+      ov.innerHTML = `<div style="background:#1e1e24;color:#e6e6ea;border:1px solid #3a3a44;border-radius:10px;width:min(560px,92vw);padding:18px 20px;font:13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:15px">Historique m1 depuis 2010</b><span style="flex:1"></span><button data-x="close" class="tx-link" title="Fermer">✕</button></div>
+        <p style="margin:0 0 10px;color:#a8a8b3">Bougies 1 minute du CME (NQ et ES, contrat front, prix bruts) téléchargées chez <b>Databento</b>. Les unités au-dessus (5m → D, W, M…) sont recalculées depuis le m1. Tes fichiers <code>data_csv</code> restent prioritaires ; Databento passe avant la synchro TopstepX pour combler les trous.</p>
+        <div data-r="state" style="background:#26262e;border-radius:6px;padding:8px 10px;margin-bottom:10px">…</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input data-r="key" type="password" autocomplete="off" spellcheck="false" placeholder="Clé API Databento (db-…)" style="flex:1;background:#121216;color:inherit;border:1px solid #3a3a44;border-radius:5px;padding:6px 8px"><button data-x="save" class="tx-link">Enregistrer</button><button data-x="del" class="tx-link" title="Supprimer la clé enregistrée">Supprimer</button></div>
+        <p style="margin:0 0 12px;color:#8a8a96;font-size:12px">Crée un compte sur databento.com (125 $ de crédits offerts), puis copie ta clé dans <i>API Keys</i>. Elle est chiffrée sur ce PC et ne sort jamais de l'app.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-x="est" class="tx-link">Estimer le coût (gratuit)</button><button data-x="dl" class="tx-link" style="font-weight:600">Télécharger</button><button data-x="dir" class="tx-link">Dossier</button></div>
+        <div data-r="out" style="margin-top:10px;min-height:20px;white-space:pre-wrap"></div></div>`;
+      document.body.appendChild(ov);
+      const q = (k) => ov.querySelector(`[data-r="${k}"]`), out = (t, bad) => { q("out").textContent = t; q("out").style.color = bad ? "#ef5350" : ""; };
+      const usdTxt = (v) => (v < 0.01 ? "< 0,01 $" : v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $");
+      const refresh = async () => { const r = await D.dbStatus(); if (!r || !r.ok) { q("state").textContent = "État illisible : " + ((r && r.reason) || "?"); return r; }
+        const S2 = r.data.syms, f = (k) => (S2[k] ? `${k} : ${S2[k].from} → ${S2[k].to} (${S2[k].years} an${S2[k].years > 1 ? "s" : ""})` : `${k} : rien`);
+        q("state").innerHTML = `Clé API : <b>${r.key ? "enregistrée ✓" : "aucune"}</b><br>Téléchargé : ${f("NQ")} · ${f("ES")}${r.data.end ? `<br>Dernière mise à jour : données jusqu'au ${r.data.end.split("-").reverse().join("/")}` : ""}${r.running ? "<br><b>Téléchargement en cours…</b>" : ""}`; return r; };
+      let est = null;
+      ov.onclick = async (e) => { if (e.target === ov) return ov.remove(); const x = e.target.dataset && e.target.dataset.x; if (!x) return;
+        if (x === "close") return ov.remove();
+        if (x === "dir") return D.dbOpenDir();
+        if (x === "save") { const i = q("key"), r = await D.dbSetKey(i.value); i.value = ""; out(r && r.ok ? "Clé enregistrée ✓" : "Clé invalide : elle commence par db- (page API Keys de Databento).", !(r && r.ok)); est = null; return refresh(); }
+        if (x === "del") { await D.dbSetKey(""); out("Clé supprimée."); est = null; return refresh(); }
+        if (x === "est" || x === "dl") {
+          const st = await refresh(); if (!st || !st.key) return out("Enregistre d'abord ta clé API Databento.", true);
+          if (st.running) return out("Un téléchargement est déjà en cours.");
+          out("Calcul du coût chez Databento…"); const r = await D.dbEstimate();
+          if (!r.ok) return out("Estimation impossible : " + r.reason, true);
+          est = r.data; const todo = est.parts.filter((p) => p.years);
+          const txt = todo.length ? `Coût estimé par Databento : ${usdTxt(est.usd)}\n` + todo.map((p) => `${p.sym} : ${p.years} an${p.years > 1 ? "s" : ""} (${p.from} → ${p.to}) ≈ ${usdTxt(p.usd)}`).join("\n") + `\nDonnées disponibles du ${est.start} au ${est.end}. Les années déjà complètes ne sont pas retéléchargées.` : "Tout est déjà téléchargé ; seule l'année en cours serait reprise.";
+          if (x === "est") return out(txt);
+          if (!confirm(`Télécharger l'historique m1 NQ / ES chez Databento ?\n\n${txt}\n\nCe montant est pris sur tes crédits Databento.`)) return out(txt);
+          out("Téléchargement… (quelques minutes, tu peux continuer à utiliser l'app)");
+          const d = await D.dbDownload(); RC.clear(); await refresh();
+          return out(d.ok ? `Terminé ✓ ${Object.entries(d.summary).map(([k, v]) => `${k} : ${v.bars.toLocaleString("fr-FR")} bougies m1 (${v.years} an${v.years > 1 ? "s" : ""})`).join(" · ")}\nNouvelle session : les dates depuis 2010 sont disponibles.` : "Téléchargement impossible : " + d.reason, !d.ok);
+        } };
+      refresh();
+    };
+    if (D && D.onDb) D.onDb((k, p) => { const o = document.querySelector('#btDbDlg [data-r="out"]'); if (k === "progress" && o) o.textContent = p.phase === "derive" ? `${p.sym} : calcul des unités 5m → D…` : p.bars != null ? `${p.sym} ${p.year} : ${p.bars.toLocaleString("fr-FR")} bougies m1 ✓` : `${p.sym} ${p.year} : téléchargement…`; if (k === "done") { RC.clear(); status(); } });
     // raccourcis clavier personnalisables (défauts FXReplay / TradingView) : onglet Raccourcis des Paramètres (v1.67.1), enregistrés dans localStorage "bt-keys"
     const ORD = (type, side) => { const t = $("oType"); t.value = type; t.dispatchEvent(new Event("change", { bubbles: true }));
       if (type === "Market") { $(side === "buy" ? "oBuy" : "oSell").click(); return; }
