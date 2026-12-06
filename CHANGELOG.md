@@ -2,9 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.136.1] — 2026-12-06
+### Ajouté
+- App Windows / Mac : le Calendrier Économique lit aussi chez Forex Factory **les deux semaines suivantes**, deux fois par jour au plus. Tu vois les news à venir avant le dimanche, avec les mêmes règles que pour la semaine en cours.
+
 ## [1.136.0] — 2026-12-06
 ### Ajouté
-- **Calendrier Économique : les news Forex Factory sont relues chaque soir** (cette semaine et les deux suivantes). L'app les reprend toute seule, au lancement puis toutes les heures :
+- **Calendrier Économique : les news Forex Factory de la semaine sont relues chaque soir** (le dimanche soir, c'est la semaine qui commence). L'app les reprend toute seule, au lancement puis toutes les heures :
   - les news qui manquaient sont ajoutées (ex. « FOMC Member Waller Speaks » vendredi 11 déc. à 2:00 PM) ;
   - l'impact suit Forex Factory (ex. Unemployment Claims en Low cette semaine) ;
   - une news déplacée change d'heure, une news annulée disparaît ;

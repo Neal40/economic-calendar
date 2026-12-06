@@ -3271,28 +3271,39 @@ function ffMerge(cur, ff) {
   return { events: out.concat(other), added, removed, changed };
 }
 /* ffMerge:end */
-/* v1.136.0 : news Forex Factory relues chaque soir. .github/workflows/calendrier.yml (tools/export-calendrier.js) écrit api/ff-calendar.json
-   (cette semaine + les deux suivantes) ; l'app le relit au lancement puis toutes les heures et le fusionne (ffMerge) quand il a changé (S.ffAt).
-   Web : le fichier du site, sinon raw GitHub ; app Windows / Mac (file://) : raw GitHub. Semaine de moins de 5 news : laissée telle quelle. */
+/* v1.136.0 : news Forex Factory relues chaque soir et fusionnées (ffMerge) :
+   - partout : api/ff-calendar.json, écrit chaque soir par .github/workflows/calendrier.yml (tools/export-calendrier.js) = la semaine en cours ;
+     web : fichier du site puis raw GitHub ; app (file://) : raw GitHub. Fusionné quand generated_at ≠ S.ffAt.
+   - app Windows / Mac en plus : DS.ffWeeks (IPC ff:weeks, desktop/ffcal.js) = semaine en cours + les deux suivantes lues chez Forex Factory,
+     au plus toutes les 12 h (S.ffAppAt ; 3 h après un échec), jamais dans la première minute après le lancement.
+   Relu au lancement, toutes les heures et au retour sur la fenêtre après 30 min. Semaine de moins de 5 news : laissée telle quelle. */
 const FF_RAW="https://raw.githubusercontent.com/Neal40/economic-calendar/main/api/ff-calendar.json";
 let ffBusy=false, ffLast=0;
 const ffAddK=(k,n)=>{ const [y,m,d]=k.split("-").map(Number); return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10); };
-async function ffSync(force){
+async function ffSync(force,noApp){
   if(ffBusy) return; ffBusy=true; ffLast=Date.now();
   try{
-    let j=null;
+    const parts=[]; let j=null, at0=S.ffAppAt;
     for(const u of (/^https?:$/.test(location.protocol)?["api/ff-calendar.json",FF_RAW]:[FF_RAW])){
       try{ const r=await fetch(u.startsWith("http")?u+"?t="+Math.floor(Date.now()/6e5):u,{cache:"no-store"}); if(!r.ok) continue; const x=await r.json(); if(x&&x.days&&x.weeks&&x.generated_at){ j=x; break; } }catch(e){ /* hors ligne */ }
     }
-    if(!j||(!force&&S.ffAt===j.generated_at)) return;
-    let add=0, rem=0, chg=0; S.ffDays=S.ffDays||{};
-    for(const sun in j.weeks){
-      const ks=[0,1,2,3,4,5,6].map(i=>ffAddK(sun,i));
-      if(ks.reduce((a,k)=>a+((j.days[k]||[]).length),0)<5) continue; // semaine mal lue : on n'y touche pas
-      ks.forEach(k=>{ const r=ffMerge(S.events[k]||[], j.days[k]||[]); add+=r.added; rem+=r.removed; chg+=r.changed; if(r.events.length) S.events[k]=r.events; else delete S.events[k]; S.ffDays[k]=1; });
+    if(j&&(force||S.ffAt!==j.generated_at)) parts.push(j);
+    if(!noApp&&DS&&DS.ffWeeks&&(force||Date.now()-(S.ffAppAt||0)>12*3600e3)){
+      const t=nyToday(), [y,m,d]=t.split("-").map(Number), sun0=ffAddK(t,-new Date(Date.UTC(y,m-1,d)).getUTCDay());
+      let r=null; try{ r=await DS.ffWeeks([sun0,ffAddK(sun0,7),ffAddK(sun0,14)]); }catch(e){ /* app fermée pendant la lecture */ }
+      S.ffAppAt=r&&r.ok?Date.now():Date.now()-9*3600e3; if(r&&r.ok&&r.weeks&&r.days) parts.push(r);
     }
+    if(!parts.length){ if(S.ffAppAt!==at0) save(); return; }
+    let add=0, rem=0, chg=0; S.ffDays=S.ffDays||{};
+    for(const src of parts) for(const sun in src.weeks){
+      const ks=[0,1,2,3,4,5,6].map(i=>ffAddK(sun,i));
+      if(ks.reduce((a,k)=>a+((src.days[k]||[]).length),0)<5) continue; // semaine mal lue : on n'y touche pas
+      ks.forEach(k=>{ const r=ffMerge(S.events[k]||[], src.days[k]||[]); add+=r.added; rem+=r.removed; chg+=r.changed; if(r.events.length) S.events[k]=r.events; else delete S.events[k]; S.ffDays[k]=1; });
+    }
+    if(j&&parts.includes(j)) S.ffAt=j.generated_at;
+    S.ffLastAt=new Date().toISOString();
     const old=ffAddK(nyToday(),-400); for(const k in S.ffDays) if(k<old) delete S.ffDays[k];
-    S.ffAt=j.generated_at; save(); render();
+    save(); render();
     if(add||rem||chg) ffToast(`Calendrier mis à jour avec Forex Factory : ${add} news ajoutée${add>1?"s":""}, ${rem} retirée${rem>1?"s":""}, ${chg} modifiée${chg>1?"s":""}.`);
   }finally{ ffBusy=false; }
 }
@@ -3300,8 +3311,8 @@ function ffToast(msg){ let t=document.getElementById("ffToast"); if(!t){ t=docum
   t.textContent=msg; t.classList.add("on"); clearTimeout(ffToast.h); ffToast.h=setTimeout(()=>t.classList.remove("on"),7000); }
 /** texte des sources : Forex Factory dès qu'un jour affiché a été relu chez Forex Factory, sinon les sources des données 2027 */
 const srcText=(y,a,b)=>((y>2026&&!Object.keys(S.ffDays||{}).some(k=>k>=a&&k<=b))?"Sources: Fed, BLS, BEA, Census, NYSE":"Sources: Forex Factory, NYSE, Nasdaq");
-const srcTitle=()=>S.ffAt?`News Forex Factory relues le ${new Date(S.ffAt).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"})} (heure de New York)`:"";
-setTimeout(()=>ffSync(),1500); setInterval(()=>ffSync(),3600e3);
+const srcTitle=()=>{ const t=S.ffLastAt||S.ffAt; return t?`News Forex Factory relues le ${new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"})} (heure de New York)`:""; };
+setTimeout(()=>ffSync(false,true),1500); setTimeout(()=>ffSync(),90e3); setInterval(()=>ffSync(),3600e3);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now()-ffLast>30*60e3) ffSync(); });
 
 /* ---------- date helpers ---------- */

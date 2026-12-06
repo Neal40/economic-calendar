@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld("desktop", {
   notionCaption: (id, c) => ipcRenderer.invoke("notion:caption", id, c),
   notionDeleteBlock: (id) => ipcRenderer.invoke("notion:delblock", id),
   newsWeek: () => ipcRenderer.invoke("news:week"),
+  ffWeeks: (suns) => ipcRenderer.invoke("ff:weeks", suns), // v1.136.0 : news Forex Factory du Calendrier (semaine en cours + suivantes)
   marchePage: (slug, force) => ipcRenderer.invoke("marche:page", slug, force),
   marcheBars: (inst, interval, n, to) => ipcRenderer.invoke("marche:bars", inst, interval, n, to),
   storeGet: () => ipcRenderer.invoke("store:get"),

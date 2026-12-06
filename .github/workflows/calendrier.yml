@@ -1,4 +1,4 @@
-name: Calendrier (news Forex Factory, chaque soir)
+name: Calendrier (news Forex Factory de la semaine, chaque soir)
 
 on:
   schedule:
@@ -20,13 +20,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Playwright (pages des semaines suivantes)
-        run: |
-          npm i --no-save --prefix /tmp/pw playwright
-          npx --prefix /tmp/pw playwright install --with-deps chromium
+      # semaine en cours : export officiel de Forex Factory (les pages du calendrier sont bloquées depuis GitHub ;
+      # les semaines suivantes sont lues par l'app Windows / Mac, desktop/ffcal.js)
       - name: Export
-        env:
-          PW: /tmp/pw/node_modules/playwright
         run: node tools/export-calendrier.js
       - name: Commit
         run: |

@@ -12,6 +12,7 @@ const notion = require("./notion");
 const backup = require("./backup");
 const propsync = require("./propsync");
 const marche = require("./marche");
+const ffcal = require("./ffcal"); // v1.136.0 : news Forex Factory du Calendrier Économique
 const tradingview = require("./tradingview"); // v1.109 : bougies TradingView (contrats continus, SET / B-ADJ) via vendor/tradingview
 const updater = require("./updater");
 app.setPath("userData", backup.migrate(path.join(app.getPath("appData"), "Economic Calendar"), path.join(app.getPath("appData"), "Inner Circle Trader")));
@@ -212,6 +213,16 @@ ipcMain.handle("notion:delblock", (e, id) => wrap((t) => notion.deleteBlock(t, n
 ipcMain.handle("news:week", async () => {
   try { const r = await net.fetch("https://nfs.faireconomy.media/ff_calendar_thisweek.json"); if (!r.ok) return { ok: false, reason: "HTTP " + r.status }; return { ok: true, data: (await r.json()).filter((e) => e.country === "USD") }; }
   catch (e) { return { ok: false, reason: String(e.message || e) }; }
+});
+
+/* ---------- Calendrier Économique (v1.136.0) : news USD de Forex Factory, semaine en cours (export officiel) + semaines suivantes
+   (pages du calendrier dans une fenêtre cachée « persist:forexfactory »), lecture seule ; même demande relue au plus toutes les 3 h ---------- */
+let ffwCache = null;
+ipcMain.handle("ff:weeks", async (e, suns) => {
+  const key = JSON.stringify(Array.isArray(suns) ? suns.slice(0, 4) : []);
+  if (ffwCache && ffwCache.key === key && Date.now() - ffwCache.at < 3 * 3600e3) return ffwCache.r;
+  try { const r = await ffcal.read(net.fetch, BrowserWindow, Array.isArray(suns) ? suns : []); if (r.ok) ffwCache = { key, at: Date.now(), r }; return r; }
+  catch (err) { return { ok: false, reason: String((err && err.message) || err) }; }
 });
 
 /* ---------- Marché (page forexfactory.com/market/<instrument>) : bougies via mds-api, reste de la page via fenêtre cachée ---------- */
