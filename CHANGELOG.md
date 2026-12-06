@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.131.1] — 2026-12-06
+### Corrigé
+- **Mise à jour depuis l'app** : si tu cliques pendant que la nouvelle version est en train d'être publiée (« téléchargement impossible (HTTP 404) »), l'app attend et réessaie toute seule (jusqu'à 4 fois, toutes les 45 s) au lieu d'échouer.
+
 ## [1.131.0] — 2026-12-06
 ### Ajouté
 - **Page Graphique, Replay : panneau Order façon TopstepX** (ouvert tout seul au lancement du replay, icône en haut de la barre de droite) : Contract (MNQ, NQ, MES, ES), Order Type **Market / Limit / Stop** avec son prix, # of Contracts, Bid / Ask, position en cours avec son P&L, quantités rapides, **Position Bracket** (SL / TP en ticks, 40 / 80 par défaut), BUY / SELL, FLATTEN ALL, CANCEL ALL. Le SL et le TP se déplacent en glissant leurs lignes sur le chart.

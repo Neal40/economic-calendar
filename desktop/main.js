@@ -600,15 +600,18 @@ ipcMain.handle("app:updInstall", async () => {
   updDl = true;
   try {
     const fresh = await updCheck(true); // GitHub injoignable / limité : dernier résultat de moins de 30 min (le fichier reste vérifié par taille + SHA-256)
-    const r = fresh.ok ? fresh : updLast && updLast.ok && Date.now() - updAt < 30 * 60 * 1000 ? updLast : fresh;
+    let r = fresh.ok ? fresh : updLast && updLast.ok && Date.now() - updAt < 30 * 60 * 1000 ? updLast : fresh;
     if (!r.ok) return r;
     if (!r.available) return { ok: false, reason: "uptodate" };
     if (!r.ready || !r.dl) return { ok: false, reason: "publishing" };
     const prog = (p) => updSend({ phase: "download", got: p.got, total: p.total });
+    // v1.131.1 : HTTP 404 = la release est en train d'être republiée (fichier retiré puis renvoyé par GitHub Actions) -> on attend et on réessaie, au plus 4 fois
+    const dlRetry = async (dest) => { for (let k = 0; ; k++) { try { return await updater.download(net.fetch, r.dl, dest, prog); } catch (e) { if (!/404/.test(String((e && e.message) || e)) || k >= 4) throw e;
+      updSend({ phase: "download", got: 0, total: 0 }); await new Promise((z) => setTimeout(z, 45000)); const f2 = await updCheck(true); if (f2.ok && f2.ready && f2.dl) r = f2; } } };
     if (process.platform === "win32") {
       // même fichier que la maj auto : s'il ne peut pas être installé tout de suite, la surveillance l'installera plus tard
       const dest = path.join(path.dirname(updExe()), "Inner Circle Trader.update.exe");
-      await updater.download(net.fetch, r.dl, dest, prog);
+      await dlRetry(dest);
       if (liveCopier()) return { ok: false, reason: "copier-wait" };
       updSend({ phase: "install" }); updInstallWin(dest);
       return { ok: true };
@@ -616,7 +619,7 @@ ipcMain.handle("app:updInstall", async () => {
     if (macStaged && macStaged.version === ((r.latest && r.latest.version) || "")) { updSend({ phase: "install" }); if (macAutoSwap(true)) { updQuit(); return { ok: true }; } return { ok: false, reason: "busy" }; }
     macStaged = null; // version préparée plus ancienne : remplacée par celle-ci
     const bundle = updater.macBundle(process.execPath), zip = path.join(app.getPath("temp"), "Inner-Circle-Trader-mac.zip");
-    await updater.download(net.fetch, r.dl, zip, prog);
+    await dlRetry(zip);
     updSend({ phase: "install" });
     const { execFile, spawn } = require("child_process");
     const run = (cmd, args) => new Promise((ok, ko) => execFile(cmd, args, { maxBuffer: 1 << 20 }, (err) => (err ? ko(err) : ok())));
