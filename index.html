@@ -1394,7 +1394,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .bt-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}.bt-table th,.bt-table td{border-bottom:1px solid #e3e5ea;padding:5px 8px;text-align:left}
 .nauto.on{background:#1f7a3a!important;color:#fff!important}.nauto:not(.on){opacity:.75}
 body.jt-neal-on .jt-tsx,body:not(.jt-neal-on) .jt-neal{display:none!important}
-body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx{display:none!important}
+body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx,body.jt-disc-on .jt-tsx{display:none!important}
 .tx-jt{width:100%;border-collapse:collapse;font-size:14px}.tx-jt th{color:var(--mut);font-weight:400;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.tx-jt td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.tx-jt tr[data-id]:hover td{background:#10141a}
 .rv-new{background:#2f54eb!important;border:none!important;color:#fff!important;font-weight:600}
 .rv-add{float:left;visibility:hidden;background:#26262d;border:none;color:#e3e4ea;border-radius:4px;width:20px;height:20px;line-height:18px;cursor:pointer;font-size:15px;margin-right:4px}
@@ -2406,6 +2406,41 @@ body.calm #thFx *,body.calm #thTicker .tk,body.calm .side .who .av{animation:non
 /* Graphique : boutons d'ordre du compte démo pendant un verrou de session */
 .gr-qt.locked .gr-qtb{filter:grayscale(1);opacity:.45;cursor:not-allowed}
 .gr-dtgo.locked{background:var(--gh,#2a2e39)!important;color:var(--gt,#d1d4dc)!important;opacity:1!important;cursor:not-allowed}.gr-dtgo.locked small{opacity:.7}
+/* ---------- Journal › Discipline (v1.125.0) ---------- */
+.ds-head{margin:0 0 14px;align-items:center;gap:10px;flex-wrap:wrap}
+.jtabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.jtabs::-webkit-scrollbar{display:none}.jtabs .rv-tab{white-space:nowrap;flex:none}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;margin-bottom:14px}
+.ds-grid .panel+.panel{margin-top:0}
+.ds-ins{margin:0;padding-left:18px;line-height:1.75;color:#c9cbd2}
+.ds-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.05);overflow:hidden}.ds-bar i{display:block;height:100%;border-radius:4px;opacity:.75}
+.ds-bar i.pos{background:var(--pnl-up,#2fd37c)}.ds-bar i.neg{background:var(--pnl-dn,#ff5c65)}
+.ds-off td{color:#6f727d}
+.ds-bad td:first-child{box-shadow:inset 3px 0 0 #ff5c65}
+.ds-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid #2a2a31;white-space:nowrap}
+.ds-pill.ready{color:#2fd37c;border-color:rgba(47,211,124,.5)}.ds-pill.cond{color:#f2a12b;border-color:rgba(242,161,43,.5)}.ds-pill.stop{color:#ff5c65;border-color:rgba(255,92,101,.5)}
+.ds-chip{display:inline-block;margin:1px 4px 1px 0;padding:2px 7px;border-radius:5px;font-size:11.5px;background:rgba(255,92,101,.1);color:#ffb3b8;white-space:nowrap}
+.ds-days td:first-child{white-space:nowrap}.ds-days td:nth-child(4){white-space:nowrap}
+.ds-cfg{margin-bottom:14px}.ds-cfg input[type=checkbox]{width:18px;height:18px;accent-color:#2f54eb;margin:0}
+/* ---------- Checklist › Après la session (v1.125.0) ---------- */
+#v-checklist .ck-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:520px){#v-checklist .ck-tabs button{padding:4px 3px}#v-checklist .ck-tabs button span{font-size:13px}#v-checklist .ck-tabs small{font-size:11px}}
+#v-checklist .ses-ecard{margin-top:var(--sp-3)}
+#v-checklist .ses-ecard h3{font:600 17px "Space Grotesk",sans-serif;margin:0 0 12px;text-transform:none;letter-spacing:0}
+.ses-ehead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ses-ehead small{color:var(--ck-mute);font-size:13px}
+.ses-ekpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}
+.ses-ekpi>div{border:1px solid var(--ck-line);border-radius:var(--r-md);padding:10px 12px;background:var(--ck-solid)}
+.ses-ekpi b{display:block;font:600 22px "Space Grotesk",sans-serif}.ses-ekpi small{color:var(--ck-mute);font-size:13px}
+.ses-trades{list-style:none;margin:8px 0 0;padding:0}
+.ses-trades li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:10px 2px 10px 10px;border-bottom:1px solid var(--ck-line)}
+.ses-trades li small{grid-column:2/-1;font-size:13px;color:var(--ck-mute)}
+.ses-trades li.bad{box-shadow:inset 3px 0 0 var(--ck-stop)}
+#v-checklist .ses-ecard .ses-sum{border:0;background:none;padding:0;margin-top:12px}
+body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-shadow:none}.ses-trades li.bad small{color:var(--ck-stop)}
+.ses-trades b{font-weight:600}.ses-trades em{font-style:normal;font-weight:600}
+.ck .ses-up{color:var(--ck-go)}.ck .ses-dn{color:var(--ck-stop)}
+#v-checklist .ses-card textarea{font:500 15px/1.45 Inter,system-ui,sans-serif;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--ck-line);background:var(--ck-field);color:var(--ck-ink);width:100%;resize:vertical;min-height:64px}
+.ses-prev{margin:0 0 16px;padding:10px 12px;border-radius:var(--r-md);background:var(--ck-solid);border:1px solid var(--ck-line);border-left:3px solid var(--ck-sel)}
+.ses-prev p{margin:4px 0 0;font-size:15px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 </head>
@@ -2557,8 +2592,10 @@ body.calm #thFx *,body.calm #thTicker .tk,body.calm .side .who .av{animation:non
   <div class="ck-tabs" role="tablist" aria-label="Checklist" id="ckTabs">
     <button type="button" role="tab" id="ckTabS" aria-controls="ckSess" aria-selected="true"><span>Avant la session</span><small id="ckTabSi">À faire</small></button>
     <button type="button" role="tab" id="ckTabT" aria-controls="ckTrade" aria-selected="false" tabindex="-1"><span>Avant le trade</span><small id="ckTabTi" class="ck-num">0 / 0</small></button>
+    <button type="button" role="tab" id="ckTabE" aria-controls="ckEve" aria-selected="false" tabindex="-1"><span>Après la session</span><small id="ckTabEi">Ce soir</small></button>
   </div>
   <div id="ckSess" role="tabpanel" aria-labelledby="ckTabS"></div>
+  <div id="ckEve" role="tabpanel" aria-labelledby="ckTabE" hidden></div>
   <div id="ckTrade" role="tabpanel" aria-labelledby="ckTabT" hidden>
   <div class="ck-top">
     <div class="ck-verdict" id="ckVerdict" aria-live="polite">
@@ -2620,7 +2657,7 @@ body.calm #thFx *,body.calm #thTicker .tk,body.calm .side .who .av{animation:non
   <div class="jtop">
     <div><h2>Journal de trading</h2><p class="lead" style="margin:0"><span id="jSync" class="jt-tsx">Stats TopstepX par compte.</span><span class="jt-neal" id="rvStampJ"></span></p></div>
     <div class="acts">
-      <div class="rv-tabs"><button class="rv-tab jtab on" data-jt="tsx">Stats TopstepX</button><button class="rv-tab jtab" data-jt="neal">Journal de Neal</button><button class="rv-tab jtab" data-jt="bt">Journal backtest</button><button class="rv-tab jtab" data-jt="p80">20/80</button></div>
+      <div class="rv-tabs jtabs"><button class="rv-tab jtab on" data-jt="tsx">Stats TopstepX</button><button class="rv-tab jtab" data-jt="neal">Journal de Neal</button><button class="rv-tab jtab" data-jt="bt">Journal backtest</button><button class="rv-tab jtab" data-jt="p80">20/80</button><button class="rv-tab jtab" data-jt="disc">Discipline</button></div>
       <button class="btn jt-neal" id="rvSync2">⟳ Synchroniser Notion</button><button class="btn gray jt-neal nauto" id="rvAuto2" title="Synchro automatique app ⇄ Notion">Synchro Notion : On</button>
       <button class="btn jt-tsx" id="jSyncBtn" hidden title="Récupère tes comptes et tes trades TopstepX (mode de connexion : Paramètres › Profil › Connexion TopstepX)">⟳ Synchro TopstepX</button>
       <span class="jt-tsx" id="jRecWrap" hidden style="position:relative"><button class="btn gray" id="jRecBtn" title="Récupérer un compte qui a disparu de TopstepX (challenge passé, compte fermé…)">＋ Récupérer un compte</button>
@@ -2722,6 +2759,7 @@ body.calm #thFx *,body.calm #thTicker .tk,body.calm .side .who .av{animation:non
   <div id="jtNeal" hidden><div id="rvBodyJ"></div></div>
   <div id="jtBt" hidden></div>
   <div id="jtP80" hidden></div>
+  <div id="jtDisc" hidden></div>
 </div></section>
 <section class="view" id="v-review"><div class="page" style="max-width:none;padding:26px 28px 60px">
   <div class="jtop">
@@ -3427,7 +3465,7 @@ function loadFJ(){ if(fjLoaded) return; fjLoaded=true; const box=$("fjBox"); con
 function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v.slice(0,i)==="backtest"){ sub=v.slice(i+1).replace(/[^a-z0-9/_-]/gi,""); v="backtest"; } } if(!VIEWS.includes(v)) v="calendrier"; // v1.67 : pages du Backtesteur (#backtest/sessions, #backtest/chart…)
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
   document.querySelectorAll(".nav[data-go]").forEach(x=>x.classList.toggle("on",x.dataset.go===v));
-  if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); }
+  if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on","jt-disc-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); document.body.classList.toggle("jt-disc-on", t==="disc"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); }
   if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus"].includes(v) && window.comptesRender) comptesRender(v);
   if(v==="excalidraw"&&window.exdShow) exdShow(); else if(window.exdHide) exdHide();
   if(v==="saison"&&window.saisonShow) saisonShow(); if(v==="checklist"&&window.ckShow) ckShow(); if(v==="financialjuice") loadFJ(); if(v==="marche"&&window.marcheShow) marcheShow(); if(v==="profil"){ loadProfile(); if(window.appVerRender) appVerRender(); navOrdDraw(); } if(v==="skillia"){ setTimeout(()=>window.profilRender&&profilRender(),0); if(window.comptesLoad) comptesLoad().then(()=>window.profilRender&&profilRender()); } if(v==="affiliation") renderAff(); if(v==="abonnement") renderSubs(); if(v==="factures") renderBills(); if(v==="journal") setTimeout(()=>window.jdash&&jdash.redraw(),0); if(v==="backtest") setTimeout(()=>window.bt&&(bt.route?bt.route(sub):bt.show()),0); if(v==="copier") setTimeout(()=>window.copierUI&&copierUI.show(),0);
@@ -3436,11 +3474,12 @@ function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v
 }
 document.querySelectorAll("[data-go]").forEach(x=>x.addEventListener("click",()=>go(x.dataset.go)));
 document.querySelectorAll("[data-grp]").forEach(x=>x.addEventListener("click",()=>{ $(x.dataset.grp).classList.toggle("closed"); }));
-function jtab(t){ document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); $("jtTsx").hidden = t!=="tsx"; $("jtNeal").hidden = t!=="neal"; $("jtBt").hidden = t!=="bt"; $("jtP80").hidden = t!=="p80"; document.body.classList.toggle("jt-p80-on", t==="p80"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0);
+function jtab(t){ document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); $("jtTsx").hidden = t!=="tsx"; $("jtNeal").hidden = t!=="neal"; $("jtBt").hidden = t!=="bt"; $("jtP80").hidden = t!=="p80"; document.body.classList.toggle("jt-p80-on", t==="p80"); $("jtDisc").hidden = t!=="disc"; document.body.classList.toggle("jt-disc-on", t==="disc"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0);
   document.querySelectorAll(".jtab").forEach(b=>b.classList.toggle("on", b.dataset.jt===t)); try{localStorage.setItem("econcal-jtab",t)}catch(e){}
-  if(t==="tsx") setTimeout(()=>window.jdash&&jdash.redraw(),0); else if(t!=="p80") setTimeout(()=>window.reviewRender&&reviewRender(),0); }
+  { const ab=document.querySelector(".jtab.on"), bar=ab&&ab.parentNode; if(bar&&bar.scrollWidth>bar.clientWidth) bar.scrollLeft=Math.max(0, ab.offsetLeft-bar.clientWidth/2+ab.offsetWidth/2); }
+  if(t==="tsx") setTimeout(()=>window.jdash&&jdash.redraw(),0); else if(t!=="p80"&&t!=="disc") setTimeout(()=>window.reviewRender&&reviewRender(),0); }
 document.querySelectorAll(".jtab").forEach(b=>b.onclick=()=>jtab(b.dataset.jt));
-try{ const t=localStorage.getItem("econcal-jtab"); if(t==="neal"||t==="bt"||t==="p80") jtab(t); }catch(e){}
+try{ const t=localStorage.getItem("econcal-jtab"); if(t==="neal"||t==="bt"||t==="p80"||t==="disc") jtab(t); }catch(e){}
 const NARROW=1100, isNarrow=()=>innerWidth<NARROW;
 const miniPref=()=>{ try{return !!localStorage.getItem("econcal-mini")}catch(e){return false} };
 $("miniBtn").onclick=()=>{ $("app").classList.toggle("mini"); if(!isNarrow()) try{localStorage.setItem("econcal-mini",$("app").classList.contains("mini")?"1":"")}catch(e){} };
@@ -3656,6 +3695,7 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     ["Setup", [
       ["Sens", "select", o("Long~blue|Short~red")],
       ["Model", "select", o("Long~blue|Short~red|Model de continuation~brown")],
+      ["Note", "select", o("S~purple|A++~green|A+~green|A~blue|B~yellow|C~red"), "Ta note du trade : setup et exécution (v1.125.0)"],
       ["PDA HTF", "multi", o("FVG~red|IFVG~red|BPR~red|OB~blue|BB~blue|MB~blue|RB~blue|Susp Block~purple|NWOG~yellow|NDOG~yellow|Liquidity Void~gray|Old High / Low~brown")],
       ["PD Array M1", "multi", o("Avec quadrents|Avec niveaux|MSS~blue|BBU~blue|BB~blue|OB~blue|PB~blue|RB~blue|BPR~red|FVG~red|IFVG~red|Susp Block~red|Inversion Susp Block~red|Reclamed~red|1st P.FVG MACRO~yellow|1st P.FVG 2H~yellow|1st P.FVG 7h~yellow|1st P.FVG 9h30~yellow|1st. P.FVG Reflection~yellow|1.st P.FVG Silver Bullet~yellow")],
       ["Prise de liquidité", "multi", o("N/A|SMT~gray|Grosse prise de liquidités~blue|Petite prise de liquidités~red|TS~yellow|SF~pink")],
@@ -3667,6 +3707,7 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     ]],
     ["Résultat", [
       ["Status", "multi", o("TP~green|BE (SL)~yellow|BE (TP)~yellow|SL~red|Pas pris (TP)~purple|Pas pris (SL)~purple|Pas pris (BE ~ TP)~purple|Pas pris (BE ~ SL)~purple")],
+      ["Raison de sortie", "select", o("Objectif atteint (TP)~green|Stop touché (SL)~red|Stop au BE~yellow|Partiels puis BE~brown|Sortie manuelle selon le plan~blue|Sortie manuelle : peur~orange|Sortie manuelle : news~pink|Fin de la killzone / macro~gray"), "Pourquoi tu es sorti (v1.125.0)"],
       ["RR fait", "num"], ["MAE (R)", "num", null, "Perte max. non réalisée pendant le trade"], ["MFE (R)", "num", null, "Gain max. non réalisé pendant le trade"],
     ]],
     ["Discipline", [
@@ -3892,7 +3933,7 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
   window.jmeta.openTags = openTags; window.jmeta.openImages = openImages;
   window.jmeta.pillHTML = (id) => {
     const t = META.tags[id]; if (!t) return "+";
-    const pick = [["Status"], ["Time"], ["Respect du plan ?"]].map(([f]) => { const v = t[f]; const x = Array.isArray(v) ? v[0] : v; return x ? `<span class="nchip" style="background:${(optColor[f + "|" + x] || "#373737")};font-size:11.5px;line-height:18px;margin:0 2px">${esc(x)}</span>` : ""; }).join("");
+    const pick = [["Note"], ["Status"], ["Time"], ["Respect du plan ?"]].map(([f]) => { const v = t[f]; const x = Array.isArray(v) ? v[0] : v; return x ? `<span class="nchip" style="background:${(optColor[f + "|" + x] || "#373737")};font-size:11.5px;line-height:18px;margin:0 2px">${esc(x)}</span>` : ""; }).join("");
     return pick || `<span class="nchip" style="background:#373737;font-size:11.5px;line-height:18px">✓ tags</span>`;
   };
   window.jmeta.exportMeta = async () => { const imgs = {}; for (const id in IC) for (const s of SLOTS) { const a = await imgGet(id + "|" + s); if (a.length) imgs[id + "|" + s] = a; } return { tags: META.tags, images: imgs }; };
@@ -4480,7 +4521,7 @@ function pareto8020(rows, val, dims) {
       val: (t) => t["Net P&L"] == null ? null : +t["Net P&L"],
       extra: `<select id="p80Acct" style="max-width:320px"><option value="all">Tous les comptes</option>${comptes.map((c) => `<option value="${e(c["ID TopstepX"])}"${String(c["ID TopstepX"]) === acct ? " selected" : ""}>${e(c.Nom || c["Nom TopstepX"] || c["ID TopstepX"])}</option>`).join("")}</select>`,
       dims: [["Créneau d'entrée (heure de New York)", (t) => slot(t.Entry)], ["Jour de la semaine", (t) => { const n = ny(t.Entry); return n ? WD[n.wd] : null; }], ["Actif", (t) => t.Symbol || t.Contract], ["Sens", (t) => t.Direction],
-        ["Time (tag)", tag("Time")], ["Model (tag)", tag("Model")], ["Respect du plan (tag)", tag("Respect du plan ?")], ["Erreur (tag)", tag("Erreur")]] };
+        ["Time (tag)", tag("Time")], ["Model (tag)", tag("Model")], ["Note (tag)", tag("Note")], ["Respect du plan (tag)", tag("Respect du plan ?")], ["Erreur (tag)", tag("Erreur")], ["Raison de sortie (tag)", tag("Raison de sortie")]] };
   }
   function notionSource() {
     const A = window.reviewAPI, m = A && A.state && A.state.macro, all = m && m.rows ? m.rows : [], sc = (m && m.schema) || {};
@@ -18195,10 +18236,10 @@ const sessCalc = (() => {
     o.open = C.toMin(o.open) == null ? "07:00" : hhmm(C.toMin(o.open));
     return o;
   }
-  let SS = { v: 1, cfg: CFG0(), days: {} };
-  const sload = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || "null"); if (v && typeof v === "object") SS = { v: 1, cfg: fixCfg(v.cfg), days: v.days && typeof v.days === "object" ? v.days : {} }; } catch (e) { /* */ } };
+  let SS = { v: 1, cfg: CFG0(), days: {}, eves: {} };
+  const sload = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || "null"); if (v && typeof v === "object") SS = { v: 1, cfg: fixCfg(v.cfg), days: v.days && typeof v.days === "object" ? v.days : {}, eves: v.eves && typeof v.eves === "object" ? v.eves : {} }; } catch (e) { /* */ } };
   sload();
-  const ssave = () => { const ks = Object.keys(SS.days).sort(); ks.slice(0, Math.max(0, ks.length - 400)).forEach((k) => delete SS.days[k]); try { localStorage.setItem(SKEY, JSON.stringify(SS)); } catch (e) { /* */ } };
+  const ssave = () => { for (const o of [SS.days, SS.eves || (SS.eves = {})]) { const ks = Object.keys(o).sort(); ks.slice(0, Math.max(0, ks.length - 400)).forEach((k) => delete o[k]); } try { localStorage.setItem(SKEY, JSON.stringify(SS)); } catch (e) { /* */ } };
   const getLock = () => { try { const L = JSON.parse(localStorage.getItem(LKEY) || "null"); return L && +L.until > Date.now() ? L : null; } catch (e) { return null; } };
   const setLock = (L) => { try { if (L) localStorage.setItem(LKEY, JSON.stringify(L)); else localStorage.removeItem(LKEY); } catch (e) { /* */ } try { if (window.grLockRefresh) window.grLockRefresh(); } catch (e) { /* */ } };
   const U = { tab: null, view: "main", pick: false, pmsg: "", end: 0, et: 0, draft: null, msg: "", day: "", locked: false };
@@ -18254,7 +18295,8 @@ const sessCalc = (() => {
   function go2(i) { const r = rec(); if (!r) return; if (i >= steps(r).length) return finish(); r.step = Math.max(0, i); ssave(); sRender(true); }
   function finish() {
     const r = rec(); if (!r) return; const v = C.verdict(r, SS.cfg, ctx());
-    r.lvl = v.lvl; r.reasons = v.reasons; r.fin = Date.now(); r.step = 0; delete r.keep; prefillTrade(r); ssave(); U.pick = false; sRender(true); tabsRender();
+    r.lvl = v.lvl; r.reasons = v.reasons; r.fin = Date.now(); r.step = 0; delete r.keep; if (r.plan) r.plan.kzDef = SS.cfg.kz.filter((z) => (r.plan.kz || []).includes(z.id)).map((z) => ({ n: z.n, a: z.a, b: z.b }));
+    prefillTrade(r); ssave(); U.pick = false; sRender(true); tabsRender();
   }
   /** « Avant le trade » : biais daily et niveaux marqués repris du check-in (s'ils ne sont pas déjà remplis) */
   function prefillTrade(r) {
@@ -18306,6 +18348,7 @@ const sessCalc = (() => {
       <p class="ses-meta">Semaine ${C.isoWeek(n.ymd)} · T${Math.floor((+n.ymd.slice(5, 7) - 1) / 3) + 1} · <span class="ck-num" id="sesNy">${nyClock()}</span></p>
       <h2 class="ses-q" data-focus>Prêt pour la session ?</h2>
       <p class="ses-lead">Ton état, les news, ton biais, ta liquidité et ton plan, une question à la fois.</p>
+      ${(() => { const p = prevEve(); if (!p) return ""; const lab = p.k === C.addDay(today(), -1) ? "Ton plan d'hier soir" : `Ton plan de ${JN[C.wdOf(p.k)]} soir`; return `<div class="ses-prev"><span class="ses-l">${lab}</span><p>${esc(p.e.next).replace(/\n/g, "<br>")}</p></div>`; })()}
       ${dayBadge(dayStatus(), false)}
       <div class="ses-newsrow">${hi.length ? hi.map((e) => `<span class="ses-nchip"><i class="ses-dot hi"></i><b class="ck-num">${e.m >= 0 ? C.hm(e.m) : "Journée"}</b>${esc(e.n)}</span>`).join("") : `<span class="ses-none">Aucune news rouge aujourd'hui.</span>`}</div>
       <div class="ses-acts"><button type="button" class="ck-main" data-act="start">Commencer le check-in</button>${getLock() ? "" : `<button type="button" data-act="pick">Verrouiller maintenant</button>`}</div>
@@ -18402,7 +18445,7 @@ const sessCalc = (() => {
     const li = ks.map((k) => {
       const r = SS.days[k], b = r.bias || {}, l = r.liq || {}, p = r.plan || {}, dol = l.dol === "Autre" ? l.dolTxt : l.dol, kz = SS.cfg.kz.filter((z) => (p.kz || []).includes(z.id)).map((z) => z.n);
       const bits = [b.w && "W " + b.w.toLowerCase(), b.d && "D " + b.d.toLowerCase(), dol && "DOL " + dol, kz.join(", ")].filter(Boolean).map(esc).join(" · ");
-      return `<li><span class="ses-pill ${LV[r.lvl] ? r.lvl : ""}">${LV[r.lvl] || "—"}</span><div><b>${dShort(k)}</b><span>${bits || "—"}</span>${r.keep ? "<small>A continué malgré l'avis</small>" : ""}${r.lock ? `<small>Verrou jusqu'à ${esc(C.untilTxt(r.lock, C.nyMs(k, 0)))}</small>` : ""}</div></li>`;
+      return `<li><span class="ses-pill ${LV[r.lvl] ? r.lvl : ""}">${LV[r.lvl] || "—"}</span><div><b>${dShort(k)}</b><span>${bits || "—"}</span>${r.keep ? "<small>A continué malgré l'avis</small>" : ""}${SS.eves[k] && SS.eves[k].at ? "<small>Review du soir faite</small>" : ""}${r.lock ? `<small>Verrou jusqu'à ${esc(C.untilTxt(r.lock, C.nyMs(k, 0)))}</small>` : ""}</div></li>`;
     }).join("");
     return `<div class="ses-card"><div class="ses-prog">${backBtn("view", "main")}</div><h2 class="ses-q" data-focus>Historique des check-ins</h2>${histStrip()}${li ? `<ul class="ses-hlist">${li}</ul>` : `<p class="ses-none">Aucun check-in terminé pour l'instant.</p>`}</div>`;
   }
@@ -18448,21 +18491,24 @@ const sessCalc = (() => {
     box.hidden = false;
     box.innerHTML = `<span class="ses-lic">${IC.lock}</span><div class="ses-ltx"><b>Ordres démo verrouillés jusqu'à ${esc(C.untilTxt(+L.until, now))}</b><small class="ck-num">Encore ${durMs(+L.until - now)}, heure de New York</small></div><div class="ses-lact">${act}</div>`;
   }
+  const TABID = { sess: "ckTabS", trade: "ckTabT", eve: "ckTabE" }, TABS = ["sess", "trade", "eve"];
   function tabsRender() {
-    const r = rec(), s = $("ckTabSi"), t = $("ckTabTi");
+    const r = rec(), s = $("ckTabSi"), t = $("ckTabTi"), e = $("ckTabEi");
     if (s) { s.textContent = !r ? "À faire" : !r.fin ? "En cours" : LV[r.lvl] || "Fait"; s.className = r && r.fin ? r.lvl || "" : ""; }
     if (t) t.textContent = `${all.filter((i) => st.checks[i.id]).length} / ${all.length}`;
+    if (e) { const ev = eveOf(today()); let D = null; try { D = window.discAPI ? window.discAPI.day(today()) : null; } catch (x) { /* */ }
+      e.textContent = ev && ev.at ? "Faite" : D && D.has && D.pos.length ? `${D.pos.length} position${D.pos.length > 1 ? "s" : ""}` : "Ce soir"; e.className = ev && ev.at ? "ready" : ""; }
   }
   function setTab(t, quiet) {
-    U.tab = t === "trade" ? "trade" : "sess"; const S = U.tab === "sess";
-    $("ckSess").hidden = !S; $("ckTrade").hidden = S;
-    [["ckTabS", S], ["ckTabT", !S]].forEach(([id, on]) => { const b = $(id); b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-    if (S) sRender(); else { if (!built) build(); render(); tick(); }
+    U.tab = TABS.includes(t) ? t : "sess";
+    [["sess", "ckSess"], ["trade", "ckTrade"], ["eve", "ckEve"]].forEach(([k, p]) => { const on = U.tab === k, b = $(TABID[k]); $(p).hidden = !on; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    if (U.tab === "sess") sRender(); else if (U.tab === "eve") { U.eveEdit = false; eRender(); } else { if (!built) build(); render(); tick(); }
+    tabsRender();
     if (!quiet) { const m = document.querySelector("#app .main"); if (m && m.scrollTop > 160) m.scrollTo({ top: 0 }); }
   }
   /** toutes les 15 s (page ouverte) : horloge, comptes à rebours des news, fin du verrou, changement de jour NY */
   function sTick() {
-    if (U.day && U.day !== today()) { if (U.view !== "settings") U.view = "main"; U.pick = false; if (U.tab === "sess") sRender(); tabsRender(); }
+    if (U.day && U.day !== today()) { if (U.view !== "settings") U.view = "main"; U.pick = false; if (U.tab === "sess") sRender(); if (U.tab === "eve") eRender(); tabsRender(); }
     if (U.end === 0 || !getLock()) lockRender();
     if (U.tab !== "sess" || U.view !== "main") return;
     if (U.locked !== !!getLock()) { sRender(); return; }
@@ -18487,14 +18533,14 @@ const sessCalc = (() => {
   }
   const lossPh = (r) => { const x = $("sesLoss"), la = lossAuto(r.plan || {}); if (x) x.placeholder = la ? "auto : " + usdTxt(la) : "ex. 500"; };
   function exportJSON() {
-    const blob = new Blob([JSON.stringify({ app: "Inner Circle Trader · Checklist", v: 1, at: new Date().toISOString(), cfg: SS.cfg, days: SS.days }, null, 1)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "Inner Circle Trader · Checklist", v: 1, at: new Date().toISOString(), cfg: SS.cfg, days: SS.days, eves: SS.eves }, null, 1)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `checklist-session-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     U.msg = "Fichier exporté."; sRender();
   }
   function importJSON() {
     const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json";
     f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; const rd = new FileReader();
-      rd.onload = () => { try { const j = JSON.parse(String(rd.result)); if (!j || typeof j !== "object" || !(j.cfg || j.days)) throw new Error("format");
+      rd.onload = () => { try { const j = JSON.parse(String(rd.result)); if (!j || typeof j !== "object" || !(j.cfg || j.days || j.eves)) throw new Error("format"); if (j.eves && typeof j.eves === "object") for (const k in j.eves) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && j.eves[k] && typeof j.eves[k] === "object") SS.eves[k] = j.eves[k];
           if (j.cfg) SS.cfg = fixCfg(j.cfg); let n = 0; if (j.days && typeof j.days === "object") for (const k in j.days) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && j.days[k] && typeof j.days[k] === "object") { SS.days[k] = j.days[k]; n++; }
           ssave(); U.draft = clone(SS.cfg); U.msg = `Importé : ${j.cfg ? "réglages et " : ""}${n} check-in${n > 1 ? "s" : ""}.`; } catch (e) { U.msg = "Ce fichier n'est pas un export de la Checklist."; }
         sRender(); tabsRender(); };
@@ -18543,7 +18589,7 @@ const sessCalc = (() => {
     }
     else if (a === "chip" && r) chipToggle(r, t);
     else if (a === "trades" && r) { const p = r.plan || (r.plan = {}); p.trades = Math.max(1, Math.min(20, (+p.trades || 1) + +t.dataset.v)); ssave(); $("sesTr").textContent = p.trades; lossPh(r); }
-    else if (a === "tab") { setTab(t.dataset.v); const b = $(U.tab === "sess" ? "ckTabS" : "ckTabT"); if (b) b.focus({ preventScroll: true }); }
+    else if (a === "tab") { setTab(t.dataset.v); const b = $(TABID[U.tab]); if (b) b.focus({ preventScroll: true }); }
     else if (a === "keep" && r) { r.keep = true; ssave(); setTab("trade"); tabsRender(); }
     else if (a === "pick") { U.pick = !U.pick; U.pmsg = ""; sRender(); const p = $("sesPickT"); if (p) p.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
     else if (a === "pickx") { U.pick = false; U.pmsg = ""; sRender(); }
@@ -18559,8 +18605,8 @@ const sessCalc = (() => {
     const inp = (e) => { const t = e.target; if (t.dataset.in) { const r = rec(); if (!r) return; const [g, k] = t.dataset.in.split("."); (r[g] || (r[g] = {}))[k] = t.value; ssave(); if (t.dataset.in === "plan.risk") lossPh(r); return; } if (U.view === "settings" && U.draft) setInput(t, e.type); };
     box.addEventListener("input", inp); box.addEventListener("change", inp);
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "sesLockT") { e.preventDefault(); const b = box.querySelector('[data-act="lockc"]'); if (b) b.click(); } });
-    tabs.addEventListener("click", (e) => { const b = e.target.closest('[role="tab"]'); if (b) setTab(b.id === "ckTabT" ? "trade" : "sess"); });
-    tabs.addEventListener("keydown", (e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return; e.preventDefault(); const nx = e.key === "Home" ? "sess" : e.key === "End" ? "trade" : U.tab === "sess" ? "trade" : "sess"; setTab(nx); $(nx === "sess" ? "ckTabS" : "ckTabT").focus(); });
+    tabs.addEventListener("click", (e) => { const b = e.target.closest('[role="tab"]'); if (b) setTab(b.id === "ckTabT" ? "trade" : b.id === "ckTabE" ? "eve" : "sess"); });
+    tabs.addEventListener("keydown", (e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return; e.preventDefault(); const i = TABS.indexOf(U.tab), nx = e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[2] : TABS[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]; setTab(nx); $(TABID[nx]).focus(); });
     lk.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act;
       if (a === "endask") {
@@ -18582,15 +18628,268 @@ const sessCalc = (() => {
       else if (e.key === SKEY && U.view !== "settings") { sload(); if (U.tab === "sess") sRender(); tabsRender(); }
     });
   }
-  sBind();
-  /** pour les prochaines phases (stats du journal par check-in) */
-  window.sessCheck = { today: () => rec(), days: () => SS.days, cfg: () => SS.cfg, lock: () => getLock() };
+  /* ===================== Après la session (v1.125.0) : plan du matin relié aux trades TopstepX du jour (règles vérifiées par window.discAPI), review du soir, plan du lendemain ===================== */
+  const money = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + Math.abs(+v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
+  const eveOf = (k) => (SS.eves || {})[k] || null;
+  const prevEve = () => { const t = today(), E = SS.eves || {}, k = Object.keys(E).filter((d) => d < t && E[d] && E[d].at && String(E[d].next || "").trim()).sort().pop(); return k ? { k, e: E[k] } : null; };
+  const PLANQ = [["Oui", "oui"], ["Entre les deux", "neutre"], ["Non", "baissier"]];
+  function eveHTML() {
+    const k = today(), r = rec(), e = eveOf(k) || {}, n = C.ny(Date.now()); let D = { has: false, pos: [], total: { net: 0 } };
+    try { if (window.discAPI) D = window.discAPI.day(k); } catch (x) { /* */ }
+    const plan = r && r.fin ? `<div class="ses-ehead"><span class="ses-pill ${LV[r.lvl] ? r.lvl : ""}">${LV[r.lvl] || "—"}</span>${r.keep ? "<small>Tu as continué malgré l'avis.</small>" : ""}</div>${sumHTML(r)}`
+      : `<p class="ses-none">Pas de check-in aujourd'hui.</p><div class="ses-acts"><button type="button" data-act="tab" data-v="sess">Faire le check-in</button></div>`;
+    let tr;
+    if (!D.has) tr = `<p class="ses-none">Les trades TopstepX ne sont pas encore chargés : ouvre le Journal de trading ou lance une synchro.</p>`;
+    else if (!D.pos.length) tr = `<p class="ses-none">Aucun trade TopstepX aujourd'hui.${n.min < 960 ? " La séance n'est pas finie : reviens après 16h (heure de New York)." : ""}</p>`;
+    else {
+      const ok = D.pos.filter((p) => !p.broken.length).length, net = D.total.net;
+      tr = `<div class="ses-ekpi"><div><b class="ck-num ${net >= 0 ? "ses-up" : "ses-dn"}">${money(net)}</b><small>${D.pos.length} position${D.pos.length > 1 ? "s" : ""}</small></div><div><b class="ck-num">${ok} / ${D.pos.length}</b><small>dans tes règles</small></div></div>
+        <ul class="ses-trades">${D.pos.map((p) => `<li${p.broken.length ? ' class="bad"' : ""}><b class="ck-num">${C.hm(p.min)}</b><span>${esc(p.accName)} · ${p.dir === "Long" ? "long" : "short"} ${String(p.size).replace(".", ",")}</span><em class="ck-num ${p.net >= 0 ? "ses-up" : "ses-dn"}">${money(p.net)}</em><small>${p.broken.length ? p.broken.map((b) => esc(b.t)).join(" · ") : "Dans tes règles"}</small></li>`).join("")}</ul>
+        <p class="ses-hint">Heure d'entrée à New York. Règles du plan du matin ; le détail par règle est dans Journal de trading › Discipline.</p>`;
+    }
+    const seg = PLANQ.map(([v, c]) => { const on = e.plan === v; return `<button type="button" role="radio" aria-checked="${on}" class="${on ? "on " + c : ""}" data-act="eveplan" data-v="${esc(v)}" data-cls="${c}">${esc(v)}</button>`; }).join("");
+    const rows = [["Bien fait", e.good], ["Ce qui a coûté", e.cost], ["Plan respecté", e.plan], ["Demain", e.next]].filter(([, v]) => String(v || "").trim());
+    const form = e.at && !U.eveEdit
+      ? `${rows.length ? `<dl class="ses-sum">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b).replace(/\n/g, "<br>")}</dd>`).join("")}</dl>` : `<p class="ses-none">Review enregistrée sans texte.</p>`}<div class="ses-foot"><button type="button" class="ses-link" data-act="eveedit">Modifier ma review</button></div>`
+      : `<label class="ses-f"><span class="ses-l">Qu'as-tu bien fait aujourd'hui ?</span><textarea data-ein="good" rows="2" maxlength="600">${esc(e.good || "")}</textarea></label>
+        <label class="ses-f"><span class="ses-l">Qu'est-ce qui t'a coûté le plus ?</span><textarea data-ein="cost" rows="2" maxlength="600">${esc(e.cost || "")}</textarea></label>
+        <div class="ses-f"><span class="ses-l">As-tu respecté ton plan ?</span><div class="ck-seg" role="radiogroup" aria-label="As-tu respecté ton plan ?">${seg}</div></div>
+        <label class="ses-f"><span class="ses-l">Ton plan pour demain</span><textarea data-ein="next" rows="3" maxlength="800" placeholder="ex. Attendre la prise de l'Asia low, une seule entrée dans la macro de 9h50">${esc(e.next || "")}</textarea></label>
+        <p class="ses-hint">Ton plan pour demain s'affichera demain matin, en haut du check-in.</p>
+        <button type="button" class="ck-main ses-next" data-act="evesave">Enregistrer ma review</button>`;
+    return `<div class="ses-hero"><p class="ses-date">${dLong(k)}</p><p class="ses-meta">Après la session · <span class="ck-num">${nyClock()}</span></p><h2 class="ses-q" data-focus>Ta journée</h2></div>
+      <div class="ses-card ses-ecard"><h3>Ton plan ce matin</h3>${plan}</div>
+      <div class="ses-card ses-ecard"><h3>Tes trades TopstepX</h3>${tr}</div>
+      <div class="ses-card ses-ecard"><h3>Ta review du soir</h3>${form}</div>`;
+  }
+  function eRender(focus) {
+    const box = $("ckEve"); if (!box) return; box.innerHTML = eveHTML();
+    if (focus) { const f = box.querySelector("[data-focus]"); if (f) { f.setAttribute("tabindex", "-1"); try { f.focus({ preventScroll: true }); } catch (e) { /* */ } } }
+  }
+  /** appelé après chaque chargement du Journal (synchro TopstepX) : rafraîchit l'onglet s'il est ouvert et que tu n'écris pas */
+  window.ckEveRefresh = () => { const b = $("ckEve"); if (!b || b.hidden || !$("v-checklist").classList.contains("on")) { tabsRender(); return; } const a = document.activeElement; if (a && b.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName)) return; eRender(); tabsRender(); };
+  function eBind() {
+    const box = $("ckEve"); if (!box) return;
+    box.addEventListener("input", (ev) => { const t = ev.target; if (!t.dataset.ein) return; const k = today(), e = SS.eves[k] || (SS.eves[k] = {}); e[t.dataset.ein] = t.value; ssave(); });
+    box.addEventListener("click", (ev) => {
+      const t = ev.target.closest("[data-act]"); if (!t || t.disabled) return; const a = t.dataset.act, k = today();
+      if (a === "eveplan") { const e = SS.eves[k] || (SS.eves[k] = {}); e.plan = e.plan === t.dataset.v ? "" : t.dataset.v; ssave(); t.parentNode.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === e.plan; b.setAttribute("aria-checked", on); b.className = on ? "on " + b.dataset.cls : ""; }); }
+      else if (a === "evesave") { const e = SS.eves[k] || (SS.eves[k] = {}); e.at = Date.now(); U.eveEdit = false; ssave(); eRender(true); tabsRender(); }
+      else if (a === "eveedit") { U.eveEdit = true; eRender(); const x = box.querySelector("textarea"); if (x) x.focus(); }
+      else if (a === "tab") { setTab(t.dataset.v); const b = $(TABID[U.tab]); if (b) b.focus({ preventScroll: true }); }
+    });
+  }
+  sBind(); eBind();
+  /** pour les autres pages (Journal › Discipline, alertes) */
+  window.sessCheck = { today: () => rec(), days: () => SS.days, cfg: () => SS.cfg, eves: () => SS.eves, lock: () => getLock() };
   window.ckShow = () => {
-    if (!U.tab || U.tabDay !== today()) { const r = rec(); U.tab = r && r.fin ? "trade" : "sess"; U.tabDay = today(); }
+    if (!U.tab || U.tabDay !== today()) { const r = rec(); U.tab = C.ny(Date.now()).min >= 960 ? "eve" : r && r.fin ? "trade" : "sess"; U.tabDay = today(); }
     if (!built) build(); setTab(U.tab, true); render(); tick(); lockRender();
     clearInterval(timer); timer = setInterval(() => { if ($("v-checklist").classList.contains("on")) tick(); else clearInterval(timer); }, 15000);
   };
   if ($("v-checklist").classList.contains("on")) window.ckShow();
+})();
+</script>
+<script>
+/* ---------- Journal › Discipline (v1.125.0) : règles du plan du matin (Checklist › Avant la session) vérifiées sur tes trades TopstepX, coût de tes erreurs (tags),
+   respect du plan, notes S / A++ / A+ / A / B / C, raisons de sortie, journées propres ; alertes en direct des règles cassées (jamais d'alerte avant une limite).
+   Réglages localStorage econcal-rules = { on, alert, cool, trades, size } ; alertes déjà envoyées : econcal-rules-alerted. API window.discAPI pour la Checklist (Après la session).
+   Logique pure discCalc (marqueurs discCalc:start / end, testée par tools/check.js). Le code calcule et affiche : il ne décide aucun trade. ---------- */
+/* discCalc:start — Journal › Discipline : positions TopstepX par compte (trades qui se chevauchent dans le même sens, comme riskCalc), règles du plan du matin vérifiées sur chaque position, coût des erreurs (tags), respect du plan, notes, raisons de sortie et séries de jours propres. Fonction pure (aucun DOM), testée par tools/check.js. */
+function discCalc(fills, o) {
+  o = o || {};
+  const tags = o.tags || (() => null), plans = o.plans || {}, newsOf = o.news || (() => []), coolMin = o.cool == null ? 15 : +o.cool || 0, pad = o.newsPad == null ? 15 : +o.newsPad || 0;
+  const ON = Object.assign({ trades: true, size: true, kz: true, news: true, cool: true, loss: true, checkin: true, stop: true }, o.on || {}), since = o.since || "", defTrades = +o.trades || 0, defSize = +o.size || 0;
+  const FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const ny = o.ny || ((ms) => { const p = {}; for (const x of FMT.formatToParts(new Date(ms))) p[x.type] = x.value; return { ymd: `${p.year}-${p.month}-${p.day}`, min: (+p.hour % 24) * 60 + +p.minute }; });
+  const num = (v) => { if (v === "" || v == null) return null; const n = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : null; };
+  const arr = (v) => (Array.isArray(v) ? v : v == null || v === "" ? [] : [v]).map(String);
+  const hm = (m) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`, r2 = (x) => Math.round(x * 100) / 100;
+  const planOf = (t) => { const a = arr(t["Respect du plan ?"]); if (a.some((x) => /^oui/i.test(x))) return 1; if (a.some((x) => /entre/i.test(x))) return 0.5; if (a.some((x) => /^non/i.test(x))) return 0;
+    const b = arr(t["Règles respectées"]); return b.some((x) => /^oui/i.test(x)) ? 1 : b.some((x) => /^non/i.test(x)) ? 0 : null; };
+  // positions : trades d'un même compte qui se chevauchent dans le même sens
+  const byAcc = new Map();
+  for (const t of fills || []) { if (!t || !t.Entry) continue; const k = String(t["ID TopstepX"] == null ? "" : t["ID TopstepX"]); if (!byAcc.has(k)) byAcc.set(k, []); byAcc.get(k).push(t); }
+  const P = [];
+  for (const [acc, F] of byAcc) { F.sort((a, b) => String(a.Entry).localeCompare(String(b.Entry))); let g = null;
+    for (const t of F) { if (g && String(t.Entry) < g.exit && t.Direction === g.dir) { g.f.push(t); if (String(t.Exit) > g.exit) g.exit = String(t.Exit); } else { g = { acc, dir: t.Direction, exit: String(t.Exit || t.Entry), f: [t] }; P.push(g); } } }
+  for (const g of P) {
+    g.id = String(g.f[0].ID); g.ids = g.f.map((t) => String(t.ID)); g.entry = String(g.f[0].Entry); g.ms = Date.parse(g.entry); g.xms = Date.parse(g.exit);
+    const n = ny(g.ms); g.day = n.ymd; g.min = n.min;
+    g.size = Math.round(g.f.reduce((a, t) => a + (Number(t.Size) || 0), 0) * 100) / 100; g.net = r2(g.f.reduce((a, t) => a + (Number(t["Net P&L"]) || 0), 0));
+    const T = g.f.map((t) => tags(t.ID)).filter((x) => x && typeof x === "object" && Object.keys(x).length);
+    const first = (k) => { for (const x of T) { const v = arr(x[k]); if (v.length) return v[0]; } return null; };
+    g.tagged = T.length > 0; g.grade = first("Note"); g.exitWhy = first("Raison de sortie");
+    g.plan = null; for (const x of T) { const p = planOf(x); if (p != null) { g.plan = p; break; } }
+    g.errs = [...new Set(T.flatMap((x) => arr(x["Erreur"]).filter((e) => e !== "N/A")))];
+    let rr = null; for (const x of T) { const v = num(x["RR fait"]); if (v != null) { rr = v; break; } }
+    if (rr == null) { const risk = T.map((x) => num(x["Risque"])).find((v) => v != null && v > 0); if (risk) rr = r2(g.net / risk); }
+    g.r = rr; g.broken = []; g.applied = [];
+  }
+  P.sort((a, b) => a.ms - b.ms || a.acc.localeCompare(b.acc));
+  // règles, dans l'ordre des positions de chaque compte et de chaque journée (heure de New York)
+  const seq = new Map();
+  for (const g of P) {
+    const k = g.acc + "|" + g.day, S = seq.get(k) || { n: 0, real: [], last: null }; seq.set(k, S); S.n++;
+    const p = plans[g.day] || null, done = !!(p && p.fin && p.fin <= g.ms), chk = (id, bad, t) => { if (!ON[id]) return; g.applied.push(id); if (bad) g.broken.push({ r: id, t }); };
+    if (since && g.day >= since) chk("checkin", !done, "Pas de check-in avant ce trade");
+    if (p && p.fin && p.lvl === "stop") chk("stop", true, "Avis du matin : « Pas aujourd'hui »");
+    const lim = (p && +p.trades) || defTrades; if (lim > 0) chk("trades", S.n > lim, `${S.n}e trade du jour (max ${lim})`);
+    const sz = (p && num(p.size)) || defSize; if (sz > 0) chk("size", g.size > sz + 1e-9, `${String(g.size).replace(".", ",")} contrats (max ${String(sz).replace(".", ",")})`);
+    if (p && Array.isArray(p.kz) && p.kz.length) chk("kz", !p.kz.some((z) => g.min >= z.a && g.min < z.b), `Entrée à ${hm(g.min)}, hors de ${p.kz.map((z) => z.n).join(" / ")}`);
+    if (pad > 0) { const N = (newsOf(g.day) || []).filter((e) => e && e.m >= 0); if (N.length) { const hit = N.find((e) => Math.abs(g.min - e.m) <= pad); chk("news", !!hit, hit ? `Entrée à ${hm(g.min)}, ${hit.n} à ${hm(hit.m)}` : ""); } }
+    if (coolMin > 0 && S.last && S.last.net < 0) { const gap = g.ms - S.last.xms; chk("cool", gap >= 0 && gap < coolMin * 60000, `${Math.max(0, Math.round(gap / 60000))} min après une perte (pause ${coolMin} min)`); }
+    const lossMax = p ? num(p.loss) || ((+p.trades || 0) * (num(p.risk) || 0)) : 0;
+    if (lossMax > 0) { const lost = S.real.filter((x) => x.xms <= g.ms).reduce((a, x) => a + x.net, 0); chk("loss", lost <= -lossMax, `Déjà ${Math.round(-lost)} $ perdus (max ${Math.round(lossMax)} $)`); }
+    S.real.push(g); S.last = g;
+  }
+  // agrégats
+  const win = (L) => (L.length ? L.filter((g) => g.net > 0).length / L.length : null), sum = (L) => r2(L.reduce((a, g) => a + g.net, 0));
+  const rules = {}; for (const id of Object.keys(ON)) { const ap = P.filter((g) => g.applied.includes(id)), br = ap.filter((g) => g.broken.some((b) => b.r === id)), ok = ap.filter((g) => !br.includes(g));
+    rules[id] = { on: !!ON[id], applied: ap.length, broken: br.length, cost: sum(br), wrBroken: win(br), wrOk: win(ok), netOk: sum(ok) }; }
+  const group = (key) => { const M = new Map(); for (const g of P) for (const k of [].concat(key(g) || [])) { const x = M.get(k) || { k, n: 0, wins: 0, net: 0, rs: 0, rn: 0, ids: [] }; x.n++; if (g.net > 0) x.wins++; x.net = r2(x.net + g.net); if (g.r != null) { x.rs = r2(x.rs + g.r); x.rn++; } x.ids.push(g.id); M.set(k, x); }
+    return [...M.values()].map((x) => Object.assign(x, { wr: x.n ? x.wins / x.n : null, avgR: x.rn ? r2(x.rs / x.rn) : null })); };
+  const errors = group((g) => g.errs).sort((a, b) => a.net - b.net || b.n - a.n);
+  const ORDER = ["S", "A++", "A+", "A", "B", "C"], grades = group((g) => g.grade).sort((a, b) => (ORDER.indexOf(a.k) + 1 || 99) - (ORDER.indexOf(b.k) + 1 || 99) || a.k.localeCompare(b.k));
+  const exits = group((g) => g.exitWhy).sort((a, b) => b.n - a.n);
+  const pl = P.filter((g) => g.plan != null), Y = pl.filter((g) => g.plan === 1), M = pl.filter((g) => g.plan === 0.5), N = pl.filter((g) => g.plan === 0);
+  const disc = { n: pl.length, score: pl.length ? pl.reduce((a, g) => a + g.plan, 0) / pl.length : null, yes: Y.length, mid: M.length, no: N.length, wrYes: win(Y), wrNo: win(N), netYes: sum(Y), netNo: sum(N), netMid: sum(M) };
+  const D = new Map(); for (const g of P) { const d = D.get(g.day) || { day: g.day, n: 0, net: 0, broken: 0, errs: 0, planNo: 0, rules: [] }; d.n++; d.net = r2(d.net + g.net); if (g.broken.length) { d.broken++; g.broken.forEach((b) => { if (!d.rules.includes(b.r)) d.rules.push(b.r); }); } if (g.errs.length) d.errs++; if (g.plan === 0) d.planNo++; D.set(g.day, d); }
+  const days = [...D.values()].sort((a, b) => a.day.localeCompare(b.day)); days.forEach((d) => (d.clean = d.broken === 0 && d.errs === 0 && d.planNo === 0));
+  let cur = 0, best = 0, run = 0; for (const d of days) { run = d.clean ? run + 1 : 0; best = Math.max(best, run); } cur = run;
+  const br = P.filter((g) => g.broken.length);
+  return { pos: P, rules, errors, grades, exits, disc, days, streak: { cur, best }, total: { n: P.length, net: sum(P), broken: br.length, brokenNet: sum(br), tagged: P.filter((g) => g.tagged).length, errN: P.filter((g) => g.errs.length).length, errNet: sum(P.filter((g) => g.errs.length)) } };
+}
+/* discCalc:end */
+(() => {
+  const RK = "econcal-rules", AK = "econcal-rules-alerted", $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const RULES = [
+    ["checkin", "Check-in fait avant le 1er trade", "Compté à partir de ton premier check-in (Checklist › Avant la session)."],
+    ["stop", "Pas de trade un jour « Pas aujourd'hui »", "Quand l'avis du check-in était « Pas aujourd'hui », même si tu as choisi de continuer."],
+    ["trades", "Trades max par jour", "Trades max du plan du matin, sinon la valeur par défaut. Compté par compte."],
+    ["size", "Taille max", "Taille max (contrats) du plan du matin, sinon la valeur par défaut."],
+    ["kz", "Entrée dans ta killzone", "Heure d'entrée (New York) dans une des killzones choisies le matin."],
+    ["news", "Pas d'entrée autour d'une news rouge", "Avec la marge autour des news réglée dans le check-in."],
+    ["cool", "Pause après une perte", "Pas de nouvelle entrée sur le même compte juste après une position perdante."],
+    ["loss", "Arrêt à la perte max du jour", "Pas de nouvelle entrée une fois la perte max du plan atteinte sur le compte."]
+  ];
+  const LBL = Object.fromEntries(RULES.map(([k, l]) => [k, l]));
+  const DEF = () => ({ on: Object.fromEntries(RULES.map(([k]) => [k, true])), alert: Object.fromEntries(RULES.map(([k]) => [k, k !== "loss"])), cool: 15, trades: "", size: "" });
+  let CFG = DEF();
+  try { const v = JSON.parse(localStorage.getItem(RK) || "null"); if (v && typeof v === "object") { const d = DEF(); CFG = Object.assign(d, v, { on: Object.assign(d.on, v.on || {}), alert: Object.assign(DEF().alert, v.alert || {}) }); } } catch (e) { /* */ }
+  const csave = () => { try { localStorage.setItem(RK, JSON.stringify(CFG)); } catch (e) { /* */ } };
+  const C = typeof sessCalc !== "undefined" ? sessCalc : null;
+  const FMT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+  const NYC = new Map(), nyYmd = (iso) => { let v = NYC.get(iso); if (v === undefined) { const t = Date.parse(iso); v = isFinite(t) ? FMT.format(new Date(t)) : ""; NYC.set(iso, v); } return v; };
+  const todayNY = () => FMT.format(new Date());
+  const addDay = (ymd, k) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + k)).toISOString().slice(0, 10); };
+  const evMin = (t) => (C ? C.evMin(t) : null);
+  const hm = (m) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+  const num = (v) => { if (v === "" || v == null) return null; const n = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : null; };
+  const usd = (v) => (v < 0 ? "-$" : "$") + Math.abs(+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pc = (x) => (x == null ? "—" : Math.round(x * 100) + " %"), rf = (x) => (x == null ? "—" : (x > 0 ? "+" : "") + x.toFixed(2).replace(".", ",") + " R");
+  const sess = () => { try { return window.sessCheck ? { days: window.sessCheck.days() || {}, cfg: window.sessCheck.cfg() || {}, eves: (window.sessCheck.eves && window.sessCheck.eves()) || {} } : { days: {}, cfg: {}, eves: {} }; } catch (e) { return { days: {}, cfg: {}, eves: {} }; } };
+  const fillsAll = () => { const F = window.jdash && window.jdash.data("fills_calc"); return F && F.status === "ok" ? F.data : null; };
+  const accNames = () => { const M = new Map(), D = window.jdash && window.jdash.data("comptes"); if (D && D.status === "ok") D.data.forEach((c) => { if (!c._all) M.set(String(c["ID TopstepX"]), c.Nom || String(c["ID TopstepX"])); }); return (id) => M.get(String(id)) || String(id); };
+  const newsOf = (ymd) => { let ev = []; try { ev = (window.calEvents && window.calEvents(ymd)) || []; } catch (e) { /* */ } return ev.filter((e) => e && (!e.k || e.k === "ev") && e.i === "high").map((e) => ({ n: String(e.n || ""), i: "high", m: evMin(e.t) })).filter((e) => e.m != null && e.m >= 0); };
+  /** plans du matin (check-ins terminés) ; les jours de trading depuis le 1er check-in sans check-in reçoivent les valeurs par défaut */
+  function opts(rows) {
+    const { days, cfg } = sess(), KZ = cfg.kz || [], plans = {}; let since = "";
+    for (const d of Object.keys(days).sort()) { const r = days[d]; if (!r || !r.fin) continue; if (!since) since = d; const p = r.plan || {};
+      plans[d] = { fin: r.fin, lvl: r.lvl, trades: +p.trades || 0, size: p.size, risk: p.risk, loss: p.loss, kz: Array.isArray(p.kzDef) && p.kzDef.length ? p.kzDef : KZ.filter((z) => (p.kz || []).includes(z.id)) }; }
+    const defT = num(CFG.trades) || +cfg.trades || 0, defS = num(CFG.size) || num(cfg.size) || 0;
+    if (since) for (const t of rows) { const d = nyYmd(t.Entry); if (d >= since && !plans[d]) plans[d] = { trades: defT, size: defS || "" }; }
+    for (const d in plans) { const p = plans[d]; if (!p.trades && defT) p.trades = defT; if (!num(p.size) && defS) p.size = defS; }
+    return { tags: (id) => (window.jmeta && window.jmeta.tags(id)) || null, plans, news: newsOf, since, cool: +CFG.cool || 0, newsPad: cfg.newsPad == null ? 15 : +cfg.newsPad || 0, on: CFG.on };
+  }
+  const calc = (rows) => discCalc(rows, opts(rows));
+  const notify = (t, body) => { try { if (window.Notification && Notification.permission !== "denied") { const n = () => new Notification("Inner Circle Trader — " + t, { body }); if (Notification.permission === "granted") n(); else Notification.requestPermission().then((p) => p === "granted" && n()); } } catch (e) { /* */ } };
+
+  /* ----- alertes en direct : une seule fois par règle cassée et par position du jour de moins de 30 min (jamais d'alerte « avant » une limite) ----- */
+  function alerts() {
+    const all = fillsAll(); if (!all || !all.length) return; const day = todayNY(), rows = all.filter((t) => nyYmd(t.Entry) === day); if (!rows.length) return;
+    const R = calc(rows), N = accNames(); let seen = []; try { seen = JSON.parse(localStorage.getItem(AK) || "[]"); } catch (e) { /* */ }
+    const SN = new Set(seen), out = [];
+    for (const p of R.pos) { if (Date.now() - p.ms > 30 * 60000) continue; for (const b of p.broken) { const k = b.r + ":" + p.id; if (!CFG.alert[b.r] || SN.has(k)) continue; SN.add(k); out.push([LBL[b.r], `${N(p.acc)} · entrée à ${hm(p.min)} (NY) : ${b.t}.`]); } }
+    out.slice(0, 3).forEach(([t, body]) => notify("Règle cassée : " + t, body));
+    if (out.length) try { localStorage.setItem(AK, JSON.stringify([...SN].slice(-300))); } catch (e) { /* */ }
+  }
+
+  /* ----- onglet Journal › Discipline ----- */
+  let acct = "all", per = "90", cfgOpen = false;
+  try { acct = localStorage.getItem("econcal-disc-acct") || "all"; per = localStorage.getItem("econcal-disc-per") || "90"; } catch (e) { /* */ }
+  const tbl = (heads, rows, nums, cls) => `<table class="tbl${cls ? " " + cls : ""}"><thead><tr>${heads.map((h, i) => `<th${(nums || []).includes(i) ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  const bar = (v, max) => `<div class="ds-bar"><i class="${v < 0 ? "neg" : "pos"}" style="width:${max ? Math.min(100, (Math.abs(v) / max) * 100).toFixed(1) : 0}%"></i></div>`;
+  function cfgHTML() {
+    const { cfg } = sess();
+    return `<div class="panel ds-cfg"><div class="ptitle">Règles vérifiées sur tes trades</div>
+      <table class="tbl"><thead><tr><th>Règle</th><th class="num">Vérifiée</th><th class="num">Alerte</th></tr></thead><tbody>${RULES.map(([k, l, d]) => `<tr><td><b>${esc(l)}</b><div class="hintd" style="margin:2px 0 0">${esc(d)}</div></td><td class="num"><input type="checkbox" data-ron="${k}"${CFG.on[k] ? " checked" : ""} aria-label="Vérifier : ${esc(l)}"></td><td class="num"><input type="checkbox" data-ral="${k}"${CFG.alert[k] ? " checked" : ""} aria-label="Alerte : ${esc(l)}"></td></tr>`).join("")}</tbody></table>
+      <div class="pform" style="margin-top:14px"><label for="dsCool">Pause après une perte (min)</label><input id="dsCool" type="number" min="0" max="240" step="5" value="${esc(CFG.cool)}">
+        <label for="dsTr">Trades max par défaut</label><input id="dsTr" type="number" min="0" max="50" step="1" value="${esc(CFG.trades)}" placeholder="${esc(cfg.trades || 2)} (réglage du check-in)">
+        <label for="dsSz">Taille max par défaut (contrats)</label><input id="dsSz" type="text" inputmode="decimal" value="${esc(CFG.size)}" placeholder="${esc(cfg.size || "aucune")}"></div>
+      <p class="hintd" style="margin:10px 0 0">Le plan du matin (Checklist › Avant la session) passe avant ces valeurs par défaut. Les règles comptent à partir de ton premier check-in, sauf la pause après une perte et les news. Les alertes arrivent quand une règle est cassée, jamais avant ; celle de la perte max est coupée par défaut.</p>
+      <div class="row2"><button class="btn" id="dsSave" type="button">Enregistrer</button><button class="btn gray" id="dsCancel" type="button">Fermer</button><button class="btn gray" id="dsTest" type="button">Tester une alerte</button></div></div>`;
+  }
+  window.discRender = function () {
+    const box = $("jtDisc"); if (!box) return;
+    const all = fillsAll(), N = accNames(), D = window.jdash && window.jdash.data("comptes"), comptes = D && D.status === "ok" ? D.data.filter((c) => !c._all) : [];
+    if (acct !== "all" && !comptes.some((c) => String(c["ID TopstepX"]) === acct)) acct = "all";
+    const head = `<div class="row2 ds-head"><b style="font-size:15px">Discipline</b>
+      <select id="dsAcct" aria-label="Compte" style="max-width:320px"><option value="all">Tous les comptes</option>${comptes.map((c) => `<option value="${esc(c["ID TopstepX"])}"${String(c["ID TopstepX"]) === acct ? " selected" : ""}>${esc(c.Nom || c["ID TopstepX"])}</option>`).join("")}</select>
+      <div class="rv-tabs" role="group" aria-label="Période">${[["30", "30 jours"], ["90", "90 jours"], ["all", "Tout"]].map(([k, l]) => `<button class="rv-tab dsper${per === k ? " on" : ""}" data-p="${k}" type="button">${l}</button>`).join("")}</div>
+      <button class="btn gray" id="dsCfgBtn" type="button" aria-expanded="${cfgOpen}">Règles…</button>
+      <span class="hintd" style="margin:0">Ton plan du matin, vérifié sur tes trades TopstepX, et ce que coûtent tes erreurs.</span></div>`;
+    const wire = () => {
+      const a = $("dsAcct"); if (a) a.onchange = () => { acct = a.value; try { localStorage.setItem("econcal-disc-acct", acct); } catch (e) { /* */ } window.discRender(); };
+      box.querySelectorAll(".dsper").forEach((b) => (b.onclick = () => { per = b.dataset.p; try { localStorage.setItem("econcal-disc-per", per); } catch (e) { /* */ } window.discRender(); }));
+      const cb = $("dsCfgBtn"); if (cb) cb.onclick = () => { cfgOpen = !cfgOpen; window.discRender(); };
+      const sv = $("dsSave"); if (sv) sv.onclick = () => { box.querySelectorAll("[data-ron]").forEach((x) => (CFG.on[x.dataset.ron] = x.checked)); box.querySelectorAll("[data-ral]").forEach((x) => (CFG.alert[x.dataset.ral] = x.checked));
+        CFG.cool = Math.max(0, Math.min(240, Math.round(+$("dsCool").value) || 0)); CFG.trades = $("dsTr").value.trim(); CFG.size = $("dsSz").value.trim(); csave(); cfgOpen = false; window.discRender(); };
+      const cc = $("dsCancel"); if (cc) cc.onclick = () => { cfgOpen = false; window.discRender(); };
+      const ts = $("dsTest"); if (ts) ts.onclick = () => notify("Règle cassée : Trades max par jour", "Exemple d'alerte : 3e trade du jour (max 2).");
+    };
+    if (!all || !all.length) { box.innerHTML = head + (cfgOpen ? cfgHTML() : "") + `<div class="jempty"><b>Pas encore de trades TopstepX</b>Synchronise TopstepX (onglet Stats TopstepX) pour voir ta discipline.</div>`; wire(); return; }
+    const from = per === "all" ? "" : addDay(todayNY(), -(+per)), rows = all.filter((t) => (acct === "all" || String(t["ID TopstepX"]) === acct) && (!from || nyYmd(t.Entry) >= from));
+    const R = calc(rows), T = R.total, ds = R.disc, { days: SD, eves: EV } = sess();
+    if (!T.n) { box.innerHTML = head + (cfgOpen ? cfgHTML() : "") + `<div class="jempty"><b>Aucun trade sur cette période</b>Choisis une période plus longue ou un autre compte.</div>`; wire(); return; }
+    const kpis = `<div class="kpis">
+      <div class="kpi"><small>Plan respecté</small><b>${pc(ds.score)}</b><i>${ds.n ? `${ds.n} position${ds.n > 1 ? "s" : ""} notée${ds.n > 1 ? "s" : ""} : ${ds.yes} oui, ${ds.mid} entre les deux, ${ds.no} non` : "Remplis « Respect du plan ? » dans les tags de tes trades"}</i></div>
+      <div class="kpi"><small>Positions dans tes règles</small><b>${pc(T.n ? (T.n - T.broken) / T.n : null)}</b><i>${T.broken} hors règles sur ${T.n}${T.broken ? ` · <span class="${T.brokenNet >= 0 ? "pos" : "neg"}">${usd(T.brokenNet)}</span>` : ""}</i></div>
+      <div class="kpi"><small>Jours propres d'affilée</small><b>${R.streak.cur}</b><i>record : ${R.streak.best} · aucune règle cassée, aucune erreur taguée, plan respecté</i></div>
+      <div class="kpi"><small>Coût de tes erreurs</small><b class="${T.errNet >= 0 ? "pos" : "neg"}">${T.errN ? usd(T.errNet) : "—"}</b><i>${T.errN ? `${T.errN} position${T.errN > 1 ? "s" : ""} avec une erreur taguée` : "Aucune erreur taguée sur la période"}</i></div></div>`;
+    const ins = [];
+    const leak = R.errors.find((x) => x.net < 0); if (leak) ins.push(`Ta plus grosse fuite : <b>${esc(leak.k)}</b> (${leak.n} position${leak.n > 1 ? "s" : ""}, <span class="neg">${usd(leak.net)}</span>${leak.avgR != null ? `, ${rf(leak.avgR)} en moyenne` : ""}).`);
+    if (ds.yes >= 2 && ds.no >= 1) ins.push(`Plan respecté : ${pc(ds.wrYes)} de gagnants et <span class="${ds.netYes >= 0 ? "pos" : "neg"}">${usd(ds.netYes)}</span>. Plan pas respecté : ${pc(ds.wrNo)} de gagnants et <span class="${ds.netNo >= 0 ? "pos" : "neg"}">${usd(ds.netNo)}</span>.`);
+    const worstRule = Object.entries(R.rules).filter(([, v]) => v.broken).sort((a, b) => b[1].broken - a[1].broken || a[1].cost - b[1].cost)[0];
+    if (worstRule) ins.push(`Règle la plus cassée : <b>${esc(LBL[worstRule[0]])}</b> (${worstRule[1].broken} fois, <span class="${worstRule[1].cost >= 0 ? "pos" : "neg"}">${usd(worstRule[1].cost)}</span>).`);
+    const gr = R.grades.filter((g) => g.avgR != null); if (gr.length >= 2) { const s = gr.slice().sort((a, b) => b.avgR - a.avgR); ins.push(`Tes positions notées <b>${esc(s[0].k)}</b> font ${rf(s[0].avgR)} en moyenne ; les <b>${esc(s[s.length - 1].k)}</b>, ${rf(s[s.length - 1].avgR)}.`); }
+    if (!T.tagged) ins.push(`Tague tes trades (Note, Respect du plan, Erreur, Raison de sortie) dans Stats TopstepX › colonne Tags : cette page en tire le coût de tes erreurs et tes stats par note.`);
+    const insH = ins.length ? `<div class="panel" style="margin-bottom:14px"><div class="ptitle">Ce que disent tes chiffres</div><ul class="ds-ins">${ins.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : "";
+    const rulesRows = RULES.map(([k, l, d]) => { const v = R.rules[k] || {}; if (!v.on) return `<tr class="ds-off"><td title="${esc(d)}">${esc(l)}</td><td class="num" colspan="5">désactivée</td></tr>`;
+      return `<tr${v.broken ? ' class="ds-bad"' : ""}><td title="${esc(d)}">${esc(l)}</td><td class="num">${v.applied}</td><td class="num">${v.broken || "—"}</td><td class="num ${v.broken ? (v.cost >= 0 ? "pos" : "neg") : ""}">${v.broken ? usd(v.cost) : "—"}</td><td class="num">${pc(v.wrBroken)}</td><td class="num">${pc(v.wrOk)}</td></tr>`; });
+    const rulesH = `<div class="panel" style="margin-bottom:14px"><div class="ptitle">Tes règles</div>${tbl(["Règle", "Vérifiée", "Cassée", "Coût", "Gagnants si cassée", "Gagnants si respectée"], rulesRows, [1, 2, 3, 4, 5])}${!R.rules.checkin.applied && !Object.keys(SD).some((k) => SD[k] && SD[k].fin) ? `<p class="hintd" style="margin:10px 0 0">Fais ton check-in chaque matin (Checklist › Avant la session) : trades max, taille, killzone et perte max viennent de ton plan.</p>` : ""}</div>`;
+    const maxE = Math.max(1, ...R.errors.map((x) => Math.abs(x.net)));
+    const errH = `<div class="panel"><div class="ptitle">Coût de tes erreurs</div>${R.errors.length ? tbl(["Erreur", "Positions", "Gagnants", "Net", "R moyen", ""], R.errors.map((x) => `<tr><td>${esc(x.k)}</td><td class="num">${x.n}</td><td class="num">${pc(x.wr)}</td><td class="num ${x.net >= 0 ? "pos" : "neg"}">${usd(x.net)}</td><td class="num">${rf(x.avgR)}</td><td style="width:22%">${bar(x.net, maxE)}</td></tr>`), [1, 2, 3, 4]) : `<p class="hintd" style="margin:0">Aucune erreur taguée sur la période. Tague l'erreur (Revenge trade, FOMO, Overtrading…) dans les tags du trade pour voir ce qu'elle te coûte.</p>`}</div>`;
+    const grH = `<div class="panel"><div class="ptitle">Par note</div>${R.grades.length ? tbl(["Note", "Positions", "Gagnants", "Net", "R moyen"], R.grades.map((x) => `<tr><td><b>${esc(x.k)}</b></td><td class="num">${x.n}</td><td class="num">${pc(x.wr)}</td><td class="num ${x.net >= 0 ? "pos" : "neg"}">${usd(x.net)}</td><td class="num">${rf(x.avgR)}</td></tr>`), [1, 2, 3, 4]) : `<p class="hintd" style="margin:0">Donne une note à tes trades (S, A++, A+, A, B, C) dans leurs tags pour voir lesquelles paient.</p>`}</div>`;
+    const exH = R.exits.length ? `<div class="panel"><div class="ptitle">Raisons de sortie</div>${tbl(["Raison", "Positions", "Gagnants", "Net"], R.exits.map((x) => `<tr><td>${esc(x.k)}</td><td class="num">${x.n}</td><td class="num">${pc(x.wr)}</td><td class="num ${x.net >= 0 ? "pos" : "neg"}">${usd(x.net)}</td></tr>`), [1, 2, 3])}</div>` : "";
+    const LVW = { ready: "Prêt", cond: "Avec conditions", stop: "Pas aujourd'hui" }, dRows = R.days.slice(-15).reverse().map((d) => { const s = SD[d.day], ev = EV[d.day], fr = new Date(d.day + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+      return `<tr${d.clean ? "" : ' class="ds-bad"'}><td>${esc(fr)}</td><td class="num">${d.n}</td><td class="num ${d.net >= 0 ? "pos" : "neg"}">${usd(d.net)}</td><td>${s && s.fin ? `<span class="ds-pill ${s.lvl}">${LVW[s.lvl] || "—"}</span>` : '<span class="hintd" style="margin:0">pas de check-in</span>'}</td><td>${d.rules.length ? d.rules.map((r) => `<span class="ds-chip">${esc(LBL[r])}</span>`).join("") : d.clean ? '<span class="pos">journée propre</span>' : "—"}</td><td class="num">${ev && ev.at ? "✓" : ""}</td></tr>`; });
+    const daysH = `<div class="panel"><div class="ptitle">Tes journées</div>${tbl(["Jour", "Positions", "Net", "Avis du matin", "Règles cassées", "Review"], dRows, [1, 2, 5], "ds-days")}</div>`;
+    box.innerHTML = head + (cfgOpen ? cfgHTML() : "") + kpis + insH + rulesH + `<div class="ds-grid">${errH}${grH}${exH}</div>` + daysH;
+    wire();
+  };
+
+  /* ----- pour la Checklist (onglet « Après la session ») ----- */
+  window.discAPI = {
+    day: (ymd) => { const all = fillsAll(); if (!all) return { has: false, pos: [], total: { n: 0, net: 0, broken: 0 } }; const rows = all.filter((t) => nyYmd(t.Entry) === ymd), R = calc(rows), N = accNames();
+      return { has: true, pos: R.pos.map((p) => Object.assign({}, p, { accName: N(p.acc) })), total: R.total, rules: R.rules }; },
+    labels: LBL, cfg: () => CFG
+  };
+  if (window.jdash && window.jdash.load) { const L0 = window.jdash.load; window.jdash.load = function () { const r = L0.apply(this, arguments);
+    setTimeout(() => { try { alerts(); } catch (e) { console.error("règles", e); } const b = $("jtDisc"); if (b && !b.hidden) window.discRender(); if (window.ckEveRefresh) window.ckEveRefresh(); }, 0); return r; }; }
+  // données déjà chargées avant ce script (version web : Journal lu tout de suite) : même passage une fois
+  setTimeout(() => { if (!fillsAll()) return; try { alerts(); } catch (e) { console.error("règles", e); } if (window.ckEveRefresh) window.ckEveRefresh(); }, 0);
 })();
 </script>
 <script>

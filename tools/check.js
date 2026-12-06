@@ -569,6 +569,33 @@ try {
   eq("historique (jours de bourse, check-ins terminés)", [st.list.map((x) => x.lvl), st.done, st.ready, st.stop], [[null, null, null, "stop", "ready"], 2, 1, 1]);
 } catch (e) { errors.push("sessCalc : " + e.message); }
 
+// Journal › Discipline (discCalc, extrait d'index.html) : positions par compte, règles du plan du matin, coût des erreurs, discipline, notes, séries de jours propres
+try {
+  const D = new Function(grab("discCalc") + "; return discCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`discCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const T = (id, acc, e, x, dir, size, net) => ({ ID: id, "ID TopstepX": acc, Entry: e, Exit: x, Direction: dir, Size: size, "Net P&L": net, Day: e.slice(0, 10) }), ms = (v) => Date.parse(v);
+  const fills = [T("a1", "1", "2026-12-08T15:00:00Z", "2026-12-08T15:10:00Z", "Long", 1, 150), T("b1", "1", "2026-12-09T15:00:00Z", "2026-12-09T15:10:00Z", "Long", 1, 120),
+    T("c0", "1", "2026-12-10T13:35:00Z", "2026-12-10T13:40:00Z", "Long", 1, 50), T("c1", "1", "2026-12-10T14:55:00Z", "2026-12-10T15:05:00Z", "Long", 1, -200), T("c1b", "1", "2026-12-10T14:57:00Z", "2026-12-10T15:04:00Z", "Long", 1, -50),
+    T("c2", "1", "2026-12-10T15:10:00Z", "2026-12-10T15:20:00Z", "Short", 2, -400), T("c3", "1", "2026-12-10T18:00:00Z", "2026-12-10T18:10:00Z", "Long", 1, 80), T("k1", "2", "2026-12-10T14:55:00Z", "2026-12-10T15:05:00Z", "Long", 1, -100)];
+  const tags = { c1: { Note: "A+", "Respect du plan ?": ["Oui"], "RR fait": -1 }, c2: { Note: "B", "Respect du plan ?": ["Non"], Erreur: ["Revenge trade", "FOMO"], Risque: 200 }, c3: { Erreur: ["Overtrading", "N/A"], "Raison de sortie": "Sortie manuelle : peur" }, a1: { Note: "A+", "Respect du plan ?": ["Oui"], "RR fait": 1.5 } };
+  const plans = { "2026-12-09": { fin: ms("2026-12-09T12:00:00Z"), lvl: "ready", trades: 2 }, "2026-12-10": { fin: ms("2026-12-10T13:00:00Z"), lvl: "cond", trades: 3, size: "1", risk: "250", loss: "", kz: [{ n: "Macros AM", a: 470, b: 670 }] } };
+  const news = (d) => (d === "2026-12-10" ? [{ n: "CPI", i: "high", m: 510 }] : []), O = { tags: (id) => tags[id], plans, news, since: "2026-12-09", cool: 15, newsPad: 15 };
+  const R = D(fills, O), P = R.pos.filter((p) => p.acc === "1" && p.day === "2026-12-10");
+  eq("positions (fills qui se chevauchent regroupés, heure NY)", P.map((p) => [p.id, p.ids.length, p.size, p.net, p.min]), [["c0", 1, 1, 50, 515], ["c1", 2, 2, -250, 595], ["c2", 1, 2, -400, 610], ["c3", 1, 1, 80, 780]]);
+  eq("règles cassées (news, taille, pause, trades max, killzone)", P.map((p) => p.broken.map((b) => b.r)), [["news"], ["size"], ["size", "cool"], ["trades", "kz"]]);
+  eq("perte max du plan atteinte", D(fills, Object.assign({}, O, { plans: Object.assign({}, plans, { "2026-12-10": Object.assign({}, plans["2026-12-10"], { loss: "500" }) }) })).pos.find((p) => p.id === "c3").broken.map((b) => b.t), ["4e trade du jour (max 3)", "Entrée à 13h00, hors de Macros AM", "Déjà 600 $ perdus (max 500 $)"]);
+  eq("autre compte compté à part", R.pos.filter((p) => p.acc === "2").map((p) => p.broken.length), [0]);
+  eq("tags : note, plan, erreurs, R", P.map((p) => [p.grade, p.plan, p.errs, p.r, p.exitWhy]), [[null, null, [], null, null], ["A+", 1, [], -1, null], ["B", 0, ["Revenge trade", "FOMO"], -2, null], [null, null, ["Overtrading"], null, "Sortie manuelle : peur"]]);
+  eq("règles agrégées", Object.fromEntries(Object.entries(R.rules).map(([k, v]) => [k, [v.applied, v.broken, v.cost]])), { trades: [6, 1, 80], size: [5, 2, -650], kz: [5, 1, 80], news: [5, 1, 50], cool: [2, 1, -400], loss: [5, 0, 0], checkin: [6, 0, 0], stop: [0, 0, 0] });
+  eq("coût des erreurs", R.errors.map((x) => [x.k, x.n, x.net, x.avgR]), [["Revenge trade", 1, -400, -2], ["FOMO", 1, -400, -2], ["Overtrading", 1, 80, null]]);
+  eq("respect du plan", [R.disc.n, R.disc.yes, R.disc.no, R.disc.wrYes, R.disc.netYes, R.disc.netNo], [3, 2, 1, 0.5, -100, -400]);
+  eq("notes", R.grades.map((g) => [g.k, g.n, g.net, g.avgR]), [["A+", 2, -100, 0.25], ["B", 1, -400, -2]]);
+  eq("journées et séries", [R.days.map((d) => [d.day, d.n, d.clean]), R.streak], [[["2026-12-08", 1, true], ["2026-12-09", 1, true], ["2026-12-10", 5, false]], { cur: 0, best: 2 }]);
+  const one = (o) => D([T("e1", "1", "2026-12-14T15:00:00Z", "2026-12-14T15:05:00Z", "Long", 1, 10)], o).pos[0].broken.map((b) => b.r);
+  eq("check-in manquant / fait après le trade / avis « Pas aujourd'hui »", [one({ since: "2026-12-09" }), one({ since: "2026-12-09", plans: { "2026-12-14": { fin: ms("2026-12-14T16:00:00Z"), lvl: "ready" } } }), one({ plans: { "2026-12-14": { fin: ms("2026-12-14T12:00:00Z"), lvl: "stop" } } })], [["checkin"], ["checkin"], ["stop"]]);
+  eq("règles coupées", D(fills, Object.assign({}, O, { on: { size: false, kz: false, news: false, cool: false, trades: false } })).total.broken, 0);
+  eq("totaux", [R.total.n, R.total.net, R.total.broken, R.total.brokenNet, R.total.tagged, R.total.errN, R.total.errNet], [7, -350, 4, -520, 4, 2, -320]);
+} catch (e) { errors.push("discCalc : " + e.message); }
+
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
 for (const c of invoked) if (!handled.has(c)) errors.push(`IPC : preload appelle "${c}" sans ipcMain.handle dans main.js`);

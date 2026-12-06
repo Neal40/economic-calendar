@@ -2,6 +2,32 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.125.0] — 2026-12-06
+### Ajouté
+- **Journal de trading : nouvel onglet « Discipline »**. Ton plan du matin est vérifié sur tes trades TopstepX, position par position.
+  - **Règles vérifiées** : check-in fait avant le 1er trade, pas de trade un jour « Pas aujourd'hui », trades max par jour, taille max, entrée dans ta killzone, pas d'entrée autour d'une news rouge, pause après une perte, arrêt à la perte max du jour. Les valeurs viennent du check-in du matin, sinon des valeurs par défaut. Elles sont comptées par compte, à partir de ton premier check-in.
+  - **En haut** : plan respecté (tag « Respect du plan ? »), positions dans tes règles, jours propres d'affilée avec ton record, coût de tes erreurs.
+  - **« Ce que disent tes chiffres »** : ta plus grosse fuite, ce que donne le plan respecté contre le plan pas respecté, la règle la plus cassée, ta meilleure et ta pire note.
+  - **Tableaux** :
+    - tes règles (cassées, coût, % de gagnants dans chaque cas) ;
+    - le coût de chaque erreur taguée, en $ et en R ;
+    - tes résultats par note et par raison de sortie ;
+    - tes 15 dernières journées, avec l'avis du matin et les règles cassées.
+  - Filtres par compte et par période (30 jours, 90 jours, tout). Le bouton « Règles… » choisit les règles vérifiées, leurs alertes, la durée de la pause après une perte et les valeurs par défaut.
+- **Alertes en direct** quand une règle est cassée, après chaque synchro TopstepX : une notification par règle et par trade de moins de 30 min, jamais deux fois la même. Aucune alerte avant d'atteindre une limite, et celle de la perte max est coupée par défaut.
+- **Fiche du trade (Tags)** : deux nouveaux champs.
+  - **Note** : S, A++, A+, A, B ou C. Elle s'affiche dans la colonne Tags.
+  - **Raison de sortie** : objectif atteint, stop touché, stop au BE, partiels puis BE, sortie manuelle selon le plan, par peur, à cause d'une news, fin de la killzone.
+  - Les deux champs sont aussi dans l'onglet 20/80.
+- **Checklist : nouvel onglet « Après la session »**.
+  - Ton plan du matin à côté de tes trades TopstepX du jour, avec les règles cassées sur chaque position.
+  - Ta review du soir en 3 questions : ce que tu as bien fait, ce qui t'a coûté le plus, plan respecté ou non. Puis ton plan pour demain.
+  - Le lendemain matin, ce plan s'affiche en haut du check-in.
+  - Après 16h (heure de New York), la Checklist s'ouvre directement sur cet onglet.
+
+### Modifié
+- Journal de trading : sur téléphone, la barre d'onglets défile au lieu de couper le dernier onglet.
+
 ## [1.124.0] — 2026-12-06
 ### Ajouté
 - **Checklist : nouvel onglet « Avant la session »**. La Checklist a maintenant deux onglets : « Avant la session » (nouveau) et « Avant le trade » (la checklist d'avant). Le check-in du matin pose une question à la fois :
