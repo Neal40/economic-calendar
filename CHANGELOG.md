@@ -2,6 +2,23 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.139.0] — 2026-12-06
+### Ajouté
+- **Comptes › Bilan** : tous tes comptes prop firms au même endroit, avec ce que tu as payé et ce qu'on t'a versé.
+  - **En haut** : frais payés, payouts reçus (et ceux en attente), résultat net, retour sur frais (ce que 1 € de frais t'a rapporté en payouts), coût moyen d'un compte funded et challenges réussis.
+  - **Courbe** des frais et des payouts cumulés, mois par mois. Passe la souris, le doigt ou les flèches du clavier pour lire chaque mois.
+  - **Compte par compte** : frais, payouts et net de chaque compte, avec « rentabilisé » quand ses payouts couvrent ses frais, et les frais qui ne sont rattachés à aucun compte. Aussi par prop firm, par mois et par type de frais (évaluations, activations, resets).
+  - En euros au taux BCE du jour de chaque achat et de chaque payout, ou en dollars.
+  - Bouton « Voir le bilan compte par compte » dans Mes comptes.
+- **Comptes › Simulateur** : tes chances de passer un challenge, calculées sur tes vraies journées de trading.
+  - Choisis le challenge : Topstep 50K, 100K ou 150K, Apex 50K EOD ou Intraday, MFFU Builder, Rapid ou Rapid EOD 50K, ou tes propres règles (objectif, perte max trailing fin de journée, intraday ou fixe, limite journalière, consistance, jours minimum et maximum). Règles lues sur les sites des prop firms le 6 décembre 2026.
+  - Le simulateur rejoue des milliers de challenges en tirant au hasard tes journées TopstepX (tous tes comptes ou un seul, sur la période de ton choix), ou des journées faites à partir de tes chiffres (taux de réussite, gain moyen, perte moyenne, positions par jour).
+  - Tu obtiens tes chances de passer, de cramer et de ne pas finir à temps, le nombre de jours pour passer, le nombre moyen de challenges à acheter (et leur coût si tu donnes le prix), avec 40 parcours simulés jour après jour.
+  - **Et si…** : rejoue tes journées avec une autre taille, un maximum de positions par jour, un arrêt après 1, 2 ou 3 pertes, un stop journalier, un arrêt sur gain, ou seulement tes positions sans règle cassée ni erreur. Les idées les plus parlantes sont déjà testées et classées : un clic sur « Essayer » les applique.
+
+### Corrigé
+- Sur téléphone, le message « Calendrier mis à jour avec Forex Factory » ne cache plus les onglets du bas.
+
 ## [1.138.1] — 2026-12-06
 ### Corrigé
 - Graphique : avec plusieurs dessins sélectionnés (arborescence, Ctrl + clic, Ctrl+A ou rectangle de sélection), la barre flottante change maintenant tous les dessins d'un coup : couleur de la ligne, du texte et du fond, épaisseur, style de ligne, verrou et modèles. Avant, seul le premier dessin cliqué changeait. Un seul Ctrl+Z annule le changement sur tous.

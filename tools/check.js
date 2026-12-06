@@ -626,6 +626,81 @@ try {
   eq("R par le plan du matin (rOf)", PC(pos, { rOf: (g) => (g.r != null ? g.r : Math.round((g.net / 200) * 100) / 100) }).sum.rn, 6);
   eq("période vide", [PC([], {}).n, PC([], {}).dd.max, PC([], {}).sum.wr, PC([], {}).hours.length], [0, 0, null, 0]);
 } catch (e) { errors.push("perfCalc : " + e.message); }
+// Comptes › Bilan (propBilan) et Simulateur (propSim, propWhatIf, propDays, propSynth), extraits d'index.html
+try {
+  const PB = new Function(grab("propBilan") + "; return propBilan;")();
+  const S = new Function(grab("propSim") + "; return { propSim, propWhatIf, propDays, propSynth };")();
+  const eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`prop ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  // ---- bilan : frais contre payouts
+  const C = {
+    topstep: { accounts: [{ id: "S1", name: "50KTC-1", stage: "Trading Combine", status: "Passed", start: "2026-08-02" }, { id: "X1", name: "EXPRESS-1", stage: "Express Funded", status: "Active", start: "2026-08-20" }],
+      purchases: [{ date: "2026-08-01T10:00", amount: 49, type: "Trading Combine 50K", account: "50KTC-1" }, { date: "2026-08-15", amount: 149, type: "Activation fee", account: "X1" }, { date: "2026-09-01", amount: 49, type: "Monthly subscription" }],
+      payouts: [{ account: "EXPRESS-1", requested: "2026-09-20", finalized: "2026-09-22", amount: 1000, paid: 900 }, { account: "EXPRESS-1", requested: "2026-10-05", amount: 500, paid: null }, { account: "EXPRESS-1", requested: "2026-10-01", amount: 300, paid: null, requestStatus: "Denied" }] },
+    apex: { accounts: [{ id: "APX-1", name: "APX-1", stage: "Evaluation", status: "Blown", start: "2026-07-10" }], purchases: [{ date: "2026-07-09", amount: 39, type: "Evaluation 50K", account: "APX-1" }, { date: "2026-07-20", amount: 80, type: "Reset", account: "APX-1" }], payouts: [] },
+    phidias: { accounts: [], purchases: [{ date: "2026-09-10", amount: 100, cur: "EUR", type: "Challenge 50K" }], payouts: [] } };
+  const B = PB(C, { fx: { "2026-09-10": 0.8 }, today: "2026-11-15", names: { topstep: "Topstep", apex: "Apex", phidias: "Phidias" } });
+  eq("frais / payouts", [B.total.spent, B.total.paid, B.total.net, B.total.pending, B.total.nBuy, B.total.nPay, B.total.nPend], [491, 900, 409, 500, 6, 1, 1]);
+  eq("mois", B.byMonth.map((m) => [m.m, m.spent, m.paid, m.cumNet]), [["2026-07", 119, 0, -119], ["2026-08", 198, 0, -317], ["2026-09", 174, 900, 409], ["2026-10", 0, 0, 409], ["2026-11", 0, 0, 409]]);
+  const x1 = B.accounts.find((a) => a.id === "X1");
+  eq("compte funded", [x1.kind, x1.cost, x1.paid, x1.nPay, x1.pending, x1.net], ["Funded", 149, 900, 1, 500, 751]);
+  eq("compte challenge", B.accounts.filter((a) => a.kind === "Challenge").map((a) => [a.id, a.st, a.cost, a.nBuy]), [["S1", "Passed", 49, 1], ["APX-1", "Blown", 119, 2]]);
+  eq("sans compte", [B.loose.spent, B.loose.n], [174, 2]);
+  eq("par type", B.byType.map((t) => [t.t, t.v, t.n]), [["eval", 262, 4], ["activation", 149, 1], ["reset", 80, 1]]);
+  eq("par prop firm", B.byFirm.map((f) => [f.k, f.spent, f.paid, f.net, f.challenges, f.passed, f.blown, f.funded]), [["topstep", 247, 900, 653, 1, 1, 0, 1], ["apex", 119, 0, -119, 1, 0, 1, 0], ["phidias", 125, 0, -125, 0, 0, 0, 0]]);
+  eq("réussite, coût par funded", [B.total.passRate, B.total.costPerFunded, B.total.paidBack], [0.5, 491, 1]);
+  const BE = PB(C, { ccy: "EUR", fx: { "2026-08-01": 0.9, "2026-09-22": 0.85, "2026-09-10": 0.8 }, fxLast: 0.86 });
+  eq("euros (taux du jour, sinon dernier taux)", [BE.total.spent, BE.total.paid, BE.est, BE.miss], [Math.round((49 * 0.9 + 149 * 0.86 + 49 * 0.86 + 39 * 0.86 + 80 * 0.86 + 100) * 100) / 100, 765, 5, 0]);
+  eq("bilan vide", [PB({}, {}).total.spent, PB(null).byMonth.length, PB({}).accounts.length], [0, 0, 0]);
+  // ---- et si
+  const W = S.propWhatIf;
+  eq("et si : arrêt après 2 pertes", W([[-100, -100, 300]], { stopLosses: 2 }), [[-100, -100]]);
+  eq("et si : max 1 position", W([[-100, -100, 300]], { maxTrades: 1 }), [[-100]]);
+  eq("et si : stop journalier", W([[-100, -100, 300]], { dayStop: 150 }), [[-100, -100]]);
+  eq("et si : arrêt sur gain", W([[200, -50, 80]], { dayTarget: 150 }), [[200]]);
+  eq("et si : taille", W([[100.5, -40]], { size: 2 }), [[201, -80]]);
+  eq("et si : règles respectées", W([[{ net: -100, bad: true }, { net: 50, bad: false }], [{ net: -30, bad: true }]], { rulesOnly: true }), [[50]]);
+  // ---- journées réelles : par compte et par jour, dans l'ordre des entrées
+  const P = [{ acc: "1", day: "2026-12-07", ms: 3, net: 50 }, { acc: "1", day: "2026-12-07", ms: 1, net: -20, broken: [{ r: "kz" }] }, { acc: "2", day: "2026-12-07", ms: 2, net: 10 }, { acc: "1", day: "2026-12-08", ms: 5, net: 5, errs: ["FOMO"] }];
+  eq("journées", S.propDays(P), [[{ net: -20, bad: true }, { net: 50, bad: false }], [{ net: 10, bad: false }], [{ net: 5, bad: true }]]);
+  eq("journées d'un compte et d'une période", S.propDays(P, { acc: "1", from: "2026-12-08" }), [[{ net: 5, bad: true }]]);
+  // ---- simulation : Topstep 50K (objectif 3 000, MLL 2 000 fin de journée bloquée au départ, consistance 55 %, 2 jours mini)
+  const TS = { start: 50000, target: 3000, mll: 2000, type: "eod", lock: true, cons: 55, minDays: 2 };
+  let r = S.propSim([[1000]], TS, { runs: 50 });
+  eq("toujours +1 000 : passé en 3 jours", [r.pass, r.fail, r.passDays.p50, r.stats.days, r.stats.avg], [1, 0, 3, 1, 1000]);
+  r = S.propSim([[-700]], TS, { runs: 50 });
+  eq("toujours −700 : cramé au 3e jour", [r.fail, r.failDays.p50, r.why.mll], [1, 3, 50]);
+  r = S.propSim([[2000]], TS, { runs: 5 }); eq("consistance 55 % : 2 000 / 0,55 → 2 jours", r.passDays.p50, 2);
+  r = S.propSim([[2000]], Object.assign({}, TS, { cons: 30 }), { runs: 5 }); eq("consistance 30 % : 4 jours", r.passDays.p50, 4);
+  r = S.propSim([[2000]], Object.assign({}, TS, { cons: 0, minDays: 0 }), { runs: 5 }); eq("sans consistance ni minimum : 2 jours", r.passDays.p50, 2);
+  r = S.propSim([[4000]], Object.assign({}, TS, { cons: 0, minDays: 0 }), { runs: 5 }); eq("objectif en 1 jour", r.passDays.p50, 1);
+  r = S.propSim([[4000]], Object.assign({}, TS, { cons: 0, minDays: 2 }), { runs: 5 }); eq("2 jours minimum", r.passDays.p50, 2);
+  // limite journalière : pause à la limite, ou échec
+  const DL = Object.assign({}, TS, { dll: 1000, target: 100000 });
+  r = S.propSim([[-600, -600]], DL, { runs: 3, paths: 1 }); eq("DLL en pause : coupée à −1 000, cramé au 2e jour", [r.fail, r.failDays.p50, r.paths[0].pts], [1, 2, [50000, 49000, 48000]]);
+  r = S.propSim([[-600, -600]], Object.assign({}, DL, { dllMode: "fail" }), { runs: 3 }); eq("DLL en échec", [r.fail, r.failDays.p50, r.why.dll], [1, 1, 3]);
+  // plancher bloqué au solde de départ ou non (ordre imposé : +3 000 puis −2 500)
+  const LK = Object.assign({}, TS, { target: 100000, cons: 0, maxDays: 2 });
+  r = S.propSim([[3000], [-2500]], LK, { runs: 1, seq: [0, 1] }); eq("plancher bloqué à 50 000", [r.nTime, r.nFail], [1, 0]);
+  r = S.propSim([[3000], [-2500]], Object.assign({}, LK, { lock: false }), { runs: 1, seq: [0, 1] }); eq("plancher qui suit (51 000)", [r.nFail, r.failDays.p50], [1, 2]);
+  // intraday : le plancher suit le plus haut de la journée ; fin de journée : non
+  const IN = { start: 50000, target: 100000, mll: 2000, lock: false, maxDays: 1 };
+  r = S.propSim([[1500, -2100]], Object.assign({ type: "intraday" }, IN), { runs: 1 }); eq("intraday : cramé", r.nFail, 1);
+  r = S.propSim([[1500, -2100]], Object.assign({ type: "eod" }, IN), { runs: 1 }); eq("fin de journée : pas cramé", [r.nFail, r.nTime], [0, 1]);
+  r = S.propSim([[1500, -2100]], Object.assign({ type: "static" }, IN), { runs: 1 }); eq("plancher fixe : pas cramé", r.nFail, 0);
+  r = S.propSim([[100]], Object.assign({}, TS, { maxDays: 5 }), { runs: 4 }); eq("délai dépassé", [r.time, r.nTime], [1, 4]);
+  // tirage au hasard reproductible, proportions cohérentes
+  const mix = [[400], [-300], [250, -100], [-500], [600]], a1 = S.propSim(mix, TS, { runs: 3000, seed: 7 }), a2 = S.propSim(mix, TS, { runs: 3000, seed: 7 });
+  eq("même graine, même résultat", [a1.nPass, a1.nFail, a1.nTime], [a2.nPass, a2.nFail, a2.nTime]);
+  if (Math.abs(a1.pass + a1.fail + a1.time - 1) > 1e-9 || a1.pass < 0.3 || a1.pass > 0.95) errors.push(`prop sim mélange : pass ${a1.pass} fail ${a1.fail}`);
+  if (!(a1.passDays.p25 <= a1.passDays.p50 && a1.passDays.p50 <= a1.passDays.p75)) errors.push("prop sim quartiles : " + JSON.stringify(a1.passDays));
+  eq("parcours gardés", [a1.paths.length, a1.paths[0].pts[0]], [40, 50000]);
+  eq("aucune journée", [S.propSim([], TS).ok, S.propSim([[]], TS).reason], [false, "nodays"]);
+  // « mes chiffres »
+  const syn = S.propSynth({ wr: 100, avgW: 300, avgL: 200, perDay: 2 }, 50, 3);
+  eq("mes chiffres", [syn.length, syn.every((d) => d.length === 2 && d.every((p) => p.net >= 180 && p.net <= 420))], [50, true]);
+  const syn2 = S.propSynth({ wr: 0, avgW: 300, avgL: 200, perDay: 1.5 }, 400, 3), sz = syn2.map((d) => d.length);
+  eq("mes chiffres : pertes, 1 ou 2 positions", [syn2.every((d) => d.every((p) => p.net < 0)), Math.min(...sz), Math.max(...sz)], [true, 1, 2]);
+} catch (e) { errors.push("propBilan / propSim : " + e.message); }
 
 // Calendrier : news Forex Factory du soir (tools/export-calendrier.js → api/ff-calendar.json) et fusion dans l'app (ffMerge, extrait d'index.html)
 try {

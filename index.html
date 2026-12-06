@@ -115,6 +115,7 @@ h1{font-size:62px;line-height:1;margin:14px 0 8px;font-weight:700;letter-spacing
 .wrow .wp .plan{font-family:'Caveat',cursive;font-size:20px;line-height:1.12;color:#22242a;font-weight:500;white-space:pre-line}
 .wrow .wp .empty{font-size:13px;color:#9a9ea8}
 #ffToast{position:fixed;right:18px;bottom:18px;z-index:9999;max-width:min(420px,calc(100vw - 36px));padding:10px 14px;border-radius:10px;background:#17181c;color:#eef0f4;font-size:13px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s,transform .2s}
+@media (max-width:760px){#ffToast{left:12px;right:12px;max-width:none;bottom:calc(84px + env(safe-area-inset-bottom))}} /* v1.139.0 : au-dessus des onglets du bas sur téléphone */
 #ffToast.on{opacity:1;transform:none}
 body.thx #ffToast{background:rgba(6,10,20,.94);border:1px solid var(--line);color:var(--ink)}
 .legend .holi{display:none}
@@ -2604,6 +2605,55 @@ body.thx .pa-ser>div{border-color:var(--line)}
 .pa-cmpgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
 @container main (max-width:900px){.pa-cmpgrid{grid-template-columns:1fr}}
 .pa-ctbl th{white-space:nowrap}.pa-ctbl th small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:#6f727d;font-size:11px;margin-top:2px}
+/* ---------- Comptes › Bilan et Simulateur (v1.139.0, Phase 4) : mêmes couleurs que Journal › Performance ---------- */
+#v-bilan,#v-simu{--pa-acc:#5b7cff;--pa-up:#2fd37c;--pa-dn:#ff5c65;--pa-grid:rgba(255,255,255,.07);--pa-zero:rgba(255,255,255,.3);--pa-ax:#8b8d98;--pa-ink:#e6e8ef;--pa-mute:#737887;--pa-surf:#0e0e11;--pa-tipbg:#16171b;--pa-tipline:#2a2b31}
+body.noir #v-bilan,body.noir #v-simu{--pa-up:#3ddc97;--pa-acc:#7d97ff;--pa-surf:#0a0a0c}
+body.thx #v-bilan,body.thx #v-simu{--pa-acc:var(--acc,#5b7cff);--pa-up:var(--up,#2fd37c);--pa-dn:var(--dn,#ff5c65);--pa-ax:var(--muted,#8b8d98);--pa-ink:var(--ink,#e6e8ef);--pa-surf:#05070a;--pa-tipbg:var(--modal,#16171b);--pa-tipline:var(--line,#2a2b31)}
+body.pnl-on #v-bilan,body.pnl-on #v-simu,body.pnl-on #v-bilan .panel,body.pnl-on #v-simu .panel,body.pnl-on #v-bilan .kpi,body.pnl-on #v-simu .kpi{--pa-up:var(--pnl-up);--pa-dn:var(--pnl-dn)}
+#v-bilan .panel,#v-simu .panel{margin-bottom:14px}
+.pb-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 16px;flex-wrap:wrap}.pb-head .lead{margin-bottom:14px}
+.pb-ccy{flex:none;margin-top:6px}
+.pb-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+@container main (max-width:1180px){.pb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container main (max-width:560px){.pb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pb-l{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.pb-paid{stroke:var(--pa-up)}.pb-spent{stroke:var(--pa-dn)}
+.pb-end{fill:var(--pa-ink);font-weight:600}.pb-tp{fill:var(--pa-up)}.pb-ts{fill:var(--pa-dn)}
+.pb-dp{fill:var(--pa-up)}.pb-ds{fill:var(--pa-dn)}
+.pb-acc td{vertical-align:top}.pb-ok{color:var(--pa-up);font-size:11.5px}
+.pb-lo td{color:var(--pa-ax)}.pb-tot td{border-top:1px solid rgba(255,255,255,.14)}
+.ps-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@container main (max-width:980px){.ps-top{grid-template-columns:1fr}}
+.ps-top .panel{margin:0}#psRes{margin-top:14px}
+.ps-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 14px;align-items:end}
+.ps-form label,.ps-lab{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--pa-ax)}
+.ps-lab{margin:0 0 10px}.ps-lab .ps-in{max-width:420px}
+.ps-form label.ps-ck{flex-direction:row;align-items:center;gap:8px;color:var(--pa-ink);padding-bottom:8px}
+.ps-ck input{width:18px;height:18px;margin:0;accent-color:var(--pa-acc)}.ps-ck input:disabled+*,.ps-ck:has(input:disabled){opacity:.55}
+.ps-iw{display:flex;align-items:center;gap:6px}.ps-iw i{font-style:normal;color:var(--pa-ax);font-size:12.5px;white-space:nowrap}
+.ps-in{width:100%;box-sizing:border-box;max-width:none;background:#141418;border:1px solid #24242b;color:#e3e4ea;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;color-scheme:dark}
+.ps-in:focus-visible{outline:2px solid var(--pa-acc);outline-offset:1px}.ps-in:disabled{opacity:.5}
+body.noir .ps-in{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);border-radius:12px}
+body.thx .ps-in{background:var(--field);border-color:var(--line);color:var(--ink)}
+.ps-hint{margin:0 0 12px}
+.ps-info{margin:14px 0 0;font-size:13px;line-height:1.5;color:var(--pa-ink)}.ps-info:empty{display:none}
+.ps-warn{color:#f2b441}
+.ps-runs{margin:14px 0 0}.ps-runs .ps-in{max-width:200px}
+.ps-busy{opacity:.55;transition:opacity .15s}
+.ps-main b{font-size:30px}
+.ps-p{fill:none;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round;opacity:.5}
+.ps-p.pass{stroke:var(--pa-up)}.ps-p.fail{stroke:var(--pa-dn)}.ps-p.time{stroke:var(--pa-mute)}
+.ps-e{stroke:var(--pa-surf);stroke-width:1}.ps-e.pass{fill:var(--pa-up)}.ps-e.fail{fill:var(--pa-dn)}
+.ps-ref{stroke-width:1;stroke-dasharray:5 4}.ps-ref.tg{stroke:var(--pa-up)}.ps-ref.fl{stroke:var(--pa-dn)}.ps-ref.st{stroke:var(--pa-zero);stroke-dasharray:none}
+.ps-rt.tg{fill:var(--pa-up)}.ps-rt.fl{fill:var(--pa-dn)}.ps-rt.st{fill:var(--pa-ax)}
+.ps-foot{margin:-4px 0 14px;max-width:900px}
+.ps-cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+@container main (max-width:700px){.ps-cmp{grid-template-columns:1fr}}
+.ps-cmp>div{border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 12px;background:rgba(255,255,255,.02)}
+body.thx .ps-cmp>div{border-color:var(--line)}
+.ps-cmp small{display:block;font-size:12px;color:var(--pa-ax)}.ps-cmp b{display:block;font-size:20px;font-weight:600;margin:3px 0 2px;font-variant-numeric:tabular-nums}.ps-cmp i,.ps-ideas td i{font-style:normal;font-size:12px;color:var(--pa-ax)}
+.ps-cmp i.pos,.ps-ideas i.pos{color:var(--pa-up)}.ps-cmp i.neg,.ps-ideas i.neg{color:var(--pa-dn)}
+.ps-ideas td{vertical-align:middle}.ps-ideas td.num{white-space:nowrap}.ps-refr td{color:var(--pa-ax)}
+.ps-try{padding:3px 10px;font-size:12px}
 /* ---------- Checklist › Après la session (v1.125.0) ---------- */
 #v-checklist .ck-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:520px){#v-checklist .ck-tabs button{padding:4px 3px}#v-checklist .ck-tabs button span{font-size:13px}#v-checklist .ck-tabs small{font-size:11px}}
@@ -2654,7 +2704,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
       <button class="nav" data-go="skillia"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9.5 16h5M2 12v3M22 12v3"/></svg><span>Skill IA &amp; Coach IA</span></button>
       <button class="nav" data-go="excalidraw"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Excalidraw</span></button>
     </div></div>
-  <div class="grp" id="gAcc"><button class="gh" data-grp="gAcc"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Comptes</span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="items"><button class="nav" data-go="comptes"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 10h16M12 3l9 5H3z"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8"/></svg><span>Mes comptes</span></button><button class="nav" data-go="topstep"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#000"/><path fill="#fff" transform="translate(8.208 3.776) scale(0.03676)" d="M55.6,82.2H0V6.1h206.3v76.1h-54.4c-3.9,0-7,3.1-7,7v352.1H62.7V89.2c0-3.9-3.1-7-7-7h-.1Z"/></svg><span>Topstep</span></button><button class="nav" data-go="apex"><svg class="ic pf" viewBox="0 0 24 24"><defs><linearGradient id="pfApG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0026ff"/><stop offset="1" stop-color="#050927"/></linearGradient></defs><rect width="24" height="24" rx="5" fill="url(#pfApG)"/><path fill="#fff" transform="translate(3 7.517) scale(0.07472)" d="M239.253 21.9472C240.662 19.169 241.252 15.9095 240.662 12.475C239.428 5.25594 233.015 -0.0434828 225.695 0.000268926C223.761 0.0112069 221.877 0.388565 220.063 1.13234L219.337 1.47142L116.857 49.3959L69.8091 17.3041L69.1044 16.8228C64.74 13.9571 59.6763 12.4367 54.4597 12.4367C44.2286 12.4367 34.7514 18.4197 30.3159 27.6787L0.136126 89.2756C-0.284479 90.1343 0.338235 91.1351 1.29416 91.1351C1.68745 91.1351 2.05889 90.9546 2.3047 90.6483L49.8221 30.9491L91.2381 61.3784L41.7323 84.5286C41.0714 84.8348 40.7764 85.6169 41.0659 86.2841C41.3445 86.9349 42.0819 87.2576 42.7538 87.0224L98.9838 67.0716L165.248 115.849L165.232 115.833C168.564 118.442 172.754 120 177.298 120C184.727 120 191.429 115.871 194.811 109.226L194.838 109.183L195.013 108.838L239.269 21.9308L239.253 21.9527V21.9472ZM127.787 56.8556L210.373 27.5529L175.25 89.2319L127.787 56.8556Z"/></svg><span>Apex</span></button><button class="nav" data-go="mffu"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#02040e"/><g transform="translate(3 3) scale(0.16677) translate(-19.82 -44)"><g><path d="M51.2 56.3476V44H58.7276V49.199H70.0189V44H77.5465V49.199H88.8378V44H96.3653V56.3476H51.2Z" fill="#3A82F7"></path><path fill-rule="evenodd" clip-rule="evenodd" d="M30.099 63.2073C30.099 63.2073 29.8762 74.045 30.099 88.1987C30.1186 89.4424 30.1337 90.7064 30.149 91.9864C30.4666 118.543 30.8658 151.927 72.8883 151.927C116.936 151.927 117.565 128.81 117.565 85.0748L117.565 63.2073H30.099ZM110.265 70.5244H37.3154C37.2883 74.9567 37.289 81.1158 37.3987 88.0833C37.4176 89.2874 37.4334 90.4915 37.4492 91.6937C37.6193 104.663 37.7864 117.406 41.8895 127.429C44.0082 132.604 47.0759 136.71 51.6043 139.603C56.1834 142.529 62.8753 144.61 72.8883 144.61C83.3627 144.61 90.497 143.219 95.4292 140.971C100.13 138.828 103.125 135.779 105.227 131.605C107.451 127.19 108.793 121.268 109.508 113.315C110.22 105.384 110.265 96.0779 110.265 85.0748L110.265 70.5244Z" fill="url(#mffuG0)"></path><path d="M58.1131 106.652H44.287C44.287 106.652 44.3734 115.772 47.0522 122.659C49.731 129.545 58.1131 135.921 58.1131 135.921V106.652Z" fill="#F2CB80"></path><path d="M82.5392 94.3049H65.0262V137.75H82.5392V94.3049Z" fill="url(#mffuG1)"></path><path d="M103.739 82.4146H89.4523V135.921C89.4523 135.921 103.739 132.469 103.739 114.346V82.4146Z" fill="#D8AE5E"></path></g><defs><linearGradient id="mffuG0" x1="117.565" y1="61.4677" x2="30.5816" y2="148.161" gradientUnits="userSpaceOnUse"><stop stop-color="#DEB25F"></stop><stop offset="1" stop-color="#F3CC81"></stop></linearGradient><radialGradient id="mffuG1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(82.5392 94.3049) rotate(111.955) scale(46.8421 18.8419)"><stop stop-color="#D8AE5E"></stop><stop offset="1" stop-color="#F4CD83"></stop></radialGradient></defs></g></svg><span>My Funded Futures</span></button><button class="nav" data-go="tradeify"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0b0f0c"/><text x="12" y="16.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" fill="#3ee07f">T</text></svg><span>Tradeify</span></button><button class="nav" data-go="phidias"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#121212"/><text x="12" y="16.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" fill="#d9b46a">P</text></svg><span>Phidias</span></button><button class="nav" data-go="payouts"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg><span>Payouts</span></button><button class="nav" data-go="recus"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Achats &amp; reçus</span></button></div></div>
+  <div class="grp" id="gAcc"><button class="gh" data-grp="gAcc"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Comptes</span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="items"><button class="nav" data-go="comptes"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 10h16M12 3l9 5H3z"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8"/></svg><span>Mes comptes</span></button><button class="nav" data-go="topstep"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#000"/><path fill="#fff" transform="translate(8.208 3.776) scale(0.03676)" d="M55.6,82.2H0V6.1h206.3v76.1h-54.4c-3.9,0-7,3.1-7,7v352.1H62.7V89.2c0-3.9-3.1-7-7-7h-.1Z"/></svg><span>Topstep</span></button><button class="nav" data-go="apex"><svg class="ic pf" viewBox="0 0 24 24"><defs><linearGradient id="pfApG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0026ff"/><stop offset="1" stop-color="#050927"/></linearGradient></defs><rect width="24" height="24" rx="5" fill="url(#pfApG)"/><path fill="#fff" transform="translate(3 7.517) scale(0.07472)" d="M239.253 21.9472C240.662 19.169 241.252 15.9095 240.662 12.475C239.428 5.25594 233.015 -0.0434828 225.695 0.000268926C223.761 0.0112069 221.877 0.388565 220.063 1.13234L219.337 1.47142L116.857 49.3959L69.8091 17.3041L69.1044 16.8228C64.74 13.9571 59.6763 12.4367 54.4597 12.4367C44.2286 12.4367 34.7514 18.4197 30.3159 27.6787L0.136126 89.2756C-0.284479 90.1343 0.338235 91.1351 1.29416 91.1351C1.68745 91.1351 2.05889 90.9546 2.3047 90.6483L49.8221 30.9491L91.2381 61.3784L41.7323 84.5286C41.0714 84.8348 40.7764 85.6169 41.0659 86.2841C41.3445 86.9349 42.0819 87.2576 42.7538 87.0224L98.9838 67.0716L165.248 115.849L165.232 115.833C168.564 118.442 172.754 120 177.298 120C184.727 120 191.429 115.871 194.811 109.226L194.838 109.183L195.013 108.838L239.269 21.9308L239.253 21.9527V21.9472ZM127.787 56.8556L210.373 27.5529L175.25 89.2319L127.787 56.8556Z"/></svg><span>Apex</span></button><button class="nav" data-go="mffu"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#02040e"/><g transform="translate(3 3) scale(0.16677) translate(-19.82 -44)"><g><path d="M51.2 56.3476V44H58.7276V49.199H70.0189V44H77.5465V49.199H88.8378V44H96.3653V56.3476H51.2Z" fill="#3A82F7"></path><path fill-rule="evenodd" clip-rule="evenodd" d="M30.099 63.2073C30.099 63.2073 29.8762 74.045 30.099 88.1987C30.1186 89.4424 30.1337 90.7064 30.149 91.9864C30.4666 118.543 30.8658 151.927 72.8883 151.927C116.936 151.927 117.565 128.81 117.565 85.0748L117.565 63.2073H30.099ZM110.265 70.5244H37.3154C37.2883 74.9567 37.289 81.1158 37.3987 88.0833C37.4176 89.2874 37.4334 90.4915 37.4492 91.6937C37.6193 104.663 37.7864 117.406 41.8895 127.429C44.0082 132.604 47.0759 136.71 51.6043 139.603C56.1834 142.529 62.8753 144.61 72.8883 144.61C83.3627 144.61 90.497 143.219 95.4292 140.971C100.13 138.828 103.125 135.779 105.227 131.605C107.451 127.19 108.793 121.268 109.508 113.315C110.22 105.384 110.265 96.0779 110.265 85.0748L110.265 70.5244Z" fill="url(#mffuG0)"></path><path d="M58.1131 106.652H44.287C44.287 106.652 44.3734 115.772 47.0522 122.659C49.731 129.545 58.1131 135.921 58.1131 135.921V106.652Z" fill="#F2CB80"></path><path d="M82.5392 94.3049H65.0262V137.75H82.5392V94.3049Z" fill="url(#mffuG1)"></path><path d="M103.739 82.4146H89.4523V135.921C89.4523 135.921 103.739 132.469 103.739 114.346V82.4146Z" fill="#D8AE5E"></path></g><defs><linearGradient id="mffuG0" x1="117.565" y1="61.4677" x2="30.5816" y2="148.161" gradientUnits="userSpaceOnUse"><stop stop-color="#DEB25F"></stop><stop offset="1" stop-color="#F3CC81"></stop></linearGradient><radialGradient id="mffuG1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(82.5392 94.3049) rotate(111.955) scale(46.8421 18.8419)"><stop stop-color="#D8AE5E"></stop><stop offset="1" stop-color="#F4CD83"></stop></radialGradient></defs></g></svg><span>My Funded Futures</span></button><button class="nav" data-go="tradeify"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0b0f0c"/><text x="12" y="16.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" fill="#3ee07f">T</text></svg><span>Tradeify</span></button><button class="nav" data-go="phidias"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#121212"/><text x="12" y="16.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" fill="#d9b46a">P</text></svg><span>Phidias</span></button><button class="nav" data-go="payouts"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg><span>Payouts</span></button><button class="nav" data-go="recus"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Achats &amp; reçus</span></button><button class="nav" data-go="bilan"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/></svg><span>Bilan</span></button><button class="nav" data-go="simu"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/></svg><span>Simulateur</span></button></div></div>
 <div class="grp" id="gSet"><button class="gh" data-grp="gSet"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres</span><i class="updot" title="Mise à jour disponible"></i><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="items">
       <button class="nav" data-go="profil"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span><i class="updot" title="Mise à jour disponible"></i></button>
@@ -2731,6 +2781,8 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
 <section class="view" id="v-phidias"><div class="page" id="cp-phidias"></div></section>
 <section class="view" id="v-payouts"><div class="page" id="cp-payouts"></div></section>
 <section class="view" id="v-recus"><div class="page" id="cp-recus"></div></section>
+<section class="view" id="v-bilan"><div class="page" id="cp-bilan"></div></section>
+<section class="view" id="v-simu"><div class="page" id="cp-simu"></div></section>
 <section class="view" id="v-profil"><div class="page">
   <h2>Profil</h2><p class="lead">Ton nom, ton handle, ton logo, ta bio, tes stratégies et tes réseaux.</p>
   <div class="panel apv" id="apvBox"><div class="ptitle">Application</div><div id="apvBody"></div></div>
@@ -3719,7 +3771,7 @@ function navOrdDraw(keep){ const box=$("navOrd"); if(!box) return; if(!keep||!na
 })();
 
 /* ---------- shell / routing ---------- */
-const VIEWS=["marche","calendrier","financialjuice","journal","review","graphique","backtest","copier","comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","profil","affiliation","abonnement","factures","skillia","excalidraw","saison","checklist"];
+const VIEWS=["marche","calendrier","financialjuice","journal","review","graphique","backtest","copier","comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu","profil","affiliation","abonnement","factures","skillia","excalidraw","saison","checklist"];
 function shell(){
   const b=S.brand; $("sName").textContent=b.name||"Trader"; $("sHandle").textContent=b.handle||"";
   $("sAv").innerHTML=b.img?`<img src="${b.img}" alt="">`:esc(b.logo||"");
@@ -3733,7 +3785,7 @@ function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
   document.querySelectorAll(".nav[data-go]").forEach(x=>x.classList.toggle("on",x.dataset.go===v));
   if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on","jt-disc-on","jt-perf-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); document.body.classList.toggle("jt-disc-on", t==="disc"); document.body.classList.toggle("jt-perf-on", t==="perf"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); if(t==="perf") setTimeout(()=>window.perfRender&&perfRender(),0); setTimeout(jtabCenter,0); }
-  if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus"].includes(v) && window.comptesRender) comptesRender(v);
+  if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu"].includes(v) && window.comptesRender) comptesRender(v);
   if(v==="excalidraw"&&window.exdShow) exdShow(); else if(window.exdHide) exdHide();
   if(v==="saison"&&window.saisonShow) saisonShow(); if(v==="checklist"&&window.ckShow) ckShow(); if(v==="financialjuice") loadFJ(); if(v==="marche"&&window.marcheShow) marcheShow(); if(v==="profil"){ loadProfile(); if(window.appVerRender) appVerRender(); navOrdDraw(); } if(v==="skillia"){ setTimeout(()=>window.profilRender&&profilRender(),0); if(window.comptesLoad) comptesLoad().then(()=>window.profilRender&&profilRender()); } if(v==="affiliation") renderAff(); if(v==="abonnement") renderSubs(); if(v==="factures") renderBills(); if(v==="journal") setTimeout(()=>window.jdash&&jdash.redraw(),0); if(v==="backtest") setTimeout(()=>window.bt&&(bt.route?bt.route(sub):bt.show()),0); if(v==="copier") setTimeout(()=>window.copierUI&&copierUI.show(),0);
   try{ const h=v+(sub?"/"+sub:""); if(location.hash.slice(1)!==h) history.replaceState(null,"","#"+h) }catch(e){}
@@ -5517,7 +5569,7 @@ function payoutCalc(a, fk, pays) {
     try { miss.sort(); const from = new Date(miss[0] + "T12:00:00Z"); from.setUTCDate(from.getUTCDate() - 7); const a = from.toISOString().slice(0, 10), b = miss[miss.length - 1] < isoToday ? miss[miss.length - 1] : isoToday;
       let ser = null; for (const u of [`https://api.frankfurter.app/${a}..${b}?from=USD&to=EUR`, `https://api.frankfurter.dev/v1/${a}..${b}?base=USD&symbols=EUR`]) { try { const r = await fetch(u); if (!r.ok) continue; const j = await r.json(); if (j && j.rates) { ser = j.rates; break; } } catch (e) {} }
       if (ser) { const days = Object.keys(ser).sort(); for (const d of miss) { let v = null; for (const k of days) { if (k <= d) v = ser[k].EUR; else break; } if (v) FX[d] = v; } try { localStorage.setItem(FXK, JSON.stringify(FX)); } catch (e) {} }
-    } finally { fxBusy = false; } const v = (location.hash || "").slice(1); if (v === "recus") recusPage(); else if (v === "comptes") comptesPage(); }
+    } finally { fxBusy = false; } const v = (location.hash || "").slice(1); if (v === "recus") recusPage(); else if (v === "comptes") comptesPage(); else if (v === "bilan" && window.bilanRender) window.bilanRender(); }
   const eur = (p) => { if (p.cur === "EUR") return +p.amount || 0; const r = FX[fxDay(p.date)]; return r ? (+p.amount || 0) * r : null; };
   const eurFmt = (v) => v == null ? '<span class="hintd" style="margin:0">taux…</span>' : (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
   function recusPage() {
@@ -5673,7 +5725,7 @@ function payoutCalc(a, fk, pays) {
           <div class="ma-k"><small>Réussite des challenges</small><b>${CH.length ? Math.round(chOk / CH.length * 100) : 0} %</b><i>${chOk} réussi${chOk > 1 ? "s" : ""} sur ${CH.length}</i></div>
           <div class="ma-k"><small>Gains retirés</small><b class="${paidE > 0 ? "pos" : ""}">${last ? eur0(paidE).replace("+", "") : usd0(paid)}</b><i>${pays.length} payout${pays.length > 1 ? "s" : ""} · d'après tes prop firms</i></div>
           <div class="ma-k ma-net"><small>Résultat net</small><b class="${(netE ?? net) >= 0 ? "pos" : "neg"}">${netE == null ? sgn0(net) : eur0(netE)}</b><i>retraits − dépenses ± funded</i></div></div>
-        <div class="hintd" style="margin:10px 0 0">USD : dépenses ${usd0(-spent)} · comptes funded ${usd0(funded)} · comptes challenge ${usd0(chal)} · retirés ${usd0(paid)} · net ${usd0(net)}</div></div>`;
+        <div style="margin:12px 0 0"><button class="btn gray" data-go2="bilan">Voir le bilan compte par compte</button></div><div class="hintd" style="margin:10px 0 0">USD : dépenses ${usd0(-spent)} · comptes funded ${usd0(funded)} · comptes challenge ${usd0(chal)} · retirés ${usd0(paid)} · net ${usd0(net)}</div></div>`;
     const ri = box.querySelector(".ma-ren"); if (ri) { ri.focus(); ri.select(); }
   }
   function maRename(key, v) { const N = maGet(MAK.names, {}); v = String(v || "").trim(); if (v) N[key] = v; else delete N[key]; maSet(MAK.names, N); maEdit = null; comptesPage(); }
@@ -5690,16 +5742,462 @@ function payoutCalc(a, fk, pays) {
     if (b.classList.contains("ma-sync")) { if (k === "demo") return go("backtest/chart"); propSync(k === "tsx" ? "topstep" : k); return; }
     if (b.classList.contains("ma-hide")) { const H = new Set(maGet(MAK.hid, [])); if (H.has(key)) H.delete(key); else { if (!confirm("Masquer ce compte de « Mes comptes » ? Il reste dans l'app (pages Topstep / Apex / MFFU) et tu peux le réafficher avec « Voir les masqués »." )) return; H.add(key); } maSet(MAK.hid, [...H]); comptesPage(); }
   });
-  function render(v) { if (v === "comptes") comptesPage(); else if (v === "topstep") firmPage("topstep", "Topstep"); else if (v === "apex") firmPage("apex", "Apex"); else if (v === "mffu") firmPage("mffu", "My Funded Futures"); else if (v === "tradeify") firmPage("tradeify", "Tradeify"); else if (v === "phidias") firmPage("phidias", "Phidias"); else if (v === "payouts") payoutsPage(); else if (v === "recus") recusPage(); }
+  function render(v) { if (v === "comptes") comptesPage(); else if (v === "topstep") firmPage("topstep", "Topstep"); else if (v === "apex") firmPage("apex", "Apex"); else if (v === "mffu") firmPage("mffu", "My Funded Futures"); else if (v === "tradeify") firmPage("tradeify", "Tradeify"); else if (v === "phidias") firmPage("phidias", "Phidias"); else if (v === "payouts") payoutsPage(); else if (v === "recus") recusPage(); else if (v === "bilan") { if (window.bilanRender) window.bilanRender(); } else if (v === "simu") { if (window.simuRender) window.simuRender(); } }
   window.comptesRender = async (v) => { render(v); await load(); render(v); };
   window.comptesGet = () => C; window.comptesLoad = () => load().catch(() => {});
-  { const h=(location.hash||"").slice(1); if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus"].includes(h)) window.comptesRender(h); }
+  window.comptesFx = (dates) => fxLoad(dates || []); window.comptesKind = (a) => KIND(a); window.comptesStat = (st) => STAT(st)[0]; // v1.139.0 : Comptes › Bilan
+  { const h=(location.hash||"").slice(1); if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu"].includes(h)) window.comptesRender(h); }
   document.addEventListener("change", (e) => {
     if (e.target.classList.contains("cpSel")) { state[e.target.dataset.k] = e.target.value; render(e.target.dataset.k); }
     if (e.target.classList.contains("cpImp")) { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { try { let d = JSON.parse(t); if (!d.topstep && !d.apex) d = fromJournal(d); if (!d) throw 0; save(d); const v = (location.hash || "").slice(1); render(v); } catch (err) { alert("Fichier comptes.json invalide."); } }); }
   });
   document.addEventListener("click", (e) => { const sb = e.target.closest(".cpSync"); if (sb) { propSync(sb.dataset.k); return; } const pb = e.target.closest(".cpProof"); if (pb) { e.preventDefault(); e.stopPropagation(); const p = (firmOf(pb.dataset.firm).payouts || []).find((x) => x.account === pb.dataset.pacc && String(x.requested || "") === pb.dataset.req); if (p && p.proof) { const ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out"; ov.innerHTML = `<img src="${p.proof}" alt="Certificat" style="max-width:90vw;max-height:90vh;border-radius:10px;box-shadow:0 10px 40px #000">`; ov.onclick = () => ov.remove(); document.body.appendChild(ov); } return; } const kb = e.target.closest(".cpKind"); if (kb) { state["kind_" + kb.dataset.k] = kb.dataset.v; render(kb.dataset.k); return; } const r = e.target.closest(".cpRow"); if (r) { state[r.dataset.k] = r.dataset.id; render(r.dataset.k); $("app").querySelector(".main").scrollTop = 0; } });
 })();
+</script>
+<script>
+/* propBilan:start — Comptes › Bilan (Phase 4) : frais payés aux prop firms (évaluations, abonnements, resets, activations) contre payouts reçus, par mois, par prop firm, par compte et par type de frais. C = données des pages Comptes (comptes.json) ; o = { ccy: "USD" | "EUR", fx: { AAAA-MM-JJ: taux USD→EUR }, fxLast, today, names, kind(a), stat(status) }. Fonction pure (aucun DOM), testée par tools/check.js. */
+function propBilan(C, o) {
+  o = o || {};
+  const FK = o.firms || ["topstep", "apex", "mffu", "tradeify", "phidias"], NAMES = o.names || {}, ccy = o.ccy === "EUR" ? "EUR" : "USD", FX = o.fx || {}, last = +o.fxLast || 0;
+  const r2 = (x) => Math.round(x * 100) / 100, day = (d) => String(d || "").slice(0, 10), key = (x) => String(x == null ? "" : x).trim().toLowerCase();
+  const kindOf = o.kind || ((a) => a.kind || (/^PA-|EXPRESS|XFA|funded/i.test(a.id + " " + a.name + " " + a.stage) ? "Funded" : /PRAC/i.test(a.name) ? "Practice" : "Challenge"));
+  const statOf = o.stat || ((s) => { s = String(s || "").toLowerCase(); return /closed|blown|fail|liquid|breach|expired/.test(s) ? "Blown" : /passed/.test(s) ? "Passed" : /violation/.test(s) ? "Violation" : "Active"; });
+  let est = 0, miss = 0;
+  // montant dans la devise affichée : taux BCE du jour, sinon dernier taux connu (estimé), sinon inconnu
+  const conv = (amt, cur, d) => { amt = +amt || 0; cur = String(cur || "USD").toUpperCase() === "EUR" ? "EUR" : "USD"; if (cur === ccy || !amt) return amt;
+    let r = +FX[day(d)] || 0; if (!r && last) { r = last; est++; } if (!r) { miss++; return null; } return cur === "USD" ? amt * r : amt / r; };
+  const typeOf = (t) => { t = String(t || ""); return /reset/i.test(t) ? "reset" : /activ/i.test(t) ? "activation" : /eval|combine|challenge|subscri|abonn|monthly|mensuel|plan|\d+\s*k\b/i.test(t) ? "eval" : "other"; };
+  const buys = [], pays = [], pend = [], accs = [];
+  for (const k of FK) {
+    const F = (C && C[k]) || {}, A = Array.isArray(F.accounts) ? F.accounts : [], idx = new Map();
+    const rows = A.map((a) => ({ firm: k, firmName: NAMES[k] || k, id: String(a.id == null ? a.name : a.id), name: String(a.name || a.id || ""), kind: kindOf(a), st: statOf(a.status), start: day(a.start), cost: 0, nBuy: 0, paid: 0, nPay: 0, pending: 0 }));
+    A.forEach((a, i) => { for (const n of [a.id, a.name]) { const kk = key(n); if (kk && !idx.has(kk)) idx.set(kk, i); } });
+    const at = (n) => (idx.has(key(n)) ? idx.get(key(n)) : -1);
+    for (const p of Array.isArray(F.purchases) ? F.purchases : []) { if (!p) continue; const v = conv(p.amount, p.cur, p.date), i = at(p.account);
+      buys.push({ firm: k, date: day(p.date), v: v == null ? 0 : v, type: typeOf(p.type), acc: i }); if (i >= 0 && v != null) { rows[i].cost += v; rows[i].nBuy++; } }
+    for (const p of Array.isArray(F.payouts) ? F.payouts : []) { if (!p) continue; const i = at(p.account), d = day(p.finalized || p.requested);
+      const got = p.paid != null && p.paid !== "" && isFinite(+p.paid) ? +p.paid : null;
+      if (got != null) { const v = conv(got, p.cur, d); pays.push({ firm: k, date: d, v: v == null ? 0 : v, acc: i }); if (i >= 0 && v != null) { rows[i].paid += v; rows[i].nPay++; } }
+      else if (!/den|reject|refus|cancel|declin|annul|fail/i.test(String(p.requestStatus || p.status || ""))) { const v = conv(p.amount, p.cur, d); pend.push({ firm: k, date: d, v: v == null ? 0 : v }); if (i >= 0 && v != null) rows[i].pending += v; } }
+    rows.forEach((x) => accs.push(x));
+  }
+  const sum = (L) => r2(L.reduce((a, x) => a + x.v, 0)), ym = (d) => d.slice(0, 7);
+  // mois par mois, du premier achat / payout jusqu'au mois en cours
+  const M = buys.concat(pays).map((x) => x.date).filter((d) => /^\d{4}-\d{2}/.test(d)).map(ym).sort(), byMonth = [];
+  if (M.length) { let m1 = M[M.length - 1]; if (o.today && ym(day(o.today)) > m1) m1 = ym(day(o.today));
+    let [y, m] = M[0].split("-").map(Number); const [y1, mm1] = m1.split("-").map(Number); let cs = 0, cp = 0, guard = 0;
+    while ((y < y1 || (y === y1 && m <= mm1)) && guard++ < 600) { const k = `${y}-${String(m).padStart(2, "0")}`, s = sum(buys.filter((x) => ym(x.date) === k)), p = sum(pays.filter((x) => ym(x.date) === k));
+      cs += s; cp += p; byMonth.push({ m: k, spent: s, paid: p, net: r2(p - s), cumSpent: r2(cs), cumPaid: r2(cp), cumNet: r2(cp - cs) }); if (++m > 12) { m = 1; y++; } } }
+  const byFirm = FK.map((k) => { const A = accs.filter((x) => x.firm === k), B = buys.filter((x) => x.firm === k), P = pays.filter((x) => x.firm === k), spent = sum(B), paid = sum(P), ch = A.filter((x) => x.kind === "Challenge"), fu = A.filter((x) => x.kind === "Funded");
+    return { k, name: NAMES[k] || k, spent, paid, net: r2(paid - spent), roi: spent > 0 ? paid / spent : null, nBuy: B.length, nPay: P.length, pending: sum(pend.filter((x) => x.firm === k)), accounts: A.length, challenges: ch.length, passed: ch.filter((x) => x.st === "Passed").length, blown: ch.filter((x) => x.st === "Blown").length, funded: fu.length }; })
+    .filter((f) => f.nBuy || f.nPay || f.accounts);
+  const TY = ["eval", "activation", "reset", "other"], byType = TY.map((t) => { const L = buys.filter((x) => x.type === t); return { t, v: sum(L), n: L.length }; }).filter((x) => x.n);
+  accs.forEach((x) => { x.cost = r2(x.cost); x.paid = r2(x.paid); x.pending = r2(x.pending); x.net = r2(x.paid - x.cost); });
+  accs.sort((a, b) => String(b.start).localeCompare(String(a.start)) || a.name.localeCompare(b.name));
+  const loose = buys.filter((x) => x.acc < 0), looseP = pays.filter((x) => x.acc < 0);
+  const spent = sum(buys), paid = sum(pays), ch = accs.filter((x) => x.kind === "Challenge"), passed = ch.filter((x) => x.st === "Passed").length, blown = ch.filter((x) => x.st === "Blown").length, funded = accs.filter((x) => x.kind === "Funded").length;
+  return { ccy, est, miss,
+    total: { spent, paid, net: r2(paid - spent), roi: spent > 0 ? paid / spent : null, pending: sum(pend), nBuy: buys.length, nPay: pays.length, nPend: pend.length, funded, costPerFunded: funded ? r2(spent / funded) : null,
+      challenges: ch.length, passed, blown, passRate: passed + blown ? passed / (passed + blown) : null, toBreakEven: r2(Math.max(0, spent - paid)), paidBack: accs.filter((x) => x.paid > 0 && x.paid >= x.cost).length },
+    byMonth, byFirm, byType, accounts: accs, loose: { spent: sum(loose), n: loose.length, paid: sum(looseP), nPay: looseP.length } };
+}
+/* propBilan:end */
+
+/* propSim:start — Comptes › Simulateur (Phase 4) : chances de passer un challenge prop firm. Monte Carlo : chaque journée simulée est une de tes vraies journées (même compte, positions fermées dans l'ordre) tirée au hasard, avec les règles du compte : objectif, perte max (trailing fin de journée, intraday ou fixe, plancher bloqué au solde de départ ou non), limite journalière (pause ou échec), consistance (meilleur jour ≤ x % du profit), jours minimum / maximum. propWhatIf = scénarios « et si » appliqués à tes journées. Fonctions pures (aucun DOM), testées par tools/check.js. */
+/** positions (sortie de discCalc) → journées par compte et par jour de New York : [[{ net, bad }]] dans l'ordre des entrées ; bad = règle du plan cassée ou erreur taguée */
+function propDays(pos, o) {
+  o = o || {}; const M = new Map(), from = o.from || "", to = o.to || "9999-99-99";
+  for (const g of pos || []) { if (!g || !g.day || g.day < from || g.day > to) continue; if (o.acc && o.acc !== "all" && String(g.acc) !== String(o.acc)) continue;
+    const k = g.acc + "|" + g.day; if (!M.has(k)) M.set(k, { day: g.day, L: [] }); M.get(k).L.push({ net: +g.net || 0, bad: !!((g.broken && g.broken.length) || (g.errs && g.errs.length)), ms: +g.ms || 0 }); }
+  return [...M.values()].sort((a, b) => a.day.localeCompare(b.day)).map((x) => x.L.sort((a, b) => a.ms - b.ms).map((p) => ({ net: p.net, bad: p.bad })));
+}
+/** « et si » : w = { size (×), maxTrades, stopLosses (arrêt après n pertes), dayStop (arrêt à −x $ dans la journée), dayTarget (arrêt à +x $), rulesOnly (positions sans règle cassée ni erreur) } → [[P&L]] ; une journée vidée n'est plus une journée de trading */
+function propWhatIf(days, w) {
+  w = w || {}; const k = +w.size > 0 ? +w.size : 1, mt = Math.floor(+w.maxTrades || 0), sl = Math.floor(+w.stopLosses || 0), ds = Math.abs(+w.dayStop || 0), dt = Math.abs(+w.dayTarget || 0), out = [];
+  for (const D of days || []) { if (!Array.isArray(D)) continue; const L = []; let run = 0, losses = 0;
+    for (const p of D) { const x = typeof p === "number" ? { net: p, bad: false } : p || {}; if (w.rulesOnly && x.bad) continue; if (mt && L.length >= mt) break;
+      const v = Math.round((+x.net || 0) * k * 100) / 100; L.push(v); run += v; if (v < 0) losses++;
+      if ((sl && losses >= sl) || (ds && run <= -ds) || (dt && run >= dt)) break; }
+    if (L.length) out.push(L); }
+  return out;
+}
+/** « Mes chiffres » : journées fabriquées (taux de réussite %, gain moyen, perte moyenne, positions par jour ; chaque gain / perte entre 60 et 140 % de la moyenne) */
+function propSynth(m, n, seed) {
+  m = m || {}; n = Math.max(1, Math.floor(+n || 400)); const wr = Math.min(1, Math.max(0, (+m.wr || 0) / 100)), aw = Math.abs(+m.avgW || 0), al = Math.abs(+m.avgL || 0), pd = Math.max(1, +m.perDay || 1), base = Math.floor(pd), frac = pd - base, out = [];
+  let s = (Math.floor(+seed) || 11) >>> 0; const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let d = 0; d < n; d++) { const c = Math.max(1, base + (rnd() < frac ? 1 : 0)), L = []; for (let i = 0; i < c; i++) { const win = rnd() < wr, f = 0.6 + rnd() * 0.8; L.push({ net: Math.round((win ? aw : -al) * f * 100) / 100, bad: false }); } out.push(L); }
+  return out;
+}
+/** R = { start, target, mll, type: "eod" | "intraday" | "static", lock (plancher bloqué au solde de départ), dll (0 = aucune), dllMode: "pause" | "fail", cons (% max du meilleur jour, 0 = aucune), minDays, maxDays (jours de trading, 0 = sans limite) } ; o = { runs, seed, horizon, paths, seq (ordre imposé des journées, pour les tests) } */
+function propSim(days, R, o) {
+  o = o || {}; R = R || {};
+  const r2 = (x) => Math.round(x * 100) / 100, pool = (days || []).filter((d) => Array.isArray(d) && d.length).map((d) => d.map((x) => (typeof x === "number" ? x : +(x && x.net) || 0)));
+  const start = +R.start > 0 ? +R.start : 50000, target = +R.target > 0 ? +R.target : 3000, mll = +R.mll > 0 ? +R.mll : 2000;
+  const type = R.type === "intraday" || R.type === "static" ? R.type : "eod", lock = R.lock !== false && R.lock !== 0, dll = +R.dll > 0 ? +R.dll : 0, dllFail = R.dllMode === "fail";
+  const cons = +R.cons > 0 && +R.cons < 100 ? +R.cons / 100 : 0, minDays = Math.max(0, Math.floor(+R.minDays || 0)), maxDays = Math.max(0, Math.floor(+R.maxDays || 0));
+  const runs = Math.max(1, Math.min(100000, Math.floor(+o.runs || 2000))), H = maxDays || Math.max(1, Math.floor(+o.horizon || 300)), keep = Math.max(0, Math.min(runs, o.paths == null ? 40 : Math.floor(+o.paths)));
+  const dn = pool.map((d) => d.reduce((a, x) => a + x, 0)), mx = (L) => L.reduce((a, x) => (x > a ? x : a), -Infinity), mn = (L) => L.reduce((a, x) => (x < a ? x : a), Infinity);
+  const stats = { days: pool.length, pos: pool.reduce((a, d) => a + d.length, 0), avg: pool.length ? r2(dn.reduce((a, x) => a + x, 0) / pool.length) : 0, green: pool.length ? dn.filter((x) => x > 0).length / pool.length : 0, best: pool.length ? r2(mx(dn)) : 0, worst: pool.length ? r2(mn(dn)) : 0 };
+  const rules = { start, target, mll, type, lock, dll, dllMode: dllFail ? "fail" : "pause", cons: Math.round(cons * 100), minDays, maxDays };
+  if (!pool.length) return { ok: false, reason: "nodays", stats, rules, runs: 0 };
+  let s = (Math.floor(+o.seed) || 1) >>> 0, si = 0; const seq = Array.isArray(o.seq) && o.seq.length ? o.seq : null;
+  const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = () => (seq ? pool[seq[si++ % seq.length] % pool.length] : pool[Math.floor(rnd() * pool.length)]);
+  const flo = (peak) => (lock ? Math.min(start, peak - mll) : peak - mll);
+  let nPass = 0, nFail = 0, nTime = 0; const passD = [], failD = [], paths = [], why = { mll: 0, dll: 0 };
+  for (let r = 0; r < runs; r++) {
+    let bal = start, peak = start, floor = start - mll, best = 0, n = 0, out = null; si = 0; const pts = r < keep ? [start] : null;
+    while (!out && n < H) {
+      const D = pick(); let run = 0; n++;
+      for (let i = 0; i < D.length; i++) {
+        run += D[i]; const b = bal + run;
+        if (dll && run <= -dll && bal - dll > floor) { run = -dll; if (dllFail) { out = "fail"; why.dll++; } break; } // limite journalière : coupée à la limite, journée finie (ou échec)
+        if (b <= floor) { run = floor - bal; out = "fail"; why.mll++; break; } // perte max touchée : compte cramé
+        if (type === "intraday" && b > peak) { peak = b; floor = flo(peak); }
+        const need = cons ? Math.max(target, Math.max(best, run) / cons) : target;
+        if (b - start >= need) { if (n >= minDays) out = "pass"; break; } // objectif atteint : plus de trade ce jour-là
+      }
+      bal = r2(bal + run); if (run > best) best = run;
+      if (!out && type === "eod" && bal > peak) { peak = bal; floor = flo(peak); }
+      if (!out && bal - start >= (cons ? Math.max(target, best / cons) : target) && n >= minDays) out = "pass";
+      if (pts) pts.push(bal);
+    }
+    if (!out) out = "time";
+    if (out === "pass") { nPass++; passD.push(n); } else if (out === "fail") { nFail++; failD.push(n); } else nTime++;
+    if (pts) paths.push({ out, pts });
+  }
+  const q = (A, p) => { if (!A.length) return null; const S = A.slice().sort((a, b) => a - b), i = (S.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return S[lo] + (S[hi] - S[lo]) * (i - lo); };
+  return { ok: true, runs, stats, rules, horizon: H, pass: nPass / runs, fail: nFail / runs, time: nTime / runs, nPass, nFail, nTime, why,
+    passDays: passD.length ? { p25: q(passD, 0.25), p50: q(passD, 0.5), p75: q(passD, 0.75), mean: r2(passD.reduce((a, x) => a + x, 0) / passD.length) } : null,
+    failDays: failD.length ? { p50: q(failD, 0.5) } : null, attempts: nPass ? runs / nPass : null, paths };
+}
+/* propSim:end */
+
+/* ---------- Comptes › Bilan (v1.139.0, Phase 4 « Prop et simulations ») ----------
+   Vue unique des comptes de toutes les prop firms : frais payés (évaluations, abonnements, resets, activations) contre payouts reçus,
+   compte par compte, par prop firm, par mois et par type de frais, en euros (taux BCE du jour) ou en dollars. Logique pure propBilan.
+   Réglages localStorage econcal-bilan = { ccy, view, all }. Le code calcule et affiche seulement. */
+(function () {
+  const el = (id) => document.getElementById(id), E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const KEY = "econcal-bilan", ST = { ccy: "EUR", view: "acc", all: false };
+  try { Object.assign(ST, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* */ }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
+  const FN = { topstep: "Topstep", apex: "Apex", mffu: "MFFU", tradeify: "Tradeify", phidias: "Phidias" };
+  const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  let CCY = ST.ccy; // devise réellement affichée (dollars tant qu'aucun taux euro n'est chargé)
+  const money = (v, dec) => { if (v == null || !isFinite(v)) return "—"; const a = Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }); return (v < 0 ? "-" : "") + a + (CCY === "EUR" ? " €" : " $"); };
+  const sg = (v, dec) => (v > 0 ? "+" : "") + money(v, dec), cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+  const mLab = (m, long) => { const [y, mm] = m.split("-").map(Number); return long ? `${["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][mm - 1]} ${y}` : `${MOIS[mm - 1]} ${String(y).slice(2)}`; };
+  const todayNY = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const fdate = (d) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—");
+  const ST_TXT = { Passed: ["Réussi", "up"], Blown: ["Cramé", "dn"], Violation: ["Violation", "warn"], Active: ["Actif", "up"] };
+  function data() {
+    const C = window.comptesGet && window.comptesGet(); if (!C) return null;
+    const fx = typeof FX !== "undefined" && FX ? FX : {}, ks = Object.keys(fx).sort(), last = ks.length ? +fx[ks[ks.length - 1]] || 0 : 0;
+    if (ST.ccy === "EUR" && window.comptesFx) { const ds = []; Object.keys(FN).forEach((k) => { const F = C[k] || {}; (F.purchases || []).forEach((p) => ds.push(p.date)); (F.payouts || []).forEach((p) => ds.push(p.finalized || p.requested)); }); window.comptesFx(ds); }
+    const ccy = ST.ccy === "EUR" && !last ? "USD" : ST.ccy, B = propBilan(C, { ccy, fx, fxLast: last, today: todayNY(), names: FN, kind: window.comptesKind, stat: window.comptesStat });
+    B.fallback = ccy !== ST.ccy; return B;
+  }
+  /* frais et payouts cumulés, mois par mois (SVG fait main, bulle au survol / au doigt / aux flèches) */
+  let G = null; // géométrie du dernier graphique (pour la bulle)
+  function chart(B) {
+    const M = B.byMonth; G = null; if (M.length < 2) return "";
+    const W = 780, H = 250, L = 66, R = 128, T = 14, BT = 28, top0 = Math.max(1, ...M.map((m) => Math.max(m.cumSpent, m.cumPaid)));
+    const p10 = Math.pow(10, Math.floor(Math.log10(top0 / 4))), step = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((st) => top0 / st <= 4.5) || p10 * 10, top = Math.ceil(top0 / step) * step;
+    const x = (i) => L + (i * (W - L - R)) / (M.length - 1), y = (v) => T + (H - T - BT) * (1 - v / top);
+    G = { M, W, L, R, T, H, BT, x, y };
+    const ticks = []; for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
+    const every = Math.max(1, Math.ceil(M.length / 8)), line = (k) => M.map((m, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(m[k]).toFixed(1)}`).join(" ");
+    const lp = M[M.length - 1], yp = y(lp.cumPaid), ys = y(lp.cumSpent), d = Math.abs(yp - ys), gap = 15, sh = d < gap ? (gap - d) / 2 : 0, ya = yp <= ys ? yp - sh : yp + sh, yb = yp <= ys ? ys + sh : ys - sh;
+    return `<div class="panel"><div class="pa-ph"><div class="ptitle">Frais et payouts cumulés</div><div class="pa-leg"><span><i style="background:var(--pa-up)"></i>Payouts reçus</span><span><i style="background:var(--pa-dn)"></i>Frais payés</span></div></div>
+      <div class="pa-ch pb-ch" tabindex="0" role="img" aria-label="Frais et payouts cumulés, mois par mois : ${E(money(lp.cumSpent, 0))} de frais et ${E(money(lp.cumPaid, 0))} de payouts à ce jour"><svg viewBox="0 0 ${W} ${H}">
+        ${ticks.map((v) => `<line class="${v ? "pa-g" : "pa-z"}" x1="${L}" x2="${W - R + 6}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="pa-t" x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${E(money(v, 0))}</text>`).join("")}
+        ${M.map((m, i) => (i % every === 0 || i === M.length - 1 ? `<text class="pa-t" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${E(mLab(m.m))}</text>` : "")).join("")}
+        <path class="pb-l pb-spent" d="${line("cumSpent")}"/><path class="pb-l pb-paid" d="${line("cumPaid")}"/>
+        <text class="pa-t pb-end" x="${(x(M.length - 1) + 8).toFixed(1)}" y="${(ya + 4).toFixed(1)}"><tspan class="pb-tp">Payouts</tspan> ${E(money(lp.cumPaid, 0))}</text>
+        <text class="pa-t pb-end" x="${(x(M.length - 1) + 8).toFixed(1)}" y="${(yb + 4).toFixed(1)}"><tspan class="pb-ts">Frais</tspan> ${E(money(lp.cumSpent, 0))}</text>
+        <g class="pb-hov" visibility="hidden"><line class="pa-xh" y1="${T}" y2="${H - BT}"/><circle class="pa-dot pb-dp" r="4"/><circle class="pa-dot pb-ds" r="4"/></g></svg><div class="pa-tip" hidden></div></div></div>`;
+  }
+  function wireChart(box) {
+    const ch = box.querySelector(".pb-ch"); if (!ch || !G) return; const { M, W, L, R, T, x, y } = G, svg = ch.querySelector("svg"), g = ch.querySelector(".pb-hov"), tip = ch.querySelector(".pa-tip"); let cur = -1;
+    const show = (i) => { if (i < 0 || i >= M.length) { g.setAttribute("visibility", "hidden"); tip.hidden = true; cur = -1; return; } cur = i; const m = M[i], xx = x(i);
+      const ln = g.querySelector("line"); ln.setAttribute("x1", xx); ln.setAttribute("x2", xx);
+      const dp = g.querySelector(".pb-dp"), ds = g.querySelector(".pb-ds"); dp.setAttribute("cx", xx); dp.setAttribute("cy", y(m.cumPaid)); ds.setAttribute("cx", xx); ds.setAttribute("cy", y(m.cumSpent)); g.setAttribute("visibility", "visible");
+      tip.innerHTML = `<div class="pa-th">${E(mLab(m.m, true))}</div><div class="pa-tr"><span>Frais du mois</span><b class="neg">${E(money(-m.spent, 0))}</b></div><div class="pa-tr"><span>Payouts du mois</span><b class="pos">${E(money(m.paid, 0))}</b></div><div class="pa-tr"><span>Net du mois</span><b class="${cls(m.net)}">${E(sg(m.net, 0))}</b></div><div class="pa-tr"><span>Net cumulé</span><b class="${cls(m.cumNet)}">${E(sg(m.cumNet, 0))}</b></div>`;
+      tip.hidden = false; tip.style.opacity = 1; const r = ch.getBoundingClientRect(), sx = r.width / W, px = xx * sx, tw = tip.offsetWidth || 200;
+      tip.style.transform = `translate(${Math.round(px + 14 + tw > r.width ? px - tw - 14 : px + 14)}px,${Math.round(T * sx + 4)}px)`; };
+    const at = (ev) => { const r = svg.getBoundingClientRect(), xx = (ev.clientX - r.left) / (r.width / W); return Math.max(0, Math.min(M.length - 1, Math.round(((xx - L) / (W - L - R)) * (M.length - 1)))); };
+    ch.addEventListener("pointermove", (ev) => show(at(ev))); ch.addEventListener("pointerdown", (ev) => show(at(ev)));
+    ch.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") show(-1); });
+    ch.addEventListener("keydown", (ev) => { if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); show(cur < 0 ? M.length - 1 : Math.max(0, Math.min(M.length - 1, cur + (ev.key === "ArrowRight" ? 1 : -1)))); } else if (ev.key === "Escape") show(-1); });
+    ch.addEventListener("blur", () => show(-1));
+  }
+  function table(B) {
+    const tag = (k) => `<span class="cp-st ${k === "Funded" ? "up" : k === "Practice" ? "" : "warn"}">${k === "Funded" ? "Funded" : k === "Practice" ? "Practice" : "Challenge"}</span>`;
+    if (ST.view === "firm") {
+      const rows = B.byFirm.map((f) => `<tr><td>${E(f.name)}</td><td class="num">${f.nBuy}</td><td class="num neg">${E(money(-f.spent, 2))}</td><td class="num pos">${E(money(f.paid, 2))}${f.pending ? `<br><small class="hintd" style="margin:0">+${E(money(f.pending, 0))} en attente</small>` : ""}</td><td class="num ${cls(f.net)}"><b>${E(sg(f.net, 2))}</b></td><td class="num">${f.roi == null ? "—" : "×" + f.roi.toFixed(2).replace(".", ",")}</td><td class="num">${f.challenges ? `${f.passed} / ${f.challenges}` : "—"}</td><td class="num">${f.funded || "—"}</td></tr>`).join("");
+      return `<table class="tbl"><thead><tr><th>Prop firm</th><th class="num">Achats</th><th class="num">Frais</th><th class="num">Payouts</th><th class="num">Net</th><th class="num" title="Payouts reçus ÷ frais payés">Retour</th><th class="num">Challenges réussis</th><th class="num">Comptes funded</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="hintd">Rien pour l\'instant.</td></tr>'}</tbody></table>`;
+    }
+    if (ST.view === "month") {
+      const L = B.byMonth.slice().reverse(), S = ST.all ? L : L.slice(0, 12);
+      return `<table class="tbl"><thead><tr><th>Mois</th><th class="num">Frais</th><th class="num">Payouts</th><th class="num">Net du mois</th><th class="num">Net cumulé</th></tr></thead><tbody>${S.map((m) => `<tr><td>${E(mLab(m.m, true))}</td><td class="num">${m.spent ? `<span class="neg">${E(money(-m.spent, 2))}</span>` : "—"}</td><td class="num">${m.paid ? `<span class="pos">${E(money(m.paid, 2))}</span>` : "—"}</td><td class="num ${cls(m.net)}">${m.net ? E(sg(m.net, 2)) : "—"}</td><td class="num ${cls(m.cumNet)}"><b>${E(sg(m.cumNet, 2))}</b></td></tr>`).join("") || '<tr><td colspan="5" class="hintd">Rien pour l\'instant.</td></tr>'}</tbody></table>${L.length > 12 ? `<button class="btn gray pb-all" style="margin-top:10px">${ST.all ? "Voir les 12 derniers mois" : `Voir les ${L.length} mois`}</button>` : ""}`;
+    }
+    if (ST.view === "type") {
+      const TN = { eval: ["Évaluations et abonnements", "achat ou renouvellement d'un challenge"], activation: ["Activations", "passage en compte funded"], reset: ["Resets", "challenge remis à zéro"], other: ["Autres", "frais sans type reconnu"] }, tot = B.total.spent || 1;
+      return `<table class="tbl"><thead><tr><th>Type de frais</th><th class="num">Achats</th><th class="num">Montant</th><th class="num">Part des frais</th></tr></thead><tbody>${B.byType.map((t) => `<tr><td>${E(TN[t.t][0])}<br><small class="hintd" style="margin:0">${E(TN[t.t][1])}</small></td><td class="num">${t.n}</td><td class="num neg">${E(money(-t.v, 2))}</td><td class="num">${Math.round((t.v / tot) * 100)} %</td></tr>`).join("") || '<tr><td colspan="4" class="hintd">Aucun achat.</td></tr>'}</tbody></table>`;
+    }
+    const A = B.accounts.filter((a) => a.kind !== "Practice"), S = ST.all ? A : A.slice(0, 20);
+    const row = (a) => { const st = ST_TXT[a.st] || ST_TXT.Active; return `<tr><td><b style="font-weight:600">${E(a.name)}</b><br><small class="hintd" style="margin:0">${E(a.firmName)}</small></td><td>${tag(a.kind)}</td><td><span class="cp-st ${st[1]}">${st[0]}</span></td><td>${E(fdate(a.start))}</td>
+      <td class="num">${a.cost ? `<span class="neg">${E(money(-a.cost, 2))}</span>` : "—"}</td><td class="num">${a.paid ? `<span class="pos">${E(money(a.paid, 2))}</span>${a.nPay > 1 ? `<br><small class="hintd" style="margin:0">${a.nPay} payouts</small>` : ""}` : "—"}${a.pending ? `<br><small class="hintd" style="margin:0">+${E(money(a.pending, 0))} en attente</small>` : ""}</td>
+      <td class="num ${cls(a.net)}"><b>${a.cost || a.paid ? E(sg(a.net, 2)) : "—"}</b>${a.paid > 0 && a.paid >= a.cost ? '<br><small class="pb-ok">rentabilisé</small>' : ""}</td></tr>`; };
+    const lo = B.loose.n ? `<tr class="pb-lo"><td colspan="4">Frais sans compte<br><small class="hintd" style="margin:0">abonnements, resets et achats que la prop firm ne rattache à aucun compte</small></td><td class="num neg">${E(money(-B.loose.spent, 2))}</td><td class="num">${B.loose.paid ? `<span class="pos">${E(money(B.loose.paid, 2))}</span>` : "—"}</td><td class="num ${cls(B.loose.paid - B.loose.spent)}"><b>${E(sg(B.loose.paid - B.loose.spent, 2))}</b></td></tr>` : "";
+    return `<div class="pa-tw"><table class="tbl pb-acc"><thead><tr><th>Compte</th><th>Type</th><th>Statut</th><th>Début</th><th class="num">Frais</th><th class="num">Payouts</th><th class="num">Net</th></tr></thead><tbody>${S.map(row).join("") || '<tr><td colspan="7" class="hintd">Aucun compte pour l\'instant.</td></tr>'}${lo}
+      <tr class="pb-tot"><td colspan="4"><b>Total</b> · ${A.length} compte${A.length > 1 ? "s" : ""}</td><td class="num neg"><b>${E(money(-B.total.spent, 2))}</b></td><td class="num pos"><b>${E(money(B.total.paid, 2))}</b></td><td class="num ${cls(B.total.net)}"><b>${E(sg(B.total.net, 2))}</b></td></tr></tbody></table></div>
+      ${A.length > 20 ? `<button class="btn gray pb-all" style="margin-top:10px">${ST.all ? "Voir les 20 plus récents" : `Voir les ${A.length} comptes`}</button>` : ""}`;
+  }
+  function render() {
+    const box = el("cp-bilan"); if (!box) return;
+    const B = data(), T = B && B.total; CCY = B ? B.ccy : ST.ccy; const cur = `<div class="rv-tabs pb-ccy" role="group" aria-label="Devise">${[["EUR", "€ Euros"], ["USD", "$ Dollars"]].map(([k, l]) => `<button class="rv-tab${ST.ccy === k ? " on" : ""}" data-ccy="${k}">${l}</button>`).join("")}</div>`;
+    const head = `<div class="pb-head"><div><h2>Bilan prop firms</h2><p class="lead">Ce que tu as payé aux prop firms et ce qu'elles t'ont versé, compte par compte.</p></div>${cur}</div>`;
+    if (!B || (!T.nBuy && !T.nPay && !B.accounts.length)) { box.innerHTML = head + `<div class="panel"><div class="tsx-empty" style="min-height:140px;flex-direction:column;gap:12px">Aucun compte ni achat pour l'instant.<span class="hintd" style="margin:0">Synchronise tes prop firms dans Mes comptes (app Windows / Mac) ou importe ton fichier comptes.json.</span><button class="btn" data-go2="comptes">Aller à Mes comptes</button></div></div>`; return; }
+    const pct = (x) => Math.round(x * 100) + " %";
+    const kpis = `<div class="kpis pb-kpis">
+      <div class="kpi"><small>Frais payés</small><b class="neg">${E(money(-T.spent, 0))}</b><i>${T.nBuy} achat${T.nBuy > 1 ? "s" : ""}${B.loose.n ? ` · dont ${E(money(B.loose.spent, 0))} sans compte` : ""}</i></div>
+      <div class="kpi"><small>Payouts reçus</small><b class="pos">${E(money(T.paid, 0))}</b><i>${T.nPay} payout${T.nPay > 1 ? "s" : ""}${T.pending ? ` · +${E(money(T.pending, 0))} en attente` : ""}</i></div>
+      <div class="kpi"><small>Résultat net</small><b class="${cls(T.net)}">${E(sg(T.net, 0))}</b><i>${T.net >= 0 ? "payouts − frais" : `il manque ${E(money(T.toBreakEven, 0))} pour rentrer dans tes frais`}</i></div>
+      <div class="kpi"><small>Retour sur frais</small><b>${T.roi == null ? "—" : "×" + T.roi.toFixed(2).replace(".", ",")}</b><i>${T.roi == null ? "aucun frais" : `pour 1 ${CCY === "EUR" ? "€" : "$"} de frais, ${T.roi.toFixed(2).replace(".", ",")} ${CCY === "EUR" ? "€" : "$"} de payouts`}</i></div>
+      <div class="kpi"><small>Coût par compte funded</small><b>${T.costPerFunded == null ? "—" : E(money(T.costPerFunded, 0))}</b><i>${T.funded} compte${T.funded > 1 ? "s" : ""} funded · ${T.paidBack} rentabilisé${T.paidBack > 1 ? "s" : ""}</i></div>
+      <div class="kpi"><small>Challenges réussis</small><b>${T.passed} / ${T.passed + T.blown}</b><i>${T.passRate == null ? "aucun challenge terminé" : pct(T.passRate) + " des challenges terminés"}${T.challenges - T.passed - T.blown > 0 ? ` · ${T.challenges - T.passed - T.blown} en cours` : ""}</i></div></div>`;
+    const note = B.fallback ? '<div class="hintd" style="margin:-4px 0 12px">Taux de change pas encore chargés : montants en dollars pour l\'instant.</div>' : B.est || B.miss ? `<div class="hintd" style="margin:-4px 0 12px">${B.miss ? `${B.miss} montant${B.miss > 1 ? "s" : ""} sans taux de change (pas encore compté${B.miss > 1 ? "s" : ""}) · ` : ""}${B.est ? `${B.est} montant${B.est > 1 ? "s" : ""} au dernier taux connu, en attendant le taux du jour` : ""}</div>` : CCY === "EUR" ? '<div class="hintd" style="margin:-4px 0 12px">En euros au taux BCE du jour de chaque achat et de chaque payout.</div>' : "";
+    const V = [["acc", "Par compte"], ["firm", "Par prop firm"], ["month", "Par mois"], ["type", "Par type de frais"]];
+    box.innerHTML = head + kpis + note + chart(B) + `<div class="panel"><div class="pa-ph"><div class="ptitle">${ST.view === "acc" ? "Tous tes comptes" : ST.view === "firm" ? "Par prop firm" : ST.view === "month" ? "Mois par mois" : "Où partent tes frais"}</div><div class="rv-tabs pa-seg">${V.map(([k, l]) => `<button class="rv-tab${ST.view === k ? " on" : ""}" data-pbv="${k}">${l}</button>`).join("")}</div></div>${table(B)}</div>`;
+    wireChart(box);
+  }
+  document.addEventListener("click", (e) => {
+    const box = el("cp-bilan"); if (!box || !box.contains(e.target)) return;
+    const c = e.target.closest("[data-ccy]"); if (c) { ST.ccy = c.dataset.ccy; keep(); render(); return; }
+    const v = e.target.closest("[data-pbv]"); if (v) { ST.view = v.dataset.pbv; ST.all = false; keep(); render(); return; }
+    if (e.target.closest(".pb-all")) { ST.all = !ST.all; keep(); render(); return; }
+    const g = e.target.closest("[data-go2]"); if (g && window.go) go(g.dataset.go2);
+  });
+  window.bilanRender = render;
+})();
+
+/* ---------- Comptes › Simulateur (v1.139.0, Phase 4 « Prop et simulations ») ----------
+   Chances de passer un challenge (Monte Carlo sur tes vraies journées TopstepX, ou sur tes chiffres) avec les règles du challenge
+   (préréglages Topstep / Apex / MFFU lus sur leurs sites le 06/12/2026, ou personnalisées), puis « et si » : taille, positions par jour,
+   arrêt après des pertes, stop journalier, arrêt sur gain, seulement les positions sans règle cassée. Logique pure propSim / propWhatIf /
+   propDays / propSynth. Réglages localStorage econcal-propsim. Le code calcule et affiche seulement : il ne décide aucun trade. */
+(function () {
+  const el = (id) => document.getElementById(id), E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const KEY = "econcal-propsim";
+  const PRESETS = [
+    ["ts50", "Topstep · Trading Combine 50K", { start: 50000, target: 3000, mll: 2000, type: "eod", lock: true, dll: 0, dllMode: "pause", cons: 55, minDays: 2, maxDays: 0 }, "Topstep : perte max sur le solde de fin de journée, qui s'arrête au solde de départ, consistance 55 %, 2 jours minimum, sans limite de temps ; limite journalière en option (1 000 $)."],
+    ["ts100", "Topstep · Trading Combine 100K", { start: 100000, target: 6000, mll: 3000, type: "eod", lock: true, dll: 0, dllMode: "pause", cons: 55, minDays: 2, maxDays: 0 }, "Topstep : perte max sur le solde de fin de journée, qui s'arrête au solde de départ, consistance 55 %, 2 jours minimum ; limite journalière en option (2 000 $)."],
+    ["ts150", "Topstep · Trading Combine 150K", { start: 150000, target: 9000, mll: 4500, type: "eod", lock: true, dll: 0, dllMode: "pause", cons: 55, minDays: 2, maxDays: 0 }, "Topstep : perte max sur le solde de fin de journée, qui s'arrête au solde de départ, consistance 55 %, 2 jours minimum ; limite journalière en option (3 000 $)."],
+    ["ap50e", "Apex · Évaluation 50K EOD", { start: 50000, target: 3000, mll: 2000, type: "eod", lock: false, dll: 1000, dllMode: "pause", cons: 0, minDays: 0, maxDays: 21 }, "Apex EOD : perte max sur le solde de fin de journée, limite journalière 1 000 $ (pause), pas de consistance ni de minimum de jours, 30 jours calendaires (≈ 21 jours de trading)."],
+    ["ap50i", "Apex · Évaluation 50K Intraday", { start: 50000, target: 3000, mll: 2000, type: "intraday", lock: false, dll: 0, dllMode: "pause", cons: 0, minDays: 0, maxDays: 21 }, "Apex Intraday : la perte max suit le plus haut atteint pendant la journée (ici, après chaque position fermée), pas de limite journalière, 30 jours calendaires (≈ 21 jours de trading)."],
+    ["mf50b", "MFFU · Builder 50K", { start: 50000, target: 3000, mll: 2000, type: "eod", lock: false, dll: 1000, dllMode: "pause", cons: 0, minDays: 1, maxDays: 0 }, "MFFU Builder : perte max sur le solde de fin de journée, limite journalière 1 000 $ (pause), pas de consistance, 1 jour minimum."],
+    ["mf50r", "MFFU · Rapid 50K", { start: 50000, target: 3000, mll: 2000, type: "eod", lock: false, dll: 0, dllMode: "pause", cons: 50, minDays: 2, maxDays: 0 }, "MFFU Rapid : perte max sur le solde de fin de journée, pas de limite journalière, consistance 50 %, 2 jours minimum."],
+    ["mf50re", "MFFU · Rapid EOD 50K", { start: 50000, target: 3000, mll: 2000, type: "eod", lock: false, dll: 0, dllMode: "pause", cons: 30, minDays: 4, maxDays: 0 }, "MFFU Rapid EOD : perte max sur le solde de fin de journée, pas de limite journalière, consistance 30 %, 4 jours minimum."],
+  ];
+  const WI0 = { size: 1, maxTrades: 0, stopLosses: 0, dayStop: 0, dayTarget: 0, rulesOnly: false };
+  const ST = { preset: "ts50", rules: Object.assign({}, PRESETS[0][2]), src: "tsx", acct: "all", per: "all", manual: { wr: 50, avgW: 400, avgL: 250, perDay: 2 }, runs: 2000, price: "", wi: Object.assign({}, WI0) };
+  try { const o = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; for (const k of Object.keys(ST)) if (o[k] != null) ST[k] = ST[k] && typeof ST[k] === "object" ? Object.assign({}, ST[k], o[k]) : o[k]; } catch (e) { /* */ }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
+  const usd = (v, dec = 0) => (v == null || !isFinite(v) ? "—" : (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " $");
+  const sg = (v) => (v > 0 ? "+" : "") + usd(v), pc = (x) => (x > 0 && x < 0.005 ? "< 1 %" : x < 1 && x > 0.995 ? "> 99 %" : Math.round(x * 100) + " %");
+  const jours = (n) => { const v = Math.round(n * 10) / 10; return String(v).replace(".", ",") + (v > 1 ? " jours" : " jour"); };
+  const todayNY = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const addDay = (ymd, n) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+  const isBase = (w) => (+w.size || 1) === 1 && !+w.maxTrades && !+w.stopLosses && !+w.dayStop && !+w.dayTarget && !w.rulesOnly;
+  /* ---- données : positions TopstepX du Journal (comme l'onglet Discipline), ou journées fabriquées à partir de tes chiffres ---- */
+  const fills = () => { const F = window.jdash && window.jdash.data && window.jdash.data("fills_calc"); return F && F.status === "ok" && Array.isArray(F.data) ? F.data : null; };
+  const accounts = () => { const D = window.jdash && window.jdash.data && window.jdash.data("comptes"), M = []; if (D && D.status === "ok" && Array.isArray(D.data)) D.data.forEach((c) => { if (!c._all && c["ID TopstepX"] != null && !M.some((x) => x[0] === String(c["ID TopstepX"]))) M.push([String(c["ID TopstepX"]), c.Nom || String(c["ID TopstepX"])]); }); return M; };
+  let memoF = null, memoP = null;
+  function source() {
+    if (ST.src === "manual") return { days: propSynth(ST.manual, 500, 11), manual: true };
+    const all = fills(); if (!all || !all.length) return { none: true };
+    if (memoF !== all) { memoF = all; const D = window.discAPI && window.discAPI.calc ? window.discAPI.calc(all) : discCalc(all, {}); memoP = D.pos || []; }
+    if (ST.acct !== "all" && !memoP.some((g) => String(g.acc) === ST.acct)) ST.acct = "all";
+    const N = { 30: 30, 90: 90, 180: 182 }[ST.per], from = N ? addDay(todayNY(), -N) : "", days = propDays(memoP, { acc: ST.acct, from });
+    const nAcc = ST.acct === "all" ? new Set(memoP.filter((g) => g.day >= from).map((g) => String(g.acc))).size : 1;
+    return { days, nAcc, hasBad: days.some((d) => d.some((p) => p.bad)) };
+  }
+  const rulesNow = () => { const r = ST.rules; return { start: +r.start, target: +r.target, mll: +r.mll, type: r.type, lock: !!r.lock, dll: +r.dll || 0, dllMode: r.dllMode, cons: +r.cons || 0, minDays: +r.minDays || 0, maxDays: +r.maxDays || 0 }; };
+  /* idées « et si » testées automatiquement sur tes journées */
+  function ideas(src, r) {
+    const L = [["prenais des positions 2 fois plus petites", { size: 0.5 }], ["prenais des positions 1,5 fois plus grosses", { size: 1.5 }], ["t'arrêtais après 2 positions par jour", { maxTrades: 2 }],
+      ["t'arrêtais après la 1re perte de la journée", { stopLosses: 1 }], ["t'arrêtais après 2 pertes dans la journée", { stopLosses: 2 }]];
+    const ds = Math.max(100, Math.round((r.mll || 2000) / 4 / 50) * 50); L.push([`t'arrêtais à ${usd(-ds)} dans la journée`, { dayStop: ds }]);
+    if (r.cons) { const x = Math.max(100, Math.floor(((r.cons / 100) * (r.target || 3000) * 0.92) / 50) * 50); L.push([`t'arrêtais à +${usd(x)} dans la journée (consistance ${r.cons} %)`, { dayTarget: x }]); }
+    else { const x = Math.max(100, Math.round((r.target || 3000) / 3 / 50) * 50); L.push([`t'arrêtais à +${usd(x)} dans la journée`, { dayTarget: x }]); }
+    if (src.hasBad) L.push(["ne prenais que les positions sans règle cassée ni erreur", { rulesOnly: true }]);
+    return L;
+  }
+  function compute() {
+    const src = source(); if (src.none) return { none: true };
+    const rules = rulesNow(), runs = Math.max(500, Math.min(20000, +ST.runs || 2000)), o = { runs, seed: 7, paths: 40 }, io = { runs: Math.min(runs, 3000), seed: 7, paths: 0 };
+    const base = propSim(propWhatIf(src.days, {}), rules, o), custom = isBase(ST.wi) ? null : propSim(propWhatIf(src.days, ST.wi), rules, o);
+    const quick = runs === io.runs ? base : propSim(propWhatIf(src.days, {}), rules, io), tests = base.ok ? ideas(src, rules).map(([label, w]) => ({ label, w, r: propSim(propWhatIf(src.days, w), rules, io) })) : [];
+    return { src, rules, runs, base, custom, quick, tests };
+  }
+  /* ---- rendu ---- */
+  function rulesHTML() {
+    const r = ST.rules, P = PRESETS.find((p) => p[0] === ST.preset);
+    const num = (k, label, o = {}) => `<label>${label}<span class="ps-iw"><input class="ps-in" type="number" data-r="${k}" value="${E(o.zero && !+r[k] ? "" : r[k])}" min="${o.min || 0}"${o.max ? ` max="${o.max}"` : ""} step="${o.step || 1}"${o.ph ? ` placeholder="${E(o.ph)}"` : ""} inputmode="decimal">${o.unit ? `<i>${o.unit}</i>` : ""}</span></label>`;
+    return `<div class="ptitle">Le challenge</div>
+      <label class="ps-lab">Règles<select class="pa-sel ps-in" data-preset>${PRESETS.map((p) => `<option value="${p[0]}"${p[0] === ST.preset ? " selected" : ""}>${E(p[1])}</option>`).join("")}<option value="custom"${ST.preset === "custom" ? " selected" : ""}>Personnalisé</option></select></label>
+      <p class="hintd ps-hint">${P ? E(P[3]) : "Tes propres règles."} Règles lues sur les sites de Topstep, Apex et MFFU le 6 décembre 2026 : elles changent souvent, vérifie-les avant d'acheter.</p>
+      <div class="ps-form">
+        ${num("start", "Solde de départ", { step: 1000, unit: "$" })}${num("target", "Objectif de profit", { step: 100, unit: "$" })}${num("mll", "Perte max (MLL)", { step: 100, unit: "$" })}
+        <label>Calcul de la perte max<select class="pa-sel ps-in" data-r="type"><option value="eod"${r.type === "eod" ? " selected" : ""}>trailing fin de journée</option><option value="intraday"${r.type === "intraday" ? " selected" : ""}>trailing intraday</option><option value="static"${r.type === "static" ? " selected" : ""}>fixe</option></select></label>
+        <label class="ps-ck"><input type="checkbox" data-r="lock"${r.lock ? " checked" : ""}${r.type === "static" ? " disabled" : ""}> Elle s'arrête au solde de départ</label>
+        ${num("dll", "Limite de perte journalière", { step: 100, unit: "$", zero: true, ph: "aucune" })}
+        <label>Si la limite est touchée<select class="pa-sel ps-in" data-r="dllMode"${+r.dll ? "" : " disabled"}><option value="pause"${r.dllMode !== "fail" ? " selected" : ""}>pause la journée</option><option value="fail"${r.dllMode === "fail" ? " selected" : ""}>compte cramé</option></select></label>
+        ${num("cons", "Consistance : meilleur jour au plus", { max: 99, unit: "% du profit", zero: true, ph: "aucune" })}
+        ${num("minDays", "Jours de trading minimum", {})}${num("maxDays", "Jours de trading maximum", { zero: true, ph: "sans limite" })}
+        <label>Prix du challenge<span class="ps-iw"><input class="ps-in" type="number" data-price value="${E(ST.price)}" min="0" step="1" placeholder="optionnel" inputmode="decimal"><i>$</i></span></label>
+      </div>`;
+  }
+  function srcHTML() {
+    const A = accounts(), m = ST.manual;
+    const tabs = `<div class="rv-tabs pa-seg" role="group" aria-label="Source des journées">${[["tsx", "Mes positions TopstepX"], ["manual", "Mes chiffres"]].map(([k, l]) => `<button class="rv-tab${ST.src === k ? " on" : ""}" data-src="${k}">${l}</button>`).join("")}</div>`;
+    const inp = (k, label, unit, o = {}) => `<label>${label}<span class="ps-iw"><input class="ps-in" type="number" data-m="${k}" value="${E(m[k])}" min="${o.min || 0}"${o.max ? ` max="${o.max}"` : ""} step="${o.step || 1}" inputmode="decimal">${unit ? `<i>${unit}</i>` : ""}</span></label>`;
+    const body = ST.src === "manual" ? `<div class="ps-form">${inp("wr", "Taux de réussite", "%", { max: 100 })}${inp("avgW", "Gain moyen", "$", { step: 10 })}${inp("avgL", "Perte moyenne", "$", { step: 10 })}${inp("perDay", "Positions par jour", "", { min: 1, max: 20, step: 0.5 })}</div>`
+      : `<div class="ps-form"><label>Compte<select class="pa-sel ps-in" data-acct><option value="all">Tous les comptes</option>${A.map(([id, n]) => `<option value="${E(id)}"${ST.acct === id ? " selected" : ""}>${E(n)}</option>`).join("")}</select></label>
+        <label>Période<select class="pa-sel ps-in" data-per>${[["all", "Tout l'historique"], ["180", "6 derniers mois"], ["90", "90 derniers jours"], ["30", "30 derniers jours"]].map(([k, l]) => `<option value="${k}"${ST.per === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>`;
+    return `<div class="pa-ph"><div class="ptitle">Tes journées</div>${tabs}</div>${body}<div class="ps-info" id="psInfo"></div>
+      <label class="ps-lab ps-runs">Challenges simulés<select class="pa-sel ps-in" data-runs>${[1000, 2000, 5000, 20000].map((n) => `<option value="${n}"${+ST.runs === n ? " selected" : ""}>${n.toLocaleString("fr-FR")}</option>`).join("")}</select></label>`;
+  }
+  function wiHTML() {
+    const w = ST.wi, sel = (k, opts, d) => `<select class="pa-sel ps-in" data-w="${k}">${opts.map(([v, l]) => `<option value="${v}"${(+w[k] || d) === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+    return `<div class="pa-ph"><div class="ptitle">Et si…</div><button class="btn gray ps-reset"${isBase(w) ? " disabled" : ""}>Remettre tel quel</button></div>
+      <p class="hintd" style="margin:0 0 12px">Rejoue tes journées avec d'autres habitudes : tes positions restent dans leur ordre, la journée s'arrête là où la règle l'aurait arrêtée.</p>
+      <div class="ps-form">
+        <label>Taille des positions${sel("size", [[0.5, "× 0,5"], [0.75, "× 0,75"], [1, "comme tes trades"], [1.25, "× 1,25"], [1.5, "× 1,5"], [2, "× 2"]], 1)}</label>
+        <label>Positions par jour${sel("maxTrades", [[0, "sans limite"], [1, "1 au plus"], [2, "2 au plus"], [3, "3 au plus"], [4, "4 au plus"], [5, "5 au plus"]], 0)}</label>
+        <label>Arrêter la journée après${sel("stopLosses", [[0, "jamais"], [1, "1 perte"], [2, "2 pertes"], [3, "3 pertes"]], 0)}</label>
+        <label>Stop journalier<span class="ps-iw"><input class="ps-in" type="number" data-w="dayStop" value="${+w.dayStop || ""}" min="0" step="50" placeholder="aucun" inputmode="decimal"><i>$</i></span></label>
+        <label>Arrêter à un gain de<span class="ps-iw"><input class="ps-in" type="number" data-w="dayTarget" value="${+w.dayTarget || ""}" min="0" step="50" placeholder="jamais" inputmode="decimal"><i>$</i></span></label>
+        <label class="ps-ck"><input type="checkbox" data-w="rulesOnly"${w.rulesOnly ? " checked" : ""}${ST.src === "manual" ? " disabled" : ""}> Seulement les positions sans règle cassée ni erreur</label>
+      </div><div id="psWiRes"></div>`;
+  }
+  let PG = null; // géométrie du graphique des parcours (bulle)
+  function pathsChart(b) {
+    const P = b.paths; PG = null; if (!P.length) return "";
+    const r = b.rules, n = Math.max(1, Math.min(Math.min(b.horizon, 60), P.reduce((a, p) => Math.max(a, p.pts.length - 1), 1)));
+    const W = 780, H = 280, L = 70, R = 128, T = 14, BT = 30;
+    let lo = r.start - r.mll, hi = r.start + r.target; P.forEach((p) => p.pts.slice(0, n + 1).forEach((v) => { if (v < lo) lo = v; if (v > hi) hi = v; }));
+    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    const x = (i) => L + (i * (W - L - R)) / n, y = (v) => T + (H - T - BT) * (1 - (v - lo) / (hi - lo));
+    const p10 = Math.pow(10, Math.floor(Math.log10((hi - lo) / 5))), step = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((st) => (hi - lo) / st <= 6) || p10 * 10, ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+    const xe = Math.max(1, Math.ceil(n / 10)), xs = []; for (let i = 0; i <= n; i += xe) xs.push(i);
+    const ORD = { time: 0, fail: 1, pass: 2 }, S = P.slice().sort((a, c) => ORD[a.out] - ORD[c.out]);
+    const path = (p) => { const pts = p.pts.slice(0, n + 1), d = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" "), end = p.pts.length - 1 <= n && p.out !== "time" ? `<circle class="ps-e ${p.out}" cx="${x(pts.length - 1).toFixed(1)}" cy="${y(pts[pts.length - 1]).toFixed(1)}" r="2.6"/>` : ""; return `<path class="ps-p ${p.out}" d="${d}"/>${end}`; };
+    const cnt = (o) => P.filter((p) => p.out === o).length, ref = (v, c, t) => `<line class="ps-ref ${c}" x1="${L}" x2="${W - R + 6}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="pa-t ps-rt ${c}" x="${W - R + 10}" y="${(y(v) + 4).toFixed(1)}">${E(t)}</text>`;
+    PG = { P, n, W, L, R, T, H, BT, x, y };
+    return `<div class="panel"><div class="pa-ph"><div class="ptitle">${P.length} challenges simulés, jour après jour</div><div class="pa-leg"><span><i style="background:var(--pa-up)"></i>Réussi (${cnt("pass")})</span><span><i style="background:var(--pa-dn)"></i>Cramé (${cnt("fail")})</span>${cnt("time") ? `<span><i style="background:var(--pa-mute)"></i>Pas fini (${cnt("time")})</span>` : ""}</div></div>
+      <div class="pa-ch ps-ch" tabindex="0" role="img" aria-label="${P.length} parcours simulés : ${cnt("pass")} réussis, ${cnt("fail")} cramés"><svg viewBox="0 0 ${W} ${H}">
+        ${ticks.map((v) => `<line class="pa-g" x1="${L}" x2="${W - R + 6}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="pa-t" x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${E(usd(v))}</text>`).join("")}
+        ${xs.map((i) => `<text class="pa-t" x="${x(i).toFixed(1)}" y="${H - 9}" text-anchor="middle">${i ? "j" + i : "départ"}</text>`).join("")}
+        ${ref(r.start, "st", "départ")}${ref(r.start + r.target, "tg", "objectif " + usd(r.start + r.target))}${ref(r.start - r.mll, "fl", "perte max " + usd(r.start - r.mll))}
+        <g class="ps-ps">${S.map(path).join("")}</g>
+        <g class="ps-hov" visibility="hidden"><line class="pa-xh" y1="${T}" y2="${H - BT}"/></g></svg><div class="pa-tip" hidden></div></div>
+      ${b.horizon > n && P.some((p) => p.pts.length - 1 > n) ? `<div class="hintd" style="margin:6px 0 0">Graphique coupé à ${n} jours de trading.</div>` : ""}</div>`;
+  }
+  function wirePaths(box) {
+    const ch = box.querySelector(".ps-ch"); if (!ch || !PG) return; const { P, n, W, L, R, T, x } = PG, svg = ch.querySelector("svg"), g = ch.querySelector(".ps-hov"), tip = ch.querySelector(".pa-tip"); let cur = -1;
+    const show = (i) => { if (i < 0) { g.setAttribute("visibility", "hidden"); tip.hidden = true; cur = -1; return; } cur = i; const xx = x(i), ln = g.querySelector("line"); ln.setAttribute("x1", xx); ln.setAttribute("x2", xx); g.setAttribute("visibility", "visible");
+      const on = P.filter((p) => p.pts.length - 1 > i), ok = P.filter((p) => p.out === "pass" && p.pts.length - 1 <= i).length, ko = P.filter((p) => p.out === "fail" && p.pts.length - 1 <= i).length;
+      const V = on.map((p) => p.pts[i]).sort((a, c) => a - c), med = V.length ? (V.length % 2 ? V[(V.length - 1) / 2] : (V[V.length / 2 - 1] + V[V.length / 2]) / 2) : null;
+      tip.innerHTML = `<div class="pa-th">${i ? "Jour de trading " + i : "Départ"}</div><div class="pa-tr"><span>Encore en cours</span><b>${on.length} sur ${P.length}</b></div>${med != null ? `<div class="pa-tr"><span>Solde médian en cours</span><b>${E(usd(med))}</b></div>` : ""}<div class="pa-tr"><span>Déjà réussis</span><b class="pos">${ok}</b></div><div class="pa-tr"><span>Déjà cramés</span><b class="neg">${ko}</b></div>`;
+      tip.hidden = false; tip.style.opacity = 1; const r = ch.getBoundingClientRect(), sx = r.width / W, px = xx * sx, tw = tip.offsetWidth || 200; tip.style.transform = `translate(${Math.round(px + 14 + tw > r.width ? px - tw - 14 : px + 14)}px,${Math.round(T * sx + 4)}px)`; };
+    const at = (ev) => { const r = svg.getBoundingClientRect(), xx = (ev.clientX - r.left) / (r.width / W); return Math.max(0, Math.min(n, Math.round(((xx - L) / (W - L - R)) * n))); };
+    ch.addEventListener("pointermove", (ev) => show(at(ev))); ch.addEventListener("pointerdown", (ev) => show(at(ev)));
+    ch.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") show(-1); });
+    ch.addEventListener("keydown", (ev) => { if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); show(cur < 0 ? 0 : Math.max(0, Math.min(n, cur + (ev.key === "ArrowRight" ? 1 : -1)))); } else if (ev.key === "Escape") show(-1); });
+    ch.addEventListener("blur", () => show(-1));
+  }
+  function resHTML(X) {
+    if (X.err) return `<div class="panel"><div class="tsx-empty" style="min-height:120px">Le calcul a échoué : ${E(X.err)}</div></div>`;
+    if (X.none) return `<div class="panel"><div class="tsx-empty" style="min-height:140px;flex-direction:column;gap:12px">Aucune position TopstepX chargée pour l'instant.<span class="hintd" style="margin:0">Ouvre le Journal de trading (synchronisation TopstepX), ou fais la simulation avec tes chiffres.</span><button class="btn" data-src="manual">Utiliser mes chiffres</button></div></div>`;
+    const b = X.base; if (!b.ok) return `<div class="panel"><div class="tsx-empty" style="min-height:120px">Aucune journée de trading sur ce compte et cette période. Choisis « Tout l'historique » ou un autre compte.</div></div>`;
+    const r = b.rules, p25 = b.passDays && Math.round(b.passDays.p25), p75 = b.passDays && Math.round(b.passDays.p75), price = +ST.price > 0 ? +ST.price : 0;
+    const kp = `<div class="kpis ps-kpis">
+      <div class="kpi ps-main"><small>Chances de passer</small><b class="pos">${pc(b.pass)}</b><i>sur ${X.runs.toLocaleString("fr-FR")} challenges simulés</i></div>
+      <div class="kpi"><small>Chances de cramer</small><b class="neg">${pc(b.fail)}</b><i>${b.failDays ? `au bout de ${jours(b.failDays.p50)} de trading en médiane` : "aucun compte cramé dans les simulations"}${b.why.dll ? ` · dont ${pc(b.why.dll / Math.max(1, b.nFail))} par la limite journalière` : ""}</i></div>
+      ${b.nTime ? `<div class="kpi"><small>Pas fini ${r.maxDays ? `en ${r.maxDays} jours` : `en ${b.horizon} jours`}</small><b>${pc(b.time)}</b><i>${r.maxDays ? "délai du challenge dépassé" : "toujours en cours à la fin de la simulation"}</i></div>` : ""}
+      <div class="kpi"><small>Jours pour passer</small><b>${b.passDays ? jours(b.passDays.p50) : "—"}</b><i>${b.passDays ? (p25 === p75 ? "de trading, en médiane" : `de trading en médiane · la moitié entre ${p25} et ${p75} jours`) : "aucune réussite simulée"}</i></div>
+      <div class="kpi"><small>Challenges à acheter</small><b>${b.attempts ? "≈ " + (Math.round(b.attempts * 10) / 10).toString().replace(".", ",") : "—"}</b><i>${b.attempts ? (price ? `≈ ${usd(b.attempts * price)} de frais en moyenne pour en réussir un` : "en moyenne pour en réussir un") : "aucune réussite simulée"}</i></div></div>`;
+    return kp + pathsChart(b) + `<p class="hintd ps-foot">Comment c'est calculé : chaque journée simulée est une de tes vraies journées de trading (un compte, une date), tirée au hasard, avec ses positions fermées dans l'ordre et les frais compris. Le simulateur ne voit pas les creux pendant une position. Ce n'est ni une prédiction ni un conseil : il montre seulement ce que tes propres journées donnent avec ces règles.</p>`;
+  }
+  function infoHTML(X) {
+    if (X.none || X.err) return "";
+    if (X.src.manual) { const m = ST.manual; return `Journées fabriquées à partir de tes chiffres : ${E(m.wr)} % de réussite, gain moyen ${E(usd(+m.avgW))}, perte moyenne ${E(usd(+m.avgL))}, ${E(String(m.perDay).replace(".", ","))} position${+m.perDay > 1 ? "s" : ""} par jour.`; }
+    const s = X.base.stats; if (!s.days) return "Aucune journée de trading sur ce compte et cette période.";
+    return `<b>${s.days}</b> journée${s.days > 1 ? "s" : ""} de trading · ${s.pos} position${s.pos > 1 ? "s" : ""} · en moyenne <span class="${s.avg >= 0 ? "pos" : "neg"}">${E(sg(s.avg))}</span> par journée · ${pc(s.green)} de journées vertes · meilleure ${E(sg(s.best))} · pire ${E(sg(s.worst))}${s.days < 20 ? `<br><span class="ps-warn">Peu de journées : l'estimation est fragile (20 ou plus conseillées).</span>` : ""}${X.src.nAcc > 1 ? `<br><span class="hintd" style="margin:0">Journées de ${X.src.nAcc} comptes : si leurs tailles de position diffèrent, choisis le compte qui ressemble le plus au challenge simulé.</span>` : ""}`;
+  }
+  function wiResHTML(X) {
+    if (X.none || X.err || !X.base.ok) return "";
+    const b = X.quick, c = X.custom, d = (a, o, inv) => { const v = Math.round(a * 100) - Math.round(o * 100); return v ? `<i class="${(v > 0) !== !!inv ? "pos" : "neg"}">${v > 0 ? "+" : ""}${v} point${Math.abs(v) > 1 ? "s" : ""}</i>` : "<i>pareil</i>"; };
+    const md = (r) => (r.passDays ? Math.round(r.passDays.p50) : null);
+    const cmp = c ? `<div class="ps-cmp"><div><small>Chances de passer</small><b>${pc(X.base.pass)} → <span class="pos">${pc(c.pass)}</span></b>${d(c.pass, X.base.pass)}</div>
+        <div><small>Chances de cramer</small><b>${pc(X.base.fail)} → <span class="neg">${pc(c.fail)}</span></b>${d(c.fail, X.base.fail, true)}</div>
+        <div><small>Jours pour passer (médiane)</small><b>${md(X.base) ?? "—"} → ${md(c) ?? "—"}</b>${md(X.base) != null && md(c) != null ? `<i>${md(c) - md(X.base) ? (md(c) > md(X.base) ? "+" : "") + (md(c) - md(X.base)) + " j" : "pareil"}</i>` : "<i>—</i>"}</div></div>
+        ${c.stats.days < X.base.stats.days ? `<div class="hintd" style="margin:6px 0 0">${X.base.stats.days - c.stats.days} journée${X.base.stats.days - c.stats.days > 1 ? "s" : ""} sans aucune position gardée ne compte${X.base.stats.days - c.stats.days > 1 ? "nt" : ""} plus comme journée de trading.</div>` : ""}` : "";
+    const T = X.tests.filter((t) => t.r.ok).slice().sort((a, o) => o.r.pass - a.r.pass || a.r.fail - o.r.fail);
+    const row = (t, i) => `<tr><td>${E(t.label)}</td><td class="num">${pc(t.r.pass)} ${d(t.r.pass, b.pass)}</td><td class="num">${pc(t.r.fail)} ${d(t.r.fail, b.fail, true)}</td><td class="num">${md(t.r) ?? "—"}</td><td class="num"><button class="btn gray ps-try" data-i="${X.tests.indexOf(t)}">Essayer</button></td></tr>`;
+    return cmp + `<div class="ptitle" style="margin:18px 0 8px">Idées testées sur tes journées</div><div class="pa-tw"><table class="tbl ps-ideas"><thead><tr><th>Si tu…</th><th class="num">Passer</th><th class="num">Cramer</th><th class="num">Jours (médiane)</th><th></th></tr></thead><tbody>
+      <tr class="ps-refr"><td>tradais comme dans tes journées</td><td class="num">${pc(b.pass)}</td><td class="num">${pc(b.fail)}</td><td class="num">${md(b) ?? "—"}</td><td></td></tr>${T.map(row).join("")}</tbody></table></div>
+      <div class="hintd" style="margin:8px 0 0">Chaque idée est rejouée sur ${b.runs.toLocaleString("fr-FR")} challenges simulés, avec le même tirage au hasard que la ligne « comme dans tes journées ».</div>`;
+  }
+  let LAST = null, busy = 0;
+  function paint(X) {
+    LAST = X; const box = el("cp-simu"); if (!box) return;
+    const res = el("psRes"), info = el("psInfo"), wr = el("psWiRes");
+    if (res) { res.innerHTML = resHTML(X); wirePaths(res); } if (info) info.innerHTML = infoHTML(X); if (wr) wr.innerHTML = wiResHTML(X);
+    const rb = box.querySelector(".ps-reset"); if (rb) rb.disabled = isBase(ST.wi); const ro = box.querySelector('[data-w="rulesOnly"]'); if (ro) ro.disabled = ST.src === "manual" || !(X.src && X.src.hasBad);
+  }
+  function run() { const res = el("psRes"); if (!res) return; res.classList.add("ps-busy"); const t = ++busy;
+    setTimeout(() => { if (t !== busy) return; let X; try { X = compute(); } catch (e) { console.error("simulateur", e); X = { err: String((e && e.message) || e) }; } res.classList.remove("ps-busy"); paint(X); }, 16); }
+  function render() {
+    const box = el("cp-simu"); if (!box) return;
+    box.innerHTML = `<h2>Simulateur de challenge</h2><p class="lead">Tes chances de passer un challenge, calculées sur tes vraies journées de trading, et ce qui change « et si » tu tradais autrement.</p>
+      <div class="ps-top"><div class="panel" id="psRules">${rulesHTML()}</div><div class="panel" id="psSrc">${srcHTML()}</div></div>
+      <div id="psRes"><div class="panel"><div class="tsx-empty" style="min-height:120px">Calcul en cours…</div></div></div><div class="panel" id="psWi">${wiHTML()}</div>`;
+    run();
+  }
+  /* ---- interactions ---- */
+  let deb = 0; const later = (f) => { clearTimeout(deb); deb = setTimeout(f, 450); };
+  const numOf = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
+  function onField(t, commit) {
+    if (t.matches("[data-preset]")) { ST.preset = t.value; const P = PRESETS.find((p) => p[0] === t.value); if (P) ST.rules = Object.assign({}, P[2]); keep(); el("psRules").innerHTML = rulesHTML(); run(); return; }
+    if (t.dataset.r) { const k = t.dataset.r; ST.rules[k] = t.type === "checkbox" ? t.checked : t.tagName === "SELECT" ? t.value : numOf(t.value);
+      if (ST.preset !== "custom") { ST.preset = "custom"; const s = el("psRules").querySelector("[data-preset]"); if (s) s.value = "custom"; const h = el("psRules").querySelector(".ps-hint"); if (h) h.textContent = "Tes propres règles. Règles lues sur les sites de Topstep, Apex et MFFU le 6 décembre 2026 : elles changent souvent, vérifie-les avant d'acheter."; }
+      keep(); if (commit && (k === "type" || k === "dll")) el("psRules").innerHTML = rulesHTML(); run(); return; }
+    if (t.matches("[data-price]")) { ST.price = t.value === "" ? "" : numOf(t.value); keep(); run(); return; }
+    if (t.dataset.m) { ST.manual[t.dataset.m] = numOf(t.value); keep(); run(); return; }
+    if (t.matches("[data-acct]")) { ST.acct = t.value; keep(); run(); return; }
+    if (t.matches("[data-per]")) { ST.per = t.value; keep(); run(); return; }
+    if (t.matches("[data-runs]")) { ST.runs = +t.value; keep(); run(); return; }
+    if (t.dataset.w) { const k = t.dataset.w; ST.wi[k] = t.type === "checkbox" ? t.checked : numOf(t.value); keep(); run(); }
+  }
+  document.addEventListener("change", (e) => { const box = el("cp-simu"); if (box && box.contains(e.target)) onField(e.target, true); });
+  document.addEventListener("input", (e) => { const box = el("cp-simu"); if (!box || !box.contains(e.target) || e.target.type !== "number") return; const t = e.target; later(() => onField(t, false)); });
+  document.addEventListener("click", (e) => {
+    const box = el("cp-simu"); if (!box || !box.contains(e.target)) return;
+    const s = e.target.closest("[data-src]"); if (s) { ST.src = s.dataset.src; keep(); el("psSrc").innerHTML = srcHTML(); el("psWi").innerHTML = wiHTML(); run(); return; }
+    if (e.target.closest(".ps-reset")) { ST.wi = Object.assign({}, WI0); keep(); el("psWi").innerHTML = wiHTML(); run(); return; }
+    const tr = e.target.closest(".ps-try"); if (tr && LAST && LAST.tests) { const t = LAST.tests[+tr.dataset.i]; if (!t) return; ST.wi = Object.assign({}, WI0, t.w); keep(); el("psWi").innerHTML = wiHTML(); run(); el("psWi").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  // nouvelles positions TopstepX (synchro du Journal) : la page ouverte se recalcule
+  if (window.jdash && window.jdash.load) { const L0 = window.jdash.load; window.jdash.load = function () { const r = L0.apply(this, arguments); setTimeout(() => { const v = el("v-simu"); if (v && v.classList.contains("on")) { const s = el("psSrc"); if (s && ST.src === "tsx") s.innerHTML = srcHTML(); run(); } }, 0); return r; }; }
+  window.simuRender = render;
+})();
+
+{ const h = (location.hash || "").slice(1); if ((h === "bilan" && window.bilanRender) || (h === "simu" && window.simuRender)) (h === "bilan" ? window.bilanRender : window.simuRender)(); }
 </script>
 <script>
 /* ---------- Application : version de l'app + mise à jour depuis GitHub (Paramètres › Profil) ; pastille sur le menu Profil quand une mise à jour est dispo ----------
@@ -6025,6 +6523,8 @@ function payoutCalc(a, fk, pays) {
     gSet:'<path class="d" d="M10.19 4.93 L10.55 2.41 L13.45 2.41 L13.81 4.93 L15.72 5.72 L17.76 4.19 L19.81 6.24 L18.28 8.28 L19.07 10.19 L21.59 10.55 L21.59 13.45 L19.07 13.81 L18.28 15.72 L19.81 17.76 L17.76 19.81 L15.72 18.28 L13.81 19.07 L13.45 21.59 L10.55 21.59 L10.19 19.07 L8.28 18.28 L6.24 19.81 L4.19 17.76 L5.72 15.72 L4.93 13.81 L2.41 13.45 L2.41 10.55 L4.93 10.19 L5.72 8.28 L4.19 6.24 L6.24 4.19 L8.28 5.72Z"/><path d="M10.19 4.93 L10.55 2.41 L13.45 2.41 L13.81 4.93 L15.72 5.72 L17.76 4.19 L19.81 6.24 L18.28 8.28 L19.07 10.19 L21.59 10.55 L21.59 13.45 L19.07 13.81 L18.28 15.72 L19.81 17.76 L17.76 19.81 L15.72 18.28 L13.81 19.07 L13.45 21.59 L10.55 21.59 L10.19 19.07 L8.28 18.28 L6.24 19.81 L4.19 17.76 L5.72 15.72 L4.93 13.81 L2.41 13.45 L2.41 10.55 L4.93 10.19 L5.72 8.28 L4.19 6.24 L6.24 4.19 L8.28 5.72Z"/><circle cx="12" cy="12" r="3"/>',
     plus:'<path d="M5 7h14M5 12h14M5 17h9"/><circle class="f" cx="18.5" cy="17" r="1.4"/>'
   };
+  ASC_IC.bilan='<path class="d" d="M2.5 13 5 7l2.5 6a2.5 2.5 0 0 1-5 0zM16.5 13 19 7l2.5 6a2.5 2.5 0 0 1-5 0z"/><path d="M12 3.5V20M7.5 20.5h9M5 7h14M2.5 13 5 7l2.5 6a2.5 2.5 0 0 1-5 0zM16.5 13 19 7l2.5 6a2.5 2.5 0 0 1-5 0z"/><circle class="f" cx="12" cy="4" r="1.2"/>';
+  ASC_IC.simu='<rect class="d" x="4" y="4" width="16" height="16" rx="3.5"/><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle class="f" cx="9" cy="9" r="1.3"/><circle class="f" cx="15" cy="9" r="1.3"/><circle class="f" cx="12" cy="12" r="1.3"/><circle class="f" cx="9" cy="15" r="1.3"/><circle class="f" cx="15" cy="15" r="1.3"/>';
   ASC_IC.gAcc=ASC_IC.comptes;
   function ascIcons(on){
     document.querySelectorAll(".side .nav[data-go],.side .gh[data-grp],#mtabs button[data-mt]").forEach((n)=>{
@@ -18923,7 +19423,7 @@ window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRA
 /* ---------- Téléphone : onglets du bas + tiroir de menu ---------- */
 (function(){
   const tabs = document.getElementById("mtabs"), back = document.getElementById("mback"), b = document.body;
-  const ACC = ["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus"];
+  const ACC = ["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu"];
   const mark = () => { const v = location.hash.slice(1) || "calendrier"; tabs.querySelectorAll("button").forEach((x) => { const t = x.dataset.mt; x.classList.toggle("on", t === v || (t === "comptes" && ACC.includes(v)) || (t === "plus" && !["calendrier","journal","review"].concat(ACC).includes(v))); }); };
   tabs.addEventListener("click", (e) => { const x = e.target.closest("button"); if (!x) return; const t = x.dataset.mt;
     if (t === "plus") { b.classList.toggle("mdrawer"); return; } b.classList.remove("mdrawer"); go(t); mark(); });
