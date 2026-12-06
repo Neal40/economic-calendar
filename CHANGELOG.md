@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.141.0] — 2026-12-07
+### Modifié
+- **Graphique : changement d'onglet instantané.** Les graphiques de tous tes onglets restent prêts. Ils se chargent en arrière-plan dès le lancement de l'app, même avant d'ouvrir la page Graphique, une demande à la fois. Changer d'onglet les affiche tout de suite, sans « Chargement… ».
+- **Graphique : toujours à jour.** Les graphiques affichés se mettent à jour chaque seconde, comme avant. Ceux des autres onglets sont relus doucement en arrière-plan (toutes les 30 s pour les unités de moins d'une heure, toutes les 1 à 3 min pour les grandes), puis rattrapés dès que tu ouvres l'onglet.
+- **Graphique : moins de demandes à TopstepX.** Quand un même contrat est affiché en plusieurs unités (4 h, 1 h, 15 min, 5 min…), la bougie en cours des grandes unités suit le prix de la plus petite, sans demande en plus. Ces grandes unités ne sont relues elles-mêmes que toutes les 5 s, et tout de suite quand une nouvelle bougie commence. Un onglet de 4 graphiques d'un même contrat fait environ deux fois moins de demandes qu'avant.
+
 ## [1.140.0] — 2026-12-07
 ### Modifié
 - **Menu de gauche (thèmes sombres : Noir, Ascension, Matrix, Wall Street, ICT)** : il reste caché et s'ouvre seulement quand tu gardes le curseur un instant contre le bord gauche. Il se referme dès que tu repars vers la droite, que tu sors de la fenêtre, que tu cliques ailleurs ou que tu appuies sur Échap. Avant, il pouvait rester affiché après un simple passage du curseur au bord. Un passage rapide vers un autre écran ne l'ouvre plus.

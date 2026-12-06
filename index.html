@@ -14243,7 +14243,7 @@ const LW = window.LightweightCharts, D = window.desktop || null;
 const HAS_TSX = !!(D && D.grBars), HAS_FF = !!(D && D.marcheBars), HAS_CSV = !!(D && D.dataReadTf), HAS_TV = !!(D && D.tvdCandles); // v1.109 : TradingView (desktop)
 /* session TopstepX reçue du navigateur (favori « Synchro App & TopstepX ») : même session que l'onglet TopstepX, rien n'est déconnecté -> recharger les graphiques en attente de connexion */
 if (D && D.onTsxPushed) D.onTsxPushed((r) => { if (!r || !r.ok) return; try { localStorage.setItem("econcal-tsx-mode", "chrome"); const sel = document.getElementById("tsxModeSel"); if (sel) sel.value = "chrome"; } catch (e) { /* */ }
-  FEEDS.forEach((f) => { if (f.err === "login") { f.err = ""; f.ready = false; } }); CELLS.forEach((c) => c.bind()); });
+  FEEDS.forEach((f) => { if (f.err === "login") { f.err = ""; f.ready = false; } }); CELLS.forEach((c) => c.bind()); if (typeof warmFeeds === "function") warmFeeds(1500); });
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } } };
 const E = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -14591,8 +14591,8 @@ class Feed {
         const b = RP.on ? await rpHist(this, INIT_N(this.iv)) : await histOf(this, null, INIT_N(this.iv));
         if (g0 !== RP.gen) { again = true; return; } // v1.137 : le replay a démarré / changé pendant le chargement -> on recharge (sinon les bougies du direct remplaçaient celles du replay)
         this.bars = b; // v1.129 : en replay, bougies jusqu'à l'heure du replay
-        if (RP.on) { this.rpT = tL; if (RP.t !== tL) setTimeout(() => this.rpTick(tL), 0); } const s1 = ivSec(this.iv); this.done = HIST_1Y() && s1 >= 60 && s1 < 3600; this.ready = true; this.ver++; this.emit("reset"); // v1.81 : « 1 an » chargé d'un coup -> pas de chargement automatique au bord gauche (chaque ajout redessinait ~600 000 bougies et relançait les stratégies)
-      } catch (e) { this.err = e.code === "login" ? "login" : String(e.message || e); this.ready = false; this.emit("error", this.err); }
+        if (RP.on) { this.rpT = tL; if (RP.t !== tL) setTimeout(() => this.rpTick(tL), 0); } const s1 = ivSec(this.iv); this.done = HIST_1Y() && s1 >= 60 && s1 < 3600; this.ready = true; this.lastPoll = Date.now(); this.ver++; this.emit("reset"); // v1.81 : « 1 an » chargé d'un coup -> pas de chargement automatique au bord gauche (chaque ajout redessinait ~600 000 bougies et relançait les stratégies)
+      } catch (e) { this.err = e.code === "login" ? "login" : String(e.message || e); this.errAt = Date.now(); this.ready = false; this.emit("error", this.err); }
       finally { this.loading = null; }
       if (again) return this.load(true);
     })();
@@ -14613,7 +14613,7 @@ class Feed {
     try { const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
       const n0 = this.bars.length; this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
       if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from: Math.max(0, n0 - 1), added: n1 - n0 });
-      if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0;
+      if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0; shareLast(this);
     } catch (e) { if (e.code === "login") { this.err = "login"; this.emit("error", "login"); } else this.fails = Math.min(6, (this.fails || 0) + 1); } // erreur réseau / limite de débit : on espace les relectures (2 s → 60 s)
     finally { this.polling = false; }
   }
@@ -14644,13 +14644,67 @@ window.grSeason = { tsx: HAS_TSX, syms: () => [...SYMS.values()].filter((x) => x
   async bars(sym) { const f = getFeed(sym, "1D"); await f.load(); if (f.err) throw new Error(f.err === "login" ? "connexion TopstepX nécessaire (page Graphique)" : f.err);
     for (let k = 0; k < 8 && !f.done && f.bars.length && f.bars[f.bars.length - 1][0] - f.bars[0][0] < 16 * 365 * 86400; k++) await f.loadMore();
     const m = new Map(); f.bars.forEach((b) => m.set(sessDate(b[0] + 7 * 3600), b[4])); return [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)); } };
-function gcFeeds() { const idle = [...FEEDS.values()].filter((f) => !f.subs.size).sort((a, b) => b.used - a.used); idle.slice(10).forEach((f) => FEEDS.delete(f.key)); }
+/* v1.141.0 : les bougies de TOUS les onglets restent en mémoire, sont préchargées en arrière-plan (une demande à la fois) et relues doucement
+   (une toutes les 30 s à 3 min selon l'unité, une seule à la fois) : changer d'onglet affiche tout de suite les graphiques, sans « Chargement… ».
+   Seuls les graphiques affichés sont relus à chaque seconde (comme avant) : on ne multiplie pas les demandes à TopstepX. */
+let KEEP = { at: 0, map: new Map() };
+function tabFeedKeys(force) { // clé du flux -> [symbole, unité, options TradingView], onglet ouvert d'abord puis les onglets voisins
+  if (!force && Date.now() - KEEP.at < 4000) return KEEP.map;
+  const out = new Map(), add = (sym, iv, opt) => { try { if (!sym || !iv || !ivParse(iv)) return; const S = String(sym); if (!SYMS.has(sym) && !S.startsWith("CSV:") && !S.startsWith("TV:")) return;
+    const o = SYM(sym).src === "tv" ? Object.assign({}, TV_DEF, opt || {}) : null, k = feedKey(sym, iv, o); if (!out.has(k)) out.set(k, [sym, iv, opt]); } catch (e) { /* symbole inconnu */ } };
+  const cellsOf = (cells) => (cells || []).forEach((c) => { if (!c) return; add(c.sym, c.iv, tvOpt(c)); (c.cmp || []).forEach((x) => x && add(x.s, c.iv)); });
+  try { cellsOf(STATE.cells);
+    const L = TABS.list, i0 = Math.max(0, L.indexOf(tabCur())), order = [];
+    for (let d = 1; d < L.length; d++) { if (L[i0 + d]) order.push(L[i0 + d]); if (L[i0 - d]) order.push(L[i0 - d]); }
+    order.forEach((t) => { const st = t.state || {}, cells = (st.cells || []).map((c) => (c ? Object.assign({}, c) : c)), lk = t.link && TABS.links[t.link], k = t.lk || { sym: true, iv: true }, c0 = cells[st.active || 0] || cells[0];
+      if (lk && c0) { if (k.sym && lk.sym) c0.sym = lk.sym; if (k.iv && lk.iv) c0.iv = lk.iv; } cellsOf(cells); });
+  } catch (e) { /* onglets pas encore prêts */ }
+  KEEP = { at: Date.now(), map: out }; return out;
+}
+function gcFeeds() { const keep = tabFeedKeys(true); const idle = [...FEEDS.values()].filter((f) => !f.subs.size && !keep.has(f.key)).sort((a, b) => b.used - a.used); idle.slice(10).forEach((f) => FEEDS.delete(f.key)); }
+let warmT = null, warmOn = false;
+function warmFeeds(delay) { // préchargement des onglets (application Windows / Mac) : une demande à la fois, petite pause entre deux
+  if (!D) return; clearTimeout(warmT);
+  warmT = setTimeout(async () => { warmT = null; if (warmOn) return; warmOn = true;
+    try { for (const [, [sym, iv, opt]] of tabFeedKeys(true)) {
+        if (RP.on || document.hidden) { warmFeeds(5000); return; } // replay : bougies chargées à la demande ; app en arrière-plan : plus tard
+        const f = getFeed(sym, iv, opt); if (f.ready || f.loading || f.err === "login" || (f.err && Date.now() - (f.errAt || 0) < 120000)) continue;
+        if ((f.spec.src === "tsx" && !HAS_TSX) || (f.spec.src === "tv" && !HAS_TV)) continue;
+        await f.load(); if (f.err === "login") return; // pas connecté à TopstepX : on attend la connexion
+        await new Promise((r) => setTimeout(r, 250));
+      } } finally { warmOn = false; }
+  }, delay == null ? 1500 : delay);
+}
+/* v1.141.0 : un même symbole en plusieurs unités : à chaque relecture de la plus petite, la bougie en cours des plus grandes suit (plus haut, plus bas,
+   dernier prix) sans demande en plus. Ces grandes unités ne sont relues elles-mêmes qu'au plus toutes les 5 s, et tout de suite quand une nouvelle bougie
+   commence. Unités compatibles seulement (la petite divise l'heure et la grande ; journalier, hebdo, mensuel : séances de 18 h à 17 h NY). */
+const aligned = (g) => { if (!ivIntra(g.iv)) return true; const gl = g.bars[g.bars.length - 1]; return !!gl && keyFn(g.iv).key(gl[0]) === gl[0]; }; // bougies de TopstepX calées comme les nôtres
+const shareOk = (f, g) => !!f && !!g && f !== g && g.sym === f.sym && f.spec.src === "tsx" && g.spec.src === "tsx" && ivIntra(f.iv) && 3600 % ivSec(f.iv) === 0
+  && (ivIntra(g.iv) ? ivSec(g.iv) > ivSec(f.iv) && ivSec(g.iv) % ivSec(f.iv) === 0 : true) && aligned(g);
+function shareLast(f) {
+  const F = f.bars, fl = F[F.length - 1]; if (!fl || RP.on) return;
+  for (const g of FEEDS.values()) {
+    if (!g.ready || g.loading || g.polling || !shareOk(f, g)) continue; const G = g.bars, gl = G[G.length - 1]; if (!gl) continue;
+    const kf = keyFn(g.iv), k = kf.key(gl[0]);
+    if (kf.key(fl[0]) !== k) { if (fl[0] > gl[0]) g.lastPoll = 0; continue; } // nouvelle bougie dans la grande unité : relue au prochain tour
+    let hi = gl[2], lo = gl[3]; for (let i = F.length - 1, n = 0; i >= 0 && n < 3000 && kf.key(F[i][0]) === k; i--, n++) { if (F[i][2] > hi) hi = F[i][2]; if (F[i][3] < lo) lo = F[i][3]; }
+    if (hi === gl[2] && lo === gl[3] && fl[4] === gl[4]) continue;
+    G[G.length - 1] = [gl[0], gl[1], hi, lo, fl[4], gl[5]]; g.emit("tick", { from: G.length - 1, added: 0 });
+  }
+}
+function leads() { const m = new Map(); for (const f of FEEDS.values()) if (f.subs.size && f.ready && !f.err && !f.fails && f.spec.src === "tsx" && ivIntra(f.iv) && 3600 % ivSec(f.iv) === 0) { const g = m.get(f.sym); if (!g || ivSec(f.iv) < ivSec(g.iv)) m.set(f.sym, f); } return m; }
+const idleMs = (f) => { const s = ivSec(f.iv); return (s < 3600 ? 30000 : s < 86400 ? 60000 : 180000) + (f.fails ? Math.min(300000, 15000 * 2 ** (f.fails - 1)) : 0); };
+let idleBusy = false;
 const liveMs = (f) => { const s = ivSec(f.iv), base = +(PREF().poll || 1000), back = f.fails ? Math.min(60000, 2000 * 2 ** (f.fails - 1)) : 0; return back + (f.spec.src === "ff" ? Math.max(5000, base) : f.spec.src === "tv" ? Math.max(1500, base) : s >= 86400 ? Math.max(3000, base) : base); };
 let liveTimer = null;
 function liveLoop() { // direct : chaque flux affiché est relu à son rythme (1 s par défaut pour TopstepX)
   clearTimeout(liveTimer);
   const vis = document.getElementById("v-graphique"), on = vis && vis.classList.contains("on") && !document.hidden && STATE.mode !== "tv";
-  if (on && !RP.on) for (const f of FEEDS.values()) if (f.subs.size && f.spec.src !== "csv" && f.err !== "login" && Date.now() - f.lastPoll >= liveMs(f)) f.poll();
+  const L = on && !RP.on ? leads() : null, covered = (f) => shareOk(L && L.get(f.sym), f); // v1.141.0 : grandes unités suivies par la plus petite affichée
+  if (on && !RP.on) for (const f of FEEDS.values()) if (f.subs.size && f.spec.src !== "csv" && f.err !== "login" && Date.now() - f.lastPoll >= (covered(f) ? Math.max(5000, liveMs(f)) : liveMs(f))) f.poll();
+  if (on && !RP.on && !idleBusy) { const keep = tabFeedKeys(); let pick = null, late = 0; // v1.141.0 : graphiques des autres onglets tenus à jour, un à la fois
+    for (const f of FEEDS.values()) { if (f.subs.size || !f.ready || f.loading || f.polling || f.spec.src === "csv" || f.err === "login" || !keep.has(f.key)) continue; const d = Date.now() - (f.lastPoll || 0) - idleMs(f) * (covered(f) ? 4 : 1); if (d >= 0 && d >= late) { pick = f; late = d; } }
+    if (pick) { idleBusy = true; pick.poll().finally(() => { idleBusy = false; }); } }
   if (!RP.on && (on || ALERTS_ON())) watchTick();
   liveTimer = setTimeout(liveLoop, 500);
 }
@@ -14736,7 +14790,7 @@ const RP_SPD = [0.5, 1, 2, 3, 5, 10, 20, 30, 60];
 function rpPlay(on) { RP.play = !!on && RP.on; clearTimeout(RP.timer); rpUI(); if (!RP.play) return;
   const loop = async () => { if (!RP.play) return; const t0 = performance.now(); await rpStepF(); if (!RP.play) return; RP.timer = setTimeout(loop, Math.max(0, 1000 / RP.spd - (performance.now() - t0))); };
   loop(); }
-function rpReload() { RP.gen = (RP.gen || 0) + 1; RP.fine.clear(); FEEDS.forEach((f) => { f.ready = false; f.err = ""; f.rpT = null; f.done = false; }); CELLS.forEach((c) => c.bind()); }
+function rpReload() { RP.gen = (RP.gen || 0) + 1; RP.fine.clear(); FEEDS.forEach((f) => { f.ready = false; f.err = ""; f.rpT = null; f.done = false; }); CELLS.forEach((c) => c.bind()); if (!RP.on) warmFeeds(3000); } // v1.141.0 : fin du replay -> onglets rechargés en arrière-plan
 function rpStart(t, bal, cfg) { RP.on = true; RP.t = RP.t0 = Math.floor(t); RP.play = false; ROOT.classList.add("gr-rp"); setTimeout(() => { if (RP.on && STATE.panel !== "tx") openPanel("tx"); rpAcUI(); renderStrip(); }, 0); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { t0: RP.t0, step: RP.step, spd: RP.spd })); rpAccount(true, bal, cfg); rpReload(); rpUI();
   toast(RP.ses ? `Session « ${RP.ses.name} » : replay au ${rpFmt(RP.t)} (New York). Trades et temps enregistrés dans le Backtesteur.` : "Replay : " + rpFmt(RP.t) + " (heure de New York). Compte démo du replay : " + Math.round(bal || 50000).toLocaleString("fr-FR") + " $. Le direct et les alertes sont en pause."); }
 function rpStop(quiet) { rpPlay(false); if (RP.ses) rpSesSync(true); rpTmFlush(); rpAccount(false); RP.ses = null; RP.on = false; ROOT.classList.remove("gr-rp"); if (STATE.panel === "tx") STATE.panel = null; renderStrip(); refreshPanels(); rpAcUI(); rpReload(); rpUI(); try { paRefresh(); } catch (e) { /* */ } if (!quiet) toast("Replay terminé : retour au direct et à ton compte démo habituel."); }
@@ -15906,7 +15960,7 @@ class Cell {
     else m.innerHTML = `<b>Données indisponibles</b><span class="gr-msgerr" title="Clic droit › copier possible">${E(k.slice(4))}</span><button class="gr-btn" data-act="retry">Réessayer</button>`; // v1.109.4 : message complet (retour à la ligne, sélectionnable)
     m.onclick = (e) => { const a = e.target.closest("[data-act]"); if (!a) return; const act = a.dataset.act;
       if (act === "bm" && D && D.tsxOpenChrome) D.tsxOpenChrome("help");
-      if (act === "login" && D && D.journalSync) { m.innerHTML = `<div class="gr-spin"></div><span>Fenêtre de connexion TopstepX ouverte…</span>`; D.journalSync(true).then(() => { FEEDS.forEach((f) => { if (f.err === "login") { f.err = ""; f.ready = false; } }); CELLS.forEach((c) => c.bind()); }); }
+      if (act === "login" && D && D.journalSync) { m.innerHTML = `<div class="gr-spin"></div><span>Fenêtre de connexion TopstepX ouverte…</span>`; D.journalSync(true).then(() => { FEEDS.forEach((f) => { if (f.err === "login") { f.err = ""; f.ready = false; } }); CELLS.forEach((c) => c.bind()); warmFeeds(1500); }); }
       if (act === "retry") { this.feed.ready = false; this.feed.load(true); } if (act === "sym") openSymbolSearch(); if (act === "tv") setMode("tv"); };
   }
   /* ----- indicateurs ----- */
@@ -16498,7 +16552,7 @@ function tabTitle(t) { if (t.custom) return t.custom; const L = t.layoutId && LA
 function tabAutoFix(cells) { if (!PR.tabReset) return; (cells || []).forEach((cs) => { if (!cs) return; delete cs.vr; if (cs.scale) { delete cs.scale.auto; delete cs.scale.rng; delete cs.scale.man; } }); }
 function tabSnap() { const t = tabCur(); if (!t) return; CELLS.forEach((c) => c.saveVR()); t.state = snapshotLayout(); t.state.max = !!STATE.max; t.layoutId = STATE.layoutId || null;
   if (t.link) { const c = activeCell(), L = (TABS.links[t.link] = TABS.links[t.link] || {}); if (c) { L.sym = c.st.sym; L.iv = c.st.iv; try { const r = c.main.chart.timeScale().getVisibleRange(); if (r) L.rng = [r.from, r.to]; } catch (e) { /* */ } } } }
-const tabSave = debounce(() => { tabSnap(); LS.set(TABKEY(), TABS); renderTabs(); }, 400);
+const tabSave = debounce(() => { tabSnap(); LS.set(TABKEY(), TABS); renderTabs(); warmFeeds(2500); }, 400); // v1.141.0 : nouveau symbole / unité dans un onglet -> préchargé
 /* v1.120.5 : à la fermeture, la vue de chaque fenêtre (zoom, position, échelle) est écrite tout de suite : les enregistrements différés n'ont pas le temps de partir */
 function grFlushViews() { try { if (!CELLS.length) return; tabSnap(); LS.set(TABKEY(), TABS); LS.set("gr-state", STATE); } catch (e) { /* */ } }
 addEventListener("pagehide", grFlushViews); addEventListener("beforeunload", grFlushViews);
@@ -18985,6 +19039,7 @@ function onView() { document.body.classList.toggle("on-gr", viewOn()); if (viewO
 new MutationObserver(onView).observe(document.getElementById("v-graphique"), { attributes: true, attributeFilter: ["class"] });
 onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
+warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
