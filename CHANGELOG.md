@@ -2,6 +2,32 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.124.0] — 2026-12-06
+### Ajouté
+- **Checklist : nouvel onglet « Avant la session »**. La Checklist a maintenant deux onglets : « Avant la session » (nouveau) et « Avant le trade » (la checklist d'avant). Le check-in du matin pose une question à la fois :
+  - **Ton état** : tête claire, sommeil, envie de te refaire de la veille, accepter de perdre ton risque du jour, attendre ton setup A+, review d'hier relue. Réponse au clic ou au clavier (O = oui, N = non).
+  - **Les news** : les news rouges et orange du jour, reprises du Calendrier Économique, avec l'heure de New York et un compte à rebours. Le statut du jour s'affiche aussi : marché fermé, clôture anticipée, jour clé ou faible probabilité.
+  - **Ton biais** : Weekly, Daily, et prix en premium, discount ou équilibre, avec une ligne pour dire pourquoi.
+  - **La liquidité** : DOL visé (PDH, PDL, PWH, Asia high, NWOG…), IRL pour l'entrée (FVG, OB, BPR…) et niveaux tracés sur ton graphique.
+  - **Ton plan** : killzone (London, Pre-Market, Macros AM, Open Range, Silver Bullet…), trades max, taille max, risque par trade (repris d'« Avant le trade ») et perte max du jour. Un point rouge et un message signalent une news rouge qui tombe dans la killzone choisie.
+- **Un avis à la fin** : « Prêt », « Prêt, avec conditions » ou « Pas aujourd'hui », avec la raison de chaque point et le résumé de ton plan. Le biais daily et les niveaux tracés sont cochés tout seuls dans « Avant le trade ».
+- **Verrou volontaire des ordres démo** : bloque les nouveaux ordres du compte démo de la page Graphique jusqu'à une heure de New York.
+  - Heures proposées : la fin de ta killzone, 9h30, 11h10, 13h30, 16h00, la prochaine séance (lundi 7h00 un vendredi), ou une autre heure au choix.
+  - « J'ai pris mon trade du jour » verrouille jusqu'à la prochaine séance.
+  - Pendant le verrou, tu peux toujours fermer une position, annuler un ordre ou déplacer un stop. Le Trade copier et tes comptes réels ne sont jamais touchés.
+  - Terminer un verrou plus tôt demande une confirmation (après 30 s par défaut). Un verrou ne se raccourcit pas en choisissant une heure plus tôt.
+- **Réglages du check-in** : questions modifiables (ajout, ordre, jours de la semaine, réponse attendue, bloquante ou non, message), modèles Recommandé / Recommandé + routine / Minimal, étapes à garder, killzones, ton de l'avis (doux, direct ou juste la liste), heures du verrou, export et import en fichier.
+- **Historique des check-ins** : les 20 derniers jours de bourse en couleurs et la liste de tes check-ins, pour comparer plus tard avec tes trades.
+- **Paramètres › Apparence** : nouvelles options d'affichage.
+  - **Couleurs des gains / pertes** : couleurs du thème, vert / rouge, bleu / orange, néon ou mono. Elles s'appliquent au Journal (montants, calendrier, graphiques), à la Review et aux Comptes.
+  - **Chiffres en police mono** (activés par défaut) : les chiffres des KPI et de la Checklist s'alignent.
+  - **Surfaces en verre** : cartes floutées, surtout visibles avec une image de fond ou un thème animé.
+  - **Animations réduites** : fonds animés figés et transitions coupées.
+- Journal de trading : **une phrase sous chaque KPI**. Par exemple « sur 37 trades et 12 jours de trading », « 3 jours verts sur 4 » ou « meilleur jour : $508.50 le 03/12 ».
+
+### Modifié
+- La Checklist suit maintenant les thèmes sombres (Noir, Matrix, Wall Street, ICT épuré) au lieu de rester blanche.
+
 ## [1.123.0] — 2026-12-05
 ### Ajouté
 - Graphique : **modèles de fenêtre**. Une nouvelle icône à droite de la barre d'onglets, juste avant « Nouvelle fenêtre », ouvre la liste. Un clic sur un modèle ouvre une nouvelle fenêtre avec tous ses onglets, chacun avec sa mise en page et son titre.

@@ -535,6 +535,40 @@ try {
   eq("sans palier = comme avant (objectif)", (({ real, exit }) => [real, exit.kind])(P.posSim([bar(100.5, 99.5), bar(103.2, 101)], 0, 9, 1, 100, 103, 99, 2, [], false)), [6, "tp"]);
 } catch (e) { errors.push("posPlan : " + e.message); }
 
+// Checklist › Avant la session (sessCalc, extrait d'index.html) : heure de NY, news × killzones, avis, heures de fin du verrou, historique
+try {
+  const C = new Function(grab("sessCalc") + "; return sessCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`sessCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  eq("ny hiver", C.ny(Date.UTC(2026, 11, 7, 12, 42)), { ymd: "2026-12-07", min: 462, wd: 1 });
+  eq("ny été", C.ny(Date.UTC(2026, 6, 7, 12, 42)), { ymd: "2026-07-07", min: 522, wd: 2 });
+  eq("nyMs hiver / été / changement d'heure", [C.nyMs("2026-12-07", 570), C.nyMs("2026-07-07", 570), C.nyMs("2026-03-08", 420)], [Date.UTC(2026, 11, 7, 14, 30), Date.UTC(2026, 6, 7, 13, 30), Date.UTC(2026, 2, 8, 11, 0)]);
+  eq("toMin", [C.toMin("09:30"), C.toMin("9h30"), C.toMin("24:00"), C.toMin("7:5"), C.toMin("")], [570, 570, null, null, null]);
+  eq("evMin", [C.evMin("8:30 AM"), C.evMin("2:00 PM"), C.evMin("12:00 PM"), C.evMin("12:15 AM"), C.evMin("All day"), C.evMin("Tentative")], [510, 840, 720, 15, -1, null]);
+  eq("hm / isoWeek", [C.hm(470), C.hm(-5), C.isoWeek("2026-12-07"), C.isoWeek("2027-01-01")], ["7h50", "0h00", 50, 53]);
+  eq("qsFor (jours, inactives, vides)", C.qsFor([{ id: "a", t: "A ?" }, { id: "b", t: "B ?", on: false }, { id: "c", t: "C ?", days: [1, 3] }, { id: "d", t: " " }], 2).map((q) => q.id), ["a"]);
+  const news = [{ n: "CPI", i: "high", m: 510 }, { n: "ISM", i: "med", m: 600 }, { n: "FOMC", i: "high", m: 840 }, { n: "Élections", i: "high", m: -1 }];
+  const KZ = [{ id: "macros", n: "Macros AM", a: 470, b: 670 }, { id: "sbpm", n: "Silver Bullet PM", a: 840, b: 900 }, { id: "or", n: "Open Range", a: 570, b: 600 }];
+  eq("kzNews", C.kzNews(news, KZ, 15).map((c) => c.n + "@" + c.kz), ["CPI@Macros AM", "FOMC@Silver Bullet PM"]);
+  eq("kzNews bords du créneau", [C.kzNews([{ n: "X", i: "high", m: 570 }], [KZ[2]], 0).length, C.kzNews([{ n: "X", i: "high", m: 600 }], [KZ[2]], 0).length, C.kzNews([{ n: "X", i: "high", m: 556 }], [KZ[2]], 15).length], [1, 0, 1]);
+  const cfg = { qs: [{ id: "clair", t: "Tête claire ?", need: "yes", block: true, msg: "Tête pas claire." }, { id: "som", t: "Dormi ?", need: "yes", block: false, msg: "Fatigué." }, { id: "rev", t: "Revanche ?", need: "no", block: true, msg: "" }, { id: "ref", t: "Review ?", need: "ref" }], steps: { news: true, bias: true, liq: true, plan: true }, kz: KZ, newsPad: 15 };
+  const base = { qs: ["clair", "som", "rev", "ref"], ans: { clair: true, som: true, rev: false, ref: false }, bias: { w: "Haussier", d: "Haussier" }, liq: { dol: "PDH" }, plan: { kz: ["or"] } };
+  eq("avis prêt", C.verdict(base, cfg, { news }), { lvl: "ready", reasons: [] });
+  eq("réponse non bloquante → conditions", C.verdict({ ...base, ans: { ...base.ans, som: false } }, cfg, { news }).lvl, "cond");
+  eq("réponse bloquante → pas aujourd'hui (texte par défaut)", C.verdict({ ...base, ans: { ...base.ans, rev: true } }, cfg, { news }), { lvl: "stop", reasons: [{ sev: "stop", t: "« Revanche ? » : oui." }] });
+  eq("réflexion sans effet", C.verdict({ ...base, ans: { ...base.ans, ref: true } }, cfg, { news }).lvl, "ready");
+  eq("news rouge dans la killzone", C.verdict({ ...base, plan: { kz: ["macros"] } }, cfg, { news }).reasons.map((r) => r.t), ["CPI à 8h30 pendant Macros AM : pas de trade de 8h15 à 8h45."]);
+  eq("plan vide", C.verdict({ qs: [], ans: {} }, cfg, {}).reasons.map((r) => r.t), ["Biais HTF pas défini.", "Pas de DOL défini.", "Pas de killzone choisie."]);
+  eq("étapes désactivées", C.verdict({ qs: [], ans: {} }, { ...cfg, steps: { news: false, bias: false, liq: false, plan: false } }, {}).lvl, "ready");
+  eq("biais opposés = info", C.verdict({ ...base, bias: { w: "Haussier", d: "Baissier" } }, cfg, { news }).lvl, "ready");
+  eq("marché fermé", C.verdict(base, cfg, { news, day: { st: "closed", name: "Christmas" } }).reasons[0], { sev: "stop", t: "Marché fermé aujourd'hui (Christmas)." });
+  const now = C.nyMs("2026-12-07", 620), lc = { times: ["09:30", "11:10", "13:30", "16:00"], open: "07:00" }, fri = C.nyMs("2026-12-11", 620);
+  eq("heures de verrou", C.lockOpts(now, lc, 670).map((o) => o.label), ["Fin de ta killzone (11h10)", "13h30", "16h00", "Demain 7h00"]);
+  eq("verrou en cours : jamais plus court", C.lockOpts(now, lc, 670, C.nyMs("2026-12-07", 840)).map((o) => o.label), ["16h00", "Demain 7h00"]);
+  eq("prochaine séance un vendredi = lundi 7h00", [C.lockOpts(fri, lc, null).map((o) => o.label).pop(), C.ny(C.nextOpen(fri, lc))], ["Lundi 7h00", { ymd: "2026-12-14", min: 420, wd: 1 }]);
+  eq("heure saisie : aujourd'hui ou demain", [C.untilTxt(C.atNext(now, "14:45"), now), C.untilTxt(C.atNext(now, "08:00"), now), C.untilTxt(C.nyMs("2026-12-10", 420), now)], ["14h45", "demain 8h00", "jeudi 7h00"]);
+  const st = C.stats({ "2026-12-07": { fin: 1, lvl: "ready" }, "2026-12-04": { fin: 1, lvl: "stop" }, "2026-12-03": { fin: 0, lvl: "cond" }, "2026-12-05": { fin: 1, lvl: "cond" } }, "2026-12-07", 5);
+  eq("historique (jours de bourse, check-ins terminés)", [st.list.map((x) => x.lvl), st.done, st.ready, st.stop], [[null, null, null, "stop", "ready"], 2, 1, 1]);
+} catch (e) { errors.push("sessCalc : " + e.message); }
+
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
 for (const c of invoked) if (!handled.has(c)) errors.push(`IPC : preload appelle "${c}" sans ipcMain.handle dans main.js`);
