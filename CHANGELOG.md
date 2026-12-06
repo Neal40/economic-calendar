@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.131.2] — 2026-12-06
+### Ajouté
+- **Replay (page Graphique) : bouton 🎲 « Au hasard »** dans la fenêtre Replay. Il tire un jour de semaine au hasard dans tes données (de la 1re à la dernière bougie du symbole, avec des bougies ce jour-là) et garde l'heure choisie.
+
+### Corrigé
+- Fenêtre Replay : les champs MLL, DLL et frais tiennent dans la fenêtre (plus de barre de défilement horizontale).
+
 ## [1.131.1] — 2026-12-06
 ### Corrigé
 - **Mise à jour depuis l'app** : si tu cliques pendant que la nouvelle version est en train d'être publiée (« téléchargement impossible (HTTP 404) »), l'app attend et réessaie toute seule (jusqu'à 4 fois, toutes les 45 s) au lieu d'échouer.
