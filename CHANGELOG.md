@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.129.0] — 2026-12-06
+### Ajouté
+- **Page Graphique : mode Replay** (bouton **Replay** de la barre du haut). Choisis une date et une heure (New York) : les bougies s'arrêtent là, puis avancent avec la barre de replay. Tout le reste de la page marche pendant le replay : dessins, indicateurs, scripts Pine, plusieurs graphiques, onglets et mises en page.
+  - **Barre de replay flottante** : lecture / pause, pas suivant, pas précédent, retour au départ, vitesse (de 0,5 à 60 pas par seconde), pas du replay (1 s → 4 h), « Aller à » en cliquant sur la date, ✕ pour revenir au direct. Déplace-la par sa poignée ⋮⋮ (double-clic : en bas au centre).
+  - Raccourcis : **Maj+Espace** lecture / pause, **Maj+→** / **Maj+←** pas suivant / précédent.
+  - La bougie en cours se forme minute par minute (seconde par seconde avec un pas en secondes et des données 1 s), sur toutes les unités jusqu'au mensuel. Les nuits et les week-ends sont sautés.
+  - Les données viennent de tes fichiers de bougies (data_csv, Historique 2010+, synchro) : NQ, ES, MNQ et MES.
+  - Pendant le replay, le direct, les alertes et le compte démo sont en pause. Les ordres démo sur le replay arrivent à la prochaine étape.
+
 ## [1.128.0] — 2026-12-06
 ### Modifié
 - **Backtesteur, panneau Order épuré** : il garde le contrat, le type d'ordre (**Market, Limit, Stop** avec son prix), le nombre de contrats, Bid / Ask, la position, les quantités rapides, le Position Bracket et les boutons BUY / SELL / FLATTEN ALL / CANCEL ALL. Le bloc Risque %, Stop / Cible, Perte et Gain estimés, Breakeven auto, Tags, « Ouvrir le journal » et Presets est retiré : le SL et le TP se règlent en glissant leurs lignes sur le chart.

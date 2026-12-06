@@ -1043,6 +1043,14 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-llogo{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ga);color:#fff;font-size:9px;font-weight:700;margin-right:2px;align-self:center}
 .gr-pleg.gr-lbg .gr-lrow,.gr-pleg.gr-lbg .gr-lind{background:rgba(var(--lbgrgb,19,23,34),var(--lbga,.4));border-radius:4px;padding:1px 4px}
 #grRoot.light .gr-pleg.gr-lbg{--lbgrgb:255,255,255}
+/* v1.129 : barre de replay de la page Graphique (flottante, déplaçable) */
+.gr-rpbar{position:fixed;z-index:60;display:flex;align-items:center;gap:4px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:#131722;color:#d1d4dc;border:1px solid #2a2e39;box-shadow:0 10px 30px rgba(0,0,0,.5);font:13px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,sans-serif;white-space:nowrap}
+.gr-rpbar[hidden]{display:none}.gr-rpbar button{background:none;border:0;color:inherit;font:inherit;height:32px;min-width:30px;border-radius:7px;cursor:pointer}.gr-rpbar button:hover,.gr-rpbar .gr-rpt:hover{background:#2a2e39}
+.gr-rpbar .gr-rpp{width:36px;height:36px;border-radius:50%;background:#2962ff;color:#fff;font-size:15px}.gr-rpbar .gr-rpp:hover{background:#1e53e5}
+.gr-rpbar select{background:#1e222d;color:inherit;border:1px solid #2a2e39;border-radius:7px;height:30px;font:inherit;padding:0 4px;cursor:pointer}
+.gr-rpg{display:flex;align-items:center;justify-content:center;width:16px;height:30px;cursor:grab;color:#787b86;touch-action:none}.gr-rpg:active{cursor:grabbing}
+.gr-rpt{padding:0 8px;height:30px;line-height:30px;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;color:#fff}
+#grReplayBtn.on{color:#2962ff}
 .gr-cnav{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:flex;gap:4px;z-index:6;opacity:0;transition:opacity .15s;pointer-events:none}.gr-cnav button{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.9);color:#000;font-size:17px;font-weight:700;line-height:1;border:1px solid rgba(0,0,0,.18);box-shadow:0 1px 3px rgba(0,0,0,.25);backdrop-filter:blur(2px)}.gr-cnav button:hover{background:#fff;border-color:rgba(0,0,0,.35)}.gr-cnav button svg{stroke:#000;stroke-width:2.2}
 #grRoot.gr-nav-always .gr-cnav{opacity:1;pointer-events:auto}#grRoot.gr-nav-hover .gr-cell:hover .gr-cnav{opacity:1;pointer-events:auto}
 #grRoot.gr-scb-never #grBot [data-b=pct],#grRoot.gr-scb-never #grBot [data-b=log],#grRoot.gr-scb-never #grBot [data-b=auto]{display:none}#grRoot.gr-scb-hover #grBot [data-b=pct],#grRoot.gr-scb-hover #grBot [data-b=log],#grRoot.gr-scb-hover #grBot [data-b=auto]{opacity:0}#grRoot.gr-scb-hover #grBot:hover [data-b]{opacity:1}
@@ -13662,7 +13670,8 @@ class Feed {
     if (this.loading) return this.loading; if (this.ready && !force) return;
     this.loading = (async () => {
       try { this.err = ""; this.emit("loading");
-        const b = await histOf(this, null, INIT_N(this.iv)); this.bars = b; const s1 = ivSec(this.iv); this.done = HIST_1Y() && s1 >= 60 && s1 < 3600; this.ready = true; this.ver++; this.emit("reset"); // v1.81 : « 1 an » chargé d'un coup -> pas de chargement automatique au bord gauche (chaque ajout redessinait ~600 000 bougies et relançait les stratégies)
+        const b = RP.on ? await rpHist(this, INIT_N(this.iv)) : await histOf(this, null, INIT_N(this.iv)); this.bars = b; // v1.129 : en replay, bougies jusqu'à l'heure du replay
+        if (RP.on) this.rpT = RP.t; const s1 = ivSec(this.iv); this.done = HIST_1Y() && s1 >= 60 && s1 < 3600; this.ready = true; this.ver++; this.emit("reset"); // v1.81 : « 1 an » chargé d'un coup -> pas de chargement automatique au bord gauche (chaque ajout redessinait ~600 000 bougies et relançait les stratégies)
       } catch (e) { this.err = e.code === "login" ? "login" : String(e.message || e); this.ready = false; this.emit("error", this.err); }
       finally { this.loading = null; }
     })();
@@ -13678,6 +13687,7 @@ class Feed {
     return this.more;
   }
   async poll() {
+    if (RP.on) return; // v1.129 : pas de direct pendant le replay
     if (!this.ready || this.loading || this.polling) return; this.polling = true; this.lastPoll = Date.now();
     try { const got = await pollOf(this); if (!got || !got.length) return;
       const n0 = this.bars.length; this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
@@ -13687,6 +13697,21 @@ class Feed {
     finally { this.polling = false; }
   }
   last() { return this.bars[this.bars.length - 1] || null; }
+  // v1.129 : le replay avance (ou recule) -> bougies jusqu'à RP.t, la dernière en formation
+  async rpTick(prevT) {
+    if (!this.ready || this.loading) return; const iv = this.iv, kf = keyFn(iv);
+    try {
+      let got;
+      if (RP.t < prevT || this.rpT == null || (!ivIntra(iv) && kf.key(prevT) !== kf.key(RP.t)) || RP.t - prevT > 3 * 86400) return this.load(true); // recul, nouveau seau journalier ou grand saut : rechargement
+      if (rpSrc(this)) {
+        if (ivIntra(iv)) { const last = this.last(), d = ivSec(iv) < 60 ? 1 : 60, s0 = last ? last[0] : RP.t - ivSec(iv); got = aggregate(rpSlice(await rpFine(this.sym, d, s0, RP.t), s0, RP.t, d), iv); }
+        else got = await rpPart(this);
+      } else { const lim = this.last() ? this.last()[0] + 2 * ivSec(iv) : 0; if (RP.t > lim) return this.load(true); return; }
+      this.rpT = RP.t; if (!got || !got.length) return;
+      const n0 = this.bars.length; this.bars = mergeBars(this.bars, got, iv); const n1 = this.bars.length;
+      if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from: Math.max(0, n0 - 1), added: n1 - n0 });
+    } catch (e) { /* bougies indisponibles : le prochain pas réessaie */ }
+  }
 }
 function feedKey(sym, iv, opt) { return sym + "|" + iv + (opt ? `|${opt.set ? "s" : ""}${opt.badj ? "a" : ""}` : ""); }
 function getFeed(sym, iv, opt) { const o = SYM(sym).src === "tv" ? Object.assign({}, TV_DEF, opt || {}) : null, k = feedKey(sym, iv, o); let f = FEEDS.get(k); if (!f) { f = new Feed(sym, iv, o); FEEDS.set(k, f); } f.used = Date.now(); return f; }
@@ -13703,10 +13728,104 @@ let liveTimer = null;
 function liveLoop() { // direct : chaque flux affiché est relu à son rythme (1 s par défaut pour TopstepX)
   clearTimeout(liveTimer);
   const vis = document.getElementById("v-graphique"), on = vis && vis.classList.contains("on") && !document.hidden && STATE.mode !== "tv";
-  if (on) for (const f of FEEDS.values()) if (f.subs.size && f.spec.src !== "csv" && f.err !== "login" && Date.now() - f.lastPoll >= liveMs(f)) f.poll();
-  if (on || ALERTS_ON()) watchTick();
+  if (on && !RP.on) for (const f of FEEDS.values()) if (f.subs.size && f.spec.src !== "csv" && f.err !== "login" && Date.now() - f.lastPoll >= liveMs(f)) f.poll();
+  if (!RP.on && (on || ALERTS_ON())) watchTick();
   liveTimer = setTimeout(liveLoop, 500);
 }
+
+/* ---------- v1.129 : replay dans la page Graphique (étape 1 du Backtesteur sur le chart de la page Graphique) ----------
+   RP.t = heure du replay (unix). Les flux TopstepX (NQ, ES, MNQ, MES…) lisent les CSV (data_csv, Databento, synchro) jusqu'à RP.t :
+   bougies terminées depuis les fichiers, bougie en cours recalculée depuis le m1 (ou le 1 s) déjà clos. Autres sources : bougies terminées seulement.
+   Le direct, les alertes et le compte démo sont en pause pendant le replay. */
+const RP = { on: false, t: 0, t0: 0, play: false, spd: 1, step: 60, timer: null, fine: new Map(), busy: false };
+const rpSrc = (f) => !!f && f.spec && f.spec.src === "tsx" && HAS_CSV;
+function rpLo(a, t) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m][0] < t) lo = m + 1; else hi = m; } return lo; }
+// bougies fines closes à l'heure « to » (ouverture + durée <= to), à partir de « from »
+function rpSlice(a, from, to, d) { const out = []; for (let i = rpLo(a, from); i < a.length && a[i][0] + d <= to; i++) out.push(a[i]); return out; }
+// cache des bougies fines (d = 60 : m1, d = 1 : 1 s) d'un symbole, fenêtre élargie autour du replay
+async function rpFine(sym, d, a, z) {
+  const k = sym + "|" + d, c = RP.fine.get(k); if (c && a >= c.a && z <= c.z) return c.b;
+  const pad = d === 1 ? 2 * 3600 : 2 * 86400, A = Math.floor(a - pad), Z = Math.ceil(z + (d === 1 ? 6 * 3600 : 5 * 86400));
+  const b = (await csvRead(sym, d === 1 ? "1S" : "1", A, Z).catch(() => null)) || []; RP.fine.set(k, { a: A, z: Z, b }); return b;
+}
+// bougie en formation d'une unité journalière ou plus (D, W, M…) : séances terminées du seau (fichier D) + séance en cours (m1 clos)
+async function rpPart(f) {
+  const iv = f.iv, kf = keyFn(iv), ck = kf.key(RP.t), today = sessDate(RP.t);
+  const cur = rpSlice(await rpFine(f.sym, 60, RP.t - 26 * 3600, RP.t), RP.t - 26 * 3600, RP.t, 60).filter((b) => sessDate(b[0]) === today);
+  let days = [];
+  if (iv !== "1D") { const span = ivParse(iv).u === "W" ? 9 : 400; days = ((await csvRead(f.sym, "1D", RP.t - span * 86400, RP.t).catch(() => null)) || []).filter((b) => sessDate(b[0]) < today && kf.key(b[0]) === ck); }
+  return aggregate(days.concat(cur), iv);
+}
+// historique d'un flux en replay : bougies terminées avant le seau de RP.t + bougie en formation
+async function rpHist(f, n) {
+  const iv = f.iv, kf = keyFn(iv), ck = kf.key(RP.t), sec = ivSec(iv);
+  if (!rpSrc(f)) { const b = await histOf(f, RP.t + 1, n); return b.filter((x) => x[0] + sec <= RP.t); }
+  const hist = (await histTsx(f, RP.t + 1, n + 3)).filter((b) => b[0] <= RP.t && kf.key(b[0]) !== ck);
+  let part;
+  if (ivIntra(iv)) { const d = sec < 60 ? 1 : 60, s0 = typeof ck === "number" ? ck : RP.t - sec; part = aggregate(rpSlice(await rpFine(f.sym, d, s0, RP.t), s0, RP.t, d), iv); }
+  else part = await rpPart(f);
+  return mergeBars(hist.slice(-n), part, iv);
+}
+// heure suivante : un pas, en sautant les heures sans bougie (nuit, week-end) du symbole actif
+async function rpNextT() {
+  let t = RP.t + RP.step; const c = activeCell(); if (!c || !rpSrc(c.feed)) return t;
+  const d = RP.step < 60 ? 1 : 60, a = await rpFine(c.st.sym, d, RP.t - d, RP.t + RP.step), i = rpLo(a, RP.t - d + 1);
+  if (i < a.length && a[i][0] + d > t) t = Math.ceil((a[i][0] + d) / RP.step) * RP.step; return t;
+}
+async function rpGo(t) { // déplace le replay et met à jour les flux affichés
+  if (!RP.on || RP.busy) return; RP.busy = true; const prev = RP.t; RP.t = Math.max(0, Math.floor(t)); rpUI();
+  try { await Promise.all([...FEEDS.values()].filter((f) => f.subs.size).map((f) => f.rpTick(prev))); } finally { RP.busy = false; } rpUI();
+}
+const rpStepF = async () => rpGo(await rpNextT());
+const rpStepB = () => rpGo(RP.t - RP.step);
+const RP_SPD = [0.5, 1, 2, 3, 5, 10, 20, 30, 60];
+function rpPlay(on) { RP.play = !!on && RP.on; clearTimeout(RP.timer); rpUI(); if (!RP.play) return;
+  const loop = async () => { if (!RP.play) return; const t0 = performance.now(); await rpStepF(); if (!RP.play) return; RP.timer = setTimeout(loop, Math.max(0, 1000 / RP.spd - (performance.now() - t0))); };
+  loop(); }
+function rpReload() { RP.fine.clear(); FEEDS.forEach((f) => { f.ready = false; f.err = ""; f.rpT = null; f.done = false; }); CELLS.forEach((c) => c.bind()); }
+function rpStart(t) { RP.on = true; RP.t = RP.t0 = Math.floor(t); RP.play = false; ROOT.classList.add("gr-rp"); LS.set("gr-rp", { t0: RP.t0, step: RP.step, spd: RP.spd }); rpReload(); rpUI(); toast("Replay : " + rpFmt(RP.t) + " (heure de New York). Le direct, les alertes et le compte démo sont en pause."); }
+function rpStop() { rpPlay(false); RP.on = false; ROOT.classList.remove("gr-rp"); rpReload(); rpUI(); toast("Replay terminé : retour au direct."); }
+const rpFmt = (t) => { const o = {}; dtf(NYZ, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(t * 1000)).forEach((x) => (o[x.type] = x.value)); return `${o.day}/${o.month}/${o.year} ${o.hour}:${o.minute}${RP.step < 60 ? ":" + o.second : ""}`; };
+function rpAsk() { // choix de la date et de l'heure de départ (New York)
+  const c = activeCell(); let t0 = RP.on ? RP.t : NOW() - 86400;
+  if (!RP.on && c && c.DB && c.DB.length) { const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (r) t0 = tOfLi(c.DB, c.st.iv, (r.from + r.to) / 2); }
+  const ds = sessDate(t0), sv = LS.get("gr-rp", {}), hm = sv.hm || "09:30";
+  const d = dlg(RP.on ? "Replay : aller à" : "Replay", `<div class="gr-mut" style="margin-bottom:10px">Les bougies s'arrêtent à cette heure (New York) puis avancent avec la barre de replay. Dessins, indicateurs et mises en page restent actifs. Le replay lit les fichiers de bougies (data_csv, Historique 2010+, synchro) : NQ, ES, MNQ et MES.</div>
+    <div style="display:flex;gap:8px;align-items:center"><input type="date" class="gr-in" data-rd value="${ds}"><input type="time" class="gr-in" data-rh value="${hm}"></div>`, { w: 440, ok: RP.on ? "Aller" : "Lancer le replay",
+    onOk: (x) => { const dv = x.querySelector("[data-rd]").value, hv = x.querySelector("[data-rh]").value || "09:30"; if (!/^\d{4}-\d\d-\d\d$/.test(dv)) return false;
+      const [h, m] = hv.split(":").map(Number), t = nyTime(dv, h, m); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { hm: hv }));
+      if (RP.on) { rpPlay(false); RP.t = RP.t0 = t; rpReload(); rpUI(); } else rpStart(t); } });
+  return d; }
+// barre de replay flottante (poignée, lecture, pas, vitesse, aller à, quitter), position gardée dans « gr-rpbar »
+let rpBar = null;
+function rpUI() {
+  if (!RP.on) { if (rpBar) rpBar.hidden = true; const b = document.getElementById("grReplayBtn"); if (b) b.classList.remove("on"); return; }
+  const rb = document.getElementById("grReplayBtn"); if (rb) rb.classList.add("on");
+  if (!rpBar) {
+    rpBar = el("div", "gr-rpbar", `<span class="gr-rpg" title="Déplacer (double-clic : en bas au centre)"><svg viewBox="0 0 10 18" width="10" height="18"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="9" r="1.4"/><circle cx="7.5" cy="9" r="1.4"/><circle cx="2.5" cy="15" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/></g></svg></span>
+      <button data-rp="start" title="Revenir au départ du replay">⏮</button><button data-rp="back" title="Pas précédent (Maj+←)">◀</button><button data-rp="play" class="gr-rpp" title="Lecture / pause (Maj+Espace)">▶</button><button data-rp="fwd" title="Pas suivant (Maj+→)">▶|</button>
+      <select data-rp="spd" title="Vitesse (pas par seconde)">${RP_SPD.map((v) => `<option value="${v}">${String(v).replace(".", ",")}×</option>`).join("")}</select>
+      <select data-rp="step" title="Pas du replay">${[[1, "1s"], [5, "5s"], [15, "15s"], [60, "1m"], [300, "5m"], [900, "15m"], [3600, "1h"], [14400, "4h"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
+      <span class="gr-rpt" data-rp="go" title="Aller à une date"></span><button data-rp="x" title="Quitter le replay (retour au direct)">✕</button>`);
+    ROOT.append(rpBar);
+    rpBar.addEventListener("click", (e) => { const k = e.target.closest("[data-rp]"); if (!k || k.tagName === "SELECT") return; const a = k.dataset.rp;
+      if (a === "play") rpPlay(!RP.play); else if (a === "fwd") { rpPlay(false); rpStepF(); } else if (a === "back") { rpPlay(false); rpStepB(); } else if (a === "start") { rpPlay(false); rpGo(RP.t0); } else if (a === "go") { rpPlay(false); rpAsk(); } else if (a === "x") rpStop(); });
+    rpBar.addEventListener("change", (e) => { const a = e.target.dataset.rp; if (a === "spd") RP.spd = +e.target.value; if (a === "step") RP.step = +e.target.value; LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { spd: RP.spd, step: RP.step })); rpUI(); });
+    const g = rpBar.querySelector(".gr-rpg"), pos = () => { const P0 = LS.get("gr-rpbar", null), w = rpBar.offsetWidth || 560, h = rpBar.offsetHeight || 44, W = innerWidth, H = innerHeight;
+      const x = P0 ? P0.x : (W - w) / 2, y = P0 ? P0.y : H - h - 90; rpBar.style.left = clamp(x, 4, W - w - 4) + "px"; rpBar.style.top = clamp(y, 4, H - h - 4) + "px"; };
+    g.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); const dx = e.clientX - rpBar.offsetLeft, dy = e.clientY - rpBar.offsetTop; g.setPointerCapture(e.pointerId);
+      const mv = (ev) => { LS.set("gr-rpbar", { x: ev.clientX - dx, y: ev.clientY - dy }); pos(); }, up = () => { g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); }; g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up); });
+    g.addEventListener("dblclick", () => { LS.set("gr-rpbar", null); pos(); }); addEventListener("resize", pos); rpBar._pos = pos;
+  }
+  rpBar.hidden = false; rpBar._pos();
+  rpBar.querySelector("[data-rp=play]").textContent = RP.play ? "⏸" : "▶"; rpBar.querySelector("[data-rp=spd]").value = String(RP.spd); rpBar.querySelector("[data-rp=step]").value = String(RP.step);
+  rpBar.querySelector("[data-rp=go]").textContent = rpFmt(RP.t) + (RP.busy ? " …" : "");
+}
+{ const sv = LS.get("gr-rp", {}); if (sv.spd) RP.spd = +sv.spd; if (sv.step) RP.step = +sv.step; }
+// raccourcis : Maj+Espace = lecture / pause, Maj+→ / Maj+← = pas suivant / précédent (page Graphique, replay en cours)
+document.addEventListener("keydown", (e) => { if (!RP.on || !viewOn() || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+  if (e.code === "Space") { e.preventDefault(); e.stopPropagation(); rpPlay(!RP.play); } else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); rpPlay(false); rpStepF(); } else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); rpPlay(false); rpStepB(); } }, true);
+window.grReplay = { state: RP, start: (t) => rpStart(t), stop: () => rpStop(), go: (t) => rpGo(t), step: () => rpStepF() };
 
 /* ---------- indicateurs : calculs (tableaux) ---------- */
 const NA = NaN;
@@ -15499,7 +15618,7 @@ ROOT.innerHTML = `
   <div class="gr-ivs" id="grIvs"></div><button class="gr-tb gr-dd" id="grIvMore" title="Unité de temps">${ICO.chev}</button><i class="gr-sep"></i>
   <button class="gr-tb gr-ic" id="grTypeBtn" title="Type de graphique"></button><i class="gr-sep"></i>
   <button class="gr-tb" id="grIndBtn" title="Indicateurs (/)">${ICO.fx}<span>Indicateurs</span></button><button class="gr-tb gr-ic" id="grTplBtn" title="Modèles d'indicateurs">${ICO.tpl}</button><i class="gr-sep"></i>
-  <button class="gr-tb" id="grAlertBtn" title="Créer une alerte (Alt+Maj+N)">${ICO.bell}<span>Alerte</span></button><button class="gr-tb" id="grReplayBtn" title="Replay dans le Backtesteur">${ICO.replay}<span>Replay</span></button><i class="gr-sep"></i>
+  <button class="gr-tb" id="grAlertBtn" title="Créer une alerte (Alt+Maj+N)">${ICO.bell}<span>Alerte</span></button><button class="gr-tb" id="grReplayBtn" title="Replay : rejouer le marché depuis une date (bougies, dessins et indicateurs de la page)">${ICO.replay}<span>Replay</span></button><i class="gr-sep"></i>
   <button class="gr-tb gr-ic" id="grUndo" title="Annuler (Ctrl+Z)">${ICO.undo}</button><button class="gr-tb gr-ic" id="grRedo" title="Rétablir (Ctrl+Y)">${ICO.redo}</button>
   <span class="gr-fill"></span>
   <div class="gr-tvnav" id="grTvNav"><button class="gr-tb gr-ic" data-tv="back" title="Page précédente">${ICO.back}</button><button class="gr-tb gr-ic" data-tv="fwd" title="Page suivante">${ICO.fwd}</button><button class="gr-tb gr-ic" data-tv="reload" title="Recharger">${ICO.reload}</button><button class="gr-tb gr-ic" data-tv="home" title="Graphique TradingView">${ICO.home}</button><button class="gr-tb gr-ic" data-tv="window" title="Ouvrir dans une fenêtre">${ICO.extl}</button><span class="gr-tvsrc" id="grTvSrc"></span></div>
@@ -15697,7 +15816,7 @@ $r("#grTypeBtn").onclick = (e) => typeMenu(e.currentTarget);
 $r("#grIndBtn").onclick = () => openIndicators();
 $r("#grTplBtn").onclick = (e) => tplMenu(e.currentTarget);
 $r("#grAlertBtn").onclick = () => { const c = activeCell(); openAlert({ sym: c.st.sym, val: c.DB.length ? c.DB[c.DB.length - 1][4] : 0 }); };
-$r("#grReplayBtn").onclick = () => openReplay(activeCell());
+$r("#grReplayBtn").onclick = () => rpAsk(); // v1.129 : replay dans la page Graphique
 $r("#grUndo").onclick = () => undoRedo(false); $r("#grRedo").onclick = () => undoRedo(true);
 $r("#grGridBtn").onclick = (e) => gridMenu(e.currentTarget);
 $r("#grLayBtn").onclick = (e) => layoutMenu(e.currentTarget);
@@ -17266,6 +17385,7 @@ function sesLockTxt(L) {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }); return (d.format(new Date(+L.until)) === d.format(new Date()) ? "" : p.weekday + " ") + (+p.hour) + "h" + p.minute;
 }
 function paBlocked(o) {
+  if (RP.on) { toast("Replay en cours : les ordres démo sur le replay arrivent à la prochaine étape. Quitte le replay (✕) pour trader en démo.", true); return true; }
   const L = sesLock(); if (!L || !o) return false;
   const P = paLoad().pos[o.sym]; if (o.type === "market" && P && P.q && (o.side === "buy" ? P.q < 0 : P.q > 0) && o.qty <= Math.abs(P.q) + 1e-9) return false; // réduit la position : permis
   toast(`Verrou de session jusqu'à ${sesLockTxt(L)} (NY) : pas de nouvel ordre sur le compte démo. Fermer une position ou annuler un ordre reste possible.`, true); return true;
@@ -17301,6 +17421,7 @@ function paFromDraw(d, c) {
 
 /* ----- moteur : exécution des ordres en attente à chaque nouveau prix ----- */
 function paEngine() {
+  if (RP.on) return; // v1.129 : compte démo en pause pendant le replay (branché sur le replay à l'étape 2)
   const A = PA.A; if (!A) return; const syms = new Set([...grPaper.live(A).map((o) => o.sym), ...Object.keys(A.pos)]); let ch = false;
   for (const s of syms) { const px = paPx(s); if (!px) continue; const sp = px.ask - px.bid, pv = PA.prev.get(s), lo = fin(pv) ? Math.min(pv, px.bid) : px.bid, hi = fin(pv) ? Math.max(pv, px.bid) : px.bid; PA.prev.set(s, px.bid);
     const before = JSON.stringify(grPaper.live(A, s).map((o) => o.st)), f = grPaper.tick(A, s, lo, hi, sp, NOW(), paSpec(s));
