@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.135.0] — 2026-12-06
+### Modifié
+- **Backtesteur › Testing : onglets Sessions, Trades et Analytique refaits** sur le modèle de FX Replay.
+  - **Sessions** : choix de la session en haut, avec Nouvelle session, Analytique, Renommer, Dupliquer et Supprimer. La **fiche de la session** : nom, stratégie, actifs, dates, jours restants, « Aller au chart ▶ » et le solde en grand. Une **description** modifiable (✎), les graphiques **Équité**, **Performance par mois** et **Performance par jour** (lundi → vendredi), 6 chiffres (P&L total, win rate, risk / reward, gain ou perte moyen par mois, par semaine et par jour de trading), les **trades récents** et un bouton **Journal** qui ouvre ses trades. La liste de toutes les sessions reste en dessous.
+  - **Trades** : sens en pastilles (Achat vert, Vente rouge), type « Clôturé », résultat en pastille avec ↗ / ↙, **⤓ Exporter** les trades filtrés en CSV, ⟳ actualiser, et une **pagination** en bas (« « ‹ 1 2 3 › » ») avec 10 / 25 / 50 / 100 trades par page.
+  - **Analytique** : filtres en pastilles, **filtres actifs en puces** (× pour en retirer un, « Effacer les filtres »), cartes Performance / Drawdown / Simulation restylées, et trois nouvelles parties : **Performance par mois** (tableau par année en % du solde de départ), **Calendrier de performance** (P&L et nombre de trades de chaque jour, mois par mois) et **Fréquence des trades** (par jour de trading, par semaine, par mois).
+
 ## [1.134.0] — 2026-12-06
 ### Ajouté
 - Graphique : **Ctrl+A sélectionne tous les dessins** du graphique, ceux de l'arborescence d'objets (seulement ceux de la recherche si tu filtres). Ensuite Ctrl+C pour les copier, Suppr pour les retirer.
