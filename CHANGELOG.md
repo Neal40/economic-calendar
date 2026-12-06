@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.133.0] — 2026-12-06
+### Modifié
+- **Backtesteur › Testing › Tableau de bord refait**, sur le modèle de FX Replay, centré sur la page :
+  - En haut : 3 boutons compacts **Session de backtesting**, **Session prop firm** et **Replay libre** (replay d'une date sans session), et à droite le badge de ta **série de jours** (🔥). Clique dessus pour le détail jour / semaine / année et ton objectif d'heures.
+  - **Performance** : filtres en menus à droite (Toute l'activité / Backtesting / Prop firm, Depuis le début / Ce mois-ci / Cette semaine), 4 cases (**Temps investi** en j / h / min, **Temps historique rejoué** en ans / mois / jours, **Trades pris** avec la barre achats / ventes, **Win rate global** avec le P&L net), et les graphiques **Temps investi par mois**, **Win rate par mois** et **Trades par actif**. Sans donnée, un graphique grisé montre ce qui s'affichera.
+  - **Sessions récentes** : recherche, tri, compteur, et une ligne par session avec ▶ pour la reprendre, jours rejoués, dates, solde et P&L, actifs, **jours restants** jusqu'à la date de fin, et les boutons supprimer, renommer, analytique, dupliquer et **Résumé** (fenêtre avec les chiffres de la session).
+
 ## [1.132.0] — 2026-12-06
 ### Modifié
 - **Un seul backtesteur : le chart de la page Graphique.** « Créer la session », « Revenir au chart », « Backtesteur de base » et le bouton Chart du Backtesteur ouvrent le replay de la page Graphique. L'ancien chart du Backtesteur n'est plus ouvert.
