@@ -15655,7 +15655,7 @@ Cell.prototype.down = function (e) {
   const h = this.hit(x, y);
   /* v1.116.4 : Cmd (Mac) / Ctrl (Windows) + clic sur un dessin = l'ajouter / l'enlever de la sélection ; Cmd / Ctrl + glisser dans le vide = rectangle de sélection (comme TopstepX) */
   if (multiKey(e) && (!def || DS.tool === "cross")) { stopEv(e);
-    if (h) { const id = h.d.id; if (DS.sel && DS.sel !== id) TSEL.add(DS.sel); if (TSEL.has(id)) { TSEL.delete(id); const nx = [...TSEL][0]; DS.sel = nx || null; } else { TSEL.add(id); DS.sel = id; } if (TSEL.size === 1) TSEL.clear(); hideFloat(); CELLS.forEach((cc) => cc.redraw()); refreshTree(); return; }
+    if (h) { const id = h.d.id; if (DS.sel && DS.sel !== id) TSEL.add(DS.sel); if (TSEL.has(id)) { TSEL.delete(id); const nx = [...TSEL][0]; DS.sel = nx || null; } else { TSEL.add(id); DS.sel = id; } if (TSEL.size === 1) TSEL.clear(); floatSel(); CELLS.forEach((cc) => cc.redraw()); refreshTree(); return; }
     DS.box = { cell: this, x0: x, y0: y, x1: x, y1: y, add: !!DS.sel }; this.capture(); return; }
   if (h && TSEL.size > 1 && TSEL.has(h.d.id) && !h.h && !DS.lockAll) { stopEv(e); const M = [...TSEL].map((id) => (findD(id) || {}).d).filter((q) => q && !q.lock && !q.anch); DS.sel = h.d.id;
     DS.drag = { cell: this, d: h.d, h: null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), orig: JSON.parse(JSON.stringify(h.d.p)), grp: M.map((q) => ({ d: q, o: JSON.parse(JSON.stringify(q.p)) })), moved: false }; this.capture(); return; }
@@ -15722,7 +15722,7 @@ Cell.prototype.up = function (e) {
     if (!b.add) TSEL.clear(); else if (DS.sel) TSEL.add(DS.sel);
     drawsOf(this.st.sym).forEach((d) => { if (this.visibleD(d) && !d.hide && inBox(d)) TSEL.add(d.id); });
     const ids = [...TSEL]; if (!ids.length) { selectD(null); return; } if (ids.length === 1) { const f = findD(ids[0]); TSEL.clear(); if (f) selectD(f.d, this); return; }
-    DS.sel = ids[ids.length - 1]; hideFloat(); CELLS.forEach((cc) => cc.redraw()); refreshTree(); toast(ids.length + " dessins sélectionnés (Suppr pour les retirer, clic droit pour les actions)"); return; }
+    DS.sel = ids[ids.length - 1]; floatSel(); CELLS.forEach((cc) => cc.redraw()); refreshTree(); toast(ids.length + " dessins sélectionnés : la barre change leur couleur et leur style, Suppr les retire, clic droit pour les autres actions"); return; }
   const g = DS.drag; if (g && g.cell === this) { DS.drag = null; if (g.moved) drawChanged(g.d); }
 };
 /** v1.116.4 : touche de sélection multiple = Cmd sur Mac (Ctrl+clic = clic droit sur Mac), Ctrl ailleurs */
@@ -16673,28 +16673,36 @@ const FI = (() => { const v = (d) => `<svg viewBox="0 0 28 28" width="28" height
 const DASH = { 0: "", 2: "5 3", 1: "1 3" };
 function showFloat(d) {
   const f = $r("#grFloat"), def = T[d.tool]; if (!def || STATE.mode === "tv") return; const s = d.s || {};
-  const TXT = ["text", "note", "emoji", "plabel", "callout", "pnote", "pin"], hasF = "f" in s || "tp" in s, hasW = "w" in s && !TXT.includes(d.tool), hasT = !!(def.txt || d.tool === "text" || "tc" in s);
+  const TXT = ["text", "note", "emoji", "plabel", "callout", "pnote", "pin"];
+  // v1.137.2 : plusieurs dessins sélectionnés (arborescence, Ctrl + clic, Ctrl+A) = la barre change tous ceux qui ont la propriété, plus seulement le premier cliqué
+  const grp = () => { const L = selDraws(); return L.length > 1 && L.some((x) => x.id === d.id) ? [d].concat(L.filter((x) => x.id !== d.id)) : [d]; };
+  const okF = (x) => !!x.s && ("f" in x.s || "tp" in x.s), okW = (x) => !!x.s && "w" in x.s && !TXT.includes(x.tool), okT = (x) => !!(x.s && ((T[x.tool] || {}).txt || x.tool === "text" || "tc" in x.s || x.txt));
+  const G = grp(), dF = G.find(okF), dW = G.find(okW), dT = G.find(okT), hasF = !!dF, hasW = !!dW, hasT = !!dT;
   const col = (k, ic, v, t) => `<label class="gr-fcol" title="${t}">${ic}<i style="background:${E(v || "transparent")}"></i><input type="color" data-fk="${k}" data-v="${E(v || "")}" value="${hex6(v)}"></label>`;
   f.innerHTML = `<span class="gr-fgrip" title="Déplacer">${FI.grip}</span>
     <button class="gr-fb" data-fa="tpl" title="Modèles">${FI.tpl}</button>
-    ${col("c", FI.pen, s.c || "#2962ff", "Couleur de la ligne")}${hasF ? col("f", FI.fill, s.f || s.tp, "Couleur de fond") : ""}${hasT ? col("tc", FI.txt, s.tc || s.c, "Couleur du texte") : ""}
-    ${hasW ? `<button class="gr-fwb" data-fa="w" title="Épaisseur de ligne">${FI.ln(Math.min(+s.w || 1, 3))}<span>${+s.w || 1}px</span></button><button class="gr-fwb" data-fa="d" title="Style de ligne">${FI.ln(1, DASH[(s.lv ? s.ld : s.d) || 0])}</button>` : ""}
+    ${col("c", FI.pen, s.c || "#2962ff", "Couleur de la ligne")}${hasF ? col("f", FI.fill, dF.s.f || dF.s.tp, "Couleur de fond") : ""}${hasT ? col("tc", FI.txt, dT.s.tc || dT.s.c, "Couleur du texte") : ""}
+    ${hasW ? `<button class="gr-fwb" data-fa="w" title="Épaisseur de ligne">${FI.ln(Math.min(+dW.s.w || 1, 3))}<span>${+dW.s.w || 1}px</span></button><button class="gr-fwb" data-fa="d" title="Style de ligne">${FI.ln(1, DASH[(dW.s.lv ? dW.s.ld : dW.s.d) || 0])}</button>` : ""}
     <button class="gr-fb" data-fa="set" title="Configurations">${FI.set}</button><button class="gr-fb" data-fa="alert" title="Ajouter une alerte">${FI.alert}</button>
     <button class="gr-fb" data-fa="lock" title="${d.lock ? "Déverrouiller" : "Verrouiller"}">${d.lock ? ICO.lock : ICO.unlock}</button><button class="gr-fb" data-fa="del" title="Retirer (Suppr)">${ICO.trash}</button><button class="gr-fb" data-fa="more" title="Plus">${FI.more}</button>`;
   f.hidden = false; const pos = LS.get("gr-floatpos", null); if (pos) { f.style.left = pos[0] + "px"; f.style.top = pos[1] + "px"; f.style.transform = "none"; }
   f.oninput = (e) => { const k = e.target.dataset.fk; if (!k) return; snapOnce(d); const v = e.target.value, a = e.target.dataset.a != null ? +e.target.dataset.a : null, withA = (old, def = 1) => { const o = a != null ? a : (old ? alphaOf(old) : def); return o < 0.999 ? alpha(v, +o.toFixed(2)) : v; };
-    if (k === "c") { d.s.c = withA(d.s.c); if (d.tool === "text") d.s.tc = v; } else if (k === "tc") d.s.tc = withA(d.s.tc); else if (k === "f") { if ("tp" in d.s) d.s.tp = withA(d.s.tp); else d.s.f = withA(d.s.f, 0.2); } const i = e.target.parentNode.querySelector("i"); if (i) i.style.background = v; drawChanged(); };
+    grp().forEach((x) => { const xs = x.s || (x.s = {});
+      if (k === "c") { xs.c = withA(xs.c); if (x.tool === "text") xs.tc = v; } else if (k === "tc") { if (okT(x)) xs.tc = withA(xs.tc); } else if (k === "f") { if ("tp" in xs) xs.tp = withA(xs.tp); else if ("f" in xs) xs.f = withA(xs.f, 0.2); } });
+    const i = e.target.parentNode.querySelector("i"); if (i) i.style.background = v; drawChanged(); };
   f.onchange = () => { delete d._snap; showFloat(d); };
   f.onclick = (e) => { const a = e.target.closest("[data-fa]"); if (!a) return; const act = a.dataset.fa, c = CELLS.find((x) => undOf(x.st.sym) === d.sym) || activeCell();
-    if (act === "set") openDrawSettings(d, c); if (act === "lock") { d.lock = !d.lock; drawChanged(d); showFloat(d); } if (act === "del") deleteSel(); if (act === "alert") openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p });
-    if (act === "w") menuAt(a, [1, 2, 3, 4].map((w) => ({ t: w + "px", ic: FI.ln(w), on: (+d.s.w || 1) === w, f: () => { snap(); d.s.w = w; drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" });
-    if (act === "d") menuAt(a, [["0", "Ligne"], ["2", "Tirets"], ["1", "Pointillés"]].map(([v, n]) => ({ t: n, ic: FI.ln(1.4, DASH[v]), on: String((d.s.lv ? d.s.ld : d.s.d) || 0) === v, f: () => { snap(); d.s[d.s.lv ? "ld" : "d"] = +v; drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" }); // v1.106.1 : Fibonacci / niveaux = style des lignes de niveaux (s.ld)
-    if (act === "more") { const r = a.getBoundingClientRect(); drawMenu(d, c, r.left, r.bottom + 4); } if (act === "tpl") menuAt(a, tplItems(d, () => showFloat(d))); };
+    if (act === "set") openDrawSettings(d, c); if (act === "lock") { const v = !d.lock; grp().forEach((x) => (x.lock = v)); drawChanged(d); showFloat(d); } if (act === "del") deleteSel(); if (act === "alert") openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p });
+    if (act === "w") menuAt(a, [1, 2, 3, 4].map((w) => ({ t: w + "px", ic: FI.ln(w), on: (+dW.s.w || 1) === w, f: () => { snap(); grp().filter(okW).forEach((x) => (x.s.w = w)); drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" });
+    if (act === "d") menuAt(a, [["0", "Ligne"], ["2", "Tirets"], ["1", "Pointillés"]].map(([v, n]) => ({ t: n, ic: FI.ln(1.4, DASH[v]), on: String((dW.s.lv ? dW.s.ld : dW.s.d) || 0) === v, f: () => { snap(); grp().filter(okW).forEach((x) => (x.s[x.s.lv ? "ld" : "d"] = +v)); drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" }); // v1.106.1 : Fibonacci / niveaux = style des lignes de niveaux (s.ld)
+    if (act === "more") { const r = a.getBoundingClientRect(); drawMenu(d, c, r.left, r.bottom + 4); } if (act === "tpl") menuAt(a, tplItems(d, () => showFloat(d), grp().filter((x) => x.tool === d.tool))); };
   f.querySelector(".gr-fgrip").onpointerdown = (e) => { e.preventDefault(); const r = f.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), x0 = e.clientX - r.left, y0 = e.clientY - r.top; f.style.transform = "none";
     const mv = (ev) => { f.style.left = clamp(ev.clientX - pr.left - x0, 0, pr.width - 120) + "px"; f.style.top = clamp(ev.clientY - pr.top - y0, 0, pr.height - 30) + "px"; }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); LS.set("gr-floatpos", [parseInt(f.style.left), parseInt(f.style.top)]); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); };
 }
 const snapOnce = (d) => { if (!d._snap) { snap(); d._snap = 1; } };
 function hideFloat() { const f = $r("#grFloat"); if (f) f.hidden = true; }
+/** v1.137.2 : la barre flottante suit la sélection (un ou plusieurs dessins : elle agit sur tous, voir showFloat) */
+function floatSel() { const d = selD(); if (d) showFloat(d); else hideFloat(); }
 function deleteSel() { if (TSEL.size > 1) { const M = [...TSEL].map((id) => findD(id)).filter((f) => f && !f.d.lock); if (DS.lockAll || !M.length) { toast("Dessins verrouillés"); return; } snap(); M.forEach((f) => { const g = findD(f.d.id); if (g) g.list.splice(g.i, 1); }); selectD(null); drawChanged(); return; } const d = selD(); if (!d) return; if (d.lock || DS.lockAll) { toast("Dessin verrouillé"); return; } snap(); const f = findD(d.id); if (f) f.list.splice(f.i, 1); selectD(null); drawChanged(); }
 function cloneD(d, c) { snap(); const cp = stampD(JSON.parse(JSON.stringify(d)), c, true); cp.id = uid(); delete cp.lock; delete cp.anch; const G = c.geo(); cp.p = cp.p.map((q) => ({ t: G.tOfL(G.li(q.t) + 5), p: q.p })); drawsOf(c.st.sym).push(cp); selectD(cp, c); drawChanged(cp); }
 /* liste triable dans une fenêtre : glisser une ligne pour changer l'ordre, renommer, supprimer (modèles de dessins, mises en page) */
@@ -16722,12 +16730,12 @@ function tplManage(tool, d) { sortDlg("Modèles · " + (T[tool] ? T[tool].n : to
   del: (k) => tplDel(tool, k), open: d ? (k) => { const st = tplOf(tool)[k]; if (st) tplApply(d, st); } : null }); }
 function tplSave(tool, name, st) { const all = tplAll(), had = !!(all[tool] && all[tool][name]); all[tool] = all[tool] || {}; all[tool][name] = JSON.parse(JSON.stringify(st)); LS.set("gr-tpl", all); toast((had ? "Modèle « " + name + " » remplacé" : "Modèle « " + name + " » enregistré") + " (" + (T[tool] ? T[tool].n : tool) + ")"); }
 function tplDel(tool, name) { const all = tplAll(); if (!all[tool]) return; delete all[tool][name]; if (!Object.keys(all[tool]).length) delete all[tool]; LS.set("gr-tpl", all); toast("Modèle « " + name + " » supprimé"); }
-function tplApply(d, st) { snap(); const x = JSON.parse(JSON.stringify(st)), txt = x._txt, nm = x._name; delete x._txt; delete x._name; d.s = Object.assign({}, d.s, x); if (txt != null) d.txt = txt; if (nm) d.name = nm;
+function tplApply(d, st, noSnap) { if (!noSnap) snap(); const x = JSON.parse(JSON.stringify(st)), txt = x._txt, nm = x._name; delete x._txt; delete x._name; d.s = Object.assign({}, d.s, x); if (txt != null) d.txt = txt; if (nm) d.name = nm;
   if ((d.tool === "long" || d.tool === "short") && x.tpT > 0 && x.slT > 0 && d.p.length >= 3) { const tick = (SYM(d.sym) || {}).tick || 0.25, k = d.tool === "long" ? 1 : -1, e = d.p[0].p; d.p[1].p = e + k * x.tpT * tick; d.p[2].p = e - k * x.slT * tick; }
   drawChanged(d); }
 const tplStyle = (d) => Object.assign({}, JSON.parse(JSON.stringify(d.s)), d.txt ? { _txt: d.txt } : {}, d.name ? { _name: d.name } : {}); // v1.104 : le titre renommé est gardé dans le modèle
-function tplItems(d, after) { const tpl = tplOf(d.tool), names = tplNames(d.tool), done = () => after && after();
-  return [names.length ? "h:Mes modèles" : null, ...names.map((n) => ({ t: n, f: () => { tplApply(d, tpl[n]); done(); }, del: () => tplDel(d.tool, n) })), names.length ? "-" : null,
+function tplItems(d, after, list) { const tpl = tplOf(d.tool), names = tplNames(d.tool), done = () => after && after(); // list = dessins sélectionnés du même outil (barre flottante) : le modèle s'applique à tous, une seule étape d'annulation
+  return [names.length ? "h:Mes modèles" : null, ...names.map((n) => ({ t: n, f: () => { if (list && list.length > 1) { snap(); list.forEach((x) => tplApply(x, tpl[n], true)); } else tplApply(d, tpl[n]); done(); }, del: () => tplDel(d.tool, n) })), names.length ? "-" : null,
     { t: "Enregistrer le modèle sous…", f: () => askText("Nom du modèle (" + T[d.tool].n + ")", names[0] || "Mon modèle", (n) => tplSave(d.tool, n, tplStyle(d))) },
     names.length ? { t: "Remplacer un modèle", sub: names.map((n) => ({ t: n, f: () => tplSave(d.tool, n, tplStyle(d)) })) } : null,
     names.length ? { t: "Renommer un modèle", sub: names.map((n) => ({ t: n, f: () => askText("Renommer le modèle", n, (m) => { if (m === n) return; const all = tplAll(); all[d.tool][m] = all[d.tool][n]; delete all[d.tool][n]; LS.set("gr-tpl", all); toast("Modèle renommé"); }) })) } : null,
@@ -17132,8 +17140,8 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
       // v1.104 : double-clic sur le nom = renommer (le 1er clic redessine l'arborescence, donc le dblclick natif se perdait)
       const now = Date.now(); if (!e.ctrlKey && !e.metaKey && !e.shiftKey && treeClk.id === id && now - treeClk.t < 500 && e.target.closest("[data-tn]")) { treeClk = {}; const tn = P.querySelector(`[data-tn="${id}"]`); if (tn) rename(tn, dName(f.d), (n) => { snap(); if (n && n !== (T[f.d.tool] || {}).n) f.d.name = n; else delete f.d.name; drawChanged(); }); return; }
       treeClk = { id, t: now };
-      if (e.ctrlKey || e.metaKey) { if (TSEL.has(id)) TSEL.delete(id); else TSEL.add(id); if (DS.sel && DS.sel !== id) TSEL.add(DS.sel); treeLast = id; renderTree(); return; }
-      if (e.shiftKey && (treeLast || DS.sel)) { const rows = [...P.querySelectorAll(".gr-tdr")].map((r) => r.dataset.d), a = rows.indexOf(treeLast || DS.sel), b = rows.indexOf(id); if (a >= 0 && b >= 0) rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => TSEL.add(x)); renderTree(); return; }
+      if (e.ctrlKey || e.metaKey) { if (TSEL.has(id)) { TSEL.delete(id); if (DS.sel === id) DS.sel = [...TSEL][0] || null; } else { TSEL.add(id); if (!DS.sel) DS.sel = id; } if (DS.sel && DS.sel !== id) TSEL.add(DS.sel); if (TSEL.size === 1) TSEL.clear(); treeLast = id; CELLS.forEach((cc) => cc.redraw()); renderTree(); floatSel(); return; }
+      if (e.shiftKey && (treeLast || DS.sel)) { const rows = [...P.querySelectorAll(".gr-tdr")].map((r) => r.dataset.d), a = rows.indexOf(treeLast || DS.sel), b = rows.indexOf(id); if (a >= 0 && b >= 0) rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => TSEL.add(x)); if (!DS.sel) DS.sel = id; CELLS.forEach((cc) => cc.redraw()); renderTree(); floatSel(); return; }
       TSEL.clear(); treeLast = id; treeRev = id; selectD(f.d, c); } }; // v1.107 : un clic sélectionne seulement (aller au dessin = clic droit › Aller à)
   P.ondblclick = (e) => { if (P.querySelector(".gr-tren")) return; const tn = e.target.closest("[data-tn]"), gn = e.target.closest("[data-gn]");
     if (gn) { const grp = G.find((x) => x.id === gn.dataset.gn); if (grp) rename(gn, grp.name, (n) => dGroupsSet(u, dGroups(u).map((x) => (x.id === grp.id ? Object.assign({}, x, { name: n || x.name }) : x)))); return; }
@@ -17394,8 +17402,8 @@ function selDraws() { const S = new Set(TSEL); if (DS.sel) S.add(DS.sel); const 
 function selectAllD() { const c = curC(); if (!c) return; let L = drawsOf(c.st.sym).filter((d) => c.syncOk(d)); const q = STATE.panel === "tree" ? treeQ.trim().toLowerCase() : "";
   if (q) L = L.filter((d) => dName(d).toLowerCase().includes(q) || (T[d.tool] && T[d.tool].n.toLowerCase().includes(q)));
   if (!L.length) { toast("Aucun dessin sur ce graphique"); return; } if (L.length === 1) { selectD(L[0], c); return; }
-  TSEL.clear(); L.forEach((d) => TSEL.add(d.id)); DS.sel = L[L.length - 1].id; hideFloat(); CELLS.forEach((cc) => cc.redraw()); refreshTree();
-  toast(`${L.length} dessins sélectionnés : Ctrl+C pour les copier, Suppr pour les retirer`); }
+  TSEL.clear(); L.forEach((d) => TSEL.add(d.id)); DS.sel = L[L.length - 1].id; floatSel(); CELLS.forEach((cc) => cc.redraw()); refreshTree();
+  toast(`${L.length} dessins sélectionnés : la barre change leur couleur et leur style, Ctrl+C les copie, Suppr les retire`); }
 /** copie un ou plusieurs dessins, avec le nom de leur dossier pour le retrouver (ou le recréer) là où on les colle */
 function copyDraws(S, c) { S = (S || selDraws()).filter(Boolean); c = c || curC(); if (!S.length) return false; const groups = {};
   S.forEach((d) => { if (!d.grp || groups[d.grp]) return; const k = Object.keys(DRAW).find((x) => DRAW[x].includes(d)), g = k ? dGroups(k).find((x) => x.id === d.grp) : null; if (g) groups[d.grp] = g.name; });
@@ -17423,7 +17431,7 @@ function pasteDraws(c) { const clip = DS.clip; c = c || curC(); if (!clip || cli
   if (other || (same && out.length === 1)) clipPlace({ p: [].concat(...out.map((d) => d.p)), _from: from }, c);
   if (made) dGroupsSet(u, GR); out.forEach((cp) => list.push(cp));
   if (out.length === 1) { selectD(out[0], c); drawChanged(out[0]); return; }
-  TSEL.clear(); out.forEach((d) => TSEL.add(d.id)); DS.sel = out[out.length - 1].id; hideFloat(); drawChanged(); toast(`${out.length} dessins collés (Ctrl+Z pour annuler)`); }
+  TSEL.clear(); out.forEach((d) => TSEL.add(d.id)); DS.sel = out[out.length - 1].id; drawChanged(); floatSel(); toast(`${out.length} dessins collés (Ctrl+Z pour annuler)`); }
 const KDEF = [
   ["reset", "Recentrer / réinitialiser le graphique", ["Alt+R"], () => resetChart(curC())], ["rth", "Basculer ETH / RTH", ["Alt+Shift+E"], toggleRTH], ["goto", "Aller à la date", ["Alt+G", "Ctrl+G"], openGoto],
   ["line", "Ligne ⇄ bougies", ["Alt+L"], () => { const c = curC(); targets("iv").forEach((x) => x.setType(c.st.type === "line" ? (c.st.prevType || "candles") : (c.st.prevType = c.st.type, "line"))); }],

@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.138.1] — 2026-12-06
+### Corrigé
+- Graphique : avec plusieurs dessins sélectionnés (arborescence, Ctrl + clic, Ctrl+A ou rectangle de sélection), la barre flottante change maintenant tous les dessins d'un coup : couleur de la ligne, du texte et du fond, épaisseur, style de ligne, verrou et modèles. Avant, seul le premier dessin cliqué changeait. Un seul Ctrl+Z annule le changement sur tous.
+- La barre flottante reste affichée quand plusieurs dessins sont sélectionnés (elle disparaissait avec Ctrl + clic sur le graphique, Ctrl+A ou le rectangle de sélection).
+
 ## [1.138.0] — 2026-12-06
 ### Modifié
 - **Replay : « Aller à » se personnalise.** Le bouton « Personnaliser… » du menu ↪ ouvre une fenêtre où tu peux :
