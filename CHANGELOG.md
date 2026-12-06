@@ -2,6 +2,26 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.137.0] — 2026-12-06
+### Ajouté
+- **Replay du Backtesteur : bouton du pas** (ex. « 5m ▾ ») dans la barre de replay, comme sur FX Replay :
+  - **Synchro avec le graphique** : le pas suit l'unité du graphique actif. En 15m, chaque pas avance de 15 minutes.
+  - **Afficher les heures de marché fermé** : les pas ne sautent plus les nuits et les week-ends sans bougie.
+  - Liste des pas : 1s, 5s, 15s, 30s, 1m, 3m, 5m, 10m, 15m, 30m, 1h, 4h, 1D.
+- **Replay : bouton ↪ « Aller à »**, avec ses raccourcis clavier :
+  - Ouverture du jour suivant (18:00 NY) : **Y**.
+  - Prochaine séance (Asie, Londres ou New York) : **Z**.
+  - Début de la séance de New York (9:30) : **N**.
+  - Début de la séance de Londres (2:00 NY) : **L**.
+  - « Heures personnalisées… » : ajoute tes propres heures avec une touche (ex. « 08:30 C »).
+
+### Corrigé
+- Une session de backtest s'ouvre bien à sa date. Avant, le graphique restait parfois sur les bougies d'aujourd'hui.
+- En replay, l'horloge du bas affiche l'heure du replay, avec le bon décalage (UTC−4 ou UTC−5 selon la date).
+- Plusieurs graphiques (ex. NQ et ES) avancent ensemble. Un graphique d'un autre onglet se recale à l'heure du replay quand tu y reviens.
+- Les notifications du graphique s'affichent en bas à gauche, alignées, sans doublon.
+- **Breakeven** : un trade sorti au prix d'entrée compte comme BE, même si les frais le rendent légèrement négatif. Il n'entre plus dans le win rate : un BE puis un TP donnent 100 %, et non 50 %.
+
 ## [1.136.1] — 2026-12-06
 ### Ajouté
 - App Windows / Mac : le Calendrier Économique lit aussi chez Forex Factory **les deux semaines suivantes**, deux fois par jour au plus. Tu vois les news à venir avant le dimanche, avec les mêmes règles que pour la semaine en cours.

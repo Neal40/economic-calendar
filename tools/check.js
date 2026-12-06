@@ -331,6 +331,8 @@ try {
   eq("collect doublons", T.map((t) => t.key), ["ses:x1:1", "ses:x1:2", "base:base:3"]);
   eq("collect $ % R", [T[0].R, T[0].pct, T[1].R, T[2].R, T[2].pct], [197.2 / 200, 197.2 / 50000, -102.8 / 100, null, 2.2 / 100000]);
   eq("outcome", T.map((t) => N.outcome(t)), ["w", "l", "w"]); eq("outcome sans stop", N.outcome({ R: null, pnl: 0.5 }), "be"); eq("outcome breakeven R", N.outcome({ R: 0.08, pnl: 16 }), "be");
+  { const be = tr(20, "Long", 100, 100, 1e9, -2.8, 10), tp = tr(21, "Long", 100, 110, 1e9 + 900, 197.2, 10); // v1.137 : sortie au prix d'entrée = BE (même négatif à cause des frais) ; BE + 1 TP = 100 % de win rate
+    eq("outcome BE frais", N.outcome(be), "be"); const sb = N.stats(N.collect([{ type: "ses", id: "z", name: "Z", start: 50000, trades: [be, tp] }], CT)); eq("stats BE + TP", [sb.wins, sb.losses, sb.be, sb.wr], [1, 0, 1, 1]); }
   const f = (o) => N.filter(T, { dayOf: day, ...o }).map((t) => t.key.split(":")[2]);
   eq("filter", [f({}), f({ src: [] }), f({ src: ["base:base"] }), f({ side: "Short" }), f({ res: "w" }), f({ strat: ["sb am"] }), f({ q: "TROP" }), f({ q: "fvg" }), f({ from: day(1e9 + 7800), to: day(1e9 + 7800) })],
     [["1", "2", "3"], [], ["3"], ["2"], ["1", "3"], ["1", "2"], ["2"], ["2"], ["1", "2", "3"]]);
