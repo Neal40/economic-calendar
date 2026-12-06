@@ -1046,7 +1046,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 /* v1.129 : barre de replay de la page Graphique (flottante, déplaçable) */
 .gr-rpbar{position:fixed;z-index:60;display:flex;align-items:center;gap:4px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:#131722;color:#d1d4dc;border:1px solid #2a2e39;box-shadow:0 10px 30px rgba(0,0,0,.5);font:13px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,sans-serif;white-space:nowrap}
 .gr-rpbar[hidden]{display:none}.gr-rpbar button{background:none;border:0;color:inherit;font:inherit;height:32px;min-width:30px;border-radius:7px;cursor:pointer}.gr-rpbar button:hover,.gr-rpbar .gr-rpt:hover{background:#2a2e39}
-.gr-rpbar .gr-rpp{width:36px;height:36px;border-radius:50%;background:#2962ff;color:#fff;font-size:15px}.gr-rpbar .gr-rpp:hover{background:#1e53e5}
+.gr-rpbar button.on{background:#2a2e39;box-shadow:inset 0 0 0 1px #5b6cff}.gr-rpbar .gr-rpp{width:36px;height:36px;border-radius:50%;background:#2962ff;color:#fff;font-size:15px}.gr-rpbar .gr-rpp:hover{background:#1e53e5}
 .gr-rpbar select{background:#1e222d;color:inherit;border:1px solid #2a2e39;border-radius:7px;height:30px;font:inherit;padding:0 4px;cursor:pointer}
 .gr-rpg{display:flex;align-items:center;justify-content:center;width:16px;height:30px;cursor:grab;color:#787b86;touch-action:none}.gr-rpg:active{cursor:grabbing}
 .gr-rpt{padding:0 8px;height:30px;line-height:30px;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;color:#fff}
@@ -1066,7 +1066,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-cnav{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:flex;gap:4px;z-index:6;opacity:0;transition:opacity .15s;pointer-events:none}.gr-cnav button{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.9);color:#000;font-size:17px;font-weight:700;line-height:1;border:1px solid rgba(0,0,0,.18);box-shadow:0 1px 3px rgba(0,0,0,.25);backdrop-filter:blur(2px)}.gr-cnav button:hover{background:#fff;border-color:rgba(0,0,0,.35)}.gr-cnav button svg{stroke:#000;stroke-width:2.2}
 #grRoot.gr-nav-always .gr-cnav{opacity:1;pointer-events:auto}#grRoot.gr-nav-hover .gr-cell:hover .gr-cnav{opacity:1;pointer-events:auto}
 #grRoot.gr-scb-never #grBot [data-b=pct],#grRoot.gr-scb-never #grBot [data-b=log],#grRoot.gr-scb-never #grBot [data-b=auto]{display:none}#grRoot.gr-scb-hover #grBot [data-b=pct],#grRoot.gr-scb-hover #grBot [data-b=log],#grRoot.gr-scb-hover #grBot [data-b=auto]{opacity:0}#grRoot.gr-scb-hover #grBot:hover [data-b]{opacity:1}
-.gr-toast.sticky{display:flex;align-items:center;gap:10px}.gr-toast .gr-tx{font-size:16px;opacity:.7;color:inherit}
+.gr-toast.sticky{display:flex;align-items:center;gap:10px;pointer-events:auto}.gr-toast .gr-tx{cursor:pointer;background:none;border:0}.gr-toast .gr-tx{font-size:16px;opacity:.7;color:inherit}
 .gr-tic{width:22px;height:22px;display:flex;align-items:center;justify-content:center}.gr-tic svg{width:22px;height:22px}.gr-tn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-tr .gr-ib{width:24px;height:24px;opacity:.7}
 /* panneau du bas (éditeur Pine) */
 .gr-bpanel{width:560px;min-width:320px;flex:none;border-left:1px solid var(--gl);display:flex;flex-direction:column;background:var(--gb);position:relative;min-height:0}
@@ -2143,7 +2143,22 @@ table.tbl:has(#subT){min-width:900px}
 .bp-prefs .tx-kv button,.bp-prefs .tx-kdef{background:none;border:1px solid #c9c9c9;color:#f2f2f2;border-radius:6px;cursor:pointer}.bp-prefs .tx-kdef{height:32px;padding:0 14px}.bp-prefs .tx-kv button:hover,.bp-prefs .tx-kdef:hover{background:#2e2e2e}
 .bp-toasts{position:absolute;right:18px;bottom:18px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .bp-toast{max-width:440px;padding:10px 14px;background:#1f1f1f;border:1px solid #2e2e2e;border-left:3px solid var(--tx-acc);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.5);color:#f2f2f2;font-size:13px;transition:opacity .3s}.bp-toast.err{border-left-color:var(--tx-loss)}.bp-toast.out{opacity:0}
-.tx-mbox.bp-wz{width:min(820px,96vw)}
+.tx-mbox.bp-wz{width:min(920px,96vw)}
+/* v1.132 : fenêtre « Créer une session » : onglets en pastilles + presets en haut, menu à gauche (Essentiel / Plus d'options), champs en colonne */
+.bp-wzh{display:flex;align-items:center;gap:10px;margin:-4px 0 14px}.bp-wz .bp-wzt{margin:0;border:1px solid #2e2e2e;border-radius:10px;padding:3px;gap:2px}
+.bp-wz .bp-wzt button{border:0;border-radius:7px;padding:6px 14px;font-size:13px}.bp-wz .bp-wzt button.on{background:#2a2e39;color:#fff}
+.bp-wz .bp-wzp{margin:0;padding:0;background:none;border:0;gap:6px}.bp-wz .bp-wzp select{min-width:160px;height:32px;border-radius:8px;border-color:#2e2e2e;background:#16181d}.bp-wz .bp-wzp button{height:32px;border-radius:8px;border-color:#2e2e2e;min-width:32px}
+.bp-wzb{display:grid;grid-template-columns:200px 1fr;gap:20px;min-height:440px}
+.bp-wzn{display:flex;flex-direction:column;gap:6px;padding-right:14px;border-right:1px solid #2e2e2e}
+.bp-wzn button{display:flex;flex-direction:column;gap:3px;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;color:#bfc3cb;font:inherit;cursor:pointer}.bp-wzn button b{font-size:14px;font-weight:600}
+.bp-wzn button small{font-size:11.5px;line-height:1.35;color:#8d8e8f}.bp-wzn button.on{background:#23262d;color:#fff}.bp-wzn button:hover{background:#1d2026}
+.bp-wz .wz-g{display:flex;flex-direction:column;align-items:stretch;gap:6px}.bp-wz .wz-g>span{font-size:13px;font-weight:600;color:#e6e8ef;margin-top:10px}.bp-wz .wz-g>span:first-child{margin-top:0}.bp-wz .wz-g>span em{color:#ef5350;font-style:normal}
+.bp-wz .wz-g>.wz-c{width:100%}.bp-wz .bp-wzg input[type=text]{width:100%;min-width:0;box-sizing:border-box;height:40px;border-radius:8px}
+.bp-wz .bp-wzg select,.bp-wz .bp-wzg input[type=date],.bp-wz .bp-wzg input[type=time],.bp-wz .bp-wzg input[type=number]{height:40px;border-radius:8px;box-sizing:border-box}.bp-wz .bp-wzg select{min-width:260px}
+.bp-wz .wz-c button.wz-b{height:40px;padding:0 18px;border-radius:8px;border:1px solid #2e2e2e;background:#16181d;color:#e6e8ef;font-weight:600}.bp-wz .wz-c button.wz-b.on{border-color:#5b6cff;color:#fff;background:rgba(91,108,255,.16)}
+.bp-wzad{width:100%;border:1px solid #4a4d54;border-radius:8px;background:#0c0e12}.bp-wzad summary{padding:10px 12px;cursor:pointer;list-style:none;color:#e6e8ef;display:flex;justify-content:space-between}.bp-wzad summary::after{content:"⌄";color:#8d8e8f}.bp-wzad summary::-webkit-details-marker{display:none}
+.bp-wzad[open] summary{border-bottom:1px solid #2e2e2e}.bp-wzad .bp-wza{padding:8px}.bp-wz .wz-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.bp-wz .wz-rules label{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:12px;color:#bfc3cb}.bp-wz .wz-rules input{width:100%}
+.tx-mbox.bp-wz button.bp-wzok{background:#5b6cff;border-color:#5b6cff;color:#fff;border-radius:8px;padding:0 18px;font-weight:600}.tx-mbox.bp-wz button.bp-wzok:hover{background:#4a5bef}
 .bp-wzt{display:flex;gap:6px;margin:-6px 0 12px;border-bottom:1px solid #2e2e2e}.bp-wzt button{background:none;border:none;border-bottom:2px solid transparent;color:#bfc3cb;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}.bp-wzt button.on{color:#fff;border-bottom-color:var(--tx-acc)}
 .bp-wzp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:8px 10px;background:rgba(255,255,255,.03);border:1px solid #2e2e2e;border-radius:6px;color:#bfc3cb}
 .bp-wzp select{height:30px;min-width:200px;background:#0c0e12;border:1px solid #4a4d54;color:#fff;border-radius:4px;padding:0 8px;font:inherit}
@@ -12285,6 +12300,23 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
   function bpGo(p) { const h = "#backtest" + (p ? "/" + p : ""); if (location.hash === h) bpRoute(p); else location.hash = h; }
   // ouvre le chart ; then = action une fois le chart affiché (ouvrir une session, le Backtesteur de base…), sinon comportement de la v1.66
   function toChart(then) { pg.pend = then || null; if (location.hash === "#backtest/chart") bpRoute("chart"); else location.hash = "#backtest/chart"; }
+  /* v1.132 : un seul backtesteur = le chart de la page Graphique en replay (l'ancien chart n'est plus ouvert : #backtest/chart renvoie vers #graphique).
+     window.btSync : la page Graphique enregistre le compte, les trades et le temps des sessions ici. */
+  const grChart = () => !!(window.grReplay && window.grReplay.openSession);
+  function grOpen(id) { location.hash = "#graphique"; setTimeout(() => window.grReplay.openSession(id), 250); }
+  function grBase() { location.hash = "#graphique"; setTimeout(() => { const R = window.grReplay; if (R && !R.state.on) R.ask(); }, 250); }
+  window.btSync = {
+    rec: (id) => sesList().find((x) => x.id === id) || null,
+    startT: (rec) => sesStartT(rec), endT: (rec) => btSes.endT(rec.end, ny),
+    fee: (rec, sym) => { const c = { ...defCfg(), ...(rec.cfg || {}) }, f = costNum(c.fees, sym); if (f != null) return f; const v = /^M/.test(sym) ? c.feeMic : c.feeBig; return v != null && v !== "" && !isNaN(+v) ? +v : CTR[sym] ? CTR[sym].fee : 0; },
+    save(id, o) {
+      const L = sesList(), r = L.find((x) => x.id === id); if (!r) return false; const st = LS.get(sesKey(id), null) || {}, cfg = { ...defCfg(), ...(r.cfg || {}) }, now = new Date().toISOString();
+      const acc = { ...(st.acc || freshAcc(cfg)), cfg, bal: o.bal, trades: o.trades, pos: null, orders: [], blown: !!o.blown, dllHit: !!o.dllHit, seq: o.trades.length + 1 }; if (o.mll != null) acc.mll = o.mll;
+      lsPut(sesKey(id), { ...st, acc, markers: st.markers || [], sym: o.sym, tf: st.tf || r.tf, t: o.t, t0: st.t0 || o.t0, savedAt: now, gr: true });
+      Object.assign(r, { savedAt: now, bal: o.bal, nT: o.trades.length, t: o.t, sym: o.sym }); lsPut(SESK, L);
+      const log = tmGet(); if (btNav.markTrades(log, o.trades, nyDay())) lsPut(TIMEK, log); return true; },
+    time(ctx, real, market) { const log = tmGet(); btNav.addTime(log, nyDay(), ctx, Math.max(0, Math.round(real)), Math.max(0, market || 0)); lsPut(TIMEK, log); },
+  };
   function leaveChart() { if (S.playing) play(false); if (curSes) sesSaveNow(); tmFlush(); pg.shown = false; const m = $("btModal"); if (m && !m.hidden) { const x = m.querySelector('[data-m="x"]'); if (x) x.click(); else m.hidden = true; } } // fenêtre du chart encore ouverte : fermée comme avec sa croix (réglages non enregistrés annulés)
   function chartOpen(then) {
     const was = chartOn() && pg.shown; BPV.classList.remove("bp-on"); pg.shown = true;
@@ -12295,7 +12327,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
   }
   function bpRoute(p) {
     const r = btNav.route(p);
-    if (r.page === "chart") { const f = pg.pend; pg.pend = null; return chartOpen(f); }
+    if (r.page === "chart") { pg.pend = null; if (grChart()) { location.replace("#graphique"); return; } return chartOpen(null); } // v1.132 : ancien chart retiré
     if (chartOn()) leaveChart(); BPV.classList.add("bp-on"); pg.shown = false;
     if (r.tab && pg.last[r.page] !== undefined) pg.last[r.page] = r.tab;
     pg.r = r; pg.prev = btNav.path(r); bpRender();
@@ -12662,16 +12694,16 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
     const btn = (k, v, lab, on, dis) => `<button class="wz-b ${on ? "on" : ""}" data-wk="${k}" data-wv="${v}"${dis ? " disabled" : ""}>${lab}</button>`;
     const rl = (k, lab) => `<label>${lab}<input type="number" data-wr="${k}" value="${esc(d.rules[k])}"></label>`;
     const names = stratList().map((s) => s.name); if (d.strat && d.strat !== "__new" && !names.some((n) => btNav.norm(n) === btNav.norm(d.strat))) names.push(d.strat);
-    const top = `<div class="bp-wzt"><button data-nk="bt" class="${ch ? "" : "on"}">Backtesting</button><button data-nk="prop" class="${ch ? "on" : ""}">Prop firm</button></div>
-      <div class="bp-wzp"><span>Preset</span><select data-np="1"><option value="">${PR.length ? "— Choisir un preset —" : "Aucun preset enregistré"}</option>${PR.map((p) => `<option value="${esc(p.id)}" ${d.preset === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select><button data-na="psave">Enregistrer ces réglages comme preset…</button>${d.preset ? '<button data-na="pdel">Supprimer ce preset</button>' : ""}</div>
-      <div class="bp-wzs"><span class="${d.step === 1 ? "on" : ""}"><i>1</i>Essentiel</span>›<span class="${d.step === 2 ? "on" : ""}"><i>2</i>Options</span></div>`;
+    const top = `<div class="bp-wzh"><div class="bp-wzt"><button data-nk="bt" class="${ch ? "" : "on"}">Backtesting</button><button data-nk="prop" class="${ch ? "on" : ""}">Prop firm</button></div><span class="tx-sp"></span>
+      <div class="bp-wzp"><select data-np="1"><option value="">${PR.length ? "Presets…" : "Aucun preset"}</option>${PR.map((p) => `<option value="${esc(p.id)}" ${d.preset === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select><button data-na="psave" title="Enregistrer ces réglages comme preset">＋</button>${d.preset ? '<button data-na="pdel" title="Supprimer ce preset">✕</button>' : ""}</div></div>`;
+    const nav = `<div class="bp-wzn"><button data-wstep="1" class="${d.step === 1 ? "on" : ""}"><b>Essentiel</b><small>Nom, solde, stratégie, actifs, modèle et dates</small></button><button data-wstep="2" class="${d.step === 2 ? "on" : ""}"><b>Plus d'options</b><small>Spreads et commissions, slippage, description</small></button></div>`;
     const assetsH = !AS ? '<div class="wz-n">Lecture des actifs des CSV…</div>' : AL.length ? `<div class="bp-wza">${AL.map((a) => `<label><input type="checkbox" data-wa="${a.sym}" ${cur.includes(a.sym) ? "checked" : ""}> <b>${ctrName(a.sym)}</b><small>${fmtD(a.min)} → ${fmtD(a.max)}${a.via ? ` · bougies du ${a.via}` : ""}${a.s1 ? ` · 1 s : ${fmtD(a.s1.min)} → ${fmtD(a.s1.max)}` : ""}</small></label>`).join("")}</div>${AS.other && AS.other.length ? `<div class="wz-n">Aussi dans les CSV, mais pas rejouables par le Backtesteur : ${AS.other.map(esc).join(", ")}.</div>` : ""}` : `<div class="wz-n wz-err">${esc(assetsMsg(AS))}</div>`;
-    const s1 = `<span>Nom</span><div class="wz-c"><input type="text" data-w="name" value="${esc(d.name)}"></div>
-      <span>Solde de départ</span><div class="wz-c">${ch ? WZPROP.map((v) => btn("size", v, v / 1000 + "K", d.size === v)).join("") : WZBAL.map((v) => btn("bal", v, v / 1000 + "K", d.free === "" && d.bal === v)).join("") + `<label>Libre <input type="number" data-w="free" min="100" step="100" placeholder="ex. 25000" value="${esc(d.free)}"></label>`}</div>
+    const s1 = `<span>Nom de la session <em>*</em></span><div class="wz-c"><input type="text" data-w="name" value="${esc(d.name)}" placeholder="Nomme ta session"></div>
+      <span>Solde du compte <em>*</em></span><div class="wz-c">${ch ? WZPROP.map((v) => btn("size", v, v / 1000 + "K", d.size === v)).join("") : WZBAL.map((v) => btn("bal", v, v / 1000 + "K", d.free === "" && d.bal === v)).join("") + `<label>Libre <input type="number" data-w="free" min="100" step="100" placeholder="ex. 25000" value="${esc(d.free)}"></label>`}</div>
       ${ch ? `<span>Règles du challenge</span><div class="wz-c"><div class="wz-rules">${rl("target", "Objectif ($)")}${rl("mll", "MLL trailing ($)")}${rl("dll", "DLL ($)")}${rl("cons", "Consistance (%)")}${rl("payDays", "Payout : jours gagnants")}${rl("payMin", "Payout : gain min. / jour ($)")}</div></div>
       <span>Mode strict</span><div class="wz-c"><label title="Retour arrière interdit pendant toute la session ; lecture, vitesse et sauts vers l'avant restent permis"><input type="checkbox" data-w="strict" ${d.strict ? "checked" : ""}> Pas de retour arrière, comme dans un vrai challenge</label></div>` : ""}
       <span>Stratégie</span><div class="wz-c"><select data-w="strat"><option value="">— Aucune —</option>${names.map((n) => `<option value="${esc(n)}" ${d.strat !== "__new" && btNav.norm(n) === btNav.norm(d.strat) ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__new" ${d.strat === "__new" ? "selected" : ""}>＋ Nouvelle stratégie…</option></select>${d.strat === "__new" ? `<input type="text" data-w="stratNew" placeholder="Nom de la nouvelle stratégie" value="${esc(d.stratNew)}">` : ""}</div>
-      <span>Actifs</span><div class="wz-c">${assetsH}</div>
+      <span>Actifs <em>*</em></span><div class="wz-c"><details class="bp-wzad"${d.aOpen ? " open" : ""}><summary>${cur.length ? cur.map((k) => esc(ctrName(k))).join(", ") : "Choisir les actifs…"}</summary>${assetsH}</details></div>
       <span>Modèle de chart</span><div class="wz-c"><select data-w="layout"><option value="">Mise en page actuelle</option>${lays.map((l) => `<option value="${esc(l.id)}" ${d.layout === l.id ? "selected" : ""}>${esc(l.name)} · ${esc(l.sym)} ${tfName(l.tf || 1)}${l.prefs ? "" : " (vide)"}</option>`).join("")}</select></div>
       ${d.layout ? '<div class="wz-n">Le modèle applique à l\'ouverture les réglages d\'affichage et l\'unité de temps de cette mise en page (réglages communs au chart, comme « Mises en page ») ; les dessins restent propres à la session.</div>' : ""}
       <span>Départ (heure NY)</span><div class="wz-c"><input type="date" data-w="from" value="${esc(d.from)}"><input type="time" data-w="time" value="${esc(d.time)}"><button class="wz-b" data-wk="rand" data-wv="1" title="Tirer au hasard un jour avec des bougies">🎲 Au hasard</button></div>
@@ -12685,9 +12717,10 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
       <span>Slippage</span><div class="wz-c"><select data-w="slipLvl">${btNav.SLIP.map(([v, t]) => `<option value="${v}" ${d.slipLvl === v ? "selected" : ""}>${t}</option>`).join("")}</select>${d.slipLvl === "fix" ? `<input type="number" data-w="slipN" min="0" step="1" value="${esc(d.slipN)}" style="width:80px"> ticks` : ""}</div>
       <span>Description</span><div class="wz-c" style="width:100%"><textarea data-w="desc" placeholder="Optionnelle : contexte, objectif de la session…">${esc(d.desc)}</textarea></div>
       <div class="wz-n">Valeurs reprises de Paramètres › Spreads &amp; commissions, modifiables ici pour cette session seulement ; désactivées, l'exécution se fait au prix brut. Le slippage s'applique aux ordres au marché et aux stops, toujours contre toi. La session a son propre compte, ses ordres, ses trades, ses dessins et son heure de replay ; le Backtesteur de base n'est pas touché.</div>`;
-    const m = modal("Nouvelle session", top + `<div class="wz-g bp-wzg">${d.step === 2 ? s2 : s1}<div class="wz-n wz-err" id="bpWzErr">${esc(d.err || "")}</div></div>`,
-      `<button data-m="x" class="ghost">Annuler</button><span class="tx-sp"></span>${d.step === 1 ? '<button data-m="next" class="ghost">Options ›</button>' : '<button data-m="prev" class="ghost">‹ Essentiel</button>'}<button data-m="ok">Créer et ouvrir</button>`);
+    const m = modal("Créer une session", top + `<div class="bp-wzb">${nav}<div class="wz-g bp-wzg">${d.step === 2 ? s2 : s1}<div class="wz-n wz-err" id="bpWzErr">${esc(d.err || "")}</div></div></div>`,
+      `<span class="tx-sp"></span><button data-m="x" class="ghost">Annuler</button><button data-m="ok" class="bp-wzok">Créer la session</button>`);
     m.querySelector(".tx-mbox").classList.add("wz-wide", "bp-wz");
+    if (!m._wzT) { m._wzT = true; m.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("bp-wzad") && m._wzD) m._wzD.aOpen = e.target.open; }, true); } m._wzD = d;
     const err = (t) => { d.err = t; const e = $("bpWzErr"); if (e) e.textContent = t; };
     m.onchange = null;
     m.oninput = (e) => { const t = e.target;
@@ -12702,7 +12735,8 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
       if (t.dataset.wa) { d.assets = AL.map((a) => a.sym).filter((k) => (k === t.dataset.wa ? t.checked : cur.includes(k))); return nsRender(d); }
       if (t.dataset.wc) { nsCost(d, t.dataset.ws)[t.dataset.wc] = Math.max(0, +t.value || 0); } };
     m.onclick = async (e) => {
-      const nk = e.target.closest("[data-nk]"), na = e.target.closest("[data-na]"), w = e.target.closest("[data-wk]"), a = (e.target.closest("[data-m]") || {}).dataset;
+      const nk = e.target.closest("[data-nk]"), na = e.target.closest("[data-na]"), w = e.target.closest("[data-wk]"), a = (e.target.closest("[data-m]") || {}).dataset, ws = e.target.closest("[data-wstep]");
+      if (ws) { d.step = +ws.dataset.wstep; d.err = ""; return nsRender(d); }
       if (nk) { d.kind = nk.dataset.nk; if (d.kind !== "prop") d.strict = false; return nsRender(d); }
       if (na) return na.dataset.na === "psave" ? nsPresetSave(d) : nsPresetDel(d);
       if (w && !w.disabled) { const k = w.dataset.wk, v = w.dataset.wv;
@@ -12755,7 +12789,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
     if (!lsPut(SESK, [rec, ...sesList()])) return err("Stockage plein : supprime d'anciennes sessions (corbeille comprise) ou mises en page.");
     if (strat) { LS.set("bt-strat-last", strat); if (d.strat === "__new") stratCreate(strat); else { const st = stratStore(); if ((st.hide || []).some((h) => btNav.norm(h) === btNav.norm(strat))) { unhide(st, strat); stratSave(st); } } } // nom repris par une session : de nouveau proposé
     if (lay && lay.prefs) { P = { ...PDEF, ...lay.prefs }; LS.set("bt-prefs", P); applyPrefs(); } // modèle de chart : réglages d'affichage de la mise en page (communs au chart)
-    closeModal(); toChart(() => sesOpen(rec.id));
+    closeModal(); if (grChart()) grOpen(rec.id); else toChart(() => sesOpen(rec.id));
   }
 
 
@@ -13222,7 +13256,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
 
   /* ---- interactions des pages (délégation sur #btPages) ---- */
   const BPACT = {
-    new: (b) => nsOpen(b.dataset.kind), base: () => toChart(baseOpen), open: (b) => { const id = b.dataset.id; toChart(() => sesOpen(id)); },
+    new: (b) => nsOpen(b.dataset.kind), base: () => (grChart() ? grBase() : toChart(baseOpen)), open: (b) => { const id = b.dataset.id; if (grChart()) grOpen(id); else toChart(() => sesOpen(id)); },
     sren: (b) => sesRen(b.dataset.id), sdup: (b) => sesDupAsk(b.dataset.id), sdel: (b) => sesTrash(b.dataset.id),
     sana: (b) => { pg.ana = { src: "ses:" + b.dataset.id, strat: "", side: "", res: "", sess: "", tag: "" }; bpGo("analytique"); },
     nopen: (b) => snapOpen(b.dataset.id), nsave: (b) => snapSave(b.dataset.id), nren: (b) => snapRen(b.dataset.id), ndel: (b) => snapDel(b.dataset.id),
@@ -13298,7 +13332,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
   (function bpInit() {
     const root = $("btPages"); if (!root) return;
     root.addEventListener("click", (e) => {
-      const n = e.target.closest("[data-bpn]"); if (n) { const k = n.dataset.bpn; if (k === "chart") return toChart(null); if (k === "testing") return bpGo(btNav.path({ page: "testing", tab: pg.last.testing })); if (k === "strategies") return bpGo("strategies"); return bpGo("parametres/" + pg.last.parametres); }
+      const n = e.target.closest("[data-bpn]"); if (n) { const k = n.dataset.bpn; if (k === "chart") return grChart() ? (location.hash = "#graphique") : toChart(null); if (k === "testing") return bpGo(btNav.path({ page: "testing", tab: pg.last.testing })); if (k === "strategies") return bpGo("strategies"); return bpGo("parametres/" + pg.last.parametres); }
       const at = e.target.closest("[data-at]"); if (at) { const box = at.closest(".bp-card") || root; box.querySelectorAll("[data-at]").forEach((x) => x.classList.toggle("on", x === at)); box.querySelectorAll("[data-ap]").forEach((x) => (x.hidden = x.dataset.ap !== at.dataset.at)); return; }
       const th = e.target.closest("th[data-sort]"); if (th) { const k = th.dataset.sort; pg.trSort = { k, dir: pg.trSort.k === k && pg.trSort.dir === "desc" ? "asc" : "desc" }; return trRes(); }
       const kb = e.target.closest(".bp-prefs [data-k]"); if (kb) { const y = (kb.closest(".sbody") || {}).scrollTop || 0; return keysClick(kb, true, () => { tabPrefs($("bpBody")); const s2 = document.querySelector("#bpBody .sbody"); if (s2) s2.scrollTop = y; }); } // v1.67.1 : raccourcis enregistrés à chaque changement
@@ -13785,9 +13819,12 @@ async function rpNextT() {
   if (i < a.length && a[i][0] + d > t) t = Math.ceil((a[i][0] + d) / RP.step) * RP.step; return t;
 }
 async function rpGo(t) { // déplace le replay et met à jour les flux affichés
-  if (!RP.on || RP.busy) return; RP.busy = true; const prev = RP.t; RP.t = Math.max(0, Math.floor(t)); rpUI();
+  if (!RP.on || RP.busy) return;
+  if (RP.ses && RP.ses.strict && t < RP.t) { toast("Session challenge en mode strict : pas de retour arrière.", true); return; }
+  if (RP.ses && RP.ses.end && t > RP.ses.end) { t = RP.ses.end; if (RP.t >= RP.ses.end) { rpPlay(false); toast("Fin de la session (17:00 New York du jour de fin)."); return; } }
+  RP.busy = true; const prev = RP.t; RP.t = Math.max(0, Math.floor(t)); rpUI();
   rpSnap(prev); if (RP.t < prev) rpRestore(RP.t);
-  try { await Promise.all([...FEEDS.values()].filter((f) => f.subs.size).map((f) => f.rpTick(prev))); if (RP.t > prev) { await rpFill(prev, RP.t); rpGuard(); } } finally { RP.busy = false; } rpUI(); rpAcUI();
+  try { await Promise.all([...FEEDS.values()].filter((f) => f.subs.size).map((f) => f.rpTick(prev))); if (RP.t > prev) { await rpFill(prev, RP.t); rpGuard(); RP.tm.mk += Math.min(RP.t - prev, 3600); } } finally { RP.busy = false; } rpUI(); rpAcUI(); if (RP.ses) rpSesSync(false);
 }
 /* v1.130 : compte démo sur le replay — ordres en attente exécutés sur chaque bougie fine close entre deux pas (m1, ou 1 s avec un pas en secondes),
    dans l'ordre, avec le plus haut / plus bas de la bougie : un stop et un take profit dans la même minute suivent la règle prudente du moteur grPaper. */
@@ -13808,8 +13845,10 @@ function rpRestore(t) { const L = RP.snaps; if (!L.length || !PA.A) return; let 
   const A = JSON.parse(L[k].j), n0 = PA.A.trades.length, o0 = grPaper.live(PA.A).length; L.length = k + 1; PA.A = A; paSave(); paRefresh();
   const dn = n0 - A.trades.length; if (dn > 0 || o0 !== grPaper.live(A).length) toast(`Retour arrière : ${dn > 0 ? dn + " trade(s) annulé(s), " : ""}compte remis à ${Math.round(A.bal).toLocaleString("fr-FR")} $.`); }
 // compte démo du replay : nouveau compte (solde choisi) à chaque nouveau replay, le compte démo habituel est rangé et revient au retour au direct
-function rpAccount(enter, bal) { if (PA.A) { RP.on = !enter; paSave(); RP.on = enter; } PA.A = null; PA.prev.clear();
-  if (enter) { const A = grPaper.fresh(bal || 50000), c = RPC(); A.rpc = Object.assign({}, c, { size: A.start }); A.fee = +c.fee || 0; LS.set("gr-paper-replay", A); } RP.snaps = []; paLoad(); try { paRefresh(); } catch (e) { /* */ } }
+function rpAccount(enter, bal, cfg) { if (PA.A) { RP.on = !enter; paSave(); RP.on = enter; } PA.A = null; PA.prev.clear();
+  if (enter) { const k = paKey(paReg().cur), ex = RP.ses ? LS.get(k, null) : null; // session du Backtesteur : compte repris là où il en était
+    if (!(ex && ex.v === 1)) { const A = grPaper.fresh(bal || 50000), c = Object.assign(RPC(), cfg || {}); A.rpc = Object.assign({}, c, { size: A.start }); A.fee = +c.fee || 0; LS.set(k, A); } }
+  RP.snaps = []; paLoad(); try { paRefresh(); } catch (e) { /* */ } }
 const rpStepF = async () => rpGo(await rpNextT());
 const rpStepB = () => rpGo(RP.t - RP.step);
 const RP_SPD = [0.5, 1, 2, 3, 5, 10, 20, 30, 60];
@@ -13817,9 +13856,9 @@ function rpPlay(on) { RP.play = !!on && RP.on; clearTimeout(RP.timer); rpUI(); i
   const loop = async () => { if (!RP.play) return; const t0 = performance.now(); await rpStepF(); if (!RP.play) return; RP.timer = setTimeout(loop, Math.max(0, 1000 / RP.spd - (performance.now() - t0))); };
   loop(); }
 function rpReload() { RP.fine.clear(); FEEDS.forEach((f) => { f.ready = false; f.err = ""; f.rpT = null; f.done = false; }); CELLS.forEach((c) => c.bind()); }
-function rpStart(t, bal) { RP.on = true; RP.t = RP.t0 = Math.floor(t); RP.play = false; ROOT.classList.add("gr-rp"); setTimeout(() => { if (RP.on && STATE.panel !== "tx") openPanel("tx"); rpAcUI(); renderStrip(); }, 0); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { t0: RP.t0, step: RP.step, spd: RP.spd })); rpAccount(true, bal); rpReload(); rpUI();
-  toast("Replay : " + rpFmt(RP.t) + " (heure de New York). Compte démo du replay : " + Math.round(bal || 50000).toLocaleString("fr-FR") + " $. Le direct et les alertes sont en pause."); }
-function rpStop() { rpPlay(false); rpAccount(false); RP.on = false; ROOT.classList.remove("gr-rp"); if (STATE.panel === "tx") STATE.panel = null; renderStrip(); refreshPanels(); rpAcUI(); rpReload(); rpUI(); try { paRefresh(); } catch (e) { /* */ } toast("Replay terminé : retour au direct et à ton compte démo habituel."); }
+function rpStart(t, bal, cfg) { RP.on = true; RP.t = RP.t0 = Math.floor(t); RP.play = false; ROOT.classList.add("gr-rp"); setTimeout(() => { if (RP.on && STATE.panel !== "tx") openPanel("tx"); rpAcUI(); renderStrip(); }, 0); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { t0: RP.t0, step: RP.step, spd: RP.spd })); rpAccount(true, bal, cfg); rpReload(); rpUI();
+  toast(RP.ses ? `Session « ${RP.ses.name} » : replay au ${rpFmt(RP.t)} (New York). Trades et temps enregistrés dans le Backtesteur.` : "Replay : " + rpFmt(RP.t) + " (heure de New York). Compte démo du replay : " + Math.round(bal || 50000).toLocaleString("fr-FR") + " $. Le direct et les alertes sont en pause."); }
+function rpStop(quiet) { rpPlay(false); if (RP.ses) rpSesSync(true); rpTmFlush(); rpAccount(false); RP.ses = null; RP.on = false; ROOT.classList.remove("gr-rp"); if (STATE.panel === "tx") STATE.panel = null; renderStrip(); refreshPanels(); rpAcUI(); rpReload(); rpUI(); try { paRefresh(); } catch (e) { /* */ } if (!quiet) toast("Replay terminé : retour au direct et à ton compte démo habituel."); }
 const rpFmt = (t) => { const o = {}; dtf(NYZ, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(t * 1000)).forEach((x) => (o[x.type] = x.value)); return `${o.day}/${o.month}/${o.year} ${o.hour}:${o.minute}${RP.step < 60 ? ":" + o.second : ""}`; };
 function rpAsk() { // choix de la date et de l'heure de départ (New York)
   const c = activeCell(); let t0 = RP.on ? RP.t : NOW() - 86400;
@@ -13833,6 +13872,7 @@ function rpAsk() { // choix de la date et de l'heure de départ (New York)
       const [h, m] = hv.split(":").map(Number), t = nyTime(dv, h, m); LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { hm: hv }));
       const bi = x.querySelector("[data-rb]"), bal = bi ? Math.max(1000, +bi.value || 50000) : 0; if (bi) LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { bal }));
       if (bi) { const c = RPC(), v = (k, d) => { const n = +x.querySelector(k).value; return fin(n) && n >= 0 ? n : d; }; LS.set("gr-rp-cfg", Object.assign(c, { prop: x.querySelector("[data-rprop]").checked, mll: v("[data-rmll]", 2000), dll: v("[data-rdll]", 1000), fee: v("[data-rfee]", 0), name: (bal >= 1000 ? Math.round(bal / 1000) + "K " : "") + (x.querySelector("[data-rprop]").checked ? "Prop firm" : "Classique") })); }
+      if (RP.on && RP.ses && RP.ses.strict && t < RP.t) { toast("Session challenge en mode strict : pas de retour arrière.", true); return false; }
       if (RP.on) { rpPlay(false); rpSnap(RP.t); if (t < RP.t) rpRestore(t); RP.t = RP.t0 = t; rpReload(); rpUI(); rpAcUI(); } else rpStart(t, bal); } });
   // v1.131.2 : date au hasard (jour de semaine qui a des bougies, entre la 1re et la dernière bougie m1 du symbole)
   { const root = d.el, rb = root.querySelector("[data-rrnd]"), msgEl = root.querySelector("[data-rrmsg]");
@@ -13860,8 +13900,15 @@ function rpUI() {
       <span class="gr-rpt" data-rp="go" title="Aller à une date"></span><button data-rp="x" title="Quitter le replay (retour au direct)">✕</button>`);
     ROOT.append(rpBar);
     rpBar.addEventListener("click", (e) => { const k = e.target.closest("[data-rp]"); if (!k || k.tagName === "SELECT") return; const a = k.dataset.rp;
-      if (a === "play") rpPlay(!RP.play); else if (a === "fwd") { rpPlay(false); rpStepF(); } else if (a === "back") { rpPlay(false); rpStepB(); } else if (a === "start") { rpPlay(false); rpGo(RP.t0); } else if (a === "go") { rpPlay(false); rpAsk(); } else if (a === "x") rpStop(); });
+      if (a === "play") rpPlay(!RP.play); else if (a === "fwd") { /* appui court / long : pointerdown ci-dessous */ } else if (a === "back") { rpPlay(false); rpStepB(); } else if (a === "start") { rpPlay(false); rpGo(RP.t0); } else if (a === "go") { rpPlay(false); rpAsk(); } else if (a === "x") rpStop(); });
     rpBar.addEventListener("change", (e) => { const a = e.target.dataset.rp; if (a === "spd") RP.spd = +e.target.value; if (a === "step") RP.step = +e.target.value; LS.set("gr-rp", Object.assign(LS.get("gr-rp", {}), { spd: RP.spd, step: RP.step })); rpUI(); });
+    { // v1.132 : ▶| — appui court = un pas ; appui long = les bougies avancent (à la vitesse choisie) tant que le bouton est tenu
+      const fb = rpBar.querySelector("[data-rp=fwd]"); let hold = false, held = false, tm = null;
+      const stop = () => { clearTimeout(tm); if (hold) { hold = false; rpUI(); } };
+      fb.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); rpPlay(false); held = false; fb.setPointerCapture(e.pointerId);
+        tm = setTimeout(async () => { hold = held = true; fb.classList.add("on"); while (hold && RP.on) { const t0 = performance.now(); await rpStepF(); await new Promise((z) => setTimeout(z, Math.max(0, 1000 / RP.spd - (performance.now() - t0)))); } fb.classList.remove("on"); }, 300); });
+      fb.addEventListener("pointerup", () => { const was = held; stop(); if (!was) rpStepF(); });
+      fb.addEventListener("pointercancel", stop); fb.addEventListener("lostpointercapture", stop); }
     const g = rpBar.querySelector(".gr-rpg"), pos = () => { const P0 = LS.get("gr-rpbar", null), w = rpBar.offsetWidth || 560, h = rpBar.offsetHeight || 44, W = innerWidth, H = innerHeight;
       const x = P0 ? P0.x : (W - w) / 2, y = P0 ? P0.y : H - h - 90; rpBar.style.left = clamp(x, 4, W - w - 4) + "px"; rpBar.style.top = clamp(y, 4, H - h - 4) + "px"; };
     g.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); const dx = e.clientX - rpBar.offsetLeft, dy = e.clientY - rpBar.offsetTop; g.setPointerCapture(e.pointerId);
@@ -13876,7 +13923,30 @@ function rpUI() {
 // raccourcis : Maj+Espace = lecture / pause, Maj+→ / Maj+← = pas suivant / précédent (page Graphique, replay en cours)
 document.addEventListener("keydown", (e) => { if (!RP.on || !viewOn() || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
   if (e.code === "Space") { e.preventDefault(); e.stopPropagation(); rpPlay(!RP.play); } else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); rpPlay(false); rpStepF(); } else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); rpPlay(false); rpStepB(); } }, true);
-window.grReplay = { state: RP, start: (t) => rpStart(t), stop: () => rpStop(), go: (t) => rpGo(t), step: () => rpStepF() };
+window.grReplay = { state: RP, start: (t) => rpStart(t), stop: () => rpStop(), go: (t) => rpGo(t), step: () => rpStepF(), ask: () => rpAsk(), openSession: (id) => rpOpenSession(id) };
+/* v1.132 : le Backtesteur se joue sur ce chart. Session (« Créer la session », « Revenir au chart ») : son compte, ses règles, sa date ; trades et temps renvoyés au Backtesteur (window.btSync) */
+RP.ses = null; RP.tm = { real: 0, mk: 0, last: 0, input: 0, flush: Date.now() }; let rpSesAt = 0;
+function rpOpenSession(id, n) {
+  const B = window.btSync, rec = B && B.rec(id); if (!rec) return toast("Session introuvable.", true);
+  if (!CELLS.length && (n || 0) < 25) return setTimeout(() => rpOpenSession(id, (n || 0) + 1), 200); // page Graphique pas encore construite
+  if (RP.on) rpStop(true);
+  const sv = LS.get("gr-rp-ses-" + id, null), cfg = rec.cfg || {}, assets = rec.assets && rec.assets.length ? rec.assets : ["NQ"], sym = assets.includes(rec.sym) ? rec.sym : assets[0];
+  RP.ses = { id, name: rec.name, end: rec.end ? B.endT(rec) : null, strict: !!rec.strict, assets };
+  const c = activeCell(); if (c && c.st.sym !== sym) applySym(sym);
+  rpStart(sv && sv.t ? sv.t : B.startT(rec), +cfg.size || 50000, { name: rec.name, prop: cfg.type === "prop", mll: +cfg.mll || 2000, dll: +cfg.dll || 1000, fee: (+B.fee(rec, sym) || 0) / 2 });
+}
+function rpSesSync(force) { // compte du replay -> session du Backtesteur (trades au format du Backtesteur, solde, heure)
+  if (!RP.ses || !PA.A || !window.btSync) return; const now = Date.now(); if (!force && now - rpSesAt < 4000) return; rpSesAt = now;
+  const A = PA.A, R = A.rp || {}, r2 = (v) => Math.round(v * 100) / 100;
+  const trades = A.trades.slice().reverse().map((t, i) => ({ id: i + 1, ctr: t.sym, side: t.side === "long" ? "Long" : "Short", qty: t.qty, entry: t.entry, exit: t.exit, tIn: t.t0, tOut: t.t1, pnl: r2(t.pnl - (t.fees || 0)), why: "", r0: null, mae: null, mfe: null, tags: [], be: false, fee: t.qty ? r2((t.fees || 0) / t.qty) : 0 }));
+  LS.set("gr-rp-ses-" + RP.ses.id, { t: RP.t });
+  try { window.btSync.save(RP.ses.id, { bal: A.bal, trades, sym: paSym() || RP.ses.assets[0], t: RP.t, t0: RP.t0, blown: !!R.blown, dllHit: !!R.dllHit, mll: R.mll }); } catch (e) { /* Backtesteur indisponible */ }
+}
+function rpTmFlush() { const T = RP.tm; T.flush = Date.now(); if (!window.btSync) return; const r = Math.floor(T.real); if (r < 1 && !(T.mk > 0)) return; try { window.btSync.time(RP.ses ? RP.ses.id : "base", r, T.mk); } catch (e) { /* */ } T.real -= r; T.mk = 0; }
+// temps passé sur le chart du replay (page affichée, app visible, lecture ou activité depuis moins de 2 min), envoyé au Backtesteur toutes les 30 s
+setInterval(() => { const T = RP.tm, now = Date.now(), dt = T.last ? Math.min(now - T.last, 10000) : 0; T.last = now; if (RP.on && viewOn() && !document.hidden && (RP.play || now - T.input < 120000)) T.real += dt / 1000; if (now - T.flush > 30000) rpTmFlush(); }, 5000);
+["pointerdown", "keydown", "wheel"].forEach((ev) => ROOT.addEventListener(ev, () => { RP.tm.input = Date.now(); }, { passive: true, capture: true }));
+addEventListener("pagehide", () => { if (RP.on) { if (RP.ses) rpSesSync(true); rpTmFlush(); } });
 
 /* ---------- indicateurs : calculs (tableaux) ---------- */
 const NA = NaN;
@@ -15375,7 +15445,7 @@ Cell.prototype.ctxMenu = function (e) {
     "-",
     { t: "Indicateurs…", k: "/", f: () => openIndicators() },
     { t: "Comparer un symbole…", k: "+", f: () => openSymbolSearch("cmp") },
-    { t: "Ouvrir dans le Backtesteur (replay)", f: () => openReplay(this) },
+    { t: "Replay depuis ici", f: () => rpAsk() },
     { t: "Paramètres du graphique…", f: () => openSettings() },
   ]);
 };
@@ -17393,7 +17463,7 @@ function paPLtxt(s, pts, qty, unit) {
 }
 const plOn = (k) => PR.trPL !== false && PR[k] !== false;
 const paLoad = () => { if (!PA.A) { const a = LS.get(paKey(paReg().cur), null); PA.A = a && a.v === 1 ? a : grPaper.fresh(100000); } return PA.A; };
-const paSave = () => { grPaper.prune(PA.A); LS.set(paKey(paReg().cur), PA.A); };
+const paSave = () => { grPaper.prune(PA.A); LS.set(paKey(paReg().cur), PA.A); if (RP.on && RP.ses) rpSesSync(true); };
 const paSpec = (s) => { const sp = SYM(s); return { tick: sp.tick || 0.01, pv: sp.pv || 1 }; };
 const paRound = (p, tick) => (fin(p) && tick > 0 ? +(Math.round(p / tick) * tick).toFixed(decOf(tick)) : p);
 /** Bid = dernier prix du flux, Ask = Bid + écart (ticks) */
@@ -17567,7 +17637,7 @@ function renderTrade() {
    Seul le compte choisi exécute ses ordres (les autres sont en pause jusqu'à ce qu'on revienne dessus). Aucun vrai ordre. */
 const paReg = () => { let R = LS.get("gr-paper-accts", null); if (!R || R.v !== 1 || !Array.isArray(R.list) || !R.list.length) R = { v: 1, cur: "main", list: [{ id: "main", name: "Compte démo", lev: 500 }] }; if (!R.list.some((a) => a.id === R.cur)) R.cur = R.list[0].id; return R; };
 const paRegSave = (R) => LS.set("gr-paper-accts", R);
-const paKey = (id) => (RP.on ? "gr-paper-replay" : id === "main" ? "gr-paper" : "gr-paper-" + id); // v1.130 : compte démo à part pendant le replay
+const paKey = (id) => (RP.on ? (RP.ses ? "gr-paper-ses-" + RP.ses.id : "gr-paper-replay") : id === "main" ? "gr-paper" : "gr-paper-" + id); // v1.130 : compte démo à part pendant le replay ; v1.132 : un compte par session du Backtesteur
 const paAcc = () => { const R = paReg(); return R.list.find((a) => a.id === R.cur); };
 function paSwitch(id) { if (PA.A) paSave(); const R = paReg(); if (!R.list.some((a) => a.id === id)) return; R.cur = id; paRegSave(R); PA.A = null; PA.prev.clear(); paLoad(); paRefresh(); toast("Compte de paper trading : " + paAcc().name); }
 function paNewDlg() { const d = dlg("Créer un compte", `<label class="gr-tgl">Nom du compte<input class="gr-in" id="ppN" placeholder="Mon compte"></label><label class="gr-tgl">Solde de départ (USD)<input class="gr-in" id="ppB" type="number" min="1" step="1000" value="100000"></label>`,

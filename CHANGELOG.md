@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.132.0] — 2026-12-06
+### Modifié
+- **Un seul backtesteur : le chart de la page Graphique.** « Créer la session », « Revenir au chart », « Backtesteur de base » et le bouton Chart du Backtesteur ouvrent le replay de la page Graphique. L'ancien chart du Backtesteur n'est plus ouvert.
+- **Synchro avec les pages du Backtesteur** : une session jouée sur la page Graphique garde son compte (solde, règles MLL / DLL de la session, frais de ses actifs), reprend à l'heure où tu l'as laissée, et envoie ses trades et ton temps (temps passé sur le chart, temps de marché rejoué) au Backtesteur : Tableau de bord, Sessions, Trades et Analytique les comptent. Une session en mode strict interdit le retour arrière ; une session avec date de fin s'arrête à 17:00 New York ce jour-là.
+- **Fenêtre « Créer une session »** refaite : Backtesting / Prop firm et presets en haut, menu à gauche (Essentiel, Plus d'options), champs en colonne, soldes en grandes cases, actifs dans une liste déroulante, bouton « Créer la session ».
+
+### Ajouté
+- Barre de replay : **appui long sur ▶|** = les bougies avancent toutes seules (à la vitesse choisie) tant que tu tiens le bouton ; appui court = un pas.
+
+### Corrigé
+- Les messages qui restent affichés (ex. « Daily Loss Limit atteinte ») se ferment avec leur ×.
+
 ## [1.131.2] — 2026-12-06
 ### Ajouté
 - **Replay (page Graphique) : bouton 🎲 « Au hasard »** dans la fenêtre Replay. Il tire un jour de semaine au hasard dans tes données (de la 1re à la dernière bougie du symbole, avec des bougies ce jour-là) et garde l'heure choisie.
