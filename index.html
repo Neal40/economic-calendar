@@ -1900,6 +1900,15 @@ table.tbl:has(#subT){min-width:900px}
 .tx-tfs button{border-radius:7px;font-weight:500;min-width:28px;padding:0 5px}.tx-tfs{flex:none}.tx-tfsep{flex:none;width:1px;height:16px;margin:7px 3px;background:#3a3f4b}.tx-tfs button.on{background:var(--tx-hov);color:#fff}
 .tx-rng{display:flex;gap:2px}.tx-rng button{background:none;border:0;color:var(--tx-tvfg);font:inherit;font-size:12.5px;height:24px;padding:0 9px;border-radius:7px;cursor:pointer}.tx-rng button:hover,.tx-rng button.on{background:var(--tx-hov);color:#fff}
 .tx-msg{overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* v1.128 : panneau Order simplifié (ordre Market / Limit / Stop, SL / TP glissés sur le chart) */
+#oRisk{display:none!important}
+/* v1.128 : barre de replay flottante, déplaçable (poignée), réancrable en bas (épingle) ; position dans localStorage « bt-rbar » */
+.tx-chartp{position:relative}.tx-rbar .rb-grip,.tx-rbar .rb-pin{display:none}
+.tx-rbar.fl{position:absolute;z-index:40;height:46px;padding:0 8px 0 4px;border-radius:12px;border:1px solid var(--tx-hov,#2a2e39);box-shadow:0 10px 30px rgba(0,0,0,.5);gap:6px}
+.tx-rbar.fl .rb-l{display:none}.tx-rbar.fl .rb-r{flex:none}.tx-rbar.fl #btProg{width:110px}
+.tx-rbar .rb-grip{width:16px;height:30px;cursor:grab;color:var(--tx-mut,#7d818a);align-items:center;justify-content:center;flex:none;touch-action:none}.tx-rbar.fl .rb-grip{display:flex}.tx-rbar .rb-grip:active{cursor:grabbing}
+.tx-rbar .rb-pin{display:flex;flex:none}.tx-rbar.fl .rb-pin svg{transform:rotate(45deg)}
+.tx-rbar.drag{opacity:.85;user-select:none}
 .tx-rbar{height:54px;flex:none;background:var(--tx-tv);color:var(--tx-tvfg);display:flex;align-items:center;gap:10px;padding:0 10px;font-family:-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif}
 .tx-rbar .rb-l,.tx-rbar .rb-r{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.tx-rbar .rb-r{justify-content:flex-end}
 .tx-rbar .rb-c{display:flex;align-items:center;gap:4px;position:relative}
@@ -2907,7 +2916,8 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
           <div class="tx-tree tx-otree" id="btTree" hidden><div class="tx-th" id="btTreeHead"><span>Arborescence des objets</span><button id="btNewF" title="Créer un groupe de dessins (avec la sélection)"><svg viewBox="0 0 28 28" width="24" height="24"><g fill="none" stroke="currentColor"><path d="M4.5 8.5v13h19v-11h-9l-2-2z"/><path d="M14 13.5v6M11 16.5h6"/></g></svg></button><button id="btTreeX" title="Fermer"><svg viewBox="0 0 28 28" width="24" height="24"><g fill="none" stroke="currentColor"><path d="M7.5 7.5l13 13M20.5 7.5l-13 13"/></g></svg></button></div><div id="btTreeList"></div></div>
         </div>
         <div class="tx-foot"><span class="tx-rng" id="btRng" title="Plage affichée"><button data-r="365">1yr</button><button data-r="91">3m</button><button data-r="30">1m</button><button data-r="5">5d</button><button data-r="3">3d</button><button data-r="1">1d</button></span><button class="tx-fb tx-fbi" id="btGoBtn2" title="Aller à une date (Ctrl+G)"><svg viewBox="0 0 28 28" width="24" height="24"><g fill="none" stroke="currentColor"><rect x="5.5" y="7.5" width="15" height="14" rx="1.5"/><path d="M5.5 11.5h15M9.5 5.5v4M16.5 5.5v4M18.5 18.5h5M21 16l2.5 2.5L21 21"/></g></svg></button><i class="tx-vs"></i><span id="btMsg" class="tx-msg"></span><span class="tx-sp"></span><span id="btClock" class="tx-clock"></span><button class="tx-fb" id="btEth" title="Séance : ETH (complète) / RTH (9:30 - 16:14 NY) — Alt+Maj+E">ETH</button><i class="tx-vs"></i><button class="tx-fb" id="btPct">%</button><button class="tx-fb" id="btLog">log</button><button class="tx-fb on" id="btAuto">auto</button><button class="tx-fb tx-fbi" id="btFull2" title="Plein écran (F11)"><svg viewBox="0 0 28 28" width="22" height="22"><g fill="none" stroke="currentColor"><path d="M15.5 6.5h6v6M21.5 6.5l-7 7M12.5 21.5h-6v-6M6.5 21.5l7-7"/></g></svg></button></div>
-      <div class="tx-rbar">
+      <div class="tx-rbar" id="btRbar">
+        <span class="rb-grip" id="btRbGrip" title="Déplacer la barre de replay"><svg viewBox="0 0 10 18" width="10" height="18"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="9" r="1.4"/><circle cx="7.5" cy="9" r="1.4"/><circle cx="2.5" cy="15" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/></g></svg></span>
         <div class="rb-l"></div>
         <div class="rb-c">
           <button class="tx-hb" id="btReset" title="Recommencer au départ"><svg viewBox="0 0 28 28" width="26" height="26"><path fill="currentColor" d="M8 8h2v12H8zM21 8v12l-9-6z"/></svg></button>
@@ -2919,7 +2929,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
           <button class="tx-hb" id="btGoBtn" title="Aller à une date (Ctrl+G)"><svg viewBox="0 0 28 28" width="26" height="26"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M6 17a8 8 0 0 1 14-5.3M20 6v6h-6"/></svg></button>
           <div class="rb-go" id="btGo" hidden><span>Aller au</span><input type="date" id="btDate" class="tx-hin"><input type="time" id="btStart" value="09:30" class="tx-hin" title="Heure de départ (New York)"><button class="tx-hbtn" id="btLoad">Charger</button></div>
         </div>
-        <div class="rb-r"><button class="tx-fb" id="btPosT" title="Positions, ordres et trades">Positions</button></div>
+        <div class="rb-r"><button class="tx-fb" id="btPosT" title="Positions, ordres et trades">Positions</button><button class="tx-hb rb-pin" id="btRbPin" title="Barre flottante : la poser en bas / la détacher"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg></button></div>
       </div>
       </div>
     </div>
@@ -10055,6 +10065,8 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
     $("btSpeed").addEventListener("change", speedUI); speedUI();
     // 2. ticket au risque
     const rkSet = (k, v) => { P[k] = v; LS.set("bt-prefs", P); riskUI(); };
+    // v1.128 : bloc Risque % / Breakeven auto / Tags / Journal / Presets retiré du panneau Order : ses options sont coupées (taille = # of Contracts, SL / TP glissés sur le chart)
+    if (P.rkOn || P.beOn || P.oJrn) { P.rkOn = false; P.beOn = false; P.oJrn = false; LS.set("bt-prefs", P); }
     $("oRiskOn").checked = !!P.rkOn; $("oRiskBase").value = P.rkBase || "init"; $("oRiskPct").value = P.rkPct || 0.5; $("oBeOn").checked = !!P.beOn; $("oBeR").value = P.beR || 1; $("oJrn").checked = !!P.oJrn;
     $("oRiskOn").onchange = (e) => { rkSet("rkOn", e.target.checked); if (e.target.checked && $("oBr").value !== "1") { $("oBr").value = "1"; msg("Taille au risque : le bracket (stop + cible) est activé."); } };
     $("oRiskBase").onchange = (e) => rkSet("rkBase", e.target.value); $("oRiskPct").oninput = (e) => rkSet("rkPct", Math.max(0.01, +e.target.value || 0.5));
@@ -11672,6 +11684,19 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
     // panneau Positions / Orders / Trades : replié par défaut, comme le tiroir des positions
     const bottom = (show) => { document.querySelector(".tx-bottom").classList.toggle("hid", !show); $("btPosT").classList.toggle("on", show); LS.set("bt-bottom", show); if (chart) setTimeout(() => window.dispatchEvent(new Event("resize")), 0); };
     $("btPosT").onclick = () => bottom(document.querySelector(".tx-bottom").classList.contains("hid")); bottom(LS.get("bt-bottom", false));
+    // v1.128 : barre de replay flottante (par défaut), déplacée par sa poignée, gardée dans le panneau du chart ; épingle = la poser en bas / la détacher
+    { const bar = $("btRbar"), box = bar.parentElement, RB = Object.assign({ fl: true, x: null, y: null }, LS.get("bt-rbar", {}));
+      const place = () => { if (!RB.fl) return; const W = box.clientWidth, H = box.clientHeight, w = bar.offsetWidth || 520, h = bar.offsetHeight || 46;
+        const x = RB.x == null ? (W - w) / 2 : RB.x, y = RB.y == null ? H - h - 70 : RB.y;
+        bar.style.left = Math.max(4, Math.min(W - w - 4, x)) + "px"; bar.style.top = Math.max(4, Math.min(H - h - 4, y)) + "px"; };
+      const mode = () => { bar.classList.toggle("fl", !!RB.fl); if (!RB.fl) { bar.style.left = ""; bar.style.top = ""; } else place(); setTimeout(() => window.dispatchEvent(new Event("resize")), 0); };
+      $("btRbPin").onclick = () => { RB.fl = !RB.fl; LS.set("bt-rbar", RB); mode(); };
+      $("btRbGrip").addEventListener("pointerdown", (e) => { if (!RB.fl || e.button !== 0) return; e.preventDefault(); const g = e.currentTarget, x0 = e.clientX - bar.offsetLeft, y0 = e.clientY - bar.offsetTop; g.setPointerCapture(e.pointerId); bar.classList.add("drag");
+        const mv = (ev) => { RB.x = ev.clientX - x0; RB.y = ev.clientY - y0; place(); }, up = () => { g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", up); bar.classList.remove("drag"); RB.x = bar.offsetLeft; RB.y = bar.offsetTop; LS.set("bt-rbar", RB); };
+        g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up); });
+      $("btRbGrip").addEventListener("dblclick", () => { RB.x = null; RB.y = null; LS.set("bt-rbar", RB); place(); }); // double-clic : recentrer en bas
+      window.addEventListener("resize", () => place()); if (window.ResizeObserver) new ResizeObserver(() => place()).observe(box);
+      mode(); }
     // boutons de la barre du haut (ex-barre d'icônes)
     $("btOrdTgl").onclick = () => { if (document.querySelector(".tx-orderp").classList.contains("off")) $("btOrdShow").click(); else $("oDot").click(); };
     $("btWLBtn").onclick = () => KRUN.watchlist(); $("btALBtn").onclick = () => KRUN.alerts();

@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.128.0] — 2026-12-06
+### Modifié
+- **Backtesteur, panneau Order épuré** : il garde le contrat, le type d'ordre (**Market, Limit, Stop** avec son prix), le nombre de contrats, Bid / Ask, la position, les quantités rapides, le Position Bracket et les boutons BUY / SELL / FLATTEN ALL / CANCEL ALL. Le bloc Risque %, Stop / Cible, Perte et Gain estimés, Breakeven auto, Tags, « Ouvrir le journal » et Presets est retiré : le SL et le TP se règlent en glissant leurs lignes sur le chart.
+- **Barre de replay flottante** : elle se détache du bas et se pose où tu veux sur le chart. Attrape-la par sa poignée (⋮⋮) à gauche ; double-clic sur la poignée pour la remettre en bas au centre. L'épingle à droite la repose en bas comme avant, ou la détache à nouveau. Sa position est gardée.
+
 ## [1.127.1] — 2026-12-06
 ### Corrigé
 - **Nouvelle session** : les dates de l'historique 2010+ apparaissent dès la fin du téléchargement, sans relancer l'app (les bornes des actifs restaient celles de l'ouverture de l'app).
