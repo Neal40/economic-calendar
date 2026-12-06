@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.130.0] — 2026-12-06
+### Ajouté
+- **Page Graphique, Replay : paper trading sur le replay.** Tout le trading de la page marche pendant le replay : panneau Trading (Market / Limite / Stop, TP / SL, plusieurs niveaux), boutons Vendre / Acheter, clic droit « Ajouter un ordre », positions longues / courtes transformées en ordres, TP / SL glissés sur le chart, breakeven au double-clic, panneau Paper Trading du bas.
+  - Les ordres sont exécutés **bougie par bougie** pendant que le replay avance (minute par minute, ou seconde par seconde avec un pas en secondes et des données 1 s), au plus haut / plus bas de chaque bougie : rien n'est sauté, même en lecture rapide.
+  - **Compte à part** : chaque nouveau replay ouvre un compte démo neuf (50 000 $ par défaut, solde au choix dans la fenêtre Replay). Ton compte démo habituel n'est pas touché et revient quand tu quittes le replay.
+  - Les heures des ordres et des trades sont celles du replay.
+- Reculer dans le replay ne retire pas encore les trades déjà faits : le retour arrière qui les annule arrive avec les sessions du Backtesteur (prochaine étape).
+
 ## [1.129.0] — 2026-12-06
 ### Ajouté
 - **Page Graphique : mode Replay** (bouton **Replay** de la barre du haut). Choisis une date et une heure (New York) : les bougies s'arrêtent là, puis avancent avec la barre de replay. Tout le reste de la page marche pendant le replay : dessins, indicateurs, scripts Pine, plusieurs graphiques, onglets et mises en page.
