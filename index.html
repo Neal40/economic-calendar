@@ -11500,12 +11500,12 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
           if (x === "est") return out(txt);
           if (!confirm(`Télécharger l'historique m1 NQ / ES chez Databento ?\n\n${txt}\n\nCe montant est pris sur tes crédits Databento.`)) return out(txt);
           out("Téléchargement… (quelques minutes, tu peux continuer à utiliser l'app)");
-          const d = await D.dbDownload(); RC.clear(); await refresh();
+          const d = await D.dbDownload(); RC.clear(); window.dispatchEvent(new Event("ict-data-changed")); await refresh();
           return out(d.ok ? `Terminé ✓ ${Object.entries(d.summary).map(([k, v]) => `${k} : ${v.bars.toLocaleString("fr-FR")} bougies m1 (${v.years} an${v.years > 1 ? "s" : ""})`).join(" · ")}\nNouvelle session : les dates depuis 2010 sont disponibles.` : "Téléchargement impossible : " + d.reason, !d.ok);
         } };
       refresh();
     };
-    if (D && D.onDb) D.onDb((k, p) => { const o = document.querySelector('#btDbDlg [data-r="out"]'); if (k === "progress" && o) o.textContent = p.phase === "derive" ? `${p.sym} : calcul des unités 5m → D…` : p.bars != null ? `${p.sym} ${p.year} : ${p.bars.toLocaleString("fr-FR")} bougies m1 ✓` : `${p.sym} ${p.year} : téléchargement…`; if (k === "done") { RC.clear(); status(); } });
+    if (D && D.onDb) D.onDb((k, p) => { const o = document.querySelector('#btDbDlg [data-r="out"]'); if (k === "progress" && o) o.textContent = p.phase === "derive" ? `${p.sym} : calcul des unités 5m → D…` : p.bars != null ? `${p.sym} ${p.year} : ${p.bars.toLocaleString("fr-FR")} bougies m1 ✓` : `${p.sym} ${p.year} : téléchargement…`; if (k === "done") { RC.clear(); status(); window.dispatchEvent(new Event("ict-data-changed")); } });
     // raccourcis clavier personnalisables (défauts FXReplay / TradingView) : onglet Raccourcis des Paramètres (v1.67.1), enregistrés dans localStorage "bt-keys"
     const ORD = (type, side) => { const t = $("oType"); t.value = type; t.dispatchEvent(new Event("change", { bubbles: true }));
       if (type === "Market") { $(side === "buy" ? "oBuy" : "oSell").click(); return; }
@@ -12191,6 +12191,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
   const stratList = () => btNav.strategies(stratStore(), usedNames());
   // actifs des CSV (NAV-05) : desktop = data:assets (main process, lecture légère), web = aucun ; gardés pendant la session de l'app
   let assetsC = null;
+  window.addEventListener("ict-data-changed", () => { assetsC = null; }); // v1.127.1 : nouvelles bougies (Historique 2010+) -> bornes relues
   async function assetsGet(force) {
     if (assetsC && !force) return assetsC;
     if (!D) return (assetsC = { web: true, list: [], other: [] });

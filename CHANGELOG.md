@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.127.1] — 2026-12-06
+### Corrigé
+- **Nouvelle session** : les dates de l'historique 2010+ apparaissent dès la fin du téléchargement, sans relancer l'app (les bornes des actifs restaient celles de l'ouverture de l'app).
+
 ## [1.127.0] — 2026-12-06
 ### Ajouté
 - **Backtesteur : historique m1 depuis 2010.** Nouveau bouton **« Historique 2010+ »** dans la barre des données. Il télécharge les bougies 1 minute du CME pour **NQ et ES** (contrat front, prix bruts) chez **Databento**. Tu peux backtester bien avant juillet 2023.
