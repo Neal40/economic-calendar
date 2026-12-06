@@ -114,6 +114,9 @@ h1{font-size:62px;line-height:1;margin:14px 0 8px;font-weight:700;letter-spacing
 .wrow .wp .note{font-size:25px;line-height:1.05}
 .wrow .wp .plan{font-family:'Caveat',cursive;font-size:20px;line-height:1.12;color:#22242a;font-weight:500;white-space:pre-line}
 .wrow .wp .empty{font-size:13px;color:#9a9ea8}
+#ffToast{position:fixed;right:18px;bottom:18px;z-index:9999;max-width:min(420px,calc(100vw - 36px));padding:10px 14px;border-radius:10px;background:#17181c;color:#eef0f4;font-size:13px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s,transform .2s}
+#ffToast.on{opacity:1;transform:none}
+body.thx #ffToast{background:rgba(6,10,20,.94);border:1px solid var(--line);color:var(--ink)}
 .legend .holi{display:none}
 .poster.wkmode .legend .holi{display:inline-flex}
 .acc{display:inline-block;font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.12em;border:1.3px solid var(--teal);color:var(--teal);border-radius:20px;padding:2px 8px;white-space:nowrap}
@@ -473,6 +476,8 @@ body.noir .ev.lowi{color:#8c8f99}
 body.noir .ev.earn .ic{color:#c9cbd2}
 body.noir .badge.gray{border-color:rgba(255,255,255,.3);color:#b7b9c0}
 body.noir .note{color:var(--hand);font-size:15.5px}
+body.noir .wrow .wp .plan{color:var(--ink)} /* v1.136.0 : thèmes sombres : la 2e ligne du plan et le sous-titre de la semaine étaient en gris foncé, illisibles */
+body.noir .tw .s{color:var(--muted);border-left-color:var(--faint)}body.noir .tw .k{color:var(--muted)}
 body.noir .wk{border-left-color:#fff}
 body.noir .legend,body.noir .foot{color:#9a9ca5}
 body.noir .modal{background:rgba(18,18,21,.92);color:#eee;border:1px solid rgba(255,255,255,.1);border-radius:24px;backdrop-filter:blur(24px)}
@@ -682,6 +687,8 @@ body.th-ascension .day,body.th-ascension .wrow{background-color:rgba(8,20,46,.66
 body.th-ascension .day:hover,body.th-ascension .wrow:hover{box-shadow:0 0 0 1px rgba(125,211,255,.55),0 0 18px rgba(56,189,255,.18)}
 body.th-ascension .day.today,body.th-ascension .wrow.today{box-shadow:0 0 0 1px #8fd8ff,0 0 24px rgba(56,189,255,.38),inset 0 0 26px rgba(56,189,255,.12)}
 body.th-ascension .ev .t{color:#8fd8ff}
+body.th-ascension .wrow .wp .plan,body.th-ascension .fc .fplan .plan{color:#fff} /* v1.136.0 : plan du jour en blanc */
+body.th-ascension .tw .s{color:rgba(255,255,255,.82)}
 body.th-ascension .wk{border-left-color:var(--acc)}
 /* fenêtres modales */
 body.th-ascension .modal{border:1px solid rgba(96,170,255,.42);border-radius:10px;
@@ -3230,6 +3237,72 @@ if(S.brand&&S.brand.name===undefined){S.brand.name="Neal";} if(S.brand&&!S.brand
 const DS=window.desktop;
 let storeReady=false; // app Windows : on n'écrit app-data.json qu'après l'avoir relu (sinon des factures vides pourraient l'écraser)
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(DS&&DS.storeSet&&storeReady) DS.storeSet({subs:S.subs||[],bills:S.bills||[]});};
+/* ffMerge:start — v1.136.0 : fusion des news Forex Factory d'un jour (api/ff-calendar.json, relu chaque soir) dans les événements de l'app.
+   Une news de l'app est gardée, avec son nom regroupé (ex. « CPI & Core CPI (m/m, y/y) »), si Forex Factory a, à la même heure, une news qui
+   partage un mot-clé (CPI, FOMC, Claims…) ; elle prend l'impact de Forex Factory (le plus fort du groupe) et un nom « (est.) » prend celui de
+   Forex Factory. Sinon elle est retirée (déplacée ou annulée), sauf si elle n'a pas d'heure (All day, Tentative) ou parle d'un férié / d'une élection.
+   Les news de Forex Factory sans équivalent sont ajoutées (ff: 1). Les earnings (k ≠ "ev") et les news saisies à la main (u: 1) ne changent jamais.
+   Fonction pure, testée par tools/check.js. */
+function ffMerge(cur, ff) {
+  const STOP = new Set(["m/m", "y/y", "q/q", "3m/3m", "core", "prelim", "final", "flash", "revised", "advance", "adv", "the", "of", "and", "to", "in", "on", "for", "at", "by",
+    "index", "change", "rate", "sale", "speak", "speech", "member", "report", "data", "economic", "us", "usd", "total", "est", "price", "w/e", "annualized"]);
+  const norm = (n) => " " + String(n || "").toLowerCase().replace(/\(est\.?\)/g, " ").replace(/s&p/g, "sp").replace(/federal funds rate|fed funds rate/g, " fomc ")
+    .replace(/summary of economic projections|economic projections/g, " fomc sep ").replace(/non-?farm (employment change|payrolls)/g, " nfp ").replace(/average hourly earnings/g, " ahe ") + " ";
+  const tok = (n) => new Set(norm(n).replace(/[·•,;:&()|+]/g, " ").split(/\s+/).map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w))
+    .filter((w) => w.length > 1 && !STOP.has(w) && !/^[\d.%/-]+$/.test(w)));
+  const slot = (t) => { const x = String(t || "").trim(), m = /^(\d{1,2}):(\d{2})\s*([AP])M$/i.exec(x); if (m) return (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +m[2];
+    return /all ?day/i.test(x) ? "all" : /tentative/i.test(x) ? "tent" : x.toLowerCase() || "tbd"; };
+  const RANK = { low: 1, med: 2, high: 3 }, keep = (e) => typeof slot(e.t) !== "number" || /holiday|closed|early close|election/i.test(e.n || "");
+  const ev = (cur || []).filter((e) => e && (!e.k || e.k === "ev")), other = (cur || []).filter((e) => e && e.k && e.k !== "ev");
+  const F = (ff || []).filter((f) => f && f.n && RANK[f.i]).map((f) => ({ f, s: slot(f.t), w: tok(f.n), used: false }));
+  const out = []; let added = 0, removed = 0, changed = 0;
+  for (const e of ev) {
+    const s = slot(e.t), w = tok(e.n), M = F.filter((x) => x.s === s && [...x.w].some((t) => w.has(t)));
+    M.forEach((x) => (x.used = true));
+    if (e.u) { out.push(e); continue; } // saisie à la main : jamais modifiée
+    if (!M.length) { if (keep(e)) out.push(e); else removed++; continue; }
+    const i = M.reduce((a, x) => (RANK[x.f.i] > RANK[a] ? x.f.i : a), "low"), n = /\(est\.?\)/i.test(e.n) ? [...new Set(M.map((x) => x.f.n))].join(" · ") : e.n;
+    if (i !== e.i || n !== e.n) changed++;
+    out.push(Object.assign({}, e, { n, i, k: "ev" }));
+  }
+  for (const x of F) if (!x.used) { out.push({ t: x.f.t, n: x.f.n, i: x.f.i, k: "ev", ff: 1 }); added++; }
+  const ord = (t) => { const v = slot(t); return typeof v === "number" ? v : v === "all" ? -1 : 9999; };
+  out.sort((a, b) => ord(a.t) - ord(b.t));
+  return { events: out.concat(other), added, removed, changed };
+}
+/* ffMerge:end */
+/* v1.136.0 : news Forex Factory relues chaque soir. .github/workflows/calendrier.yml (tools/export-calendrier.js) écrit api/ff-calendar.json
+   (cette semaine + les deux suivantes) ; l'app le relit au lancement puis toutes les heures et le fusionne (ffMerge) quand il a changé (S.ffAt).
+   Web : le fichier du site, sinon raw GitHub ; app Windows / Mac (file://) : raw GitHub. Semaine de moins de 5 news : laissée telle quelle. */
+const FF_RAW="https://raw.githubusercontent.com/Neal40/economic-calendar/main/api/ff-calendar.json";
+let ffBusy=false, ffLast=0;
+const ffAddK=(k,n)=>{ const [y,m,d]=k.split("-").map(Number); return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10); };
+async function ffSync(force){
+  if(ffBusy) return; ffBusy=true; ffLast=Date.now();
+  try{
+    let j=null;
+    for(const u of (/^https?:$/.test(location.protocol)?["api/ff-calendar.json",FF_RAW]:[FF_RAW])){
+      try{ const r=await fetch(u.startsWith("http")?u+"?t="+Math.floor(Date.now()/6e5):u,{cache:"no-store"}); if(!r.ok) continue; const x=await r.json(); if(x&&x.days&&x.weeks&&x.generated_at){ j=x; break; } }catch(e){ /* hors ligne */ }
+    }
+    if(!j||(!force&&S.ffAt===j.generated_at)) return;
+    let add=0, rem=0, chg=0; S.ffDays=S.ffDays||{};
+    for(const sun in j.weeks){
+      const ks=[0,1,2,3,4,5,6].map(i=>ffAddK(sun,i));
+      if(ks.reduce((a,k)=>a+((j.days[k]||[]).length),0)<5) continue; // semaine mal lue : on n'y touche pas
+      ks.forEach(k=>{ const r=ffMerge(S.events[k]||[], j.days[k]||[]); add+=r.added; rem+=r.removed; chg+=r.changed; if(r.events.length) S.events[k]=r.events; else delete S.events[k]; S.ffDays[k]=1; });
+    }
+    const old=ffAddK(nyToday(),-400); for(const k in S.ffDays) if(k<old) delete S.ffDays[k];
+    S.ffAt=j.generated_at; save(); render();
+    if(add||rem||chg) ffToast(`Calendrier mis à jour avec Forex Factory : ${add} news ajoutée${add>1?"s":""}, ${rem} retirée${rem>1?"s":""}, ${chg} modifiée${chg>1?"s":""}.`);
+  }finally{ ffBusy=false; }
+}
+function ffToast(msg){ let t=document.getElementById("ffToast"); if(!t){ t=document.createElement("div"); t.id="ffToast"; t.setAttribute("role","status"); document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add("on"); clearTimeout(ffToast.h); ffToast.h=setTimeout(()=>t.classList.remove("on"),7000); }
+/** texte des sources : Forex Factory dès qu'un jour affiché a été relu chez Forex Factory, sinon les sources des données 2027 */
+const srcText=(y,a,b)=>((y>2026&&!Object.keys(S.ffDays||{}).some(k=>k>=a&&k<=b))?"Sources: Fed, BLS, BEA, Census, NYSE":"Sources: Forex Factory, NYSE, Nasdaq");
+const srcTitle=()=>S.ffAt?`News Forex Factory relues le ${new Date(S.ffAt).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"})} (heure de New York)`:"";
+setTimeout(()=>ffSync(),1500); setInterval(()=>ffSync(),3600e3);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now()-ffLast>30*60e3) ffSync(); });
 
 /* ---------- date helpers ---------- */
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -3352,7 +3425,7 @@ function renderWeek(){
   const m3=d=>MONTHS[d.getMonth()].slice(0,3);
   document.getElementById("title").textContent=`Week of ${m3(a)} ${a.getDate()}–${a.getMonth()===b.getMonth()?"":m3(b)+" "}${b.getDate()}`;
   document.getElementById("subT").textContent="My plan for each day before the New York open.";
-  document.getElementById("src").textContent = (a.getFullYear()>2026) ? "Sources: Fed, BLS, BEA, Census, NYSE" : "Sources: Forex Factory, NYSE, Nasdaq";
+  { const sr=document.getElementById("src"); sr.textContent=srcText(a.getFullYear(),iso(a),iso(b)); sr.title=srcTitle(); }
   const mf=d=>["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][d.getMonth()];
   document.getElementById("mlabel").textContent=`${a.getDate()}${a.getMonth()===b.getMonth()?"":" "+mf(a)} – ${b.getDate()} ${mf(b)} ${b.getFullYear()}`;
   const wk=iso(a), ov=S.weeks[wk]||S.weeks[wk+"@"+b.getMonth()]||{}, au=autoWeek(days,null);
@@ -3388,7 +3461,7 @@ function renderFocus(){
   const m3=d=>MONTHS[d.getMonth()].slice(0,3), a=days[0], b=days[4], fd=days[keys.indexOf(focusK)];
   document.getElementById("title").textContent=`${DOW[fd.getDay()]}, ${m3(fd)} ${fd.getDate()}`;
   document.getElementById("subT").textContent="My plan before the New York open.";
-  document.getElementById("src").textContent = (a.getFullYear()>2026) ? "Sources: Fed, BLS, BEA, Census, NYSE" : "Sources: Forex Factory, NYSE, Nasdaq";
+  { const sr=document.getElementById("src"); sr.textContent=srcText(a.getFullYear(),iso(a),iso(b)); sr.title=srcTitle(); }
   const mf=d=>["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][d.getMonth()];
   document.getElementById("mlabel").textContent=`${a.getDate()}${a.getMonth()===b.getMonth()?"":" "+mf(a)} – ${b.getDate()} ${mf(b)} ${b.getFullYear()}`;
   const footNotes=[]; let h="";
@@ -3433,7 +3506,7 @@ function render(){
   document.getElementById("grid").classList.remove("wkview","wkfocus"); document.getElementById("grid").style.gridTemplateColumns="";
   document.getElementById("subT").textContent="The month at a glance: news, holidays and key earnings.";
   document.getElementById("title").textContent=`${MONTHS[m]} ${y}`;
-  document.getElementById("src").textContent = (y>2026) ? "Sources: Fed, BLS, BEA, Census, NYSE" : "Sources: Forex Factory, NYSE, Nasdaq";
+  { const sr=document.getElementById("src"); sr.textContent=srcText(y,iso(new Date(y,m,1)),iso(new Date(y,m+1,0))); sr.title=srcTitle(); }
   document.getElementById("mlabel").textContent=`${MFR[m]} ${y}`;
 
   // weeks whose Mon–Fri touch this month
@@ -3529,6 +3602,8 @@ $("dCancel").onclick=()=>{ clearTimeout(dayTimer); if(daySnap){ const {d,ev,day}
 function commitDay(){
   const evs=[...$("rows").querySelectorAll(".row")].map(r=>({t:r.querySelector(".rt").value.trim(),n:(r.querySelector(".rn").value||"").replace("__custom","").trim(),
     i:r.querySelector(".ri").value,k:r.querySelector(".rk").value})).filter(e=>e.n);
+  { const orig=(daySnap&&daySnap.d===editDay&&daySnap.ev)||[]; // v1.136.0 : saisie à la main = u: 1, gardée telle quelle par la relecture Forex Factory
+    evs.forEach(e=>{ const o=orig.find(x=>x.t===e.t&&x.n===e.n&&x.i===e.i&&(x.k||"ev")===(e.k||"ev")); if(o){ if(o.u) e.u=1; if(o.ff) e.ff=1; } else e.u=1; }); }
   const order=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t||"");if(!m)return /all day/i.test(t)?-1:9999;let h=+m[1]%12+(m[3].toUpperCase()==="PM"?12:0);return h*60+ +m[2]};
   evs.sort((a,b)=>(a.k!=="ev")-(b.k!=="ev")||order(a.t)-order(b.t));
   if(evs.length) S.events[editDay]=evs; else delete S.events[editDay];

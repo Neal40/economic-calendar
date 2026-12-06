@@ -625,6 +625,38 @@ try {
   eq("période vide", [PC([], {}).n, PC([], {}).dd.max, PC([], {}).sum.wr, PC([], {}).hours.length], [0, 0, null, 0]);
 } catch (e) { errors.push("perfCalc : " + e.message); }
 
+// Calendrier : news Forex Factory du soir (tools/export-calendrier.js → api/ff-calendar.json) et fusion dans l'app (ffMerge, extrait d'index.html)
+try {
+  const X = require("./export-calendrier.js"), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`calendrier ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  eq("ny (hiver / été)", [X.ny(Date.parse("2026-12-11T19:00:00Z")), X.ny(Date.parse("2027-07-02T12:30:00Z"))], [{ ymd: "2026-12-11", t: "2:00 PM" }, { ymd: "2027-07-02", t: "8:30 AM" }]);
+  eq("dimanche et paramètre week=", [X.sunday("2026-12-09"), X.sunday("2026-12-06"), X.ffWeek("2026-12-13")], ["2026-12-06", "2026-12-06", "dec13.2026"]);
+  const J = X.fromJson([{ title: "FOMC Member Waller Speaks", country: "USD", date: "2026-12-11T14:00:00-05:00", impact: "Medium", forecast: "", previous: "" },
+    { title: "Unemployment Claims", country: "USD", date: "2026-12-10T08:30:00-05:00", impact: "Low", forecast: "193K", previous: "181K" },
+    { title: "Cash Rate", country: "AUD", date: "2026-12-07T22:30:00-05:00", impact: "High" }, { title: "Bank Holiday", country: "USD", date: "2026-12-25T00:00:00-05:00", impact: "Holiday" }]);
+  eq("export officiel (USD, impact, heure NY)", J, { "2026-12-11": [{ t: "2:00 PM", n: "FOMC Member Waller Speaks", i: "med", f: "", p: "" }], "2026-12-10": [{ t: "8:30 AM", n: "Unemployment Claims", i: "low", f: "193K", p: "181K" }] });
+  const P = X.fromStates([{ dateline: 1797141600, events: [{ currency: "USD", impactName: "high", name: "CPI m/m", timeLabel: "7:30am", timeMasked: false, dateline: 1797514200, forecast: "0.2%", previous: "0.3%", actual: "" },
+    { currency: "USD", impactName: "low", name: "Treasury Currency Report", timeLabel: "Tentative", timeMasked: true, dateline: 1797141600 }, { currency: "EUR", impactName: "high", name: "ECB Press Conference", timeLabel: "8:45am", dateline: 1797514200 },
+    { currency: "USD", impactName: "non-economic", name: "Daylight Saving", timeLabel: "All Day", dateline: 1797141600 }] }]);
+  eq("pages (heure d'après dateline, sans heure = Tentative)", P, { "2026-12-17": [{ t: "8:30 AM", n: "CPI m/m", i: "high", f: "0.2%", p: "0.3%", a: "" }], "2026-12-13": [{ t: "Tentative", n: "Treasury Currency Report", i: "low", f: "", p: "", a: "" }] });
+  eq("doublons à 5 min près", X.dedupe([{ t: "8:16 AM", n: "ADP Weekly Employment Change", i: "low" }, { t: "8:15 AM", n: "ADP Weekly Employment Change", i: "low" }, { t: "8:30 AM", n: "Trade Balance", i: "low" }]).map((e) => e.t), ["8:16 AM", "8:30 AM"]);
+  const o = { weeks: {}, days: {} }; eq("semaine trop courte refusée", [X.take(o, "2026-12-06", { "2026-12-07": [{ t: "3:00 PM", n: "Consumer Credit m/m", i: "low" }] }, "json"), Object.keys(o.days).length], [false, 0]);
+
+  const M = new Function(grab("ffMerge") + "; return ffMerge;")();
+  const app = [{ t: "2:00 PM", n: "FOMC Rate Decision · Statement · SEP", i: "high", k: "ev" }, { t: "2:30 PM", n: "FOMC Press Conference", i: "high", k: "ev" }, { n: "ORCL · ADBE earnings", k: "after" }];
+  const r1 = M(app, [{ t: "2:00 PM", n: "Federal Funds Rate", i: "high" }, { t: "2:00 PM", n: "FOMC Economic Projections", i: "high" }, { t: "2:00 PM", n: "FOMC Statement", i: "high" }, { t: "2:30 PM", n: "FOMC Press Conference", i: "high" }, { t: "10:00 AM", n: "Existing Home Sales", i: "low" }]);
+  eq("FOMC : lignes regroupées gardées, news ajoutée, earnings intacts", [r1.events.map((e) => e.t + " " + e.n + " " + (e.i || "")), r1.added, r1.removed, r1.changed],
+    [["10:00 AM Existing Home Sales low", "2:00 PM FOMC Rate Decision · Statement · SEP high", "2:30 PM FOMC Press Conference high", "undefined ORCL · ADBE earnings "], 1, 0, 0]);
+  const r2 = M([{ t: "8:30 AM", n: "CPI & Core CPI (m/m, y/y)", i: "high", k: "ev" }, { t: "8:30 AM", n: "Unemployment Claims", i: "med", k: "ev" }],
+    [{ t: "8:30 AM", n: "Core CPI m/m", i: "high" }, { t: "8:30 AM", n: "CPI y/y", i: "high" }, { t: "8:30 AM", n: "Unemployment Claims", i: "low" }]);
+  eq("CPI regroupé, impact des Claims selon Forex Factory", [r2.events.map((e) => e.n + ":" + e.i), r2.added, r2.changed], [["CPI & Core CPI (m/m, y/y):high", "Unemployment Claims:low"], 0, 1]);
+  const r3 = M([{ t: "10:00 AM", n: "ISM Services PMI (est.)", i: "med", k: "ev" }, { t: "9:45 AM", n: "Old Event", i: "low", k: "ev" }, { t: "All day", n: "Congressional Elections", i: "high", k: "ev" }, { t: "1:00 PM", n: "Ma news", i: "high", k: "ev", u: 1 }],
+    [{ t: "10:00 AM", n: "ISM Services PMI", i: "high" }, { t: "2:00 PM", n: "FOMC Member Waller Speaks", i: "med" }, { t: "1:00 PM", n: "Ma news", i: "low" }]);
+  eq("(est.) renommé, news disparue retirée, sans heure et saisie à la main gardées, Waller ajouté", [r3.events.map((e) => e.t + " " + e.n + ":" + e.i + (e.u ? " (main)" : "") + (e.ff ? " (FF)" : "")), r3.added, r3.removed],
+    [["All day Congressional Elections:high", "10:00 AM ISM Services PMI:high", "1:00 PM Ma news:high (main)", "2:00 PM FOMC Member Waller Speaks:med (FF)"], 1, 1]);
+  eq("jour vide côté Forex Factory : les news datées partent", M([{ t: "8:30 AM", n: "Retail Sales", i: "high", k: "ev" }], []).events.length, 0);
+  eq("personnes différentes à la même heure", M([{ t: "2:00 PM", n: "Fed Chair Powell Speaks", i: "high", k: "ev" }], [{ t: "2:00 PM", n: "FOMC Member Waller Speaks", i: "med" }]).events.map((e) => e.n), ["FOMC Member Waller Speaks"]);
+} catch (e) { errors.push("calendrier Forex Factory : " + e.message); }
+
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
 for (const c of invoked) if (!handled.has(c)) errors.push(`IPC : preload appelle "${c}" sans ipcMain.handle dans main.js`);

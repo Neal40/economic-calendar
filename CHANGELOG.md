@@ -2,6 +2,19 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.136.0] — 2026-12-06
+### Ajouté
+- **Calendrier Économique : les news Forex Factory sont relues chaque soir** (cette semaine et les deux suivantes). L'app les reprend toute seule, au lancement puis toutes les heures :
+  - les news qui manquaient sont ajoutées (ex. « FOMC Member Waller Speaks » vendredi 11 déc. à 2:00 PM) ;
+  - l'impact suit Forex Factory (ex. Unemployment Claims en Low cette semaine) ;
+  - une news déplacée change d'heure, une news annulée disparaît ;
+  - tes lignes regroupées restent comme elles sont (« FOMC Rate Decision · Statement · SEP », « CPI & Core CPI (m/m, y/y) »), tout comme les earnings et les news que tu as écrites toi-même dans un jour.
+  - Un petit message te dit ce qui a changé. L'heure de la dernière relecture s'affiche au survol de « Sources » en bas du calendrier.
+
+### Corrigé
+- Calendrier, vue Par semaine : avec le thème **Ascension**, la 2e ligne de ton plan est maintenant **en blanc** (elle était presque invisible). Le sous-titre de la semaine (« Fed decision Wed · CPI Thu ») est lisible lui aussi.
+- Même correction pour les autres thèmes sombres (Noir, Matrix, Wall Street, ICT) : la 2e ligne du plan est en clair.
+
 ## [1.135.0] — 2026-12-06
 ### Modifié
 - **Backtesteur › Testing : onglets Sessions, Trades et Analytique refaits** sur le modèle de FX Replay.

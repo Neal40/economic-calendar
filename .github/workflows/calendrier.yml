@@ -1,0 +1,36 @@
+name: Calendrier (news Forex Factory, chaque soir)
+
+on:
+  schedule:
+    - cron: "17 19 * * *" # chaque soir, 20h17 à Paris (14h17 à New York) ; l'app relit api/ff-calendar.json dans l'heure
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calendrier
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Playwright (pages des semaines suivantes)
+        run: |
+          npm i --no-save --prefix /tmp/pw playwright
+          npx --prefix /tmp/pw playwright install --with-deps chromium
+      - name: Export
+        env:
+          PW: /tmp/pw/node_modules/playwright
+        run: node tools/export-calendrier.js
+      - name: Commit
+        run: |
+          git config user.name "calendrier-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add api/ff-calendar.json
+          git diff --cached --quiet || (git commit -m "Calendrier: news Forex Factory" && git pull --rebase && git push)

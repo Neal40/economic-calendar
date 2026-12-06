@@ -36,6 +36,7 @@ Pour ces lignes, éditer avec un script ciblé (Node / Python) plutôt qu'un Edi
 | `app shell`, `Journal de trading (Stats TopstepX)`, `responsive` | CSS (dans `<style>`) |
 | `<!-- day editor -->`, `<!-- week editor -->` | Modales HTML du calendrier |
 | `seed data` | `SEED` (nov.–déc. 2026), `EXTRA`, `LOW`, clé de stockage `KEY="econcal-v1"`, objet d'état `S`, `save()` |
+| `ffMerge:start / end` (calendrier, juste après `save()`) | v1.136.0 : news Forex Factory du soir. `ffMerge(events du jour, news FF)` pure (testée par tools/check.js) : une news de l'app est gardée (nom regroupé) si FF a, à la même heure, une news qui partage un mot-clé (`tok` : mots vides `STOP`, synonymes Federal Funds Rate → fomc, NFP…), impact = le plus fort de FF, nom « (est.) » remplacé ; sinon retirée, sauf sans heure (All day / Tentative) ou férié / élection ; news FF sans équivalent ajoutées avec `ff: 1` ; earnings et `u: 1` intacts. `ffSync()` (au lancement, toutes les heures, au retour sur la fenêtre après 30 min) lit `api/ff-calendar.json` (web : fichier du site puis raw GitHub ; desktop file:// : raw GitHub `FF_RAW`), fusionne chaque semaine de `weeks` (≥ 5 news, sinon laissée) quand `generated_at` ≠ `S.ffAt`, note les jours relus dans `S.ffDays` (400 jours), message `ffToast` ; `srcText` / `srcTitle` = ligne « Sources » (Forex Factory dès qu'un jour affiché a été relu, heure de la relecture au survol). Éditeur du jour (`commitDay`) : news ajoutée ou changée à la main = `u: 1` |
 | `date helpers`, `state`, `interactions` | Grille mensuelle, jours fériés NYSE calculés, labels de semaine auto (`autoWeek`), filtres |
 | `Marché : page forexfactory.com/market` | Vue `#marche` (`#mkRoot`) : blocs `BLOCKS`, mises en page `PRESETS` (Forex / Macro / Event / System Focused) + personnalisées (localStorage `econcal-marche` : `layout`, `customs`, `inst`, `perf`, `iv`), éditeur `editor()`, charts Lightweight Charts en heure NY (`nyOff`), sessions calculées (`sessionsHTML`). Données : `desktop.marchePage` / `desktop.marcheBars` (desktop), sinon `api/marche-<slug>.json` (web) |
 | `Menu latéral : ordre des pages` | Juste avant `shell / routing` : `NAVDEF` (ordre du HTML), `navOrdApply()` au lancement, éditeur `navOrdDraw()` dans Paramètres › Profil (glisser-déposer entre sections `gLab` / `gAcc` / `gSet`), localStorage `econcal-navorder` |
@@ -65,7 +66,7 @@ Clés localStorage : `econcal-v1` (données principales), `econcal-tsx-mode` (co
 
 ### Format d'un événement
 `{"t": "8:30 AM", "n": "CPI & Core CPI", "i": "high|med|low", "k": "ev|after|pre|tbd"}`
-Indexé par date `YYYY-MM-DD`. `k`: `ev` = news, `after` = earnings après clôture (☾), `pre` = avant ouverture (✳), `tbd` = heure inconnue (◌).
+Indexé par date `YYYY-MM-DD`. `k`: `ev` = news, `after` = earnings après clôture (☾), `pre` = avant ouverture (✳), `tbd` = heure inconnue (◌). v1.136.0 : `ff: 1` = news ajoutée par la relecture Forex Factory, `u: 1` = news écrite ou changée à la main (jamais modifiée par la relecture).
 
 ## `desktop/` — app Electron
 | Fichier | Rôle |
@@ -105,6 +106,7 @@ Indexé par date `YYYY-MM-DD`. `k`: `ev` = news, `after` = earnings après clôt
 - **Exe local** (Windows) : `cd desktop && npm ci && npm run dist` → `desktop/dist/` (portable seul, plus d'installeur) ; `npm run ict` = build rapide + copie dans le dossier ICT.
 - **CI** : `.github/workflows/build-exe.yml` construit l'exe à chaque push sur `main` touchant `index.html` ou `desktop/**`, et publie la release `latest`. Un push = une release : ne pas pousser du code cassé.
 - **Export API** : `node tools/export-api.js` → `api/calendar.json` (besoin de playwright + d3 depuis `desktop/node_modules`).
+- **News Forex Factory** : `node tools/export-calendrier.js` → `api/ff-calendar.json` (`{ generated_at, weeks: { dimanche: json | page }, days: { AAAA-MM-JJ: [{ t, n, i, f, p }] } }`, USD, heure NY) : cette semaine par l'export officiel `nfs.faireconomy.media/ff_calendar_thisweek.json`, les deux suivantes par les pages `forexfactory.com/calendar?week=` (playwright, `calendarComponentStates`, heure d'après `dateline`) ; semaine de moins de 5 news non écrite, semaine à venir illisible = version de la veille. Lancé chaque soir par `.github/workflows/calendrier.yml` (19:17 UTC).
 - **Données 2027** : `python scripts/generate_2027.py` (dates officielles Fed / BLS / BEA / Census, jours fériés NYSE).
 - **Jarvis** : coller `tools/jarvis-analyseur.js` dans la page topstepx.com/trade, puis `await JARVIS.status()` (voir l'en-tête du fichier pour toutes les commandes).
 
