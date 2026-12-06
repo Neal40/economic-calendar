@@ -41,6 +41,10 @@ const gpuOff = () => { try { return !!JSON.parse(fs.readFileSync(GPU_CFG(), "utf
 if (gpuOff()) { try { app.disableHardwareAcceleration(); } catch (e) { /* ignore */ } }
 /* v1.116.6 : macOS + écran 4K : plus de mémoire graphique pour les tuiles de Chromium (sinon des morceaux de l'interface sautent puis reviennent) */
 else if (process.platform === "darwin") { try { app.commandLine.appendSwitch("force-gpu-mem-available-mb", "1536"); } catch (e) { /* ignore */ } }
+/* v1.140.0 : pare-feu Windows. Aucune page de l'app n'a besoin de WebRTC en UDP direct. Sans ce réglage, une page chargée en arrière-plan
+   (Forex Factory, ses pubs, la vérification Cloudflare…) ouvre un port UDP et Windows demande « Autoriser inner circle trader.exe sur les réseaux
+   publics et privés ? », à chaque lancement avec l'exe portable (il démarre depuis un nouveau dossier de %TEMP%). Les données, elles, sortent sans ce port. */
+app.on("web-contents-created", (_e, wc) => { try { wc.setWebRTCIPHandlingPolicy("disable_non_proxied_udp"); } catch (e) { /* ignore */ } });
 
 const PART = "persist:topstepx";              // TopstepX login session (kept between launches)
 const DB = () => path.join(app.getPath("userData"), "journal-db.json");
@@ -199,6 +203,7 @@ const wrap = async (fn) => { const t = getNotionToken(); if (!t) return { ok: fa
 ipcMain.handle("notion:status", async () => { const t = getNotionToken(); if (!t) return { ok: false, reason: "token" }; try { return await notion.check(t, nfetch); } catch (e) { return { ok: false, reason: e.status === 401 ? "token" : String(e.message || e) }; } });
 ipcMain.handle("notion:setToken", async (e, t) => { t = String(t || "").trim(); if (!t) { setNotionToken(null); return { ok: false, reason: "token" }; }
   try { const r = await notion.check(t, nfetch); setNotionToken(t); return r; } catch (err) { return { ok: false, reason: err.status === 401 ? "token" : String(err.message || err) }; } });
+ipcMain.handle("notion:access", (e, items) => wrap((t) => notion.access(t, nfetch, Array.isArray(items) ? items : [])));
 ipcMain.handle("notion:db", (e, id) => wrap((t) => notion.queryDatabase(t, nfetch, id)));
 ipcMain.handle("notion:changed", (e, items, since) => wrap((t) => notion.changedSince(t, nfetch, items, since)));
 ipcMain.handle("notion:blocks", (e, id) => wrap((t) => notion.pageBlocks(t, nfetch, id)));
@@ -218,18 +223,29 @@ ipcMain.handle("news:week", async () => {
 /* ---------- Calendrier Économique (v1.136.0) : news USD de Forex Factory, semaine en cours (export officiel) + semaines suivantes
    (pages du calendrier dans une fenêtre cachée « persist:forexfactory »), lecture seule ; même demande relue au plus toutes les 3 h ---------- */
 let ffwCache = null;
+/* v1.140.0 : Forex Factory (calendrier + Marché) lu comme un Chrome normal : sans « Electron/… » ni le nom de l'app dans l'identifiant du navigateur,
+   et les bougies passent par la même session que les pages (mêmes cookies, dont celui de la vérification anti-robot de Cloudflare). */
+const FFPART = "persist:forexfactory";
+const chromeUA = (ua) => String(ua || "").replace(/\s?(Electron|Inner Circle Trader|economic-calendar)\/\S+/gi, "");
+let ffSesReady = false;
+function ffSes() { const s = session.fromPartition(FFPART); if (!ffSesReady) { ffSesReady = true; try { s.setUserAgent(chromeUA(app.userAgentFallback)); } catch (e) { /* ignore */ } } return s; }
+const ffOpts = () => { ffSes(); return { partition: FFPART, userAgent: chromeUA(app.userAgentFallback) }; };
+const fffetch = (url, opts) => ffSes().fetch(url, opts);
 ipcMain.handle("ff:weeks", async (e, suns) => {
   const key = JSON.stringify(Array.isArray(suns) ? suns.slice(0, 4) : []);
   if (ffwCache && ffwCache.key === key && Date.now() - ffwCache.at < 3 * 3600e3) return ffwCache.r;
-  try { const r = await ffcal.read(net.fetch, BrowserWindow, Array.isArray(suns) ? suns : []); if (r.ok) ffwCache = { key, at: Date.now(), r }; return r; }
+  try { const r = await ffcal.read(net.fetch, BrowserWindow, Array.isArray(suns) ? suns : [], ffOpts()); if (r.ok) ffwCache = { key, at: Date.now(), r }; return r; }
   catch (err) { return { ok: false, reason: String((err && err.message) || err) }; }
 });
 
 /* ---------- Marché (page forexfactory.com/market/<instrument>) : bougies via mds-api, reste de la page via fenêtre cachée ---------- */
 const mcache = new Map(); // slug -> { at, r } : la page n'est relue qu'au plus toutes les 2 min
 ipcMain.handle("marche:page", async (e, slug, force) => { slug = marche.slugOf(slug) || "eurusd"; const c = mcache.get(slug);
-  if (!force && c && Date.now() - c.at < 120000) return c.r; const r = await marche.page(BrowserWindow, slug); if (r.ok) mcache.set(slug, { at: Date.now(), r }); return r; });
-ipcMain.handle("marche:bars", async (e, inst, interval, n, to) => { try { return { ok: true, data: await marche.bars(net.fetch, inst, interval, n, to) }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
+  if (!force && c && Date.now() - c.at < 120000) return c.r; const r = await marche.page(BrowserWindow, slug, ffOpts()); if (r.ok) mcache.set(slug, { at: Date.now(), r }); return r; });
+ipcMain.handle("marche:bars", async (e, inst, interval, n, to) => { try { return { ok: true, data: await marche.bars(fffetch, inst, interval, n, to) }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
+/* v1.140.0 : si Forex Factory demande une vérification anti-robot, l'utilisateur la passe lui-même dans une fenêtre visible (même session) */
+let mverify = null;
+ipcMain.handle("marche:verify", async () => { if (!mverify) mverify = marche.verify(BrowserWindow, Object.assign(ffOpts(), { parent: win })).finally(() => { mverify = null; mcache.clear(); }); return mverify; });
 
 /* ---------- v1.109 : données TradingView (lecture seule, accès anonyme) : recherche, historique, direct ---------- */
 const tvWrap = (fn) => async (e, o) => { try { return { ok: true, data: await fn(o) }; } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; } };

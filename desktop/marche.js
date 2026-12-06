@@ -20,6 +20,28 @@ function parseBars(j) {
     .filter((b, i, a) => i === 0 || a[i - 1].time !== b.time);
 }
 
+/* message lisible pour une réponse HTTP refusée (v1.140.0) */
+function httpReason(status) {
+  if (status === 403 || status === 503) return "Forex Factory refuse la lecture (HTTP " + status + ", vérification anti-robot)";
+  if (status === 429) return "trop de demandes à Forex Factory (HTTP 429), nouvel essai dans 30 s";
+  return "HTTP " + status;
+}
+/* une requête JSON, avec un nouvel essai si le réseau ou Forex Factory flanche (429, 5xx) ; wait = pause injectable (tests) */
+async function getJSON(fetchFn, url, tries = 2, wait = (ms) => new Promise((ok) => setTimeout(ok, ms))) {
+  let last = null;
+  for (let k = 0; k < tries; k++) {
+    let retry = true;
+    try {
+      const r = await fetchFn(url, { headers: { Accept: "application/json" } });
+      if (r.ok) return await r.json();
+      last = new Error(httpReason(r.status)); retry = r.status === 429 || r.status >= 500;
+    } catch (e) { last = new Error("réseau : " + String((e && e.message) || e)); }
+    if (!retry || k === tries - 1) break;
+    await wait(700 * (k + 1));
+  }
+  throw last || new Error("Forex Factory injoignable");
+}
+
 /* n bougies (pages de 200 max, comme le site) ; to = horodatage de fin (secondes) facultatif */
 async function bars(fetchFn, inst, interval, n, to) {
   inst = cleanInstrument(inst); if (!INTERVALS.includes(interval)) throw new Error("unité invalide");
@@ -28,9 +50,7 @@ async function bars(fetchFn, inst, interval, n, to) {
   while (out.length < n) {
     const per = Math.min(200, n - out.length);
     const q = `${API}/bars?interval=${interval}&instrument=${encodeURIComponent(inst)}&per_page=${per}&extra_fields=` + (end ? `&to=${end}` : "");
-    const r = await fetchFn(q, { headers: { Accept: "application/json" } });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const b = parseBars(await r.json()); if (!b.length) break;
+    const b = parseBars(await getJSON(fetchFn, q)); if (!b.length) break;
     out = b.concat(out.filter((x) => x.time > b[b.length - 1].time));
     if (b.length < per) break; end = b[0].time - 1;
   }
@@ -78,6 +98,11 @@ const EXTRACT = String.raw`(() => {
   return JSON.stringify(out);
 })()`;
 
+/* page bloquée par la vérification anti-robot de Cloudflare (« Just a moment… ») ? — exécuté dans la page */
+const CHALLENGE = `(() => { const t = document.title || "";
+  return /just a moment|un instant|attention required|checking your browser|vérification/i.test(t) || !!document.querySelector("#challenge-form, #challenge-stage, .cf-turnstile, #cf-chl-widget, script[src*='/cdn-cgi/challenge-platform/']"); })()`;
+const CF_REASON = "Forex Factory demande une vérification anti-robot (Cloudflare)";
+
 /* page Forex Factory dans une fenêtre cachée ; attend que les scanners aient chargé (max ~15 s) */
 async function page(BrowserWindow, slug, opts = {}) {
   slug = slugOf(slug) || "eurusd";
@@ -91,10 +116,35 @@ async function page(BrowserWindow, slug, opts = {}) {
       if (ready) break; await sleep(500);
     }
     const j = JSON.parse(await w.webContents.executeJavaScript(EXTRACT));
-    if (!j.instrument) return { ok: false, reason: "page Forex Factory introuvable (" + slug + ")" };
+    if (!j.instrument) {
+      const cf = await w.webContents.executeJavaScript(CHALLENGE).catch(() => false);
+      return cf ? { ok: false, cf: true, reason: CF_REASON } : { ok: false, reason: "page Forex Factory introuvable (" + slug + ")" };
+    }
     return { ok: true, data: j };
   } catch (e) { return { ok: false, reason: String(e.message || e) }; }
   finally { try { w.destroy(); } catch (e) { /* déjà fermée */ } }
 }
 
-module.exports = { API, PAGE, INTERVALS, EXTRACT, slugOf, cleanInstrument, parseBars, bars, page };
+/* v1.140.0 : fenêtre VISIBLE sur Forex Factory (même session que la lecture automatique) pour que l'utilisateur passe lui-même la vérification
+   anti-robot ; se ferme seule dès que la page du marché s'affiche (cookie de vérification gardé dans la session). { ok } */
+function verify(BrowserWindow, opts = {}) {
+  return new Promise((done) => {
+    let w = null, timer = null, end = null, finished = false;
+    const finish = (ok, reason) => { if (finished) return; finished = true; clearInterval(timer); clearTimeout(end); try { if (w && !w.isDestroyed()) w.destroy(); } catch (e) { /* déjà fermée */ } done(ok ? { ok: true } : { ok: false, reason }); };
+    try {
+      w = new BrowserWindow({ width: 1180, height: 820, show: true, autoHideMenuBar: true, title: "Forex Factory — vérification", parent: opts.parent || undefined,
+        webPreferences: { partition: opts.partition || "persist:forexfactory", contextIsolation: true, sandbox: true } });
+      w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      w.on("closed", () => finish(false, "fenêtre fermée"));
+      w.loadURL(PAGE("eurusd"), { userAgent: opts.userAgent }).catch(() => { /* la vérification redirige : normal */ });
+      timer = setInterval(async () => {
+        if (!w || w.isDestroyed()) return;
+        const ok = await w.webContents.executeJavaScript(`!!document.querySelector(".market-instrument")`).catch(() => false);
+        if (ok) { clearInterval(timer); setTimeout(() => finish(true), 1200); }
+      }, 1000);
+      end = setTimeout(() => finish(false, "délai dépassé"), 5 * 60 * 1000);
+    } catch (e) { finish(false, String((e && e.message) || e)); }
+  });
+}
+
+module.exports = { API, PAGE, INTERVALS, EXTRACT, CHALLENGE, CF_REASON, slugOf, cleanInstrument, parseBars, httpReason, getJSON, bars, page, verify };

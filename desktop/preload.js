@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("desktop", {
   aiAsk: (prompt) => ipcRenderer.invoke("ai:ask", prompt),
   notionStatus: () => ipcRenderer.invoke("notion:status"),
   notionSetToken: (t) => ipcRenderer.invoke("notion:setToken", t),
+  notionAccess: (items) => ipcRenderer.invoke("notion:access", items),
   notionDb: (id) => ipcRenderer.invoke("notion:db", id),
   dataStatus: () => ipcRenderer.invoke("data:status"),
   comptesRead: () => ipcRenderer.invoke("comptes:read"),
@@ -55,6 +56,7 @@ contextBridge.exposeInMainWorld("desktop", {
   ffWeeks: (suns) => ipcRenderer.invoke("ff:weeks", suns), // v1.136.0 : news Forex Factory du Calendrier (semaine en cours + suivantes)
   marchePage: (slug, force) => ipcRenderer.invoke("marche:page", slug, force),
   marcheBars: (inst, interval, n, to) => ipcRenderer.invoke("marche:bars", inst, interval, n, to),
+  marcheVerify: () => ipcRenderer.invoke("marche:verify"),
   storeGet: () => ipcRenderer.invoke("store:get"),
   storeSet: (d) => ipcRenderer.invoke("store:set", d),
   grBars: (sym, res, from, to, countback) => ipcRenderer.invoke("gr:bars", sym, res, from, to, countback),

@@ -178,6 +178,17 @@ async function setCaption(token, fetchFn, id, caption) { const { call } = client
 async function deleteBlock(token, fetchFn, id) { const { call } = client(token, fetchFn); await call(`/blocks/${id}`, "DELETE"); return { id }; }
 
 async function check(token, fetchFn) { const { call } = client(token, fetchFn); const me = await call("/users/me"); return { ok: true, bot: me.name || "integration" }; }
+/* v1.140.0 : l'intégration voit-elle chaque page / base de l'app ? [{ id, ok, reason }] — reason « access » = page pas ajoutée dans ••• → Connexions,
+   « read » = capacité « Lire le contenu » décochée. Un secret refusé (401) arrête tout (le panneau redemande le secret). */
+async function access(token, fetchFn, items) {
+  const { call } = client(token, fetchFn); const out = [];
+  for (const it of (items || []).slice(0, 10)) {
+    const id = String((it && it.id) || "").replace(/-/g, ""); if (!/^[0-9a-f]{32}$/i.test(id)) { out.push({ id, ok: false, reason: "id" }); continue; }
+    try { await call((it.db ? "/databases/" : "/pages/") + id); out.push({ id, ok: true }); }
+    catch (e) { if (e.status === 401) throw e; out.push({ id, ok: false, reason: e.status === 404 ? "access" : e.status === 403 ? "read" : String(e.message || e) }); }
+  }
+  return out;
+}
 
 
 // Cheap change detection for the auto-sync: has anything been edited in these databases/pages since `since` (ISO)?
@@ -205,4 +216,4 @@ async function changedSince(token, fetchFn, items, since) {
   return { changed: false };
 }
 
-module.exports = { changedSince, queryDatabase, pageBlocks, check, createPage, updatePage, archivePage, appendBlocks, deleteBlock, setCaption };
+module.exports = { changedSince, queryDatabase, pageBlocks, check, access, createPage, updatePage, archivePage, appendBlocks, deleteBlock, setCaption };

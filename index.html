@@ -266,7 +266,7 @@ body{background:#060607}
 .mk-btn.ok{background:#1f9d55;border-color:#1f9d55;color:#fff;cursor:default}
 .mk-btn .ic{width:14px;height:14px}
 .mk-src{margin-left:auto;font-size:12px;color:#7d808b;display:flex;align-items:center;gap:7px}
-.mk-dot{width:7px;height:7px;border-radius:50%;background:#555}.mk-dot.live{background:#26a69a;box-shadow:0 0 0 3px #26a69a22}.mk-dot.snap{background:#e0a030}
+.mk-dot{width:7px;height:7px;border-radius:50%;background:#555}.mk-dot.live{background:#26a69a;box-shadow:0 0 0 3px #26a69a22}.mk-dot.snap{background:#e0a030}.mk-dot.err{background:#ef5350;box-shadow:0 0 0 3px #ef535022}.mk-src .mk-btn{margin-left:8px;padding:3px 9px}.mk-scanerr .mk-btn{margin-left:6px;padding:3px 9px}
 .mk-grid{display:flex;flex-direction:column;gap:12px}
 .mk-row{display:grid;gap:12px;grid-template-columns:1fr}
 .mk-row.c2{grid-template-columns:1fr 1fr}
@@ -508,7 +508,6 @@ body.noir .side .nav:hover{background:rgba(255,255,255,.09)}
 body.noir .side .nav.on{background:#fff;color:#08080a;box-shadow:0 8px 26px rgba(255,255,255,.22),inset 0 -2px 6px rgba(0,0,0,.08)}
 body.noir .side .sfoot{flex-direction:column;align-items:center;justify-content:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);width:100%}
 body.noir .side .sfoot button{width:40px;height:40px;background:rgba(255,255,255,.06)}
-@media (max-width:1099px){body.noir .app:not(.mini) .side{position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55)}}
 /* thème Noir : menu plus petit, caché ; il apparaît quand la souris touche le bord gauche (le reste en plein écran) */
 body.noir .app .side{position:fixed;left:14px;top:50%;z-index:60;width:64px;margin:0;padding:12px 8px;border-radius:34px;transform:translate(calc(-100% - 28px),-50%);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s;max-height:calc(100vh - 28px)}
 body.noir.side-show .app .side{transform:translate(0,-50%);opacity:1}
@@ -521,7 +520,8 @@ body.noir .side .grp+.grp{margin-top:6px;padding-top:6px}
 body.noir .side .sfoot{margin-top:6px;padding-top:6px}
 body.noir .side .sfoot button{width:34px;height:34px}
 #sideHot{display:none}
-body.noir #sideHot{display:block;position:fixed;left:0;top:0;width:12px;height:100vh;z-index:59}
+body.noir #sideHot{display:block;position:fixed;left:0;top:0;width:10px;height:100vh;z-index:59}
+body.noir .side .sfoot{display:none} /* v1.140.0 : plus de bouton thème ; « Réduire le menu » ne sert pas dans les thèmes sombres */
 /* ---------- Thèmes signature : Matrix, Wall Street, ICT épuré (Fibonacci) — construits sur Noir (body.noir + body.thx + body.th-*) ---------- */
 #thFx{display:none}
 body.thx #thFx{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -783,7 +783,16 @@ body.th-ascension .side .applogo{background:linear-gradient(135deg,#2a7dff,#38bd
 .apv-new .apv-v{font-weight:600;font-size:12.5px;margin:10px 0 2px}.apv-new ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:#c9cad1}.apv-new li{margin:3px 0}.apv-new code{font-size:11.5px}
 .updot{display:none;width:8px;height:8px;border-radius:50%;background:#f5a524;flex:none;margin-left:auto;box-shadow:0 0 0 3px rgba(245,165,36,.2)}
 .gh .updot{margin-left:6px}
-body.upd-avail .nav .updot,body.upd-avail #gSet.closed>.gh .updot{display:block}
+body.upd-avail .nav .updot,body.upd-avail .who .updot{display:block}
+/* v1.140.0 : le point « mise à jour » est sur l'avatar (le bouton Profil du bas du menu n'existe plus) */
+.who{position:relative}.who>.updot{position:absolute;top:7px;left:46px;margin:0}
+.app.mini .who>.updot{left:auto;right:3px;top:3px}
+body.noir .side .who>.updot{top:0;left:auto;right:calc(50% - 23px)}
+/* page Profil ouverte : l'avatar est le bouton actif */
+.who.on{border-color:#3a3a44;background:#1b1b21}
+body.noir .side .who.on .av{box-shadow:0 0 0 2px #fff,0 6px 20px rgba(255,255,255,.22)}
+body.thx .side .who.on .av{box-shadow:0 0 0 2px var(--acc),0 0 18px var(--acc-soft)}
+body.th-ascension .side .who.on .av{box-shadow:0 0 0 2px #a6e6ff,0 0 22px rgba(56,189,255,.65),0 0 46px rgba(56,150,255,.25)}
 .app.mini .nav[data-go="profil"]{position:relative}.app.mini .nav .updot{position:absolute;top:5px;right:9px;margin:0}.app.mini .gh .updot{display:none!important}
 /* sélecteur de thème (Paramètres › Profil › Apparence) */
 .pcard{display:flex;gap:20px;align-items:flex-start}
@@ -1445,6 +1454,15 @@ body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx,body.jt-disc-on .jt-tsx,body.jt-per
 .rv-tab.on{background:#2f54eb;color:#fff}
 .rv-steps{margin:0 0 6px;padding-left:20px;line-height:2;font-size:13.5px;color:#cfd2da}.rv-steps a{color:#7d9bff}
 .rv-steps input{background:#141418;border:1px solid #24242b;border-radius:6px;color:#e3e4ea;padding:5px 8px}
+/* v1.140.0 : panneau « Connexion Notion » (état, accès page par page) */
+#rvSetup .ptitle{display:flex;align-items:center;gap:10px}
+#rvSetup .rv-setx{margin-left:auto;padding:3px 9px;font-size:12px}
+.rv-conn{margin:2px 0 10px;font-size:13.5px;color:#cfd2da}
+.rv-conn .st{font-weight:600;margin-bottom:8px}.rv-conn .st.ok{color:#4ccf6a}.rv-conn .st.bad{color:#ff8a8a}
+.rv-conn ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+.rv-conn li.ok::before{content:"✓ ";color:#4ccf6a;font-weight:700}.rv-conn li.bad::before{content:"✗ ";color:#ff8a8a;font-weight:700}.rv-conn li.bad{color:#ffb4b4}
+.rv-conn .hintd{margin-bottom:10px}.rv-conn a{color:#7d9bff}
+.rv-conn .acts{display:flex;gap:8px;flex-wrap:wrap}.rv-conn .acts a.btn{text-decoration:none;color:inherit}
 .rv-page{max-width:900px;margin:0 auto;color:#e6e6e6;font-size:15px;line-height:1.6}
 .rv-page.wide{max-width:none}
 .rv-page h1{font-size:30px;margin:6px 0 16px;color:#fff}.rv-page h2{font-size:22px}.rv-page h3{font-size:18px}
@@ -2687,7 +2705,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   window.uiPrefsApply = apply; apply(); addEventListener("storage", (e) => { if (e.key !== "econcal-ui") return; apply(); if (window.themeApply) window.themeApply(); if (window.jdash) window.jdash.redraw(); }); })();</script>
 <div class="app" id="app">
 <aside class="side">
-  <div class="who" data-go="profil" title="Profil"><div class="av" id="sAv"></div><div><b id="sName"></b><small id="sHandle"></small></div></div>
+  <div class="who" data-go="profil" title="Profil"><div class="av" id="sAv"></div><div><b id="sName"></b><small id="sHandle"></small></div><i class="updot" title="Mise à jour disponible"></i></div>
   <div class="mlabel">Menu principal</div>
   <div class="grp" id="gLab"><button class="gh" data-grp="gLab"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.5L4.5 19A2 2 0 0 0 6.3 22h11.4a2 2 0 0 0 1.8-3L14 9.5V2M8.5 2h7M7 16h10"/></svg><span>Laboratoire</span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="items">
@@ -2705,14 +2723,13 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
       <button class="nav" data-go="excalidraw"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Excalidraw</span></button>
     </div></div>
   <div class="grp" id="gAcc"><button class="gh" data-grp="gAcc"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Comptes</span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="items"><button class="nav" data-go="comptes"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 10h16M12 3l9 5H3z"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8"/></svg><span>Mes comptes</span></button><button class="nav" data-go="topstep"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#000"/><path fill="#fff" transform="translate(8.208 3.776) scale(0.03676)" d="M55.6,82.2H0V6.1h206.3v76.1h-54.4c-3.9,0-7,3.1-7,7v352.1H62.7V89.2c0-3.9-3.1-7-7-7h-.1Z"/></svg><span>Topstep</span></button><button class="nav" data-go="apex"><svg class="ic pf" viewBox="0 0 24 24"><defs><linearGradient id="pfApG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0026ff"/><stop offset="1" stop-color="#050927"/></linearGradient></defs><rect width="24" height="24" rx="5" fill="url(#pfApG)"/><path fill="#fff" transform="translate(3 7.517) scale(0.07472)" d="M239.253 21.9472C240.662 19.169 241.252 15.9095 240.662 12.475C239.428 5.25594 233.015 -0.0434828 225.695 0.000268926C223.761 0.0112069 221.877 0.388565 220.063 1.13234L219.337 1.47142L116.857 49.3959L69.8091 17.3041L69.1044 16.8228C64.74 13.9571 59.6763 12.4367 54.4597 12.4367C44.2286 12.4367 34.7514 18.4197 30.3159 27.6787L0.136126 89.2756C-0.284479 90.1343 0.338235 91.1351 1.29416 91.1351C1.68745 91.1351 2.05889 90.9546 2.3047 90.6483L49.8221 30.9491L91.2381 61.3784L41.7323 84.5286C41.0714 84.8348 40.7764 85.6169 41.0659 86.2841C41.3445 86.9349 42.0819 87.2576 42.7538 87.0224L98.9838 67.0716L165.248 115.849L165.232 115.833C168.564 118.442 172.754 120 177.298 120C184.727 120 191.429 115.871 194.811 109.226L194.838 109.183L195.013 108.838L239.269 21.9308L239.253 21.9527V21.9472ZM127.787 56.8556L210.373 27.5529L175.25 89.2319L127.787 56.8556Z"/></svg><span>Apex</span></button><button class="nav" data-go="mffu"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#02040e"/><g transform="translate(3 3) scale(0.16677) translate(-19.82 -44)"><g><path d="M51.2 56.3476V44H58.7276V49.199H70.0189V44H77.5465V49.199H88.8378V44H96.3653V56.3476H51.2Z" fill="#3A82F7"></path><path fill-rule="evenodd" clip-rule="evenodd" d="M30.099 63.2073C30.099 63.2073 29.8762 74.045 30.099 88.1987C30.1186 89.4424 30.1337 90.7064 30.149 91.9864C30.4666 118.543 30.8658 151.927 72.8883 151.927C116.936 151.927 117.565 128.81 117.565 85.0748L117.565 63.2073H30.099ZM110.265 70.5244H37.3154C37.2883 74.9567 37.289 81.1158 37.3987 88.0833C37.4176 89.2874 37.4334 90.4915 37.4492 91.6937C37.6193 104.663 37.7864 117.406 41.8895 127.429C44.0082 132.604 47.0759 136.71 51.6043 139.603C56.1834 142.529 62.8753 144.61 72.8883 144.61C83.3627 144.61 90.497 143.219 95.4292 140.971C100.13 138.828 103.125 135.779 105.227 131.605C107.451 127.19 108.793 121.268 109.508 113.315C110.22 105.384 110.265 96.0779 110.265 85.0748L110.265 70.5244Z" fill="url(#mffuG0)"></path><path d="M58.1131 106.652H44.287C44.287 106.652 44.3734 115.772 47.0522 122.659C49.731 129.545 58.1131 135.921 58.1131 135.921V106.652Z" fill="#F2CB80"></path><path d="M82.5392 94.3049H65.0262V137.75H82.5392V94.3049Z" fill="url(#mffuG1)"></path><path d="M103.739 82.4146H89.4523V135.921C89.4523 135.921 103.739 132.469 103.739 114.346V82.4146Z" fill="#D8AE5E"></path></g><defs><linearGradient id="mffuG0" x1="117.565" y1="61.4677" x2="30.5816" y2="148.161" gradientUnits="userSpaceOnUse"><stop stop-color="#DEB25F"></stop><stop offset="1" stop-color="#F3CC81"></stop></linearGradient><radialGradient id="mffuG1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(82.5392 94.3049) rotate(111.955) scale(46.8421 18.8419)"><stop stop-color="#D8AE5E"></stop><stop offset="1" stop-color="#F4CD83"></stop></radialGradient></defs></g></svg><span>My Funded Futures</span></button><button class="nav" data-go="tradeify"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0b0f0c"/><text x="12" y="16.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" fill="#3ee07f">T</text></svg><span>Tradeify</span></button><button class="nav" data-go="phidias"><svg class="ic pf" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#121212"/><text x="12" y="16.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" fill="#d9b46a">P</text></svg><span>Phidias</span></button><button class="nav" data-go="payouts"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg><span>Payouts</span></button><button class="nav" data-go="recus"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Achats &amp; reçus</span></button><button class="nav" data-go="bilan"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/></svg><span>Bilan</span></button><button class="nav" data-go="simu"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/></svg><span>Simulateur</span></button></div></div>
-<div class="grp" id="gSet"><button class="gh" data-grp="gSet"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres</span><i class="updot" title="Mise à jour disponible"></i><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+<div class="grp" id="gSet"><button class="gh" data-grp="gSet"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres</span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="items">
-      <button class="nav" data-go="profil"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span><i class="updot" title="Mise à jour disponible"></i></button>
       <button class="nav" data-go="affiliation"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Affiliation</span></button>
       <button class="nav" data-go="abonnement"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Abonnement</span></button>
       <button class="nav" data-go="factures"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>Factures</span></button>
     </div></div>
-  <div class="sfoot"><button id="thBtn" title="Thème sombre / Classique (choix du thème : Paramètres › Profil › Apparence)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button><button id="miniBtn" title="Réduire le menu"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button></div>
+  <div class="sfoot"><button id="miniBtn" title="Réduire le menu"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button></div>
 </aside>
 <main class="main">
 <div id="tsxWarn" hidden></div>
@@ -2893,7 +2910,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
     <div><h2>Journal de trading</h2><p class="lead" style="margin:0"><span id="jSync" class="jt-tsx">Stats TopstepX par compte.</span><span class="jt-neal" id="rvStampJ"></span></p></div>
     <div class="acts">
       <div class="rv-tabs jtabs"><button class="rv-tab jtab on" data-jt="tsx">Stats TopstepX</button><button class="rv-tab jtab" data-jt="neal">Journal de Neal</button><button class="rv-tab jtab" data-jt="bt">Journal backtest</button><button class="rv-tab jtab" data-jt="p80">20/80</button><button class="rv-tab jtab" data-jt="perf">Performance</button><button class="rv-tab jtab" data-jt="disc">Discipline</button></div>
-      <button class="btn jt-neal" id="rvSync2">⟳ Synchroniser Notion</button><button class="btn gray jt-neal nauto" id="rvAuto2" title="Synchro automatique app ⇄ Notion">Synchro Notion : On</button>
+      <button class="btn jt-neal" id="rvSync2">⟳ Synchroniser Notion</button><button class="btn gray jt-neal nauto" id="rvAuto2" title="Synchro automatique app ⇄ Notion">Synchro Notion : On</button><button class="btn gray jt-neal" id="rvSetupBtn2" title="Connexion Notion : état, accès aux pages, jeton">⚙ Notion</button>
       <button class="btn jt-tsx" id="jSyncBtn" hidden title="Récupère tes comptes et tes trades TopstepX (mode de connexion : Paramètres › Profil › Connexion TopstepX)">⟳ Synchro TopstepX</button>
       <span class="jt-tsx" id="jRecWrap" hidden style="position:relative"><button class="btn gray" id="jRecBtn" title="Récupérer un compte qui a disparu de TopstepX (challenge passé, compte fermé…)">＋ Récupérer un compte</button>
         <div id="jRecPop" class="jrec" hidden><b>Récupérer un compte disparu</b><p>Identifiant(s) TopstepX, séparés par des virgules. Les comptes déjà dans l'app sont désormais archivés automatiquement.</p><input id="jRecIn" placeholder="ex. 29313272, 29315891" spellcheck="false"><div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn gray" id="jRecNo">Annuler</button><button class="btn" id="jRecGo">Récupérer</button></div><small id="jRecMsg"></small></div></span>
@@ -3004,13 +3021,14 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
       <button class="btn" id="rvSync">⟳ Synchroniser Notion</button><button class="btn gray nauto" id="rvAuto" title="Synchro automatique app ⇄ Notion">Synchro Notion : On</button><button class="btn gray" id="rvSetupBtn" title="Connexion Notion">⚙</button></div>
   </div>
   <div class="panel" id="rvSetup" hidden style="margin-bottom:14px">
-    <div class="ptitle">Connecter Notion (une seule fois)</div>
-    <ol class="rv-steps">
-      <li>Va sur <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> → <b>Nouvelle intégration</b> (type interne, ton espace) → copie le <b>secret</b>.</li>
-      <li id="rvStep2">Dans Notion, ouvre la page <b>Mon temple</b> → <b>•••</b> → <b>Connexions</b> → ajoute ton intégration (elle aura accès à « Journal de Neal » et « What to focus on ? »).</li>
-      <li>Colle le secret ici : <input id="rvToken" type="password" placeholder="ntn_…" style="width:320px"> <button class="btn" id="rvTokenSave">Connecter</button> <span id="rvTokenMsg" class="hintd"></span></li>
+    <div class="ptitle">Connexion Notion<button class="btn gray rv-setx" id="rvSetupX" title="Fermer">✕</button></div>
+    <div id="rvConn" class="rv-conn"></div>
+    <ol class="rv-steps" id="rvSteps">
+      <li><b>Crée la connexion de l'app</b> (une seule fois) : dans Notion, <b>Paramètres</b> → <b>Connexions</b> → <b>Nouvelle connexion</b> (ou directement <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a>). Nom : <b>Inner Circle Trader</b>, type <b>Interne</b>, ton espace de travail. Laisse cochés <b>Lire</b>, <b>Mettre à jour</b> et <b>Insérer du contenu</b>, puis copie son <b>jeton</b> (il commence par <code>ntn_</code>).</li>
+      <li id="rvStep2"><b>Donne-lui accès à tes pages</b> : ouvre <a href="https://app.notion.com/p/1fcd85a64009804cabb2de13139418e8" target="_blank" rel="noopener"><b>Mon temple</b></a> → <b>•••</b> en haut à droite → <b>Connexions</b> → cherche <b class="rv-botname">Inner Circle Trader</b> → <b>Confirmer</b>. Les pages en dessous (Journal de Neal, What to focus on ?) suivent.</li>
+      <li><b>Colle le jeton ici</b> : <input id="rvToken" type="password" placeholder="ntn_…" style="width:320px" autocomplete="off"> <button class="btn" id="rvTokenSave">Connecter</button> <span id="rvTokenMsg" class="hintd"></span></li>
     </ol>
-    <div class="hintd" id="rvSetupNote">Le secret reste chiffré sur ton PC. L'app lit seulement tes pages (lecture seule).</div>
+    <div class="hintd" id="rvSetupNote">Le jeton reste chiffré sur ton PC. L'app lit ton journal et y écrit seulement quand tu ajoutes ou modifies un trade.</div>
   </div>
   <div id="rvBody"></div>
 </div></section>
@@ -3743,7 +3761,7 @@ function navOrdGet(){ try{ const o=JSON.parse(localStorage.getItem(NAVKEY)||"nul
 function navOrdApply(o){ o=o||NAVDEF; const seen=new Set();
   NAVGRP.forEach(g=>{ const it=$(g)&&$(g).querySelector(".items"); if(!it) return; (o[g]||[]).forEach(go=>{ const b=navBtn(go); if(b&&!seen.has(go)){ seen.add(go); it.appendChild(b); } }); });
   NAVGRP.forEach(g=>{ const it=$(g)&&$(g).querySelector(".items"); if(!it) return; NAVDEF[g].forEach(go=>{ if(!seen.has(go)){ const b=navBtn(go); if(b){ seen.add(go); it.appendChild(b); } } }); });
-  /* pages masquées (Profil reste toujours visible : c'est là qu'on les remet) ; section sans page visible = masquée */
+  /* pages masquées (le Profil, où on les remet, s'ouvre toujours par l'avatar en haut du menu) ; section sans page visible = masquée */
   const H=new Set(Array.isArray(o.hidden)?o.hidden:[]); H.delete("profil");
   document.querySelectorAll(".side .items > .nav[data-go]").forEach(b=>{ b.hidden=H.has(b.dataset.go); });
   NAVGRP.forEach(g=>{ const el=$(g), it=el&&el.querySelector(".items"); if(it) el.hidden=![...it.querySelectorAll(":scope > .nav[data-go]")].some(b=>!b.hidden); }); }
@@ -3783,7 +3801,7 @@ function loadFJ(){ if(fjLoaded) return; fjLoaded=true; const box=$("fjBox"); con
   box.innerHTML=`<iframe scrolling="yes" src="https://feed.financialjuice.com/widgets/headlines.aspx?${qs}" title="FinancialJuice news"></iframe>`; }
 function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v.slice(0,i)==="backtest"){ sub=v.slice(i+1).replace(/[^a-z0-9/_-]/gi,""); v="backtest"; } } if(!VIEWS.includes(v)) v="calendrier"; // v1.67 : pages du Backtesteur (#backtest/sessions, #backtest/chart…)
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
-  document.querySelectorAll(".nav[data-go]").forEach(x=>x.classList.toggle("on",x.dataset.go===v));
+  document.querySelectorAll(".nav[data-go],.side .who[data-go]").forEach(x=>x.classList.toggle("on",x.dataset.go===v));
   if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on","jt-disc-on","jt-perf-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); document.body.classList.toggle("jt-disc-on", t==="disc"); document.body.classList.toggle("jt-perf-on", t==="perf"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); if(t==="perf") setTimeout(()=>window.perfRender&&perfRender(),0); setTimeout(jtabCenter,0); }
   if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu"].includes(v) && window.comptesRender) comptesRender(v);
   if(v==="excalidraw"&&window.exdShow) exdShow(); else if(window.exdHide) exdHide();
@@ -6563,17 +6581,30 @@ function propSim(days, R, o) {
   // Backtesteur ouvert : animations en pause, ticker masqué
   const btv=document.getElementById("v-backtest"); if(btv) new MutationObserver(()=>document.body.classList.toggle("on-bt", btv.classList.contains("on"))).observe(btv,{attributes:true,attributeFilter:["class"]});
   document.querySelectorAll(".side .nav").forEach(n=>{ if(!n.title){ const t=(n.querySelector("span")||n).textContent.trim(); if(t) n.title=t; } });
-  // menu caché du thème Noir : bord gauche = afficher, sortie de la souris = masquer
+  /* menu caché des thèmes sombres (v1.140.0) : il s'ouvre quand le curseur reste un instant contre le bord gauche, et se referme dès que le curseur
+     s'éloigne vers la droite, sort de la fenêtre, ou qu'on clique ailleurs. Avant, il ne se refermait qu'en quittant le menu lui-même : si le curseur
+     repartait pendant qu'il glissait, il restait affiché. */
   const hot=document.createElement("div"); hot.id="sideHot"; document.body.append(hot);
-  const side=document.querySelector(".side"); let hideT=null;
-  const show=()=>{ clearTimeout(hideT); document.body.classList.add("side-show"); }, hide=()=>{ clearTimeout(hideT); hideT=setTimeout(()=>document.body.classList.remove("side-show"),350); };
-  hot.addEventListener("mouseenter",show); side.addEventListener("mouseenter",show); side.addEventListener("mouseleave",hide);
-  side.addEventListener("click",e=>{ if(e.target.closest(".nav")) hide(); });
+  const side=document.querySelector(".side"), B=document.body; let hideT=0, showT=0, edgeX=90;
+  const dark=()=>B.classList.contains("noir")&&innerWidth>760, isOn=()=>B.classList.contains("side-show");
+  const noShow=()=>{ if(showT){ clearTimeout(showT); showT=0; } }, noHide=()=>{ if(hideT){ clearTimeout(hideT); hideT=0; } };
+  const show=()=>{ noShow(); noHide(); if(!dark()) return; edgeX=(parseFloat(getComputedStyle(side).left)||0)+side.offsetWidth; B.classList.add("side-show"); };
+  const hide=(ms)=>{ noShow(); if(!isOn()||(hideT&&ms==null)) return; noHide(); hideT=setTimeout(()=>{ hideT=0; B.classList.remove("side-show"); }, ms==null?260:ms); };
+  hot.addEventListener("mouseenter",()=>{ noShow(); showT=setTimeout(show,110); }); // simple passage du curseur (vers un autre écran) : le menu ne s'ouvre pas
+  hot.addEventListener("mouseleave",()=>{ if(!isOn()) noShow(); });
+  hot.addEventListener("pointerdown",e=>{ if(e.pointerType!=="mouse") show(); }); // écran tactile : toucher le bord gauche
+  side.addEventListener("mouseenter",()=>{ if(isOn()) noHide(); });
+  document.addEventListener("mousemove",e=>{ if(!isOn()) return; if(!dark()) return B.classList.remove("side-show"); if(e.clientX>edgeX+28) hide(); else noHide(); },{passive:true});
+  document.documentElement.addEventListener("mouseleave",()=>{ noShow(); hide(); }); // curseur sorti de la fenêtre
+  document.addEventListener("pointerdown",e=>{ if(isOn()&&!side.contains(e.target)&&e.target!==hot) hide(0); },true);
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&isOn()) hide(0); });
+  side.addEventListener("focusin",e=>{ let kb=false; try{ kb=e.target.matches(":focus-visible"); }catch(x){} if(kb) show(); }); // clavier (Tab) ; pas au retour dans la fenêtre après un clic
+  side.addEventListener("focusout",e=>{ if(!side.contains(e.relatedTarget)) hide(); });
+  side.addEventListener("click",e=>{ const n=e.target.closest(".nav[data-go],.who"); if(n){ hide(0); try{ n.blur(); }catch(x){} } });
   apply();
   document.addEventListener("DOMContentLoaded",()=>ascIcons(document.body.classList.contains("th-ascension"))); // onglets du téléphone : plus bas dans la page
   window.themeRefresh=()=>fillTick(); window.themeApply=apply;
   setInterval(fillTick, 60*60*1000); // nouvelles news du jour / jours suivants
-  document.getElementById("thBtn").onclick=()=>{ set("econcal-theme", document.body.classList.contains("noir")?"classique":get("econcal-theme-dark","noir")); apply(); };
   document.getElementById("thSel").onchange=e=>{ set("econcal-theme", e.target.value); apply(); };
   document.getElementById("thNoWall").onclick=()=>{ set("econcal-wall", null); apply(); };
   document.getElementById("thWall").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image(), r=new FileReader();
@@ -6672,6 +6703,15 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   const ID = IS_MAC
     ? { wtf: "3ce3af1cf74e808ca807d13aec5c983f", homework: null, journal: "1833af1cf74e8041a2ecdd465fd5daaf", macro: "3203af1cf74e809db409d4e547ed44c6" } // Notion de Woods : « Mon journal de Trading - WoodsFx » + base « Mon Journal »
     : { wtf: "3e6d85a64009805d8752e587433b54f1", homework: "e3ed85a6400982c5a181815ee98dedad", journal: "2e0d85a640098042b2b6f4e457a34e42", macro: "40cd85a6400980279ba4fffc1f12d785" };
+  /* v1.140.0 : pages et bases que la connexion Notion doit voir (vérifiées une par une dans « ⚙ Notion »), et la page parente à partager avec elle */
+  const RES = (IS_MAC
+    ? [{ k: "journal", l: "Mon journal de Trading - WoodsFx" }, { k: "macro", l: "Mon Journal", db: true }, { k: "wtf", l: "What to focus on ?" }]
+    : [{ k: "journal", l: "Journal de Neal" }, { k: "macro", l: "Macro", db: true }, { k: "wtf", l: "What to focus on ?" }, { k: "homework", l: "Homework", db: true }]).filter((r) => ID[r.k]);
+  const HOME = IS_MAC ? { l: "Mon journal de Trading - WoodsFx", url: "https://app.notion.com/p/1833af1cf74e8041a2ecdd465fd5daaf" } : { l: "Mon temple", url: "https://app.notion.com/p/1fcd85a64009804cabb2de13139418e8" };
+  let BOT = ""; // nom de la connexion Notion de l'app (lu avec le jeton)
+  const who = () => (BOT ? "La connexion « " + BOT + " »" : "La connexion Notion de l'app");
+  const accessMsg = (what) => `${who()} n'a pas accès à ${what} : dans Notion, ouvre « ${HOME.l} » → ••• → Connexions → ajoute ${BOT ? "« " + BOT + " »" : "ta connexion"} (⚙ Notion pour vérifier).`;
+  window.notionAccessMsg = accessMsg;
   // noms de colonnes de la base de Woods -> noms utilisés par l'app (lecture) ; inverse à l'écriture (window.notionPropsOut)
   const ALIAS = IS_MAC ? { "RR": "RR fait", "PD Array LTF": "PD Array M1" } : {};
   const ALIAS_OUT = Object.fromEntries(Object.entries(ALIAS).map(([a, b]) => [b, a]));
@@ -6755,7 +6795,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   }
   async function syncNow() {
     const st = $("rvStatus"), btns = [$("rvSync"), $("rvSync2")].filter(Boolean); btns.forEach((b) => { b.disabled = true; b.textContent = "⟳ Synchronisation…"; }); st.textContent = "";
-    const step = async (k, fn) => { const r = await fn(); if (!r.ok) throw r.reason; state[k] = r.data; await kset(k, r.data); };
+    let cur = ""; const step = async (k, fn) => { cur = k; const r = await fn(); if (!r.ok) throw r.reason; state[k] = r.data; await kset(k, r.data); };
     try {
       await step("macro", () => D.notionDb(ID.macro)); normMacro(state.macro); render(); if (API.autoFill) setTimeout(API.autoFill, 500);
       await step("journal", () => D.notionBlocks(ID.journal));
@@ -6763,8 +6803,9 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
       await step("wtf", () => D.notionBlocks(ID.wtf));
       state.synced = new Date().toISOString(); await kset("synced", state.synced);
     } catch (reason) {
-      st.textContent = reason === "token" ? "Token Notion invalide ou manquant." : reason === "access" ? "L'intégration n'a pas accès à la page : ajoute-la dans Notion (••• → Connexions) sur « " + (window.desktop && window.desktop.platform === "darwin" ? "Mon journal de Trading - WoodsFx" : "Mon temple") + " »." : "Synchro Notion impossible : " + reason;
-      if (reason === "token") showSetup(true);
+      const lbl = (RES.find((r) => r.k === cur) || { l: cur }).l;
+      st.textContent = reason === "token" ? "Jeton Notion invalide ou manquant : ⚙ Notion pour le remettre." : reason === "access" ? accessMsg("« " + lbl + " »") : reason === "write" ? who() + " ne peut pas lire « " + lbl + " » : dans Notion (Paramètres → Connexions), coche « Lire le contenu »." : "Synchro Notion impossible : " + reason;
+      if (reason === "token" || reason === "access" || reason === "write") showSetup(true);
     }
     btns.forEach((b) => { b.disabled = false; b.textContent = "⟳ Synchroniser Notion"; }); render(); if (st.textContent && $("rvStampJ")) $("rvStampJ").textContent = st.textContent;
   }
@@ -7316,19 +7357,50 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   }
 
   /* --- setup (token) --- */
-  function showSetup(force) { $("rvSetup").hidden = !force; }
+  function showSetup(force) {
+    const p = $("rvSetup"); if (!p) return; if (!force) { p.hidden = true; return; }
+    const inJ = !!document.querySelector("#v-journal.on #jtNeal:not([hidden])"), before = inJ ? $("rvBodyJ") : $("rvBody");
+    if (before && p.nextElementSibling !== before) before.parentNode.insertBefore(p, before);
+    p.hidden = false; connCheck();
+  }
+  const toggleSetup = () => { const p = $("rvSetup"); showSetup(p.hidden || p.offsetParent === null); };
+  const setSteps = (on) => { if ($("rvSteps")) $("rvSteps").hidden = !on; };
+  let connBusy = false;
+  async function connCheck() {
+    const box = $("rvConn"); if (!box || !D || connBusy) return; connBusy = true;
+    box.innerHTML = `<div class="st">Vérification de la connexion Notion…</div>`;
+    try {
+      const s = await D.notionStatus();
+      if (!s || !s.ok) { BOT = ""; setSteps(true);
+        box.innerHTML = `<div class="st bad">Pas connecté à Notion${s && s.reason && s.reason !== "token" ? " (" + esc(s.reason) + ")" : ""}.</div><div class="hintd">Suis les 3 étapes ci-dessous (2 minutes).</div>`; return; }
+      BOT = s.bot || ""; document.querySelectorAll(".rv-botname").forEach((b) => (b.textContent = BOT || "Inner Circle Trader"));
+      const a = D.notionAccess ? await D.notionAccess(RES.map((r) => ({ id: ID[r.k], db: !!r.db }))) : null;
+      if (a && !a.ok && a.reason === "token") { BOT = ""; setSteps(true); box.innerHTML = `<div class="st bad">Jeton Notion refusé : colle un nouveau jeton (étape 3).</div>`; return; }
+      const L = a && a.ok ? a.data : null, bad = L ? L.filter((x) => !x.ok).length : 0;
+      const li = L ? RES.map((r, i) => { const x = L[i] || {}; return `<li class="${x.ok ? "ok" : "bad"}">${esc(r.l)}${x.ok ? "" : x.reason === "access" ? " — pas d'accès" : x.reason === "read" ? " — lecture décochée" : " — " + esc(x.reason || "?")}</li>`; }).join("") : "";
+      box.innerHTML = `<div class="st ${L ? (bad ? "bad" : "ok") : ""}">Connecté avec ${BOT ? "« " + esc(BOT) + " »" : "ta connexion Notion"}${L ? (bad ? ` : ${bad} page${bad > 1 ? "s" : ""} sans accès` : " : toutes tes pages sont accessibles") : ""}</div>${li ? `<ul>${li}</ul>` : ""}`
+        + (bad ? `<div class="hintd">Dans Notion, ouvre <a href="${HOME.url}" target="_blank" rel="noopener"><b>${esc(HOME.l)}</b></a> → <b>•••</b> en haut à droite → <b>Connexions</b> → ajoute <b>${esc(BOT || "ta connexion")}</b>, puis clique sur « Vérifier ».</div>` : "")
+        + `<div class="acts"><button class="btn gray" data-conn="check">⟳ Vérifier</button><a class="btn gray" href="${HOME.url}" target="_blank" rel="noopener">Ouvrir « ${esc(HOME.l)} » dans Notion</a><button class="btn gray" data-conn="token">Changer de jeton</button></div>`;
+      setSteps(false);
+      if (L && !bad && $("rvStatus") && /accès|Jeton|connexion/i.test($("rvStatus").textContent)) sync(); // accès réparé : synchro tout de suite
+    } catch (e) { box.innerHTML = `<div class="st bad">Notion injoignable : ${esc(String((e && e.message) || e))}</div>`; }
+    finally { connBusy = false; }
+  }
   window.addEventListener("DOMContentLoaded", () => {});
   (async () => {
     await loadCache();
-    if (!D) { ["rvAuto", "rvAuto2"].map($).filter(Boolean).forEach((b) => (b.hidden = true)); $("rvSync").hidden = true; $("rvSetupBtn").hidden = true; if ($("rvSync2")) $("rvSync2").style.visibility = "hidden"; }
+    if (!D) { ["rvAuto", "rvAuto2", "rvSetupBtn2"].map($).filter(Boolean).forEach((b) => (b.hidden = true)); $("rvSync").hidden = true; $("rvSetupBtn").hidden = true; if ($("rvSync2")) $("rvSync2").style.visibility = "hidden"; }
     else {
       ["rvSync", "rvAuto", "rvAuto2"].map($).filter(Boolean).forEach((b) => (b.style.display = "none")); // synchro automatique : boutons inutiles
       if ($("rvSync2")) $("rvSync2").onclick = () => sync(); // synchro Notion à la demande depuis Journal de trading
       setInterval(autoTick, 5000); // Notion -> app : vérifie les changements toutes les 5 s (4 requêtes, sous la limite Notion de ~3/s)
       document.addEventListener("visibilitychange", () => { if (!document.hidden) autoTick(); });
-      $("rvTokenSave").onclick = async () => { const r = await D.notionSetToken($("rvToken").value); $("rvTokenMsg").textContent = r.ok ? "Connecté ✓ (" + r.bot + ")" : "Token refusé"; if (r.ok) { showSetup(false); sync(); } };
-      $("rvSetupBtn").onclick = () => showSetup($("rvSetup").hidden);
-      const st = await D.notionStatus(); if (!st.ok) showSetup(true); else if (!state.synced || Date.now() - new Date(state.synced) > 30 * 60 * 1000) sync();
+      $("rvTokenSave").onclick = async () => { const r = await D.notionSetToken($("rvToken").value); $("rvTokenMsg").textContent = r.ok ? "Connecté ✓ (" + r.bot + ")" : "Jeton refusé : vérifie qu'il est complet (ntn_…)";
+        if (r.ok) { BOT = r.bot || ""; $("rvToken").value = ""; await connCheck(); sync(); } };
+      $("rvSetupBtn").onclick = toggleSetup; if ($("rvSetupBtn2")) $("rvSetupBtn2").onclick = toggleSetup; $("rvSetupX").onclick = () => showSetup(false);
+      $("rvConn").addEventListener("click", (e) => { const b = e.target.closest("[data-conn]"); if (!b) return; if (b.dataset.conn === "check") connCheck(); else { setSteps(true); $("rvToken").focus(); } });
+      const st = await D.notionStatus(); if (st.ok) BOT = st.bot || "";
+      if (!st.ok) showSetup(true); else if (!state.synced || Date.now() - new Date(state.synced) > 30 * 60 * 1000) sync();
     }
     [$("rvBody"), $("rvBodyJ"), $("jtP80")].filter(Boolean).forEach((root) => {
     root.addEventListener("change", (e) => { if (e.target.classList.contains("rv-perk")) { state.perKey = e.target.value; render(); }
@@ -7369,7 +7441,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   const DB = { macro: R.ID.macro, hw: R.ID.homework };
   const dbOf = (kind) => (kind === "hw" ? R.state.homework : R.state.macro);
   const msg = (t, bad) => { const el = document.getElementById(R.journalVisible() ? "rvStampJ" : "rvStatus") || document.getElementById("rvStatus"); if (el) { el.textContent = t; el.style.color = bad ? "#ff8a8a" : "#4ccf6a"; setTimeout(() => (el.style.color = ""), 4000); } };
-  const why = (r) => r.reason === "write" ? "L'intégration Notion n'a pas le droit d'écrire : dans notion.so/profile/integrations, coche « Insérer » et « Mettre à jour du contenu »." : r.reason === "token" ? "Token Notion manquant ou invalide." : r.reason === "access" ? "L'intégration n'a pas accès à cette base." : "Notion : " + r.reason;
+  const why = (r) => r.reason === "write" ? "La connexion Notion n'a pas le droit d'écrire : dans Notion (Paramètres → Connexions), coche « Insérer du contenu » et « Mettre à jour le contenu »." : r.reason === "token" ? "Jeton Notion manquant ou invalide : ⚙ Notion pour le remettre." : r.reason === "access" ? (window.notionAccessMsg ? window.notionAccessMsg("cette base") : "La connexion Notion n'a pas accès à cette base.") : "Notion : " + r.reason;
   const refreshSoon = (kind) => { setTimeout(() => refresh(kind), 1500); setTimeout(() => refresh(kind), 5000); };
   async function refresh(kind) {
     const r = await D.notionDb(DB[kind]); if (!r.ok) return msg(why(r), true);
@@ -19028,7 +19100,7 @@ window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRA
   /* ---------- données ---------- */
   async function loadPage(force) {
     const slug = slugOf(st.inst);
-    if (D) { const r = await desktop.marchePage(slug, !!force); if (r && r.ok) { M.page = r.data; M.src = "live"; M.err = ""; } else { M.err = (r && r.reason) || "Forex Factory injoignable"; if (!M.page) M.src = ""; } M.pageAt = Date.now(); return; }
+    if (D) { const r = await desktop.marchePage(slug, !!force); if (r && r.ok) { M.page = r.data; M.src = "live"; M.err = ""; M.cf = false; } else { M.err = (r && r.reason) || "Forex Factory injoignable"; M.cf = !!(r && r.cf); if (!M.page) M.src = ""; } M.pageAt = Date.now(); return; }
     try { const r = await fetch(`api/marche-${slug}.json`, { cache: "no-store" }); if (!r.ok) throw new Error(WEB_SLUGS.includes(slug) ? "HTTP " + r.status : "instrument non exporté pour le web");
       const j = await r.json(); M.web = j; M.page = j.page; M.src = "snap"; M.err = ""; M.scan = Object.fromEntries(Object.entries(j.scan || {}).map(([k, v]) => [k, unpack(v)]));
     } catch (e) { M.web = null; M.page = null; M.src = ""; M.err = String(e.message || e); }
@@ -19138,7 +19210,9 @@ window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRA
     const cellHTML = (b) => { cnt[b] = (cnt[b] || 0) + 1; ctx.n = cnt[b]; return blockHTML(b, ctx); };
     const rows = L.rows.map((r) => `<div class="mk-row${r.length > 1 ? " c2" : ""}">${r.map((c) => `<div class="mk-col">${c.map(cellHTML).join("")}</div>`).join("")}</div>`).join("");
     const when = M.web && M.web.generated_at ? nyHM(Date.parse(M.web.generated_at) / 1000) : "";
-    const src = M.src === "live" ? `<i class="mk-dot live"></i>Forex Factory en direct` : M.src === "snap" ? `<i class="mk-dot snap"></i>Forex Factory · export de ${esc(when)} ET` : `<i class="mk-dot"></i>${M.busy ? "chargement…" : "hors ligne"}`;
+    const src = M.src === "live" ? `<i class="mk-dot live"></i>Forex Factory en direct` : M.src === "snap" ? `<i class="mk-dot snap"></i>Forex Factory · export de ${esc(when)} ET`
+      : D && M.err && !M.busy ? `<i class="mk-dot err"></i><span title="${esc(M.err)}">${M.cf ? "Forex Factory demande une vérification anti-robot" : "Forex Factory injoignable : " + esc(M.err)}</span>${M.cf && window.desktop.marcheVerify ? `<button class="mk-btn" id="mkVerify" title="Ouvre Forex Factory dans une fenêtre : passe la vérification, elle se ferme seule">Passer la vérification</button>` : ""}`
+      : `<i class="mk-dot"></i>${M.busy ? "chargement…" : "hors ligne"}`;
     root.innerHTML = `<div class="mk-top"><h2>Marché</h2>
       <label class="mk-inst" title="Instrument (comme sur Forex Factory : EUR/USD, XAU/USD…)"><input id="mkInst" list="mkInstL" value="${esc(st.inst)}" spellcheck="false"><datalist id="mkInstL">${COMMON.map((c) => `<option value="${c}">`).join("")}</datalist><button class="mk-btn" id="mkInstGo" style="padding:4px 8px">OK</button></label>
       <button class="mk-btn" id="mkLay"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg>Mise en page : ${esc(L.name)}</button>
@@ -19146,6 +19220,8 @@ window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRA
       <span class="mk-src">${src}</span></div><div class="mk-grid">${rows}</div>`;
     root.querySelector("#mkLay").onclick = openLayouts;
     root.querySelector("#mkRef").onclick = () => refresh(true);
+    const vb = root.querySelector("#mkVerify"); if (vb) vb.onclick = async () => { vb.disabled = true; vb.textContent = "Fenêtre Forex Factory ouverte…"; const r = await window.desktop.marcheVerify(); if (r && r.ok) { M.err = ""; M.cf = false; } M.bars = {}; refresh(true); };
+    if (!root._mkRetry) { root._mkRetry = true; root.addEventListener("click", (e) => { if (e.target.closest("[data-mkretry]")) { M.bars = {}; refresh(true); } }); }
     const goInst = () => { let v = root.querySelector("#mkInst").value.trim(); v = COMMON.find((c) => c.toLowerCase() === v.toLowerCase()) || v.toUpperCase(); if (!v || v === st.inst) return; st.inst = v; save(); M.page = null; M.web = null; M.bars = {}; refresh(true); };
     root.querySelector("#mkInstGo").onclick = goInst; root.querySelector("#mkInst").onkeydown = (e) => { if (e.key === "Enter") goInst(); };
     root.querySelectorAll(".mk-tf").forEach((b) => b.onclick = () => { st.iv[b.dataset.k] = b.dataset.iv; save(); const box = b.closest(".mk-box"); box.querySelectorAll(".mk-tf").forEach((x) => x.classList.toggle("on", x === b)); const c = box.querySelector("[data-chart]"); c.dataset.iv = b.dataset.iv; drawChart(c); });
@@ -19182,14 +19258,18 @@ window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRA
       const px = document.getElementById("mkPx"); if (px) { const prev = parseFloat(px.textContent); px.textContent = fmt(last.close, decOf(last.close)); px.classList.toggle("up", Number.isFinite(prev) && last.close > prev); px.classList.toggle("dn", Number.isFinite(prev) && last.close < prev); } }
   }
   async function fillScans() {
-    const rows = [...document.querySelectorAll(".mk-scan tr[data-inst]")];
+    const rows = [...document.querySelectorAll(".mk-scan tr[data-inst]")]; let bad = 0, why = "";
     for (let k = 0; k < rows.length; k += 4) await Promise.all(rows.slice(k, k + 4).map(async (tr) => {
       const inst = tr.dataset.inst, td = tr.children;
       try { const b = await scanBars(inst); if (!b.length) throw new Error("vide"); const last = b[b.length - 1], seg = b.slice(-24), ref = seg[0].open, pip = pipOf(inst, last.close), d = decOf(last.close);
         const pips = (last.close - ref) / pip, pct = (last.close - ref) / ref * 100, hi = Math.max(...seg.map((x) => x.high)), lo = Math.min(...seg.map((x) => x.low));
         td[1].textContent = fmt(last.close, d); td[2].innerHTML = `<span class="${cls(pips)}">${sgn(pips, Math.abs(pips) < 10 ? 1 : 0)}</span>`; td[3].innerHTML = `<span class="${cls(pct)}">${sgn(pct, 2)} %</span>`; td[4].textContent = `${fmt(hi, d)} / ${fmt(lo, d)}`; spark(td[5].querySelector("canvas"), seg.map((x) => x.close));
-      } catch (e) { td[1].innerHTML = `<span class="mk-mut" title="${esc(e.message || e)}">—</span>`; }
+      } catch (e) { bad++; why = why || String(e.message || e); td[1].innerHTML = `<span class="mk-mut" title="${esc(e.message || e)}">—</span>`; }
     }));
+    // v1.140.0 : aucun prix lu -> la raison s'affiche sous le tableau (avant : seulement dans l'info-bulle des « — »)
+    document.querySelectorAll(".mk-scan").forEach((t) => { const box = t.parentNode; let n = box.querySelector(".mk-scanerr");
+      if (rows.length && bad === rows.length) { if (!n) { n = document.createElement("div"); n.className = "mk-empty mk-scanerr"; box.appendChild(n); } n.innerHTML = `Prix indisponibles : ${esc(why)}. <button class="mk-btn" data-mkretry>Réessayer</button>`; }
+      else if (n) n.remove(); });
   }
 
   /* ---------- modale « Mise en page » (comme Forex Factory) + éditeur de mise en page personnalisée ---------- */
@@ -19375,7 +19455,8 @@ window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRA
   html,body{overscroll-behavior:none}
   .app{height:100dvh}
   .main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-  #sideHot,#miniBtn{display:none!important}
+  #sideHot,#miniBtn,.side .sfoot{display:none!important}
+  .side .who>.updot{left:42px!important;right:auto!important;top:6px!important}
   .app .side,.app.mini .side,body.noir .app .side{position:fixed!important;left:0!important;top:0!important;bottom:0!important;height:100%!important;max-height:none!important;margin:0!important;width:min(82vw,300px)!important;padding:calc(18px + env(safe-area-inset-top)) 14px 18px!important;border-radius:0 24px 24px 0!important;transform:translateX(-105%)!important;opacity:1!important;z-index:90!important;align-items:stretch!important;transition:transform .25s ease!important;box-shadow:none!important;overflow-y:auto!important;background:rgba(10,10,12,.96)!important}
   body.mdrawer .app .side{transform:none!important;box-shadow:20px 0 60px rgba(0,0,0,.6)!important}
   .app.mini .side .who div:not(.av),.app.mini .side .mlabel,.app.mini .nav span,body.noir .nav span,body.noir .side .who>div:not(.av){display:block!important}

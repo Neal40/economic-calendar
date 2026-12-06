@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.140.0] — 2026-12-07
+### Modifié
+- **Menu de gauche (thèmes sombres : Noir, Ascension, Matrix, Wall Street, ICT)** : il reste caché et s'ouvre seulement quand tu gardes le curseur un instant contre le bord gauche. Il se referme dès que tu repars vers la droite, que tu sors de la fenêtre, que tu cliques ailleurs ou que tu appuies sur Échap. Avant, il pouvait rester affiché après un simple passage du curseur au bord. Un passage rapide vers un autre écran ne l'ouvre plus.
+- **Menu de gauche** : les deux boutons du bas sont retirés. Le Profil s'ouvre en cliquant sur ton avatar en haut du menu (il s'allume quand tu es sur la page Profil), et le thème se choisit dans Paramètres › Profil › Apparence. Le point orange « mise à jour disponible » est maintenant sur l'avatar.
+- **Journal de Neal › ⚙ Notion** : nouveau panneau de connexion à Notion, aussi dans la page Review. Il montre la connexion utilisée par l'app et vérifie page par page si elle a accès à Journal de Neal, Macro, What to focus on ? et Homework, avec un bouton pour ouvrir « Mon temple » dans Notion. Les étapes pour créer une connexion « Inner Circle Trader » et coller son jeton sont réécrites avec les mots actuels de Notion.
+- Le message d'erreur de la synchro Notion dit maintenant quelle page manque et quelle connexion ajouter dans ••• → Connexions.
+
+### Corrigé
+- Windows ne demande plus d'autoriser « inner circle trader.exe » sur les réseaux publics et privés au lancement. Une page chargée en arrière-plan (Forex Factory) ouvrait un port pour WebRTC, dont l'app n'a pas besoin. Les données n'ont jamais eu besoin de cette autorisation : tu peux cliquer sur Annuler si la fenêtre réapparaît.
+- **Marché** : quand les prix ne se chargent pas, la raison s'affiche sous le tableau (avant, seulement des « — »), avec un bouton Réessayer. Si Forex Factory demande une vérification anti-robot, un bouton « Passer la vérification » ouvre Forex Factory dans une fenêtre ; elle se ferme seule une fois la vérification passée et les prix se rechargent.
+- **Marché et Calendrier** : Forex Factory est lu comme un Chrome normal, et les bougies passent par la même session que les pages (le cookie de la vérification est réutilisé). Nouvel essai automatique si Forex Factory ne répond pas.
+
 ## [1.139.0] — 2026-12-06
 ### Ajouté
 - **Comptes › Bilan** : tous tes comptes prop firms au même endroit, avec ce que tu as payé et ce qu'on t'a versé.
