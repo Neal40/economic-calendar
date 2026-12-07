@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.141.1] — 2026-12-07
+### Corrigé
+- **Graphique : news de la semaine.** Les news à venir (FOMC, CPI, discours…) qui sont plus loin que le bord droit du graphique s'affichent en bas à droite, une pastille par jour (par exemple « mer. 14:00 › », rouge pour un impact fort, orange pour un impact moyen). Passe la souris dessus pour voir la liste du jour.
+- Tu peux faire défiler le graphique vers la droite jusqu'aux news de la semaine, même en 1 et 5 minutes (avant, la zone vide à droite s'arrêtait trop tôt).
+- En 4 h et en journalier, les news récentes et celles de la semaine s'affichent (avant, seules de vieilles news l'étaient).
+- Quand le calendrier est mis à jour (relecture de Forex Factory, modification d'un jour), les news des graphiques suivent tout de suite, sans changer d'onglet.
+
 ## [1.141.0] — 2026-12-07
 ### Modifié
 - **Graphique : changement d'onglet instantané.** Les graphiques de tous tes onglets restent prêts. Ils se chargent en arrière-plan dès le lancement de l'app, même avant d'ouvrir la page Graphique, une demande à la fois. Changer d'onglet les affiche tout de suite, sans « Chargement… ».

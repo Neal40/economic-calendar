@@ -3316,7 +3316,8 @@ S.seedV=5; SEED.seedV=5;
 if(S.brand&&S.brand.name===undefined){S.brand.name="Neal";} if(S.brand&&!S.brand.notion) S.brand.notion=SEED.brand.notion; S.subs=S.subs||[]; S.bills=S.bills||[]; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 const DS=window.desktop;
 let storeReady=false; // app Windows : on n'écrit app-data.json qu'après l'avoir relu (sinon des factures vides pourraient l'écraser)
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(DS&&DS.storeSet&&storeReady) DS.storeSet({subs:S.subs||[],bills:S.bills||[]});};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(DS&&DS.storeSet&&storeReady) DS.storeSet({subs:S.subs||[],bills:S.bills||[]});
+  clearTimeout(save.t); save.t=setTimeout(()=>{ try{ window.dispatchEvent(new Event("ict-cal")); }catch(e){} },300); }; // v1.141.1 : news du Graphique remises à jour
 /* ffMerge:start — v1.136.0 : fusion des news Forex Factory d'un jour (api/ff-calendar.json, relu chaque soir) dans les événements de l'app.
    Une news de l'app est gardée, avec son nom regroupé (ex. « CPI & Core CPI (m/m, y/y) »), si Forex Factory a, à la même heure, une news qui
    partage un mot-clé (CPI, FOMC, Claims…) ; elle prend l'impact de Forex Factory (le plus fort du groupe) et un nom « (est.) » prend celui de
@@ -15936,7 +15937,8 @@ class Cell {
   }
   /** v1.97 : heures à droite de la dernière bougie (comme TradingView) = série invisible de points vides, au même pas que l'extrapolation des dessins (liOf / tOfLi) */
   futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !["renko", "lb", "range"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
-    const data = ok ? Array.from({ length: 500 }, (_, k) => ({ time: last + (k + 1) * sec })) : [];
+    let len = 500; if (ok && sec >= 60 && this.evs && this.evs.length && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = this.evs.reduce((a, e) => Math.max(a, e.t), 0); if (te > tl) len = Math.max(500, Math.min(12000, Math.ceil((te - tl) / sec) + 60)); } // v1.141.1
+    const data = ok ? Array.from({ length: len }, (_, k) => ({ time: last + (k + 1) * sec })) : [];
     (only ? [only] : [this.main, ...this.panes]).forEach((p) => { if (p && p.ws) try { p.ws.setData(data); } catch (e) { /* */ } }); }
   /** v1.97 : mémorise la vue (heures de début / fin, ou collée à la dernière bougie) dans l'état du graphique */
   applyVR() { const v = this.st.vr, B = this.DB, n = B.length; if (!v || !n || v.iv !== this.st.iv) return; if (v.edge) this.setRange({ from: n - 1 + v.off - v.w, to: n - 1 + v.off }); else this.setRange({ from: liOf(B, this.st.iv, v.t0), to: liOf(B, this.st.iv, v.t1) }); }
@@ -16004,7 +16006,7 @@ class Cell {
     const g = dayGroups(this.DB); if (g.length < 2) return; const pc = this.DB[g[g.length - 2].i1][4]; this.pcl = this.series.createPriceLine({ price: pc, color: PR.pcC || "#787b86", lineWidth: 1, lineStyle: 2, lineVisible: /l/.test(PR.pcMode || "vl"), axisLabelVisible: /v/.test(PR.pcMode || "vl"), title: "Clôture préc." }); }
   /* ----- événements économiques et trades TopstepX sur le graphique ----- */
   loadEvents() { this.evs = []; if (!(PR.events || PR.evLine) || !window.calEvents || !this.DB.length || !ivIntra(this.st.iv) && ivParse(this.st.iv).u !== "D") return;
-    const B = this.DB, d0 = sessDate(B[Math.max(0, B.length - 6000)][0]), d1 = addDays(sessDate(B[B.length - 1][0]), 7);
+    const B = this.DB, d1 = addDays(sessDate(B[B.length - 1][0]), 7); let d0 = sessDate(B[Math.max(0, B.length - 6000)][0]); const dm = addDays(d1, -599); if (d0 < dm) d0 = dm; // v1.141.1 : toujours jusqu'à la semaine qui vient
     for (let d = d0, n = 0; d <= d1 && n < 600; d = addDays(d, 1), n++) (window.calEvents(d) || []).forEach((e) => { if (e.k && e.k !== "ev") return; if (e.i === "low" || (e.i === "med" && !PR.evMed)) return; const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(e.t || ""); if (!m) return;
       this.evs.push({ t: nyTime(d, (+m[1] % 12) + (/pm/i.test(m[3]) ? 12 : 0), +m[2]), n: e.n, i: e.i, d }); }); }
   async loadTrades() { this.trades = []; if (!PR.trades || !this.DB.length || !ivIntra(this.st.iv)) { this.markers(); return; }
@@ -16078,8 +16080,9 @@ class Cell {
     p.chart.subscribeCrosshairMove((q) => { if (this.dead || this.xs || !p.hov) return; /* v1.94.1 : mise à jour des données d'un panneau = plus d'effacement de la ligne horizontale du graphique */ this.xs = true; try { const i = q && q.logical != null && q.point ? Math.round(q.logical) : null; this.legend(i); this.hoverPanes(p, q); if (q && q.point) { try { this.main.chart.setCrosshairPosition(NaN, q.time, this.series); } catch (e) { /* */ } } else this.main.chart.clearCrosshairPosition(); } finally { this.xs = false; } });
     p.chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (!r || this.dead || this.syncing) return; this.syncing = true; try { this.main.chart.timeScale().setVisibleLogicalRange(r); this.panes.forEach((q) => { if (q !== p) q.chart.timeScale().setVisibleLogicalRange(r); }); } catch (e) { /* */ } this.syncing = false; }); }
   hoverPanes(src, p) { const all = [this.main, ...this.panes]; all.forEach((q) => { if (q === src) return; try { if (p && p.time != null) { const s = q === this.main ? this.series : q.anchor; q.chart.setCrosshairPosition(NaN, p.time, s); } else q.chart.clearCrosshairPosition(); } catch (e) { /* */ } }); }
-  newsTip(p) { const tip = this.tipEl; if (!p || !p.point || !this.evHit || !this.evHit.length) { tip.hidden = true; return; } const h = this.evHit.find((q) => Math.abs(q.x - p.point.x) < 9 && Math.abs(q.y - p.point.y) < 11);
-    if (!h) { tip.hidden = true; return; } tip.hidden = false; tip.innerHTML = h.ev.map((e) => `<div><i style="background:${e.i === "high" ? "#f23645" : "#ff9800"}"></i>${E(nyHMtxt(e.t))} · ${E(e.n)}</div>`).join(""); tip.style.left = Math.max(4, h.x - 120) + "px"; tip.style.bottom = "40px"; }
+  newsTip(p) { const tip = this.tipEl; if (!p || !p.point || !this.evHit || !this.evHit.length) { tip.hidden = true; return; } const h = this.evHit.find((q) => Math.abs(q.x - p.point.x) < (q.w || 9) && Math.abs(q.y - p.point.y) < 11);
+    if (!h) { tip.hidden = true; return; } tip.hidden = false; const dl = (d) => { const dd = new Date(d + "T12:00:00Z"); return `${JOURS[dd.getUTCDay()]} ${dd.getUTCDate()} ${MOIS[dd.getUTCMonth()]} · `; };
+    tip.innerHTML = h.ev.map((e) => `<div><i style="background:${e.i === "high" ? "#f23645" : "#ff9800"}"></i>${h.day ? E(dl(e.d)) : ""}${E(nyHMtxt(e.t))} · ${E(e.n)}</div>`).join(""); tip.style.left = Math.max(4, Math.min(h.x - 120, this.main.host.clientWidth - 300)) + "px"; tip.style.bottom = "40px"; }
   /* ----- géométrie ----- */
   geo() {
     const ch = this.main.chart, ts = ch.timeScale(), s = this.series, B = this.DB, iv = this.st.iv, sp = this.spec, sz = ch.paneSize ? ch.paneSize() : { width: this.main.host.clientWidth - PR.scaleW, height: this.main.host.clientHeight - 28 };
@@ -16137,7 +16140,16 @@ class Cell {
     // événements économiques (bas du graphique)
     if (P.evLine && this.evs && this.evs.length && visOk(P.evLineVis, this.st.iv)) { c.save(); c.setLineDash([4, 4]); c.lineWidth = 1; this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; c.strokeStyle = e.i === "high" ? "rgba(242,54,69,0.75)" : "rgba(255,152,0,0.75)"; c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.stroke(); }); c.restore(); }
     this.evHit = []; if (P.events && this.evs && this.evs.length) { const groups = []; this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; const g = groups.find((q) => Math.abs(q.x - x) < 9); if (g) g.ev.push(e); else groups.push({ x, ev: [e] }); });
-      c.save(); c.font = "bold 9px -apple-system,Roboto,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; groups.forEach((g) => { const hi = g.ev.some((e) => e.i === "high"), y = G.H - 11; c.fillStyle = hi ? "#f23645" : "#ff9800"; c.beginPath(); c.arc(g.x, y, 7.5, 0, PI2); c.fill(); c.fillStyle = "#fff"; c.fillText(g.ev.length > 1 ? String(g.ev.length) : "US", g.x, y + 0.5); this.evHit.push({ x: g.x, y, ev: g.ev }); }); c.restore(); }
+      c.save(); c.font = "bold 9px -apple-system,Roboto,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; groups.forEach((g) => { const hi = g.ev.some((e) => e.i === "high"), y = G.H - 11; c.fillStyle = hi ? "#f23645" : "#ff9800"; c.beginPath(); c.arc(g.x, y, 7.5, 0, PI2); c.fill(); c.fillStyle = "#fff"; c.fillText(g.ev.length > 1 ? String(g.ev.length) : "US", g.x, y + 0.5); this.evHit.push({ x: g.x, y, ev: g.ev }); }); c.restore();
+      /* v1.141.1 : news à venir plus loin que le bord droit : une pastille par jour en bas à droite (« mer. 14:00 › », rouge = impact fort), la liste au survol */
+      const now = NOW(), ahead = this.evs.filter((e) => e.t > now - 3600 && e.t - now < 8 * 86400 && !(G.x(e.t) <= G.W)).sort((a, b) => a.t - b.t), days = [];
+      ahead.forEach((e) => { const g = days.find((q) => q.d === e.d); if (g) g.ev.push(e); else days.push({ d: e.d, ev: [e] }); });
+      if (days.length) { c.save(); c.font = "bold 10px -apple-system,Roboto,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; const y = G.H - 31; // au-dessus de la rangée des « US »
+        const pills = days.slice(0, 4).map((g) => { const f = g.ev.find((e) => e.i === "high") || g.ev[0], dd = new Date(g.d + "T12:00:00Z"), txt = `${JOURS[dd.getUTCDay()]} ${nyHMtxt(f.t)} ›`; return { g, txt, hi: g.ev.some((e) => e.i === "high"), w: Math.ceil(c.measureText(txt).width) + 14 }; });
+        let x = G.W - 6 - pills.reduce((a, q) => a + q.w + 4, -4); while (pills.length && x < G.W / 2 + 100) { x += pills.pop().w + 4; } // à droite des boutons de zoom du bas ; petits graphiques : moins de pastilles
+        pills.forEach((q) => { c.fillStyle = q.hi ? "#f23645" : "#ff9800"; c.beginPath(); if (c.roundRect) c.roundRect(x, y - 8, q.w, 16, 8); else c.rect(x, y - 8, q.w, 16); c.fill(); c.fillStyle = "#fff"; c.fillText(q.txt, x + q.w / 2, y + 0.5);
+          this.evHit.push({ x: x + q.w / 2, y, w: q.w / 2, ev: q.g.ev, day: true }); x += q.w + 4; });
+        c.restore(); } }
     // plus haut / plus bas visibles
     if (P.hiLo) { const B = this.DB, i0 = Math.max(0, Math.floor(G.lOfX(0))), i1 = Math.min(B.length - 1, Math.ceil(G.lOfX(G.W))); let hi = -Infinity, lo = Infinity, ih = -1, il = -1; for (let i = i0; i <= i1; i++) { if (B[i][2] > hi) { hi = B[i][2]; ih = i; } if (B[i][3] < lo) { lo = B[i][3]; il = i; } }
       if (ih >= 0) { const pen = new Pen(c, false), hc = P.hlC || P.txt, m = P.hlMode || "v";
@@ -19040,6 +19052,7 @@ new MutationObserver(onView).observe(document.getElementById("v-graphique"), { a
 onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
+addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
 window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
