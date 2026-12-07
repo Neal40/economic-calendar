@@ -630,9 +630,13 @@ body.th-ascension #thFx{background:radial-gradient(1100px 680px at 88% -12%,rgba
 body.th-ascension #thFx svg,body.th-ascension #thFx canvas{position:absolute;inset:0;width:100%;height:100%}
 body.th-ascension #thFx svg *{vector-effect:non-scaling-stroke}
 body.th-ascension #thFx::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(150,224,255,.022) 0 1px,transparent 1px 4px)}
-body.th-ascension #thFx .ring{animation:thRot 180s linear infinite}
-body.th-ascension #thFx .ring2{animation:thRot 110s linear infinite reverse}
-body.th-ascension #thFx .pulse{animation:thBreath 7s ease-in-out infinite}
+body.th-ascension #thFx svg.asc-l{inset:auto;width:auto;height:auto;transform-origin:50% 50%} /* v1.142.0 : calques à part, placés par place() */
+body.th-ascension #thFx .asc-r1{animation:thRot 180s linear infinite;will-change:transform}
+body.th-ascension #thFx .asc-r2{animation:thRot 110s linear infinite reverse;will-change:transform}
+body.th-ascension #thFx .asc-pulse{animation:thBreath 7s ease-in-out infinite;will-change:opacity}
+/* v1.142.0 : fond figé sous le Graphique, le Backtesteur et Excalidraw (caché par la page ; il coûtait jusqu'à la moitié du processeur) */
+body.on-gr #thFx *,body.on-bt #thFx *,body.on-ex #thFx *{animation-play-state:paused!important}
+body.on-gr #thFx{display:none} /* le Graphique couvre tout l'écran : fond retiré (rien ne change à l'œil) */
 /* fenêtres : verre bleu nuit, liseré lumineux, coins en équerre */
 body.th-ascension .panel,body.th-ascension .kpi,body.th-ascension .pf-card,body.th-ascension .pf-head,body.th-ascension .poster,body.th-ascension .rv-cal,body.th-ascension .tsx-card,body.th-ascension .idstats,body.th-ascension .etk{border-radius:6px;border:1px solid var(--line);
   background:linear-gradient(var(--asc-brk),var(--asc-brk)) left top/14px 1.5px no-repeat border-box,linear-gradient(var(--asc-brk),var(--asc-brk)) left top/1.5px 14px no-repeat border-box,
@@ -671,6 +675,8 @@ body.th-ascension .side .nav.on .ic{filter:none}
 body.th-ascension .side .grp+.grp,body.th-ascension .side .sfoot{border-color:rgba(96,170,255,.2)}
 body.th-ascension .side .sfoot button{background:rgba(56,150,255,.10);border:1px solid rgba(96,170,255,.25);color:#b9d3f3}
 body.th-ascension .side .who .av{box-shadow:0 0 0 1px rgba(150,224,255,.75),0 0 20px rgba(56,189,255,.5);animation:ascAura 6s ease-in-out infinite}
+/* v1.142.0 : halo de l'avatar animé seulement quand le menu est ouvert (avant : redessiné 60 fois par seconde même menu caché, ~10 % du processeur sur le Graphique) */
+body.noir:not(.side-show) .side .who .av{animation:none!important}
 @keyframes ascAura{0%,100%{box-shadow:0 0 0 1px rgba(150,224,255,.6),0 0 14px rgba(56,189,255,.35)}50%{box-shadow:0 0 0 1px rgba(180,232,255,.95),0 0 30px rgba(56,189,255,.7)}}
 /* icônes du thème (bicolores : trait + aplat léger) */
 body.th-ascension svg.asc-ic{stroke-width:1.6}
@@ -910,7 +916,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 /* légende */
 .gr-pleg{position:absolute;left:8px;top:6px;right:90px;z-index:3;pointer-events:none;font-size:13px;display:flex;flex-direction:column;gap:2px}
 .gr-lrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.gr-ls{display:flex;align-items:baseline;gap:5px;color:var(--gt)}.gr-ls b{font-size:14px}.gr-ls i{color:var(--gm);font-style:normal}.gr-live{font-style:normal;color:var(--gup);font-size:9px;animation:grBlink 2s infinite}
+.gr-ls{display:flex;align-items:baseline;gap:5px;color:var(--gt)}.gr-ls b{font-size:14px}.gr-ls i{color:var(--gm);font-style:normal}.gr-live{font-style:normal;color:var(--gup);font-size:9px;display:inline-block;animation:grBlink 2s infinite;will-change:opacity}
 @keyframes grBlink{50%{opacity:.25}}
 .gr-lo{display:flex;gap:6px;color:var(--gm)}.gr-lo b{font-weight:400;margin-left:2px}.gr-lo.up b{color:var(--gup)}.gr-lo.dn b{color:var(--gdn)}.gr-lc,.gr-lv{color:var(--gm)}.gr-lv b{font-weight:400;color:var(--gt)}
 .gr-ldv{pointer-events:auto;cursor:pointer;align-self:center;font-size:11px;line-height:16px;padding:0 7px;border-radius:9px;border:1px solid var(--ga);color:var(--ga);white-space:nowrap}.gr-ldv:hover{background:var(--ga);color:#fff}
@@ -3803,6 +3809,7 @@ function loadFJ(){ if(fjLoaded) return; fjLoaded=true; const box=$("fjBox"); con
 function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v.slice(0,i)==="backtest"){ sub=v.slice(i+1).replace(/[^a-z0-9/_-]/gi,""); v="backtest"; } } if(!VIEWS.includes(v)) v="calendrier"; // v1.67 : pages du Backtesteur (#backtest/sessions, #backtest/chart…)
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
   document.querySelectorAll(".nav[data-go],.side .who[data-go]").forEach(x=>x.classList.toggle("on",x.dataset.go===v));
+  setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent("ict-view",{detail:v})); }catch(e){} },0); // v1.142.0 : les boucles de dessin reprennent dès qu'on revient sur leur page
   if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on","jt-disc-on","jt-perf-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); document.body.classList.toggle("jt-disc-on", t==="disc"); document.body.classList.toggle("jt-perf-on", t==="perf"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); if(t==="perf") setTimeout(()=>window.perfRender&&perfRender(),0); setTimeout(jtabCenter,0); }
   if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu"].includes(v) && window.comptesRender) comptesRender(v);
   if(v==="excalidraw"&&window.exdShow) exdShow(); else if(window.exdHide) exdHide();
@@ -6439,14 +6446,17 @@ function propSim(days, R, o) {
     const c=document.createElement("canvas"), x=c.getContext("2d"); fx.append(c);
     const CH="アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ICTNQES$φΣ<>".split(""), F=16; let W=0,H=0,cols=[],raf=0,last=0;
     const size=()=>{ W=c.width=innerWidth; H=c.height=innerHeight; cols=Array.from({length:Math.ceil(W/F)},()=>Math.random()*-H/F); x.fillStyle="#000"; x.fillRect(0,0,W,H); };
-    const draw=(t)=>{ raf=requestAnimationFrame(draw); if(t-last<50||document.hidden||document.body.classList.contains("on-bt")) return; last=t;
+    const off=()=>document.hidden||["on-bt","on-gr","on-ex"].some((k)=>document.body.classList.contains(k));
+    const step=(t)=>{ if(t-last<50) return; last=t;
       x.fillStyle="rgba(0,0,0,.075)"; x.fillRect(0,0,W,H); x.font=`${F}px "Space Mono",monospace`;
       for(let i=0;i<cols.length;i++){ const y=cols[i]*F, ch=CH[(Math.random()*CH.length)|0];
         x.fillStyle="#d8ffe6"; x.fillText(ch,i*F,y); x.fillStyle="rgba(0,255,102,.85)"; x.fillText(CH[(Math.random()*CH.length)|0],i*F,y-F);
         cols[i] = y>H && Math.random()>.975 ? 0 : cols[i]+1; } };
-    size(); addEventListener("resize",size);
-    if(reduce()){ for(let k=0;k<60;k++) draw(k*60); cancelAnimationFrame(raf); } else raf=requestAnimationFrame(draw);
-    return ()=>{ cancelAnimationFrame(raf); removeEventListener("resize",size); };
+    // v1.142.0 : en pause, plus aucune image demandée (avant : une à chaque rafraîchissement de l'écran, même en pause)
+    const draw=(t)=>{ raf=0; if(off()) return; raf=requestAnimationFrame(draw); step(t); }, wake=()=>{ if(!raf&&!off()) raf=requestAnimationFrame(draw); };
+    size(); addEventListener("resize",size); let iv=0;
+    if(reduce()){ for(let k=1;k<=60;k++) step(k*60); } else { iv=setInterval(wake,600); document.addEventListener("visibilitychange",wake); wake(); }
+    return ()=>{ cancelAnimationFrame(raf); raf=-1; clearInterval(iv); document.removeEventListener("visibilitychange",wake); removeEventListener("resize",size); };
   }
   // --- Wall Street : rosaces guillochées (billet de banque) + ticker des prochaines news du calendrier
   function rosette(cx,cy,R,r,d,n){ let p=""; for(let i=0;i<=n;i++){ const t=i/n*Math.PI*2*r/(gcd(R,r)), X=cx+(R-r)*Math.cos(t)+d*Math.cos((R-r)/r*t), Y=cy+(R-r)*Math.sin(t)-d*Math.sin((R-r)/r*t); p+=(i?"L":"M")+X.toFixed(1)+" "+Y.toFixed(1); } return p; }
@@ -6491,16 +6501,20 @@ function propSim(days, R, o) {
     const hex=Array.from({length:6},(_,i)=>P((i*60-30)*Math.PI/180,150)).join(" "), grid=[];
     for(let i=-12;i<=12;i++) grid.push(`<line x1="${vx}" y1="${vy}" x2="${vx+i*150}" y2="${H}"/>`);
     for(let k=1;k<=9;k++){ const y=(vy+(H-vy)*Math.pow(k/9,2.2)).toFixed(1); grid.push(`<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`); }
+    // v1.142.0 : anneaux et halo dans leurs propres petits calques animés par la carte graphique (avant : tout le fond redessiné 60 fois par seconde)
+    const RB=272, SQ=(cls,r,body)=>`<svg class="asc-l ${cls}" data-r="${r}" viewBox="${cx-r} ${cy-r} ${2*r} ${2*r}">${body}</svg>`;
     fx.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs>
         <linearGradient id="ascFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff"/></linearGradient>
         <mask id="ascMask"><rect x="0" y="${vy}" width="${W}" height="${H-vy}" fill="url(#ascFade)"/></mask>
         <radialGradient id="ascCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#38bdff" stop-opacity=".2"/><stop offset="1" stop-color="#38bdff" stop-opacity="0"/></radialGradient></defs>
       <g mask="url(#ascMask)" stroke="#5fb8ff" stroke-opacity=".15">${grid.join("")}</g>
-      <circle class="pulse" cx="${cx}" cy="${cy}" r="300" fill="url(#ascCore)"/>
-      <g fill="none" stroke="#8fd8ff">
-        <g class="ring" style="transform-origin:${cx}px ${cy}px" stroke-opacity=".16"><circle cx="${cx}" cy="${cy}" r="262"/>${ticks}<circle cx="${cx}" cy="${cy}" r="214" stroke-dasharray="2 10"/></g>
-        <g class="ring2" style="transform-origin:${cx}px ${cy}px" stroke-opacity=".14"><circle cx="${cx}" cy="${cy}" r="186" stroke-dasharray="60 18 4 18"/><polygon points="${hex}"/></g>
-        <circle cx="${cx}" cy="${cy}" r="96" stroke-opacity=".1"/></g></svg>`;
+      <circle cx="${cx}" cy="${cy}" r="96" fill="none" stroke="#8fd8ff" stroke-opacity=".1"/></svg>`
+      + SQ("asc-pulse",302,`<circle cx="${cx}" cy="${cy}" r="300" fill="url(#ascCore)"/>`)
+      + SQ("asc-r1",RB,`<g fill="none" stroke="#8fd8ff" stroke-opacity=".16"><circle cx="${cx}" cy="${cy}" r="262"/>${ticks}<circle cx="${cx}" cy="${cy}" r="214" stroke-dasharray="2 10"/></g>`)
+      + SQ("asc-r2",RB,`<g fill="none" stroke="#8fd8ff" stroke-opacity=".14"><circle cx="${cx}" cy="${cy}" r="186" stroke-dasharray="60 18 4 18"/><polygon points="${hex}"/></g>`);
+    const place=()=>{ const fw=fx.clientWidth||innerWidth, fh=fx.clientHeight||innerHeight, sc=Math.max(fw/W,fh/H), ox=(fw-W*sc)/2, oy=(fh-H*sc)/2; // même cadrage que le fond (« slice »)
+      fx.querySelectorAll(".asc-l").forEach((e)=>{ const r=+e.dataset.r*sc; e.style.left=(ox+cx*sc-r).toFixed(1)+"px"; e.style.top=(oy+cy*sc-r).toFixed(1)+"px"; e.style.width=e.style.height=(2*r).toFixed(1)+"px"; }); };
+    place(); addEventListener("resize",place);
     const c=document.createElement("canvas"), x=c.getContext("2d"); fx.append(c);
     const sprite=(rgb)=>{ const s=document.createElement("canvas"); s.width=s.height=32; const g=s.getContext("2d"), r=g.createRadialGradient(16,16,0,16,16,16);
       r.addColorStop(0,`rgba(${rgb},1)`); r.addColorStop(.22,`rgba(${rgb},.55)`); r.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle=r; g.fillRect(0,0,32,32); return s; };
@@ -6509,13 +6523,15 @@ function propSim(days, R, o) {
     const mk=(init)=>({ x:Math.random()*w, y:init?Math.random()*h:h+12, r:.6+Math.random()*1.7, v:.12+Math.random()*.42, ph:Math.random()*6.283, k:Math.random()<.14?2:Math.random()<.55?1:0 });
     const size=()=>{ w=c.width=innerWidth; h=c.height=innerHeight; pts=Array.from({length:N},()=>mk(true)); };
     const paused=()=>document.hidden||["on-bt","on-gr","on-ex"].some((k)=>document.body.classList.contains(k));
-    const draw=(t)=>{ raf=requestAnimationFrame(draw); if(t-last<33||paused()) return; last=t; x.clearRect(0,0,w,h);
+    const step=(t)=>{ if(t-last<33) return; last=t; x.clearRect(0,0,w,h);
       for(const p of pts){ p.y-=p.v; p.x+=Math.sin(t/1800+p.ph)*.22; if(p.y<-14) Object.assign(p,mk(false));
         const s=p.r*9; x.globalAlpha=.35+.55*(.5+.5*Math.sin(t/700+p.ph*3)); x.drawImage(SP[p.k],p.x-s/2,p.y-s/2,s,s); }
       x.globalAlpha=1; };
-    size(); addEventListener("resize",size);
-    if(reduce()){ draw(1e3); cancelAnimationFrame(raf); } else raf=requestAnimationFrame(draw);
-    return ()=>{ cancelAnimationFrame(raf); removeEventListener("resize",size); };
+    // v1.142.0 : en pause (Graphique, Backtesteur, Excalidraw, fenêtre cachée), plus aucune image demandée
+    const draw=(t)=>{ raf=0; if(paused()) return; raf=requestAnimationFrame(draw); step(t); }, wake=()=>{ if(!raf&&!paused()) raf=requestAnimationFrame(draw); };
+    size(); addEventListener("resize",size); let iv=0;
+    if(reduce()) step(1e3); else { iv=setInterval(wake,600); document.addEventListener("visibilitychange",wake); wake(); }
+    return ()=>{ cancelAnimationFrame(raf); raf=-1; clearInterval(iv); document.removeEventListener("visibilitychange",wake); removeEventListener("resize",size); removeEventListener("resize",place); };
   }
   // icônes du thème Ascension (menu latéral, en-têtes de groupe, onglets du téléphone) ; les logos des prop firms restent les leurs
   const ASC_IC={
@@ -9861,7 +9877,7 @@ window.tvScripts = (() => {
     chart.subscribeCrosshairMove((p) => { const d = p && p.time ? p.seriesData.get(cs) : null; if (d && vs) { const v = p.seriesData.get(vs); d.vol = v ? v.value : 0; } legend(d); });
     chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (!hlRaf) hlRaf = requestAnimationFrame(() => { hlRaf = 0; hiLo(); }); });
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && r.from < 30 && !olderBusy) setTimeout(loadOlder, 0); }); // hors du rendu du chart // bord gauche atteint -> historique plus ancien
-    applyPrefs(); loop();
+    applyPrefs(); loopWake();
   }
   function legend(d) {
     const el = $("btLegend"); if (!el) return;
@@ -11596,7 +11612,12 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
     return { t: Math.round(t), price: rnd(p) };
   }
   const cv = () => $(pane === 2 ? "btDraw2" : "btDraw");
-  function loop() { requestAnimationFrame(loop); if (chartOn()) { render(); ordTags(); } } // v1.67 : rien à dessiner quand les pages du Backtesteur sont affichées
+  /* v1.142.0 : la boucle de dessin du Backtesteur ne tourne que quand son graphique est à l'écran. Avant, une fois le Backtesteur ouvert, elle demandait une image
+     60 fois par seconde pour toute l'app, même sur les autres pages (le Graphique ramait). Elle repart au retour sur le Backtesteur. */
+  let loopRaf = 0;
+  function loop() { loopRaf = 0; if (!chartOn() || document.hidden) return; loopRaf = requestAnimationFrame(loop); render(); ordTags(); }
+  function loopWake() { if (!loopRaf && chartOn() && !document.hidden && chart) loopRaf = requestAnimationFrame(loop); }
+  addEventListener("ict-view", loopWake); document.addEventListener("visibilitychange", loopWake); setInterval(loopWake, 500);
   function floatBar() {
     const f = $("btFloat"); if (!f) return; const show = !!(sel && !hideAll && shapes.includes(sel) && !$("btSet").classList.contains("show"));
     if (f.hidden === show) f.hidden = !show;
@@ -13049,7 +13070,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
   function leaveChart() { if (S.playing) play(false); if (curSes) sesSaveNow(); tmFlush(); pg.shown = false; const m = $("btModal"); if (m && !m.hidden) { const x = m.querySelector('[data-m="x"]'); if (x) x.click(); else m.hidden = true; } } // fenêtre du chart encore ouverte : fermée comme avec sa croix (réglages non enregistrés annulés)
   function chartOpen(then) {
     const was = chartOn() && pg.shown; BPV.classList.remove("bp-on"); pg.shown = true;
-    init(); status(); tmTick = tmInput = Date.now();
+    init(); status(); tmTick = tmInput = Date.now(); if (typeof loopWake === "function") loopWake(); // v1.142.0 : dessin du chart relancé tout de suite
     if (then) { sesResumed = true; Promise.resolve().then(then).catch((e) => msg("Ouverture impossible : " + (e && e.message ? e.message : e), true)); }
     else if (!was && !sesResume()) { if (!S.raw.length && D && D.dataRead && $("btSym").value !== "CSV") load(); else setTimeout(() => { draw(); ui(); }, 0); }
     setTimeout(() => { window.dispatchEvent(new Event("resize")); if (chart) { draw(); ui(); } }, 30); // Lightweight Charts : taille recalculée quand le chart réapparaît
@@ -14265,8 +14286,9 @@ const partsOf = (tz, t) => { const o = {}; dtf(tz, P6).formatToParts(new Date(t 
 const OFF = new Map();
 function tzOff(tz, t) { // secondes à ajouter à l'heure unix pour obtenir l'heure locale du fuseau (heure d'été comprise)
   if (tz === "UTC") return 0;
-  const b = Math.floor(t / 1800) * 1800, k = tz + b; let v = OFF.get(k);
-  if (v === undefined) { const p = partsOf(tz, b); v = Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) / 1000 - b; if (OFF.size > 300000) OFF.clear(); OFF.set(k, v); }
+  // v1.142.0 : une table par fuseau, clés numériques (avant : une chaîne fabriquée à chaque bougie -> ~20 ms à chaque changement d'onglet)
+  const b = Math.floor(t / 1800) * 1800; let m = OFF.get(tz); if (!m) { m = new Map(); OFF.set(tz, m); } let v = m.get(b);
+  if (v === undefined) { const p = partsOf(tz, b); v = Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) / 1000 - b; if (m.size > 300000) m.clear(); m.set(b, v); }
   return v;
 }
 const nyOff = (t) => tzOff(NYZ, t);
@@ -14614,7 +14636,7 @@ class Feed {
     try { const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
       const n0 = this.bars.length; this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
       if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from: Math.max(0, n0 - 1), added: n1 - n0 });
-      if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0; shareLast(this);
+      if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0; shareLast(this, n1 < n0 ? 0 : Math.max(0, n0 - 1));
     } catch (e) { if (e.code === "login") { this.err = "login"; this.emit("error", "login"); } else this.fails = Math.min(6, (this.fails || 0) + 1); } // erreur réseau / limite de débit : on espace les relectures (2 s → 60 s)
     finally { this.polling = false; }
   }
@@ -14682,13 +14704,13 @@ function warmFeeds(delay) { // préchargement des onglets (application Windows /
 const aligned = (g) => { if (!ivIntra(g.iv)) return true; const gl = g.bars[g.bars.length - 1]; return !!gl && keyFn(g.iv).key(gl[0]) === gl[0]; }; // bougies de TopstepX calées comme les nôtres
 const shareOk = (f, g) => !!f && !!g && f !== g && g.sym === f.sym && f.spec.src === "tsx" && g.spec.src === "tsx" && ivIntra(f.iv) && 3600 % ivSec(f.iv) === 0
   && (ivIntra(g.iv) ? ivSec(g.iv) > ivSec(f.iv) && ivSec(g.iv) % ivSec(f.iv) === 0 : true) && aligned(g);
-function shareLast(f) {
-  const F = f.bars, fl = F[F.length - 1]; if (!fl || RP.on) return;
+function shareLast(f, i0) { // i0 : première bougie relue (v1.142.0 : on ne parcourt que celles-là)
+  const F = f.bars, fl = F[F.length - 1]; if (!fl || RP.on) return; const a = Math.max(0, i0 == null ? F.length - 1 : i0);
   for (const g of FEEDS.values()) {
     if (!g.ready || g.loading || g.polling || !shareOk(f, g)) continue; const G = g.bars, gl = G[G.length - 1]; if (!gl) continue;
     const kf = keyFn(g.iv), k = kf.key(gl[0]);
     if (kf.key(fl[0]) !== k) { if (fl[0] > gl[0]) g.lastPoll = 0; continue; } // nouvelle bougie dans la grande unité : relue au prochain tour
-    let hi = gl[2], lo = gl[3]; for (let i = F.length - 1, n = 0; i >= 0 && n < 3000 && kf.key(F[i][0]) === k; i--, n++) { if (F[i][2] > hi) hi = F[i][2]; if (F[i][3] < lo) lo = F[i][3]; }
+    let hi = gl[2], lo = gl[3]; for (let i = F.length - 1; i >= a && kf.key(F[i][0]) === k; i--) { if (F[i][2] > hi) hi = F[i][2]; if (F[i][3] < lo) lo = F[i][3]; }
     if (hi === gl[2] && lo === gl[3] && fl[4] === gl[4]) continue;
     G[G.length - 1] = [gl[0], gl[1], hi, lo, fl[4], gl[5]]; g.emit("tick", { from: G.length - 1, added: 0 });
   }
@@ -15916,7 +15938,7 @@ class Cell {
     this.series.setData(data);
     if (this.hlc) { this.hlc[0].setData(B.map((b, i) => ({ time: this.T[i], value: b[2] }))); this.hlc[1].setData(B.map((b, i) => ({ time: this.T[i], value: b[3] }))); }
     this.inds(true); this.prevCloseLine(); this.loadEvents(); this.loadTrades();
-    this.panes.forEach((p) => p.anchor.setData(this.T.map((t) => ({ time: t })))); this.futWs();
+    this.panes.forEach((p) => p.anchor.setData(this.T.map((t) => ({ time: t })))); this.wsM = null; this.futWs();
     const n = B.length;
     if (this.pendT != null && n) { if (this.pendT < B[0][0] && this.feed && !this.feed.done && (this.pendN = (this.pendN || 0) + 1) < 12) this.feed.loadMore(); else { this.setRange({ from: Math.max(-5, liOf(B, this.st.iv, this.pendT)), to: n - 1 + PR.rightOffset }); this.pendT = null; this.pendN = 0; } }
     else if (this.pendGo && n) { const g = this.pendGo; if (g.t < B[0][0] && this.feed && !this.feed.done && ++g.n < 12) this.feed.loadMore(); else { this.pendGo = null; goToTime(this, g.t, g.keep); } }
@@ -15937,8 +15959,13 @@ class Cell {
   }
   /** v1.97 : heures à droite de la dernière bougie (comme TradingView) = série invisible de points vides, au même pas que l'extrapolation des dessins (liOf / tOfLi) */
   futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !["renko", "lb", "range"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
-    let len = 500; if (ok && sec >= 60 && this.evs && this.evs.length && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = this.evs.reduce((a, e) => Math.max(a, e.t), 0); if (te > tl) len = Math.max(500, Math.min(12000, Math.ceil((te - tl) / sec) + 60)); } // v1.141.1
+    let len = 500; if (ok && sec >= 60 && this.evs && this.evs.length && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = this.evs.reduce((a, e) => Math.max(a, e.t), 0); if (te > tl) len = Math.max(500, Math.min(3500, Math.ceil((te - tl) / sec) + 60)); } // v1.141.1 ; v1.142.0 : 3 500 au plus (le graphique ne montre jamais plus loin)
+    /* v1.142.0 : la zone vide n'est reconstruite que si la nouvelle bougie ne la prolonge pas exactement (trou, autre unité), s'il en reste moins de 300,
+       ou si les news demandent plus loin. Avant : à chaque nouvelle bougie, jusqu'à 12 000 points par volet (à-coups toutes les minutes en 1 min). */
+    const M = this.wsM, key = ok ? iv + "|" + this.st.type + "|" + sec : "";
+    if (!only && M && M.key === key && ok && n >= M.n && (last - M.last) === (n - M.n) * sec && M.to - last >= 300 * sec && M.to >= last + (len - 40) * sec) return;
     const data = ok ? Array.from({ length: len }, (_, k) => ({ time: last + (k + 1) * sec })) : [];
+    if (!only) this.wsM = ok ? { key, n, last, to: last + len * sec } : null;
     (only ? [only] : [this.main, ...this.panes]).forEach((p) => { if (p && p.ws) try { p.ws.setData(data); } catch (e) { /* */ } }); }
   /** v1.97 : mémorise la vue (heures de début / fin, ou collée à la dernière bougie) dans l'état du graphique */
   applyVR() { const v = this.st.vr, B = this.DB, n = B.length; if (!v || !n || v.iv !== this.st.iv) return; if (v.edge) this.setRange({ from: n - 1 + v.off - v.w, to: n - 1 + v.off }); else this.setRange({ from: liOf(B, this.st.iv, v.t0), to: liOf(B, this.st.iv, v.t1) }); }
@@ -18827,7 +18854,7 @@ function paOverlay() {
   const c = activeCell(), A = PA.A;
   if (!c || !A || !c.series || STATE.mode === "tv" || PR.trPos === false) { if (PA.ov) PA.ov.hidden = true; return; }
   if (!PA.ov || !PA.ov.isConnected || PA.ov.parentNode !== c.el) { if (PA.ov) PA.ov.remove(); PA.ov = el("div", "gr-pov"); c.el.append(PA.ov); PA.ovSig = ""; paOvWire(PA.ov); }
-  PA.ov.hidden = false; const ctl = PR.trCtl || "always", al = PR.trAlign || "right";
+  PA.ov.hidden = false; paKick(0); const ctl = PR.trCtl || "always", al = PR.trAlign || "right";
   ["always", "hover", "never"].forEach((v) => PA.ov.classList.toggle("gr-ctl-" + v, ctl === v)); PA.ov.classList.toggle("gr-noext", PR.trExt === false); ["right", "center", "left"].forEach((v) => PA.ov.classList.toggle("gr-al-" + v, al === v));
   const items = paItems(c), sig = items.map((i) => i.key + (i.o ? i.o.st : "") + (i.d ? i.d.side + i.d.qty : "") + (i.P ? Math.sign(i.P.q) : "") + (i.pv ? i.pv.side + i.pv.type : "")).join("|") + "|" + (PR.trRev !== false) + PR.trTheme;
   PA.ov.classList.toggle("gr-tsx", tsxOn());
@@ -18935,11 +18962,18 @@ function pvDrop(it, p, s, px) { const tick = paSpec(s).tick, buy = TPF.side === 
 // v1.94.2 : souris immobile sur le graphique → la ligne horizontale du curseur est remise toutes les 250 ms (des mises à jour en direct l'effaçaient)
 setInterval(() => { if (!viewOn() || DS.creating || DS.drag || PA.drag) return; const now = performance.now(); CELLS.forEach((c) => { if (c.mouseP && !c.btn && now - (c.lastMv || 0) > 300) c.keepCross(); }); }, 250);
 /* v1.112 : les étiquettes des ordres ne sont replacées que si quelque chose a bougé (prix, échelle, taille, glisser) : avant, tout était recalculé et réécrit 60 fois par seconde, ce qui faisait clignoter l'app sur les grands écrans (4K) */
-let paSig = "";
-(function paFrame() { requestAnimationFrame(paFrame); if (!(PA.ov && !PA.ov.hidden && viewOn())) { paSig = ""; return; } const c = activeCell(); if (!c || PA.ov.parentNode !== c.el) return;
+let paSig = "", paRaf = 0, paUntil = 0;
+/* v1.142.0 : recalées 5 fois par seconde (prix, ordres, taille), et à chaque image seulement pendant qu'on fait glisser, zoome ou tape au clavier.
+   Avant : la boucle tournait 60 fois par seconde en permanence, même sans rien à faire. */
+function paKick(ms) { paUntil = Math.max(paUntil, performance.now() + (ms == null ? 400 : ms)); if (!paRaf) paRaf = requestAnimationFrame(paFrame); }
+setInterval(() => { if (PA.ov && !PA.ov.hidden && viewOn() && !document.hidden) paKick(0); }, 200);
+addEventListener("pointermove", (e) => { if (e.buttons && PA.ov && !PA.ov.hidden) paKick(); }, { passive: true, capture: true });
+["wheel", "pointerdown", "pointerup", "keydown", "resize"].forEach((t) => addEventListener(t, () => { if (PA.ov && !PA.ov.hidden) paKick(); }, { passive: true, capture: true }));
+function paFrame() { paRaf = 0; if (performance.now() < paUntil) paRaf = requestAnimationFrame(paFrame); if (!(PA.ov && !PA.ov.hidden && viewOn())) { paSig = ""; return; } const c = activeCell(); if (!c || PA.ov.parentNode !== c.el) return;
   let sig = ""; try { const items = paItems(c), host = c.main.host, px = paPx(c.st.sym); let sw = 0; try { sw = c.main.chart.priceScale("right").width(); } catch (e) { /* */ }
     sig = [host.clientWidth, host.clientHeight, sw, PR.trAlign, PR.scalePos, px ? px.bid : "", PA.drag ? PA.drag.key + ":" + PA.drag.price : "", PA.ov.childElementCount, ...items.map((it) => it.key + "@" + Math.round(c.series.priceToCoordinate(it.price) ?? -1))].join("|");
-    if (sig === paSig) return; paSig = sig; paOvPos(c, items); } catch (e) { paSig = ""; } })();
+    if (sig === paSig) return; paSig = sig; paOvPos(c, items); } catch (e) { paSig = ""; } }
+paKick();
 function paHit(e) {
   if (!PA.lines.size || e.button !== 0) return null;
   for (const [k, L] of PA.lines) { if (!L.ord) continue; const host = L.cell.main && L.cell.main.host; if (!host || !host.contains(e.target)) continue;

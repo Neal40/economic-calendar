@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.142.0] — 2026-12-07
+### Corrigé
+- **L'app ne rame plus.** Plusieurs animations tournaient en permanence, même cachées, et faisaient travailler le processeur sans arrêt. C'était surtout visible dans le thème Ascension sur la page Graphique : environ 50 % du processeur avant, moins de 10 % maintenant (mesuré avec 4 graphiques en direct). Le préchargement des onglets n'y était pour rien.
+  - Le halo de l'avatar d'Ascension ne s'anime plus quand le menu est caché.
+  - Les anneaux du fond d'Ascension tournent grâce à la carte graphique, et le fond est retiré sous le Graphique, qui le cachait de toute façon.
+  - La pluie de Matrix et les particules d'Ascension s'arrêtent vraiment sous le Graphique, le Backtesteur et Excalidraw.
+  - Les étiquettes Vendre / Acheter des ordres ne sont plus recalculées 60 fois par seconde : 5 fois par seconde, et en continu seulement quand tu fais glisser ou zoomes.
+  - Le dessin du Backtesteur s'arrête quand tu quittes son graphique (avant, une fois ouvert, il tournait sur toutes les pages).
+- **Graphique** : une nouvelle bougie ne reconstruit plus toute la zone vide à droite (petits à-coups chaque minute en 1 min), et les heures des bougies se calculent plus vite au changement d'onglet.
+
 ## [1.141.2] — 2026-12-07
 ### Modifié
 - **Graphique : clic sur une pastille de news à venir.** Le graphique s'élargit de tes dernières bougies jusqu'aux traits verticaux de cette news (par exemple le FOMC de mercredi). Le graphique ne peut pas défiler à plus d'un écran après la dernière bougie : sans élargir la vue, ces traits restaient hors de l'écran. Pour revenir à ta vue, utilise le bouton ⟲ en bas du graphique ou Alt + R.

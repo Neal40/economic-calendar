@@ -118,3 +118,9 @@ Indexé par date `YYYY-MM-DD`. `k`: `ev` = news, `after` = earnings après clôt
 2. Si le changement touche `desktop/` ou `window.desktop` : vérifier aussi le chemin web (fallback sans `window.desktop`).
 3. Si le changement touche le copier : vérifier en `demo` uniquement, et le dire explicitement.
 4. Pour la logique pure (détection FVG / NWOG, calculs de stats, règles MLL/DLL) : préférer extraire une fonction testable plutôt que vérifier à l'œil.
+
+## Performance (v1.142.0)
+- Rien ne doit demander une image (`requestAnimationFrame`) en continu quand il n'y a rien à dessiner : une boucle rAF « vide » fait tourner tout le rendu de l'app 60 fois par seconde. Modèle : `draw` qui ne se relance que si la page est visible + `wake()` (intervalle 500-600 ms, `visibilitychange`, évènement `ict-view` envoyé par `go()`).
+- Thèmes : pluie Matrix et particules Ascension en pause sous `body.on-gr` / `on-bt` / `on-ex` ; anneaux et halo d'Ascension = petits SVG à part (`.asc-l`, placés par `place()` avec le même cadrage « slice » que le fond) animés en `transform` / `opacity` (carte graphique) ; `#thFx` retiré sous le Graphique ; halo de l'avatar (`ascAura`, `thCorona`) seulement menu ouvert. Ne pas animer `box-shadow` / `filter` en continu ni des enfants de SVG.
+- Graphique : `paKick()` / `paFrame()` (étiquettes d'ordres 5 fois par seconde, rAF seulement pendant glisser / zoom), `futWs()` mémorisé (`wsM`, zone vide ≤ 3 500 points), `shareLast(f, i0)` ne parcourt que les bougies relues, `tzOff` = une table numérique par fuseau. Backtesteur : `loop()` / `loopWake()` (dessin seulement quand son chart est affiché).
+- Mesurer avant / après avec Playwright + CDP `Performance.getMetrics` (`TaskDuration`) et un espion de `requestAnimationFrame` : page Graphique en Ascension ≈ 8-10 % du fil principal au repos (4 graphiques en direct), pages simples < 1 %.
