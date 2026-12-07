@@ -16141,7 +16141,7 @@ class Cell {
     if (P.evLine && this.evs && this.evs.length && visOk(P.evLineVis, this.st.iv)) { c.save(); c.setLineDash([4, 4]); c.lineWidth = 1; this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; c.strokeStyle = e.i === "high" ? "rgba(242,54,69,0.75)" : "rgba(255,152,0,0.75)"; c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.stroke(); }); c.restore(); }
     this.evHit = []; if (P.events && this.evs && this.evs.length) { const groups = []; this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; const g = groups.find((q) => Math.abs(q.x - x) < 9); if (g) g.ev.push(e); else groups.push({ x, ev: [e] }); });
       c.save(); c.font = "bold 9px -apple-system,Roboto,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; groups.forEach((g) => { const hi = g.ev.some((e) => e.i === "high"), y = G.H - 11; c.fillStyle = hi ? "#f23645" : "#ff9800"; c.beginPath(); c.arc(g.x, y, 7.5, 0, PI2); c.fill(); c.fillStyle = "#fff"; c.fillText(g.ev.length > 1 ? String(g.ev.length) : "US", g.x, y + 0.5); this.evHit.push({ x: g.x, y, ev: g.ev }); }); c.restore();
-      /* v1.141.1 : news à venir plus loin que le bord droit : une pastille par jour en bas à droite (« mer. 14:00 › », rouge = impact fort), la liste au survol */
+      /* v1.141.1 : news à venir plus loin que le bord droit : une pastille par jour en bas à droite (« mer. 14:00 › », rouge = impact fort), la liste au survol ; v1.141.2 : clic = aller jusqu'aux traits */
       const now = NOW(), ahead = this.evs.filter((e) => e.t > now - 3600 && e.t - now < 8 * 86400 && !(G.x(e.t) <= G.W)).sort((a, b) => a.t - b.t), days = [];
       ahead.forEach((e) => { const g = days.find((q) => q.d === e.d); if (g) g.ev.push(e); else days.push({ d: e.d, ev: [e] }); });
       if (days.length) { c.save(); c.font = "bold 10px -apple-system,Roboto,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; const y = G.H - 31; // au-dessus de la rangée des « US »
@@ -16274,6 +16274,10 @@ Cell.prototype.down = function (e) {
   /* Alt + clic gauche dans un graphique (pas sur un dessin, pas en train de dessiner) : l'agrandir seul comme une disposition à 1 graphique ; Alt + clic à nouveau = retour à la disposition. Alt + clic sur un dessin = le dupliquer, comme avant */
   if (e.altKey && CELLS.length > 1 && (!T[DS.tool] || T[DS.tool].g === "cur") && !DS.creating && !(this.DB.length && this.inPlot(x, y, G) && this.hit(x, y))) { stopEv(e); if (!STATE.max) setActive(this.idx, true); toggleMax(); return; }
   if (!this.inPlot(x, y, G) || !this.DB.length) return;
+  { const pill = !DS.creating && (!T[DS.tool] || T[DS.tool].g === "cur") && (this.evHit || []).find((q) => q.day && Math.abs(q.x - x) < q.w && Math.abs(q.y - y) < 10); // v1.141.2 : clic sur une pastille de news à venir -> le graphique va jusqu'à ses traits
+    if (pill) { stopEv(e); const f = pill.ev.find((v) => v.i === "high") || pill.ev[0], last = this.DB.length - 1, li = liOf(this.DB, this.st.iv, f.t), span = Math.max(1, li - last);
+      // le graphique ne défile pas à plus d'un écran au-delà de la dernière bougie : vue élargie de « maintenant » jusqu'aux traits de la news
+      this.setRange({ from: last - Math.max(30, Math.round(span * 0.45)), to: li + Math.max(8, Math.round(span * 0.12)) }); return; } }
   if (DS.measure && DS.measure.done) { DS.measure = null; this.redraw(); if (DS.tool === "measure" && !DS.stay) setTool("cross", true); stopEv(e); return; }
   const c = DS.creating;
   if (c) { stopEv(e); if (c.cell !== this) { cancelCreate(); return; } const def = T[c.d.tool], pt = this.ptAt(x, y, G, { free: def.np === -1 });

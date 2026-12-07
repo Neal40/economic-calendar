@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.141.2] — 2026-12-07
+### Modifié
+- **Graphique : clic sur une pastille de news à venir.** Le graphique s'élargit de tes dernières bougies jusqu'aux traits verticaux de cette news (par exemple le FOMC de mercredi). Le graphique ne peut pas défiler à plus d'un écran après la dernière bougie : sans élargir la vue, ces traits restaient hors de l'écran. Pour revenir à ta vue, utilise le bouton ⟲ en bas du graphique ou Alt + R.
+
 ## [1.141.1] — 2026-12-07
 ### Corrigé
 - **Graphique : news de la semaine.** Les news à venir (FOMC, CPI, discours…) qui sont plus loin que le bord droit du graphique s'affichent en bas à droite, une pastille par jour (par exemple « mer. 14:00 › », rouge pour un impact fort, orange pour un impact moyen). Passe la souris dessus pour voir la liste du jour.
