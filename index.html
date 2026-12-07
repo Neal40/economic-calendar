@@ -7717,10 +7717,45 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
 
 </script>
 <script>
+/* v1.143.0 : séries du graphique mises à jour sans tout recalculer (Lightweight Charts 4.2.3 ; la ligne de la bibliothèque n'est pas modifiée).
+   À chaque series.update() (bougie en direct, chaque seconde), la bibliothèque refaisait au dessin suivant l'objet de dessin de TOUTES les bougies
+   de la série (Ys = _fillRawPoints) : en 1 min avec « 1 an d'historique » (≈ 400 000 bougies), 0,5 à 0,8 s de calcul + nettoyage mémoire
+   à chaque seconde, pour chaque graphique et chaque indicateur -> glisser et zoom saccadés (6 séries × 400 000 points : 1,7 s par mise à jour).
+   Ici, seule la fin est refaite (dernière bougie remplacée, bougies ajoutées). Garde-fous : même tableau de lignes (complété sur place par
+   update()) ; si des points de temps ont changé depuis (compteur posé sur l'échelle de temps), chaque index est revérifié et tout ce qui est
+   décalé est refait ; code reconnu au caractère près (autre version de la bibliothèque -> rien n'est changé).
+   Vérifié contre le calcul complet (mises à jour, ajouts, points insérés / retirés au milieu, zone vide future, couleurs, points vides). */
+(function lwcFastFill() {
+  const LW = window.LightweightCharts; if (!LW || !LW.createChart) return;
+  const FILL = { // code d'origine -> objet de dessin d'une seule bougie / d'un seul point
+    "Ys(){const t=this.Ls.Us();this.Es=this.Ls.zn().ne().map((i=>{const n=i.Ot[3];return this.se(i.ee,n,t)}))}": (v, r, t) => v.se(r.ee, r.Ot[3], t), // lignes, aires, histogrammes, ligne de base
+    "Ys(){const t=this.Ls.Us();this.Es=this.Ls.zn().ne().map((i=>this.se(i.ee,i,t)))}": (v, r, t) => v.se(r.ee, r, t) }; // bougies, barres
+  const TS = "bt(t,i){this.vu=!0,this.uu=t,this.cu.iu(t,i),this.Iu()}"; // échelle de temps : ses points de temps changent
+  const owner = (o, k) => { let p = Object.getPrototypeOf(o); while (p && !Object.prototype.hasOwnProperty.call(p, k)) p = Object.getPrototypeOf(p); return p; };
+  const patchTs = (ts) => { const p = owner(ts, "bt"); if (!p) return false; if (p.bt.lwcFast) return true; if (p.bt.toString() !== TS) return false; const o = p.bt;
+    p.bt = function (t, i) { this.lwcV = (this.lwcV || 0) + 1; return o.call(this, t, i); }; p.bt.lwcFast = o; return true; };
+  const patch = (pv, tsOk) => { const p = owner(pv, "Ys"); if (!p || p.Ys.lwcFast) return; const orig = p.Ys, one = FILL[orig.toString()]; if (!one) return;
+    p.Ys = function () { const rows = this.Ls.zn().ne(), E = this.Es, M = this.lwcFF, v = this.Ns.St().lwcV || 0;
+      if (M && M.rows === rows && E.length === M.n && M.n > 1) { // même tableau de lignes, complété sur place par update()
+        const lim = Math.min(M.n, rows.length) - 1; let k = 0;
+        if (tsOk && M.v === v && lim > 0 && rows[0].ee === E[0].ot && rows[lim - 1].ee === E[lim - 1].ot) k = lim; // aucun point de temps changé : index intacts
+        else while (k < lim && rows[k].ee === E[k].ot) k++; // sinon chaque index revérifié, tout ce qui est décalé est refait
+        const t = this.Ls.Us(); E.length = k; for (; k < rows.length; k++) E.push(one(this, rows[k], t)); M.n = rows.length; M.v = v; return; }
+      orig.call(this); this.lwcFF = { rows, n: rows.length, v }; };
+    p.Ys.lwcFast = orig; };
+  const el = document.createElement("div"); let ch = null;
+  try { ch = LW.createChart(el, { width: 40, height: 40 }); const pv = [ch.addLineSeries(), ch.addCandlestickSeries()].map((s) => s.Ls && s.Ls.wn).filter((x) => x && typeof x.Ys === "function");
+    const tsOk = pv.length > 0 && patchTs(pv[0].Ns.St()); pv.forEach((x) => patch(x, tsOk)); }
+  catch (e) { /* autre version de la bibliothèque : rien n'est changé */ } finally { try { if (ch) ch.remove(); } catch (e) { /* */ } }
+})();
 /* ---------- molette sur les échelles (Backtesteur + page Graphique) : sur l'échelle de prix = étirer / rétrécir les prix (autour du curseur), sur l'échelle de temps = étirer / rétrécir le temps (ancré à droite) ;
    l'échelle de prix étirée ou glissée passe en mode manuel (onManual(true) -> bouton « auto » éteint), double-clic sur l'échelle ou bouton auto = retour en auto ---------- */
 function ictWheelScale(o) { const st = { man: null }, prov = (orig) => (st.man ? { priceRange: { minValue: st.man[0], maxValue: st.man[1] } } : orig());
-  const attach = () => { try { o.series().filter(Boolean).forEach((x) => x.applyOptions({ autoscaleInfoProvider: prov })); } catch (e) { /* série retirée */ } };
+  /* v1.143.0 : la fonction d'échelle n'est posée qu'UNE fois par série (elle lit st.man à chaque calcul ; « autoScale: true » sur l'échelle suffit à relancer le calcul).
+     Avant, elle était reposée à chaque mouvement quand on glissait le graphique verticalement : Lightweight Charts retraitait alors toutes les bougies à chaque image
+     (avec 1 an d'historique en 1 min, plus de 100 Mo de mémoire par image) -> le Graphique ramait énormément au glisser. */
+  const done = new WeakSet();
+  const attach = () => { try { o.series().filter(Boolean).forEach((x) => { if (done.has(x)) return; x.applyOptions({ autoscaleInfoProvider: prov }); done.add(x); }); } catch (e) { /* série retirée */ } };
   const geom = () => { const ch = o.chart(), r = o.el.getBoundingClientRect(), ts = ch.timeScale(); let lw = 0; try { lw = ch.priceScale("left").width(); } catch (e) { lw = 0; } return { r, lw, pw: ts.width(), ph: r.height - ts.height() }; };
   const onAxis = (g, x, y) => (x < g.lw || x > g.lw + g.pw) && y < g.ph;
   o.el.addEventListener("wheel", (e) => { const ch = o.chart && o.chart(); if (!ch || (o.enabled && !o.enabled())) return; const g = geom(), x = e.clientX - g.r.left, y = e.clientY - g.r.top, onP = onAxis(g, x, y), onT = y >= g.ph && x >= g.lw && x <= g.lw + g.pw; if (!onP && !onT) return;
@@ -14296,11 +14331,12 @@ const isoUTC = (s) => new Date(s * 1000).toISOString();
 const nyDate = (t) => isoUTC(t + nyOff(t)).slice(0, 10);              // AAAA-MM-JJ à New York
 const SD = new Map();
 const sessDate = (t) => { const k = Math.floor(t / 3600); let v = SD.get(k); if (v === undefined) { v = nyDate(k * 3600 + 6 * 3600); if (SD.size > 300000) SD.clear(); SD.set(k, v); } return v; }; // séance CME (18:00 NY -> jour suivant)
-const nyMin = (t) => { const d = new Date((t + nyOff(t)) * 1000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const nyMin = (t) => { const s2 = t + nyOff(t); return Math.floor((((s2 % 86400) + 86400) % 86400) / 60); }; // v1.143.0 : sans objet Date (appelée pour chaque bougie)
 const nyDow = (t) => new Date((t + nyOff(t)) * 1000).getUTCDay();
 function nyTime(ds, hh, mm) { const want = Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10), hh, mm || 0) / 1000; let g = want; for (let i = 0; i < 3; i++) g = want - nyOff(g); return g; }
 const addDays = (ds, n) => { const d = new Date(ds + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const mondayOf = (ds) => { const d = new Date(ds + "T12:00:00Z"); return addDays(ds, -((d.getUTCDay() + 6) % 7)); };
+const MONDAY = new Map(); // v1.143.0 : mémorisé (appelé pour chaque bougie par les niveaux hebdo : 2 dates créées à chaque fois -> 0,4 s sur 1 an en 1 min)
+const mondayOf = (ds) => { let v = MONDAY.get(ds); if (v === undefined) { const d = new Date(ds + "T12:00:00Z"); v = addDays(ds, -((d.getUTCDay() + 6) % 7)); if (MONDAY.size > 20000) MONDAY.clear(); MONDAY.set(ds, v); } return v; };
 const pad2 = (n) => String(n).padStart(2, "0");
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
@@ -14442,6 +14478,15 @@ function aggregate(base, iv) {
   if (cur) out.push(cur); return out;
 }
 const normDaily = (bars, iv) => { if (ivIntra(iv)) return bars; const kf = keyFn(iv); return bars.map((b) => [kf.time(b[0], kf.key(b[0])), b[1], b[2], b[3], b[4], b[5] || 0]); };
+/* v1.143.0 : fusion du direct SUR PLACE quand les nouvelles bougies ne touchent que la fin (cas normal) ; renvoie l'indice de la 1re bougie changée, ou -1 (cas général :
+   mergeBars). Avant, chaque relecture recopiait tout l'historique deux fois (avec 1 an en 1 min : 400 000 bougies par seconde et par graphique -> ramait au glisser). */
+function mergeTail(old, neu, iv) {
+  if (!neu.length || !old.length) return -1; const kf = keyFn(iv), k0 = kf.key(neu[0][0]); let i = old.length;
+  while (i > 0 && old.length - i < 64 && (old[i - 1][0] >= neu[0][0] || kf.key(old[i - 1][0]) === k0)) i--;
+  if (old.length - i >= 64 || (i > 0 && old[i - 1][0] >= neu[0][0])) return -1;
+  const lN = neu[neu.length - 1][0], kN = kf.key(lN), tail = old.length > i ? old.slice(i).filter((b) => b[0] > lN && kf.key(b[0]) !== kN) : [];
+  old.length = i; for (let k = 0; k < neu.length; k++) old.push(neu[k]); for (let k = 0; k < tail.length; k++) old.push(tail[k]); return i;
+}
 function mergeBars(old, neu, iv) { // réunion triée, « neu » gagne sur un même seau
   if (!neu.length) return old; if (!old.length) return neu;
   const kf = keyFn(iv), k0 = kf.key(neu[0][0]);
@@ -14602,6 +14647,9 @@ if (D && D.dataCleanGet) D.dataCleanGet().then((r) => { GR_CLEAN = !(r && r.on =
 window.addEventListener("ict-data-clean", (e) => { GR_CLEAN = !!e.detail; FEEDS.forEach((f) => { if (f.spec && f.spec.src === "tsx" && (f.ready || f.err)) f.load(true); }); });
 // Historique chargé (menu des unités de temps) : 5 000 bougies par défaut, ou 1 an pour les unités de 1 min à 59 min (backtest des stratégies Pine)
 const HIST_1Y = () => LS.get("gr-hist-1y", false) === true;
+const IND_WIN = 20000; // v1.143.0 : bougies tracées par courbe d'indicateur (Cell.indWin) ; agrandi en remontant le graphique
+const DISP_WIN = 30000; // v1.143.0 : bougies données au graphique quand l'historique est énorme (Cell.dispWin) ; doublé en remontant
+const lowerT = (A, t) => { let lo = 0, hi = A.length; while (lo < hi) { const m = (lo + hi) >> 1; if (A[m][0] < t) lo = m + 1; else hi = m; } return lo; }; // 1re bougie à t ou après
 const INIT_N = (iv) => { const s = ivSec(iv); if (HIST_1Y() && s >= 60 && s < 3600) return Math.ceil(400 * 23 * 3600 * 5 / 7 / s); return s < 60 ? 6000 : s < 3600 ? 5000 : s < 86400 ? 4000 : 3000; };
 const TV_DEF = { set: true, badj: false }; // TradingView : settlement comme clôture activé par défaut (comme sur leur graphique), B-ADJ coupé
 class Feed {
@@ -14634,9 +14682,10 @@ class Feed {
     if (RP.on) return; // v1.129 : pas de direct pendant le replay
     if (!this.ready || this.loading || this.polling) return; this.polling = true; this.lastPoll = Date.now();
     try { const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
-      const n0 = this.bars.length; this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
-      if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from: Math.max(0, n0 - 1), added: n1 - n0 });
-      if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0; shareLast(this, n1 < n0 ? 0 : Math.max(0, n0 - 1));
+      const n0 = this.bars.length, at = mergeTail(this.bars, got, this.iv); if (at < 0) this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
+      const from = at < 0 ? Math.max(0, n0 - 1) : Math.max(0, Math.min(at, n0 - 1));
+      if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from, added: n1 - n0 });
+      if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0; shareLast(this, n1 < n0 ? 0 : from);
     } catch (e) { if (e.code === "login") { this.err = "login"; this.emit("error", "login"); } else this.fails = Math.min(6, (this.fails || 0) + 1); } // erreur réseau / limite de débit : on espace les relectures (2 s → 60 s)
     finally { this.polling = false; }
   }
@@ -14684,13 +14733,26 @@ function tabFeedKeys(force) { // clé du flux -> [symbole, unité, options Tradi
   } catch (e) { /* onglets pas encore prêts */ }
   KEEP = { at: Date.now(), map: out }; return out;
 }
-function gcFeeds() { const keep = tabFeedKeys(true); const idle = [...FEEDS.values()].filter((f) => !f.subs.size && !keep.has(f.key)).sort((a, b) => b.used - a.used); idle.slice(10).forEach((f) => FEEDS.delete(f.key)); }
+/* v1.143.0 : un flux de plus de BIG bougies (option « 1 an d'historique » : jusqu'à 400 000 en 1 min) n'est ni préchargé ni gardé pour les autres onglets :
+   des millions de bougies en mémoire rendaient chaque nettoyage de mémoire très long, et le Graphique ramait au glisser. Au plus 2 gardés au repos (les derniers vus). */
+const BIG = 30000, bigFeed = (f) => f.bars.length > BIG;
+function gcFeeds() { const keep = tabFeedKeys(true); const idle = [...FEEDS.values()].filter((f) => !f.subs.size && (!keep.has(f.key) || bigFeed(f))).sort((a, b) => b.used - a.used);
+  idle.filter(bigFeed).slice(2).forEach((f) => FEEDS.delete(f.key)); idle.filter((f) => !bigFeed(f) && FEEDS.has(f.key)).slice(10).forEach((f) => FEEDS.delete(f.key)); }
+/* v1.143.0 : pendant qu'on fait glisser, zoome ou dessine sur un graphique (et 1,5 s après), le préchargement et les relectures des autres onglets attendent */
+let uiBusyAt = 0, uiDown = false;
+addEventListener("pointerdown", () => { uiDown = true; uiBusyAt = performance.now(); }, { capture: true, passive: true });
+addEventListener("pointerup", () => { uiDown = false; uiBusyAt = performance.now(); }, { capture: true, passive: true });
+addEventListener("pointermove", (e) => { if (e.buttons) uiBusyAt = performance.now(); }, { capture: true, passive: true });
+addEventListener("wheel", () => { uiBusyAt = performance.now(); }, { capture: true, passive: true });
+const uiBusy = () => uiDown || performance.now() - uiBusyAt < 1500;
 let warmT = null, warmOn = false;
 function warmFeeds(delay) { // préchargement des onglets (application Windows / Mac) : une demande à la fois, petite pause entre deux
   if (!D) return; clearTimeout(warmT);
   warmT = setTimeout(async () => { warmT = null; if (warmOn) return; warmOn = true;
     try { for (const [, [sym, iv, opt]] of tabFeedKeys(true)) {
         if (RP.on || document.hidden) { warmFeeds(5000); return; } // replay : bougies chargées à la demande ; app en arrière-plan : plus tard
+        while (uiBusy()) await new Promise((r) => setTimeout(r, 400)); // v1.143.0 : on attend la fin du glisser / zoom
+        if (INIT_N(iv) > BIG) continue; // v1.143.0 : « 1 an d'historique » : chargé seulement à l'ouverture de l'onglet
         const f = getFeed(sym, iv, opt); if (f.ready || f.loading || f.err === "login" || (f.err && Date.now() - (f.errAt || 0) < 120000)) continue;
         if ((f.spec.src === "tsx" && !HAS_TSX) || (f.spec.src === "tv" && !HAS_TV)) continue;
         await f.load(); if (f.err === "login") return; // pas connecté à TopstepX : on attend la connexion
@@ -14725,8 +14787,8 @@ function liveLoop() { // direct : chaque flux affiché est relu à son rythme (1
   const vis = document.getElementById("v-graphique"), on = vis && vis.classList.contains("on") && !document.hidden && STATE.mode !== "tv";
   const L = on && !RP.on ? leads() : null, covered = (f) => shareOk(L && L.get(f.sym), f); // v1.141.0 : grandes unités suivies par la plus petite affichée
   if (on && !RP.on) for (const f of FEEDS.values()) if (f.subs.size && f.spec.src !== "csv" && f.err !== "login" && Date.now() - f.lastPoll >= (covered(f) ? Math.max(5000, liveMs(f)) : liveMs(f))) f.poll();
-  if (on && !RP.on && !idleBusy) { const keep = tabFeedKeys(); let pick = null, late = 0; // v1.141.0 : graphiques des autres onglets tenus à jour, un à la fois
-    for (const f of FEEDS.values()) { if (f.subs.size || !f.ready || f.loading || f.polling || f.spec.src === "csv" || f.err === "login" || !keep.has(f.key)) continue; const d = Date.now() - (f.lastPoll || 0) - idleMs(f) * (covered(f) ? 4 : 1); if (d >= 0 && d >= late) { pick = f; late = d; } }
+  if (on && !RP.on && !idleBusy && !uiBusy()) { const keep = tabFeedKeys(); let pick = null, late = 0; // v1.141.0 : graphiques des autres onglets tenus à jour, un à la fois (v1.143.0 : pas pendant un glisser)
+    for (const f of FEEDS.values()) { if (f.subs.size || !f.ready || f.loading || f.polling || f.spec.src === "csv" || f.err === "login" || !keep.has(f.key) || bigFeed(f)) continue; const d = Date.now() - (f.lastPoll || 0) - idleMs(f) * (covered(f) ? 4 : 1); if (d >= 0 && d >= late) { pick = f; late = d; } }
     if (pick) { idleBusy = true; pick.poll().finally(() => { idleBusy = false; }); } }
   if (!RP.on && (on || ALERTS_ON())) watchTick();
   liveTimer = setTimeout(liveLoop, 500);
@@ -15023,6 +15085,12 @@ function ZIGZAG(B, dev, depth) { // pivots (indice, prix) à partir d'un écart 
 // séances / journées (heure de New York) : regroupement des bougies intraday
 function dayGroups(B) { const g = []; let cur = null; for (let i = 0; i < B.length; i++) { const d = sessDate(B[i][0]); if (!cur || cur.d !== d) { cur = { d, i0: i, i1: i, h: B[i][2], l: B[i][3], o: B[i][1], c: B[i][4] }; g.push(cur); } else { cur.i1 = i; if (B[i][2] > cur.h) cur.h = B[i][2]; if (B[i][3] < cur.l) cur.l = B[i][3]; cur.c = B[i][4]; } } return g; }
 function periodGroups(B, kind) { const g = []; let cur = null; for (let i = 0; i < B.length; i++) { const d = sessDate(B[i][0]), k = kind === "W" ? mondayOf(d) : kind === "M" ? d.slice(0, 7) : d; if (!cur || cur.k !== k) { cur = { k, i0: i, i1: i, h: B[i][2], l: B[i][3], o: B[i][1], c: B[i][4] }; g.push(cur); } else { cur.i1 = i; if (B[i][2] > cur.h) cur.h = B[i][2]; if (B[i][3] < cur.l) cur.l = B[i][3]; cur.c = B[i][4]; } } return g; }
+/* v1.143.0 : les n dernières périodes seulement = periodGroups(B, kind).slice(-n), en ne lisant que leurs bougies (avant : tout l'historique
+   à chaque seconde pour n'en garder que 2 à 5 ; avec 1 an en 1 min, Niveaux ICT 0,5 s, Sessions ICT 0,08 s, légende « Jour » à chaque mouvement de souris) */
+function tailGroups(B, kind, n) { const key = (t) => { const d = sessDate(t); return kind === "W" ? mondayOf(d) : kind === "M" ? d.slice(0, 7) : d; };
+  let i = B.length - 1, cnt = 0, k = null; for (; i >= 0; i--) { const ki = key(B[i][0]); if (ki !== k) { if (++cnt > n) break; k = ki; } }
+  const g = []; let cur = null; for (let j = i + 1; j < B.length; j++) { const b = B[j], kk = key(b[0]); if (!cur || cur.k !== kk) { cur = { k: kk, d: kk, i0: j, i1: j, h: b[2], l: b[3], o: b[1], c: b[4] }; g.push(cur); } else { cur.i1 = j; if (b[2] > cur.h) cur.h = b[2]; if (b[3] < cur.l) cur.l = b[3]; cur.c = b[4]; } }
+  return g; }
 const hm2min = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || "").trim()); return m ? +m[1] * 60 + +m[2] : null; };
 const inWin = (m, a, b) => a <= b ? m >= a && m < b : m >= a || m < b;
 
@@ -15088,7 +15156,7 @@ const IND = {
   st: { n: "Supertrend", sh: "Supertrend", cat: "Tendance", ov: 1, inp: [{ k: "len", n: "Longueur ATR", d: 10, t: "int", min: 1 }, { k: "mult", n: "Facteur", d: 3, t: "float", step: 0.1 }, { k: "cu", n: "Couleur haussière", d: "#089981", t: "color" }, { k: "cd", n: "Couleur baissière", d: "#f23645", t: "color" }],
     pl: [{ k: "v", n: "Supertrend", c: C.green, w: 2 }], calc: (B, I) => { const r = SUPERT(B, I.len, I.mult); return { v: r.v, _col: { v: Array.from(r.dir, (d) => d === 1 ? I.cu : I.cd) } }; } },
   pivots: { n: "Points pivots standard", sh: "Pivots", cat: "Niveaux", ov: 1, inp: [{ k: "per", n: "Période", d: "Jour", t: "sel", o: ["Jour", "Semaine", "Mois"] }, { k: "n", n: "Nombre de pivots affichés", d: 5, t: "int", min: 1 }, { k: "lab", n: "Étiquettes", d: true, t: "bool" }],
-    pl: [], calc: (B, I) => { const g = periodGroups(B, I.per === "Semaine" ? "W" : I.per === "Mois" ? "M" : "D"), lv = [];
+    pl: [], calc: (B, I) => { const g = tailGroups(B, I.per === "Semaine" ? "W" : I.per === "Mois" ? "M" : "D", (+I.n || 1) + 1), lv = []; // v1.143.0 : n + 1 dernières périodes (avant : tout l'historique)
       g.slice(-I.n).forEach((p) => { const k = g.indexOf(p); if (k < 1) return; const q = g[k - 1], P = (q.h + q.l + q.c) / 3;
         [["P", P, "#ff9800"], ["R1", 2 * P - q.l, C.red], ["S1", 2 * P - q.h, C.green], ["R2", P + (q.h - q.l), C.red], ["S2", P - (q.h - q.l), C.green], ["R3", q.h + 2 * (P - q.l), C.red], ["S3", q.l - 2 * (q.h - P), C.green]]
           .forEach(([n, v, c]) => lv.push({ i0: p.i0, i1: p.i1 + (k === g.length - 1 ? 0.0001 : 0), p: v, c, t: I.lab ? n : "", ext: k === g.length - 1 })); });
@@ -15234,8 +15302,8 @@ const IND = {
       { k: "n", n: "Jours affichés", d: 10, t: "int", min: 1 }, { k: "ext", n: "Prolonger les plus hauts / bas", d: false, t: "bool" }, { k: "lab", n: "Étiquettes", d: true, t: "bool" }],
     pl: [], calc: (B, I, X) => { if (!ivIntra(X.iv) || ivSec(X.iv) > 3600) return {}; const S = [["as", "Asie", "rgba(156,39,176,0.12)", "#ce93d8"], ["lo", "Londres", "rgba(33,150,243,0.12)", "#64b5f6"], ["nya", "NY AM", "rgba(255,152,0,0.12)", "#ffb74d"], ["lc", "London close", "rgba(0,188,212,0.10)", "#4dd0e1"], ["nyp", "NY PM", "rgba(76,175,80,0.12)", "#81c784"]]
       .map(([k, n, f, c]) => { const m = /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/.exec(I[k] || ""); return m ? { k, n, f, c, a: hm2min(m[1]), b: hm2min(m[2]) } : null; }).filter(Boolean);
-      const days = new Set(dayGroups(B).slice(-I.n).map((g) => g.d)), boxes = []; let cur = null;
-      for (let i = 0; i < B.length; i++) { const t = B[i][0], m = nyMin(t), s = S.find((x) => inWin(m, x.a, x.b)), d = sessDate(t);
+      const tg = tailGroups(B, "D", I.n), days = new Set(tg.map((g) => g.d)), boxes = []; let cur = null;
+      for (let i = tg.length ? tg[0].i0 : B.length; i < B.length; i++) { const t = B[i][0], m = nyMin(t), s = S.find((x) => inWin(m, x.a, x.b)), d = sessDate(t);
         if (!s || !days.has(d)) { cur = null; continue; } if (!cur || cur.s !== s || cur.d !== d) { cur = { s, d, i0: i, i1: i, h: B[i][2], l: B[i][3] }; boxes.push(cur); } else { cur.i1 = i; cur.h = Math.max(cur.h, B[i][2]); cur.l = Math.min(cur.l, B[i][3]); } }
       return { _box: boxes.map((x) => ({ i0: x.i0 - 0.5, i1: x.i1 + 0.5, p0: x.h, p1: x.l, f: x.s.f, c: x.s.c, t: I.lab ? x.s.n : "", ext: I.ext })) }; } },
   levels: { n: "Niveaux ICT (PDH / PDL, PWH / PWL, PMH / PML, Midnight Open, 8:30, 9:30)", sh: "Niveaux ICT", cat: "ICT", ov: 1,
@@ -15243,10 +15311,11 @@ const IND = {
       { k: "cd", n: "Couleur veille", d: "#ff9800", t: "color" }, { k: "cw", n: "Couleur semaine", d: "#e91e63", t: "color" }, { k: "cm", n: "Couleur mois", d: "#9c27b0", t: "color" }, { k: "co", n: "Couleur ouvertures", d: "#2196f3", t: "color" }],
     pl: [], calc: (B, I, X) => { const lv = [], last = B.length - 1; if (last < 1) return {}; const intra = ivIntra(X.iv);
       const add = (g, kind, col, hiN, loN) => { const n = g.length; for (let k = Math.max(1, n - 1 - I.hist); k < n; k++) { const p = g[k], q = g[k - 1], cur = k === n - 1; lv.push({ i0: p.i0, i1: cur ? last : p.i1, p: q.h, c: col, t: hiN, ext: cur }); lv.push({ i0: p.i0, i1: cur ? last : p.i1, p: q.l, c: col, t: loN, ext: cur }); } };
-      if (I.d && (intra || X.iv === "1D")) add(periodGroups(B, "D"), "D", I.cd, "PDH", "PDL");
-      if (I.w && (intra || ivParse(X.iv).u === "D")) add(periodGroups(B, "W"), "W", I.cw, "PWH", "PWL");
-      if (I.m && ivParse(X.iv).u !== "M") add(periodGroups(B, "M"), "M", I.cm, "PMH", "PML");
-      if (intra) { const days = dayGroups(B).slice(-(I.hist + 1));
+      const nG = (+I.hist || 0) + 2; // add() ne lit que les hist + 2 dernières périodes
+      if (I.d && (intra || X.iv === "1D")) add(tailGroups(B, "D", nG), "D", I.cd, "PDH", "PDL");
+      if (I.w && (intra || ivParse(X.iv).u === "D")) add(tailGroups(B, "W", nG), "W", I.cw, "PWH", "PWL");
+      if (I.m && ivParse(X.iv).u !== "M") add(tailGroups(B, "M", nG), "M", I.cm, "PMH", "PML");
+      if (intra) { const days = tailGroups(B, "D", (+I.hist || 0) + 1);
         days.forEach((g, k) => { const cur = k === days.length - 1, opn = (mins, name) => { for (let i = g.i0; i <= g.i1; i++) { const m = nyMin(B[i][0]); if (m >= mins && m < mins + Math.max(1, ivSec(X.iv) / 60)) { lv.push({ i0: i, i1: cur ? last : g.i1, p: B[i][1], c: I.co, t: name, ext: cur, d: 2 }); return; } } };
           if (I.mo) opn(0, "Midnight Open"); if (I.o83) opn(510, "Open 8:30"); if (I.o93) opn(570, "Open 9:30");
           if (I.pc && k > 0) { const pg = days[k - 1]; let cl = null; for (let i = pg.i0; i <= pg.i1; i++) if (nyMin(B[i][0]) <= 974) cl = B[i][4]; if (cl != null) lv.push({ i0: g.i0, i1: cur ? last : g.i1, p: cl, c: I.co, t: "Clôture RTH", ext: cur, d: 1 }); } }); }
@@ -15909,20 +15978,39 @@ class Cell {
     if (type === "loading") { if (!this.feed.bars.length) this.msg("loading"); return; }
     if (type === "error") { this.msg(info === "login" ? "login" : "err:" + info); return; }
     if (type === "ok") { this.msg(""); return; }
-    if (type === "reset") { this.msg(this.feed.bars.length ? "" : "empty"); this.full(true); return; }
+    if (type === "reset") { this.msg(this.feed.bars.length ? "" : "empty"); this.dispT = undefined; this.full(true); return; } // v1.143.0 : bougies remplacées -> fenêtre d'affichage redécidée
     if (type === "prepend") { const r = this.main.chart.timeScale().getVisibleLogicalRange(), n0 = this.DB.length, pend = this.pendT != null || this.pendGo; this.full(false); const k = this.DB.length - n0; if (r && k > 0 && !pend) this.setRange({ from: r.from + k, to: r.to + k }); return; }
     if (type === "tick") this.tick(info);
   }
+  /* v1.143.0 : fenêtre d'affichage. Avec « 1 an d'historique » (≈ 400 000 bougies en 1 min), tout donner à la bibliothèque bloquait l'app 1 à 5 s
+     à chaque ouverture d'onglet ou changement de réglage. Le graphique reçoit les DISP_WIN dernières bougies (et la vue enregistrée) ; en remontant
+     vers la gauche, la fenêtre double (dispMore : comme un historique plus ancien chargé, mais sans attendre le réseau, tout est déjà en mémoire).
+     Le tableau de la fenêtre est complété sur place (le direct reste incrémental). Historique normal (≤ DISP_WIN bougies) : rien ne change. */
+  dispWin(A) { if (this.dispF !== this.feed) { this.dispF = this.feed; this.dispT = undefined; this.dispA = null; }
+    if (this.dispT === undefined) { if (!A.length) return A; if (A.length <= DISP_WIN) { this.dispT = null; return A; } let t = A[A.length - DISP_WIN][0]; const v = this.st.vr; // décidé une fois par flux chargé : un historique normal qui grandit en remontant n'est jamais fenêtré
+      if (v && v.iv === this.st.iv && !v.edge && fin(v.t0) && v.t0 < t) t = v.t0 - Math.max(0, fin(v.t1) ? v.t1 - v.t0 : 0); this.dispT = t; }
+    if (this.dispT == null) { this.dispA = null; return A; } const s0 = lowerT(A, this.dispT); if (s0 <= 0) { this.dispA = null; return A; } let W = this.dispA; const n = A.length - s0;
+    if (!W || this.dispSrc !== A || this.dispS !== s0 || W.length > n) W = A.slice(s0); else { W.length = n; for (let k = 0; k < n; k++) { const b = A[s0 + k]; if (W[k] !== b) W[k] = b; } }
+    this.dispA = W; this.dispSrc = A; this.dispS = s0; return W; }
+  dispMore(t) { const A = this.feed && this.feed.bars; if (!A || this.dispT == null) return false; if (this.dispQ) return true; // bougies plus anciennes déjà en mémoire ?
+    const s0 = lowerT(A, this.dispT); if (s0 <= 0) { this.dispT = null; return false; }
+    let s2 = Math.max(0, s0 - Math.max(DISP_WIN, A.length - s0)); if (t != null) s2 = Math.min(s2, Math.max(0, lowerT(A, t) - 500));
+    this.dispT = s2 > 0 ? A[s2][0] : null; this.dispQ = setTimeout(() => { this.dispQ = 0; if (!this.dead) this.onFeed("prepend"); }, 0); return true; }
+  dispEdge() { if (this.dispT == null || !this.dispA) return false; // bord gauche de la fenêtre : agrandie si la vue y reste (un recalage passager du graphique, ex. changement de type, ne compte pas)
+    if (!this.dispE) this.dispE = setTimeout(() => { this.dispE = 0; if (this.dead) return; const lr = this.main.chart.timeScale().getVisibleLogicalRange(); if (lr && lr.from < 30) this.dispMore(); }, 300); return true; }
+  older(t, ok) { if (this.dispMore(t)) return true; const f = this.feed; if (f && !f.done && ok()) { f.loadMore(); return true; } return false; } // fenêtre agrandie, sinon historique plus ancien
   disp() { // bougies affichées (RTH, type de graphique)
-    let B = this.feed ? this.feed.bars : []; if (rthOn(this)) B = rthOnly(B, this.st.iv);
+    let B = this.feed ? this.feed.bars : []; B = this.dispWin(B); if (rthOn(this)) B = rthOnly(B, this.st.iv);
     const t = this.st.type, tick = this.spec.tick || 0.01;
     if (t === "heikin") return heikin(B); if (t === "renko") return renko(B, +this.st.box || 0, tick); if (t === "lb") return lineBreak(B, +this.st.lb || 3); if (t === "range") return rangeBars(B, +this.st.rng || 0, tick);
     return B;
   }
-  toTimes(B) { // heure unix -> heure du graphique (fuseau d'affichage), strictement croissante (heure d'hiver : heure répétée)
-    const out = new Array(B.length), intra = ivIntra(this.st.iv), tz = dispTZ(); let last = -Infinity;
-    for (let i = 0; i < B.length; i++) { let t = B[i][0]; if (intra) t = t + tzOff(tz, t); else { const d = sessDate(t); t = Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 1000; }
+  toTimes(B, into, from) { // heure unix -> heure du graphique (fuseau d'affichage), strictement croissante (heure d'hiver : heure répétée)
+    // v1.143.0 : « into » + « from » = on complète le tableau existant à partir de « from » (direct : quelques bougies au lieu de tout l'historique)
+    const a = into ? Math.max(0, from) : 0, out = into || new Array(B.length), intra = ivIntra(this.st.iv), tz = dispTZ(); let last = a > 0 ? out[a - 1] : -Infinity; if (into) out.length = B.length;
+    for (let i = a; i < B.length; i++) { let t = B[i][0]; if (intra) t = t + tzOff(tz, t); else { const d = sessDate(t); t = Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 1000; }
       if (t <= last) t = last + 1; out[i] = t; last = t; }
+    if (!into) this.tzK = tz + "|" + this.st.iv;
     return out;
   }
   ptOf(b, t, pv) { const ty = this.st.type;
@@ -15932,31 +16020,67 @@ class Cell {
     if (ty === "hilo") return { time: t, open: b[2], high: b[2], low: b[3], close: b[3] };
     return { time: t, open: b[1], high: b[2], low: b[3], close: b[4] }; }
   full(fit) {
-    const B = this.disp(); this.DB = B; this.T = this.toTimes(B);
+    const B = this.disp(); this.DB = B; this.T = this.toTimes(B); this.nDB = B.length; // v1.143.0 : nombre de bougies affichées (le tableau du direct peut changer sur place)
+    if (this.indT) { clearTimeout(this.indT); this.indT = 0; } this.indFrom = null; // v1.143.0 : indicateurs différés -> recalculés ici en entier
     const data = B.map((b, i) => this.ptOf(b, this.T[i], B[i - 1]));
     if (this.st.type === "baseline" && B.length) { const vis = B.slice(-300); this.series.applyOptions({ baseValue: { type: "price", price: (Math.max(...vis.map((b) => b[2])) + Math.min(...vis.map((b) => b[3]))) / 2 } }); }
     this.series.setData(data);
     if (this.hlc) { this.hlc[0].setData(B.map((b, i) => ({ time: this.T[i], value: b[2] }))); this.hlc[1].setData(B.map((b, i) => ({ time: this.T[i], value: b[3] }))); }
-    this.inds(true); this.prevCloseLine(); this.loadEvents(); this.loadTrades();
+    { const t0 = performance.now(); this.inds(true); if (this.indMs == null) this.indMs = performance.now() - t0; } // v1.143.0 : coût de départ des indicateurs (indsLive)
+    this.prevCloseLine(); this.loadEvents(); this.loadTrades();
     this.panes.forEach((p) => p.anchor.setData(this.T.map((t) => ({ time: t })))); this.wsM = null; this.futWs();
     const n = B.length;
-    if (this.pendT != null && n) { if (this.pendT < B[0][0] && this.feed && !this.feed.done && (this.pendN = (this.pendN || 0) + 1) < 12) this.feed.loadMore(); else { this.setRange({ from: Math.max(-5, liOf(B, this.st.iv, this.pendT)), to: n - 1 + PR.rightOffset }); this.pendT = null; this.pendN = 0; } }
-    else if (this.pendGo && n) { const g = this.pendGo; if (g.t < B[0][0] && this.feed && !this.feed.done && ++g.n < 12) this.feed.loadMore(); else { this.pendGo = null; goToTime(this, g.t, g.keep); } }
+    if (this.pendT != null && n) { if (!(this.pendT < B[0][0] && this.older(this.pendT, () => (this.pendN = (this.pendN || 0) + 1) < 12))) { this.setRange({ from: Math.max(-5, liOf(B, this.st.iv, this.pendT)), to: n - 1 + PR.rightOffset }); this.pendT = null; this.pendN = 0; } }
+    else if (this.pendGo && n) { const g = this.pendGo; if (!(g.t < B[0][0] && this.older(g.t, () => ++g.n < 12))) { this.pendGo = null; goToTime(this, g.t, g.keep); } }
     else if (this.st.vr && this.st.vr.iv === this.st.iv && n && (this.vrPend || (fit && performance.now() < this.vrUntil))) { // v1.97 : zoom / position gardés par graphique (changement d'onglet, de mise en page)
       this.applyVR(); if (this.vrPend) { this.vrPend = false; this.vrUntil = performance.now() + 8000; } }
     else if (fit && n) this.setRange(() => { const k = this.DB.length, vis = clamp(Math.round(this.pEl.clientWidth / 8), 40, 400); return { from: k - vis, to: k + PR.rightOffset }; }); // même vue qu'Alt + R, calculée quand la fenêtre a sa largeur
     this.legend(); this.redraw(); refreshPanels(); requestAnimationFrame(() => this.keepCross());
   }
   tick(info) {
-    const B0 = this.DB; const B = this.disp(); if (B.length < B0.length || this.st.type === "renko" || this.st.type === "lb" || this.st.type === "range" || (rthOn(this) && B.length !== B0.length)) { this.full(false); return; }
-    const T = this.toTimes(B); const from = Math.max(0, Math.min(B0.length - 1, info && info.from != null ? info.from : B.length - 2));
-    this.DB = B; this.T = T;
+    const B0 = this.DB, n0 = this.nDB != null ? this.nDB : B0.length; const B = this.disp(); if (B.length < n0 || this.st.type === "renko" || this.st.type === "lb" || this.st.type === "range" || (rthOn(this) && B.length !== n0)) { this.full(false); return; }
+    const off = this.dispA && !rthOn(this) ? this.dispS : 0; // v1.143.0 : index du flux -> index de la fenêtre affichée
+    const from = Math.max(0, Math.min(n0 - 1, info && info.from != null ? info.from - off : B.length - 2));
+    const T = this.T && B === B0 && this.tzK === dispTZ() + "|" + this.st.iv && this.T.length >= from ? this.toTimes(B, this.T, from) : this.toTimes(B); // même tableau, complété sur place : heures recalculées pour la fin seulement
+    this.DB = B; this.T = T; this.nDB = B.length;
     try { for (let i = from; i < B.length; i++) { this.series.update(this.ptOf(B[i], T[i], B[i - 1])); if (this.hlc) { this.hlc[0].update({ time: T[i], value: B[i][2] }); this.hlc[1].update({ time: T[i], value: B[i][3] }); } }
-      if (B.length > B0.length) { this.panes.forEach((p) => { for (let i = B0.length; i < B.length; i++) p.anchor.update({ time: T[i] }); }); this.futWs(); } }
+      if (B.length > n0) { this.panes.forEach((p) => { for (let i = n0; i < B.length; i++) p.anchor.update({ time: T[i] }); }); this.futWs(); } }
     catch (e) { this.full(false); return; }
-    this.inds(false, from); this.legend(); this.redraw(); checkAlerts(this.st.sym, B[B.length - 1]); requestAnimationFrame(() => this.keepCross());
+    this.indsLive(from); this.legend(); this.redraw(); checkAlerts(this.st.sym, B[B.length - 1]); requestAnimationFrame(() => this.keepCross());
     if (STATE.active === this.idx) refreshPanels(true);
   }
+  /* v1.143.0 : indicateurs en direct sans gêner la main. Jamais pendant un glisser / un zoom (refaits juste après). Calcul cher (gros historique :
+     0,1 à 0,7 s avec plusieurs indicateurs en 1 min sur 1 an) : au plus une fois toutes les 8 × sa durée, et un indicateur à la fois entre deux
+     images (tranches de ~12 ms) pour que le survol reste fluide. Avant : tout, à chaque seconde, sur tout l'historique, même pendant le glisser.
+     Les bougies, elles, restent à jour chaque seconde. */
+  /* v1.143.0 : avec « 1 an d'historique » (≈ 400 000 bougies en 1 min), chaque courbe d'indicateur donnée en entier à la bibliothèque coûtait
+     ~0,5 s (VWAP = 7 courbes) : 11 s de blocage à l'ouverture de l'onglet avec 8 indicateurs. Les courbes sont tracées sur les IND_WIN dernières
+     bougies (calcul toujours sur tout l'historique, mêmes valeurs) ; en remontant le graphique plus loin, la zone est agrandie (indExt).
+     Historique normal (≤ 20 000 bougies) : rien ne change. */
+  indWin(B) { const n = B.length; if (n <= IND_WIN) return 0; let s0 = n - IND_WIN; const t = this.indNeedT;
+    if (t != null) { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (B[m][0] < t) lo = m + 1; else hi = m; } s0 = Math.min(s0, lo); } // indNeedT : début voulu (heure), posé par indExt
+    return s0; }
+  indExt(lr) { const c0 = this.indS0, n = this.DB.length; if (!(c0 > 0) || !lr || lr.from > c0 + 50 || !n) return; // bord gauche de la zone tracée atteint
+    this.indNeedT = this.DB[Math.max(0, Math.min(Math.floor(lr.from) - (IND_WIN >> 2), c0 - (n - c0)))][0]; // au moins 2 × plus large à chaque fois (pas de coût répété en remontant loin)
+    if (this.indExtT) return; const go = () => { this.indExtT = 0; if (this.dead) return; if (uiBusy()) { this.indExtT = setTimeout(go, 300); return; } if (this.indWin(this.DB) < this.indS0) { this.inds(true); this.legend(); this.redraw(); } };
+    this.indExtT = setTimeout(go, 0); }
+  indOff(x, d) { return x.hide || DS.hideInd || (d.intra && !ivIntra(this.st.iv)) || !indVisIv(x, this.st.iv); }
+  indsLive(from) { this.indFrom = this.indFrom == null ? from : Math.min(this.indFrom, from); if (this.indT) return;
+    const done = (t0, later) => { const d = performance.now() - t0; this.indMs = this.indMs == null ? d : this.indMs * 0.7 + d * 0.3; this.indAt = performance.now(); if (later) { this.legend(); this.redraw(); } };
+    const take = () => { const f = Math.max(0, Math.min(this.indFrom, this.DB.length - 1)); this.indFrom = null; return f; };
+    const run = (later) => { this.indT = 0; if (this.dead || this.indFrom == null) return;
+      const wait = uiBusy() ? 250 : this.indMs > 12 ? (this.indAt || 0) + Math.min(10000, this.indMs * 8) - performance.now() : 0;
+      if (wait > 0) { this.indT = setTimeout(() => run(true), Math.max(16, wait)); return; }
+      if (!(this.indMs > 12)) { const t0 = performance.now(); this.inds(false, take()); done(t0, later); return; } // pas cher : en une fois, comme avant
+      const B = this.DB, n = B.length, last = B[n - 1], X = this.ctx(), list = this.st.inds.slice(), pre = new Map(); let k = 0, spent = 0;
+      const step = () => { this.indT = 0; if (this.dead) return;
+        if (this.DB !== B || B.length !== n || B[n - 1] !== last) { this.indT = setTimeout(() => run(true), 0); return; } // nouvelles données entre deux tranches : on recommence
+        if (uiBusy()) { this.indT = setTimeout(step, 250); return; }
+        const t0 = performance.now(); while (k < list.length && performance.now() - t0 < 12) { const x = list[k++], d = indDef(x.t); if (d && !this.indOff(x, d)) pre.set(x.id, indCompute(x, B, X)); }
+        spent += performance.now() - t0; if (k < list.length) { this.indT = setTimeout(step, 0); return; }
+        const t1 = performance.now(); this.inds(false, take(), pre); done(t1 - spent, true); };
+      step(); };
+    run(false); }
   /** v1.97 : heures à droite de la dernière bougie (comme TradingView) = série invisible de points vides, au même pas que l'extrapolation des dessins (liOf / tOfLi) */
   futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !["renko", "lb", "range"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
     let len = 500; if (ok && sec >= 60 && this.evs && this.evs.length && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = this.evs.reduce((a, e) => Math.max(a, e.t), 0); if (te > tl) len = Math.max(500, Math.min(3500, Math.ceil((te - tl) / sec) + 60)); } // v1.141.1 ; v1.142.0 : 3 500 au plus (le graphique ne montre jamais plus loin)
@@ -15996,11 +16120,12 @@ class Cell {
   ctx() { return { iv: this.st.iv, sym: this.st.sym, spec: this.spec, vis: this.visT() }; }
   // v1.92.3 : heures (s) de la 1re et de la dernière bougie visibles, bornées aux bougies du graphique
   visT() { try { const r = this.main.chart.timeScale().getVisibleLogicalRange(), B = this.DB, n = B ? B.length : 0; if (!r || !n) return null; const a = clamp(Math.ceil(r.from), 0, n - 1), z = clamp(Math.floor(r.to), 0, n - 1); return [B[a][0], B[z][0]]; } catch (e) { return null; } }
-  inds(full, from) {
+  inds(full, from, pre) { // pre : résultats déjà calculés pour ces bougies (indsLive, par tranches)
     const B = this.DB, used = new Set(), usedPanes = new Set(), X = this.ctx();
+    if (full || this.indS0 == null) this.indS0 = this.indWin(B); const s0 = Math.min(this.indS0, B.length); // v1.143.0 : courbes tracées sur les IND_WIN dernières bougies (voir indWin)
     if (full) { this.hl.forEach(([s, l]) => { try { s.removePriceLine(l); } catch (e) { /* */ } }); this.hl = []; }
     for (const x of this.st.inds) {
-      const d = indDef(x.t); if (!d) continue; const r = x.hide || DS.hideInd || (d.intra && !ivIntra(this.st.iv)) || !indVisIv(x, this.st.iv) ? {} : indCompute(x, B, X); this.R[x.id] = r;
+      const d = indDef(x.t); if (!d) continue; const r = this.indOff(x, d) ? {} : pre && pre.has(x.id) ? pre.get(x.id) : indCompute(x, B, X); this.R[x.id] = r;
       if (r._err && full) toast(`Indicateur « ${d.sh} » : ${r._err}`, true);
       const pine = r._pine, ov = indOv(x, d, r), pane = ov ? this.main : this.paneFor(x.id); if (!ov) usedPanes.add(x.id);
       const plots = pine ? pine.plots.filter((p) => p.display !== "none" && p.display !== "data_window").map((p, k) => ({ k: "p" + k, n: p.title || "Plot " + (k + 1), c: p.color, w: p.lw, t: p.style === "hist" ? "hist" : p.style === "area" ? "area" : p.style === "circles" ? "dots" : p.style === "step" ? "step" : "line", data: p.data, colors: p.varCol ? p.colors : null, off: p.offset || 0 }))
@@ -16008,14 +16133,15 @@ class Cell {
       plots.forEach((p) => {
         const key = x.id + "|" + p.k, ps = sty[p.k] || {}; if (!p.data || ps.v === false || x.hide) return; used.add(key);
         let s = this.IS.get(key); const kind = ps.t || p.t || "line", col = ps.c || p.c, lw = ps.w || p.w || (d.vol ? 1 : 1.5), scale = d.vol ? "vol" : ov ? (x.scale === "none" ? "ov-" + x.id : x.scale === "left" || x.scale === "right" ? x.scale : PR.left ? "left" : "right") : "right", ls = kind === "hist" || kind === "dots" ? 0 : +ps.ls || 0;
-        if (scale === "left" && x.scale === "left") pane.chart.applyOptions({ leftPriceScale: { visible: true } });
+        const sty1 = col + "|" + lw + "|" + ls; if (scale === "left" && x.scale === "left") pane.chart.applyOptions({ leftPriceScale: { visible: true } });
         if (s && (s._kind !== kind || s._sc !== scale)) { try { pane.chart.removeSeries(s); } catch (e) { /* */ } s = null; }
         if (!s) { const o = { priceScaleId: scale, priceLineVisible: false, lastValueVisible: !!PR.indLbl && !d.vol, crosshairMarkerVisible: !d.vol, title: "" };
           s = kind === "hist" ? pane.chart.addHistogramSeries({ ...o, color: col, base: 0 }) : kind === "area" ? pane.chart.addAreaSeries({ ...o, lineColor: col, topColor: alpha(col, 0.3), bottomColor: alpha(col, 0.02), lineWidth: lw, lineStyle: ls }) : pane.chart.addLineSeries({ ...o, color: col, lineWidth: lw, lineStyle: ls, lineType: kind === "step" ? 1 : 0, lineVisible: kind !== "dots", pointMarkersVisible: kind === "dots", pointMarkersRadius: kind === "dots" ? 1.6 : undefined });
-          s._kind = kind; s._sc = scale; s._pane = pane; this.IS.set(key, s); if (d.vol) pane.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false }); full = true; }
-        else s.applyOptions(kind === "hist" ? { color: col } : kind === "area" ? { lineColor: col, lineWidth: lw, lineStyle: ls } : { color: col, lineWidth: lw, lineStyle: ls });
+          s._kind = kind; s._sc = scale; s._pane = pane; s._sty = sty1; this.IS.set(key, s); if (d.vol) pane.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false }); full = true; }
+        else if (s._sty !== sty1) { s._sty = sty1; s.applyOptions(kind === "hist" ? { color: col } : kind === "area" ? { lineColor: col, lineWidth: lw, lineStyle: ls } : { color: col, lineWidth: lw, lineStyle: ls }); } // v1.143.0 : seulement si le style a changé (avant : à chaque seconde, la bibliothèque recolorait alors tous les points de l'indicateur)
         const pt = (i) => { const j = i - (p.off || 0), v = j >= 0 && j < p.data.length ? p.data[j] : NaN; if (!fin(v)) return { time: this.T[i] }; const c = p.colors && p.colors[j]; return c ? { time: this.T[i], value: v, color: c } : { time: this.T[i], value: v }; };
-        if (full || from == null) s.setData(this.T.map((t, i) => pt(i))); else { try { for (let i = from; i < B.length; i++) s.update(pt(i)); } catch (e) { s.setData(this.T.map((t, i) => pt(i))); } }
+        const all = () => { const o = new Array(B.length - s0); for (let i = s0; i < B.length; i++) o[i - s0] = pt(i); return o; };
+        if (full || from == null) s.setData(all()); else { try { for (let i = Math.max(from, s0); i < B.length; i++) s.update(pt(i)); } catch (e) { s.setData(all()); } }
       });
       const host = ov ? this.series : pane.anchor, hls = pine ? pine.hlines.map((h) => [h.price, h.title, h.color, h.style === "solid" ? 0 : h.style === "dotted" ? 1 : 2]) : (d.hl || []).map(([v, n]) => [v, n, (sty._hl && sty._hl.c) || "rgba(120,123,134,0.6)", 2]);
       if (full && !x.hide && hls.length) hls.forEach(([v, n, c, ls]) => this.hl.push([host, host.createPriceLine({ price: v, color: c, lineWidth: 1, lineStyle: ls, axisLabelVisible: false, title: "" })]));
@@ -16023,14 +16149,18 @@ class Cell {
     }
     this.IS.forEach((s, k) => { if (!used.has(k)) { try { s._pane.chart.removeSeries(s); } catch (e) { /* */ } this.IS.delete(k); } });
     this.panes.filter((p) => !usedPanes.has(p.id)).forEach((p) => this.removePane(p));
-    this.markers(); this.main.chart.priceScale(PR.left ? "left" : "right").applyOptions({ scaleMargins: { top: PR.mTop / 100, bottom: Math.max(PR.mBot / 100, this.volBand()) } });
+    this.markers(); { const ps = this.main.chart.priceScale(PR.left ? "left" : "right"), top = PR.mTop / 100, bottom = Math.max(PR.mBot / 100, this.volBand()), m = ps.options().scaleMargins; // v1.143.0 : seulement si elles changent (avant : à chaque seconde)
+      if (!m || m.top !== top || m.bottom !== bottom) ps.applyOptions({ scaleMargins: { top, bottom } }); }
     this.panes.forEach((p) => p.layer.update()); this.ilay.update();
   }
   /* v1.114.4 : étiquette des flèches d'exécution = flèche seule / flèche + nombre de contrats / tout (PR.execLbl ; ancien réglage trLbl = false → flèche seule) */
   markers() { const out = []; for (const x of this.st.inds) { const r = this.R[x.id]; if (r && r._marks) r._marks.forEach((m) => { if (this.T[m.i] != null) out.push({ time: this.T[m.i], position: m.position, shape: m.shape, color: m.color, text: m.text }); }); }
-    if (!Cell.noTr) (this.trades || []).forEach((m) => out.push(m)); out.sort((a, b) => a.time - b.time); try { this.series.setMarkers(out); } catch (e) { /* */ } }
+    if (!Cell.noTr) (this.trades || []).forEach((m) => out.push(m)); out.sort((a, b) => a.time - b.time);
+    /* v1.143.0 : reposés seulement s'ils ont changé (avant : à chaque seconde). Copie des valeurs, pas des objets : un marqueur modifié sur place est vu. */
+    const K = ["time", "position", "shape", "color", "text", "size", "id"], P = this.mkP; if (P && P.s === this.series && P.v.length === out.length && out.every((m, i) => K.every((k, j) => m[k] === P.v[i][j]))) return;
+    this.mkP = { s: this.series, v: out.map((m) => K.map((k) => m[k])) }; try { this.series.setMarkers(out); } catch (e) { /* */ } }
   prevCloseLine() { if (this.pcl) { try { this.series.removePriceLine(this.pcl); } catch (e) { /* */ } this.pcl = null; } if (!PR.prevClose || !ivIntra(this.st.iv)) return;
-    const g = dayGroups(this.DB); if (g.length < 2) return; const pc = this.DB[g[g.length - 2].i1][4]; this.pcl = this.series.createPriceLine({ price: pc, color: PR.pcC || "#787b86", lineWidth: 1, lineStyle: 2, lineVisible: /l/.test(PR.pcMode || "vl"), axisLabelVisible: /v/.test(PR.pcMode || "vl"), title: "Clôture préc." }); }
+    const g = tailGroups(this.DB, "D", 2); if (g.length < 2) return; const pc = this.DB[g[g.length - 2].i1][4]; this.pcl = this.series.createPriceLine({ price: pc, color: PR.pcC || "#787b86", lineWidth: 1, lineStyle: 2, lineVisible: /l/.test(PR.pcMode || "vl"), axisLabelVisible: /v/.test(PR.pcMode || "vl"), title: "Clôture préc." }); }
   /* ----- événements économiques et trades TopstepX sur le graphique ----- */
   loadEvents() { this.evs = []; if (!(PR.events || PR.evLine) || !window.calEvents || !this.DB.length || !ivIntra(this.st.iv) && ivParse(this.st.iv).u !== "D") return;
     const B = this.DB, d1 = addDays(sessDate(B[B.length - 1][0]), 7); let d0 = sessDate(B[Math.max(0, B.length - 6000)][0]); const dm = addDays(d1, -599); if (d0 < dm) d0 = dm; // v1.141.1 : toujours jusqu'à la semaine qui vient
@@ -16065,7 +16195,7 @@ class Cell {
       if (P.legOhlc !== false) h += `<span class="gr-lo ${cls}">O<b>${f(b[1])}</b> H<b>${f(b[2])}</b> B<b>${f(b[3])}</b> C<b>${f(b[4])}</b></span>`;
       if (P.legChg !== false) h += `<span class="gr-lc ${ch >= 0 ? "up" : "dn"}">${ch >= 0 ? "+" : ""}${f(ch)} (${ch >= 0 ? "+" : ""}${(prev ? ch / prev * 100 : 0).toFixed(2)} %)</span>`;
       if (P.legVol !== false && b[5]) h += `<span class="gr-lv">Vol <b>${fmtVol(b[5])}</b></span>`;
-      if (P.legDay && ivIntra(this.st.iv)) { const g = dayGroups(B); if (g.length >= 2) { const pc = B[g[g.length - 2].i1][4], dc = B[n - 1][4] - pc; h += `<span class="gr-lc ${dc >= 0 ? "up" : "dn"}" title="Variation depuis la clôture de la veille">Jour ${dc >= 0 ? "+" : ""}${f(dc)} (${dc >= 0 ? "+" : ""}${(dc / pc * 100).toFixed(2)} %)</span>`; } } }
+      if (P.legDay && ivIntra(this.st.iv)) { const g = tailGroups(B, "D", 2); if (g.length >= 2) { const pc = B[g[g.length - 2].i1][4], dc = B[n - 1][4] - pc; h += `<span class="gr-lc ${dc >= 0 ? "up" : "dn"}" title="Variation depuis la clôture de la veille">Jour ${dc >= 0 ? "+" : ""}${f(dc)} (${dc >= 0 ? "+" : ""}${(dc / pc * 100).toFixed(2)} %)</span>`; } } }
     const top = `<div class="gr-lrow">${h}</div>`;
     (this.st.cmp || []).length && (this.cmpLeg = (this.st.cmp || []).map((c) => `<div class="gr-lind" data-cmp="${E(c.s)}"><span style="color:${c.c}">● ${E(symCode(c.s))}</span><span class="gr-lb"><button data-a="cmpx" title="Retirer">×</button></span></div>`).join(""));
     const indRow = (x, idx) => { const d = indDef(x.t); if (!d) return ""; const r = this.R[x.id] || {}, sty = x.sty || {}, pine = r._pine;
@@ -16083,9 +16213,9 @@ class Cell {
   wire() {
     const ch = this.main.chart;
     ch.subscribeCrosshairMove((p) => { if (this.dead) return; this.cross = p && p.point ? p : null; if (p && p.point && !this.xRest && this.ptrIn) this.mouseP = { x: p.point.x, y: p.point.y }; if (this.xs) return; /* v1.94.7 : mouseP = vraie souris seulement (pas le curseur recopié depuis un autre graphique) */ this.xs = true; try { const i = p && p.logical != null && p.point ? Math.round(p.logical) : null; this.legend(i); this.hoverPanes(this.main, p); if (!Cell.xsync) { Cell.xsync = true; try { syncCross(this, p); } finally { Cell.xsync = false; } } this.newsTip(p); } finally { this.xs = false; } });
-    ch.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && !this.dead) { clearTimeout(this.visTo); this.visTo = setTimeout(() => { if (this.dead) return; if (!this.vrPend && !this.rangePend) saveState(); /* v1.120.5 : vue enregistrée tout de suite (redémarrage) */ const v = this.visT(), k = v ? v.join(",") : ""; if (k === this.visK) return; this.visK = k; if (this.st.inds.some((y) => !y.hide && String(y.t).startsWith("pine:") && (() => { const d = indDef(y.t); return d && d.src && /(left|right)_visible_bar_time/.test(d.src.code || ""); })())) this.inds(true); }, 250); }
+    ch.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && !this.dead) { clearTimeout(this.visTo); this.visTo = setTimeout(() => { if (this.dead) return; if (!this.vrPend && !this.rangePend) saveState(); /* v1.120.5 : vue enregistrée tout de suite (redémarrage) */ this.indExt(r); const v = this.visT(), k = v ? v.join(",") : ""; if (k === this.visK) return; this.visK = k; if (this.st.inds.some((y) => !y.hide && String(y.t).startsWith("pine:") && (() => { const d = indDef(y.t); return d && d.src && /(left|right)_visible_bar_time/.test(d.src.code || ""); })())) this.inds(true); }, 250); }
       if (!r || this.dead) return; if (!this.syncing) { this.syncing = true; this.panes.forEach((p) => { try { p.chart.timeScale().setVisibleLogicalRange(r); } catch (e) { /* */ } }); this.syncing = false; syncTime(this); }
-      if (r.from < 30 && this.feed && !this.feed.done && !this.feed.more && this.feed.ready) this.feed.loadMore(); this.ilay.update(); });
+      if (r.from < 30 && !this.dispEdge() && this.feed && !this.feed.done && !this.feed.more && this.feed.ready) this.feed.loadMore(); this.ilay.update(); });
     // souris sur le graphique principal : outils de dessin, sélection, déplacement
     const host = this.main.host;
     host.addEventListener("pointerdown", (e) => this.down(e), true);
@@ -17880,7 +18010,7 @@ function setScale(c, o) { if (o.auto && c.wsc) { c.wsc.reset(); c.wsc.attach(); 
 function toggleRTH() { const c = activeCell(); if (c) setCellRTH(c, !rthOn(c)); } // v1.102 : seulement la fenêtre active
 function scaleMenu(c, x, y) { const m = c.st.scale || {}; menu(x, y, [{ t: "Échelle automatique", on: m.auto !== false, f: () => setScale(c, { auto: true }) }, "-", { t: "Normale", on: !m.mode, f: () => setScale(c, { mode: 0 }) }, { t: "Logarithmique", k: "Alt+A", on: m.mode === 1, f: () => setScale(c, { mode: 1 }) }, { t: "Pourcentage", k: "Alt+P", on: m.mode === 2, f: () => setScale(c, { mode: 2 }) }, { t: "Indexée à 100", on: m.mode === 3, f: () => setScale(c, { mode: 3 }) }, "-", { t: "Inverser l'échelle", k: "Alt+I", on: !!m.inv, f: () => setScale(c, { inv: !m.inv }) }, { t: PR.left ? "Échelle à droite" : "Échelle à gauche", f: () => { PR.left = !PR.left; savePrefs(); CELLS.forEach((cc) => { cc.applyFmt(); cc.mkMain(); cc.full(false); }); } }, "-", { t: "Réinitialiser le graphique", k: "Alt+R", f: () => resetChart(c) }]); }
 function resetChart(c) { if (!c) return; setScale(c, { auto: true }); const n = c.DB.length; if (n) c.setRange({ from: n - clamp(Math.round(c.pEl.clientWidth / 8), 40, 400), to: n + PR.rightOffset }); }
-function goToTime(c, t, keepZoom) { if (!c || !c.DB.length) return; const B = c.DB; if (t < B[0][0] && c.feed && !c.feed.done) { c.pendGo = { t, keep: keepZoom, n: 0 }; c.feed.loadMore(); return; } const li = liOf(B, c.st.iv, t), r = c.main.chart.timeScale().getVisibleLogicalRange(), w = r && keepZoom ? (r.to - r.from) / 2 : 60; c.setRange({ from: li - w, to: li + w }); }
+function goToTime(c, t, keepZoom) { if (!c || !c.DB.length) return; const B = c.DB; if (t < B[0][0]) { c.pendGo = { t, keep: keepZoom, n: 0 }; if (c.older(t, () => true)) return; c.pendGo = null; } const li = liOf(B, c.st.iv, t), r = c.main.chart.timeScale().getVisibleLogicalRange(), w = r && keepZoom ? (r.to - r.from) / 2 : 60; c.setRange({ from: li - w, to: li + w }); }
 function openGoto() { const c = activeCell(); if (!c) return; const now = new Date((NOW() + tzOff(dispTZ(), NOW())) * 1000).toISOString();
   dlg("Aller à", `<div class="gr-fr"><span>Date</span><input class="gr-in" type="date" id="grGoD" value="${now.slice(0, 10)}"></div><div class="gr-fr"><span>Heure</span><input class="gr-in" type="time" id="grGoT" value="09:30"></div><div class="gr-mut">Heure ${E((TZS.find((z) => z[0] === dispTZ()) || [, dispTZ()])[1])}. L'historique se charge si besoin.</div>`,
     { w: 360, ok: "Aller à", onOk: (x) => { const d = x.querySelector("#grGoD").value, tm = (x.querySelector("#grGoT").value || "00:00").split(":"); if (!d) return false; const want = Date.parse(d + "T00:00:00Z") / 1000 + +tm[0] * 3600 + +tm[1] * 60; let g = want; for (let k = 0; k < 3; k++) g = want - tzOff(dispTZ(), g); targets("time").forEach((cc) => goToTime(cc, g)); } }); }

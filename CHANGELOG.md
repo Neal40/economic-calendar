@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.143.0] — 2026-12-07
+### Corrigé
+- **Graphique : plus de lag quand tu fais glisser, zoomes ou passes la souris.** Ce n'était pas le préchargement des onglets. À chaque mise à jour du prix (chaque seconde), la bibliothèque des graphiques retraitait toutes les bougies de chaque graphique et de chaque indicateur. Avec « 1 an d'historique » en 1 minute (environ 400 000 bougies), ce travail prenait plus d'une seconde à chaque seconde : l'app n'avait plus le temps de suivre la souris. Maintenant, seule la dernière bougie est retraitée.
+  - Mesuré sur un onglet de 4 graphiques (15, 5, 3 et 1 min) avec 1 an d'historique et 8 indicateurs : le glisser se bloquait jusqu'à 9 s d'affilée, maintenant plus aucun blocage au-delà de 0,05 s. Processeur au repos : 100 % avant, 13 % maintenant.
+- **Graphique : changement d'onglet avec 1 an d'historique.** Ouvrir un onglet de 4 graphiques avec indicateurs bloquait l'app plus de 30 s ; c'est moins de 2 s maintenant. Le graphique reçoit les 30 000 dernières bougies (environ 3 semaines en 1 min). Quand tu remontes vers la gauche ou utilises « Aller à », il s'agrandit tout seul, sans attendre : tout l'historique est déjà en mémoire. Les courbes d'indicateurs sont tracées sur les 20 000 dernières bougies et s'allongent aussi quand tu remontes. Avec l'historique normal, rien ne change.
+- **Indicateurs.** Ils sont recalculés juste après ton glisser ou ton zoom, plus pendant. Quand ils sont lourds, ils sont recalculés un par un entre deux images, sans prendre plus d'un huitième du temps. Les bougies, elles, restent à jour chaque seconde.
+  - Niveaux ICT 35 fois plus rapides (0,5 s → 13 ms en 1 min sur 1 an), Sessions ICT 8 fois plus rapides, Pivots aussi, et la variation « Jour » de la légende n'est plus recalculée sur tout l'historique à chaque mouvement de souris. Les résultats sont identiques (vérifié sur 132 cas).
+- Faire glisser l'échelle de prix ne retraite plus toutes les bougies à chaque mouvement.
+- Les historiques d'1 an ne sont plus préchargés ni gardés en mémoire pour les autres onglets, et le préchargement attend la fin de tes glisser et zoom.
+
 ## [1.142.0] — 2026-12-07
 ### Corrigé
 - **L'app ne rame plus.** Plusieurs animations tournaient en permanence, même cachées, et faisaient travailler le processeur sans arrêt. C'était surtout visible dans le thème Ascension sur la page Graphique : environ 50 % du processeur avant, moins de 10 % maintenant (mesuré avec 4 graphiques en direct). Le préchargement des onglets n'y était pour rien.
