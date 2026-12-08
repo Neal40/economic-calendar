@@ -49,6 +49,22 @@ try {
   const s = run("//@version=5\nindicator(\"x\")\nplot(request.security(syminfo.tickerid, \"60\", close[1], lookahead = barmerge.lookahead_on))").plots[0].data;
   if (!Number.isFinite(s[bars.length - 1])) errors.push("pineEngine request.security : valeur na");
   if (!PE.compile("//@version=4\nstudy(\"x\")\nplot(close)").error) errors.push("pineEngine : un script v4 doit être renvoyé vers l'ancien moteur");
+  // v1.148.0 : request.security vers un autre symbole (SMT NQ / ES) : bougies de l'autre actif fournies par l'app (o.ext), alignées sur l'heure du graphique
+  const ES = []; for (let i = 0; i < 300; i++) { if (i === 13) continue; const o = 50 + 0.5 * i; ES.push([t0 + i * 300, o, o + 1 + (i % 4 === 2 ? 5 : 0), o - 1, o + 0.25, 5]); }
+  const runX = (code, o) => { const c = PE.compile(code); if (c.error) throw new Error(c.error); const r = PE.run(c, bars, { ny: (t) => t - 5 * 3600, tfSec: 300, sym: "NQ", ...o }); if (r.error) throw new Error(r.error); return r; };
+  const ext = { ext: { ES }, extOk: true, extSec: 300 }, P = (code, o = ext, k = 0) => runX("//@version=5\nindicator(\"x\")\n" + code, o).plots[k].data, eqv = (a, b) => (Number.isNaN(a) && Number.isNaN(b)) || Math.abs(a - b) < 1e-9;
+  const cl = P("plot(request.security(\"ES\", timeframe.period, close))"), gp = P("plot(request.security(\"CME_MINI:ES1!\", \"\", close, gaps = barmerge.gaps_on))", { ...ext, ext: { "CME_MINI:ES1!": ES } });
+  if (!(eqv(cl[0], 50.25) && eqv(cl[12], 56.25) && eqv(cl[13], 56.25) && eqv(cl[14], 57.25) && eqv(cl[299], 199.75) && Number.isNaN(gp[13]) && eqv(gp[14], 57.25))) errors.push("pineEngine request.security autre symbole (même unité, trou) : " + [cl[0], cl[12], cl[13], cl[14], cl[299], gp[13], gp[14]].join(" / "));
+  const pv = P("plot(request.security(\"ES\", timeframe.period, ta.pivothigh(high, 1, 1)))"); // pivots calculés sur la série de l'ES (bougie 13 absente)
+  if (!(eqv(pv[3], 57) && Number.isNaN(pv[4]) && eqv(pv[7], 59) && Number.isNaN(pv[13]) && Number.isNaN(pv[14]) && eqv(pv[15], 63))) errors.push("pineEngine request.security autre symbole (pivots) : " + [pv[3], pv[4], pv[7], pv[13], pv[14], pv[15]].join(" / "));
+  const h0 = P("plot(request.security(\"ESZ26\", \"60\", close))", { ...ext, ext: { ESZ26: ES } }), h1 = P("plot(request.security(\"ESZ26\", \"60\", close, lookahead = barmerge.lookahead_on))", { ...ext, ext: { ESZ26: ES } });
+  if (!(Number.isNaN(h0[5]) && eqv(h0[6], 52.75) && eqv(h0[12], 52.75) && eqv(h1[12], 56.25))) errors.push("pineEngine request.security autre symbole (unité supérieure) : " + [h0[5], h0[6], h0[12], h1[12]].join(" / "));
+  const tu = runX("//@version=5\nindicator(\"x\")\n[h, l] = request.security(\"ES\", timeframe.period, [high, low])\nplot(h)\nplot(l)", ext).plots;
+  if (!(eqv(tu[0].data[299], 200.5) && eqv(tu[1].data[299], 198.5))) errors.push("pineEngine request.security autre symbole (tuple) : " + tu[0].data[299] + " / " + tu[1].data[299]);
+  const nd = runX("//@version=5\nindicator(\"x\")\nplot(request.security(\"ES\", timeframe.period, close))", { extOk: true }), bd = runX("//@version=5\nindicator(\"x\")\nplot(request.security(\"ES\", timeframe.period, close))", { extOk: true, extBad: { ES: "test" } });
+  if (!(nd.need.join() === "ES" && nd.warns.some((w) => w.includes("chargement")) && !bd.need.length && bd.warns.some((w) => w.includes("indisponible (test)")) && !runX("//@version=5\nindicator(\"x\")\nplot(request.security(\"ES\", \"\", close))", {}).need.length)) errors.push("pineEngine request.security : symboles à charger " + JSON.stringify({ need: nd.need, w: nd.warns, bad: bd.warns }));
+  const rt2 = runX("//@version=5\nindicator(\"x\")\nplot(syminfo.root == \"NQ\" ? 1 : 0)\nplot(request.security(\"CME_MINI:NQ1!\", \"\", close))", { sym: "TV:CME_MINI:NQ1!", root: "NQ", extOk: true });
+  if (!(rt2.plots[0].data[0] === 1 && eqv(rt2.plots[1].data[299], 400) && !rt2.need.length)) errors.push("pineEngine syminfo.root / même actif écrit autrement : " + [rt2.plots[0].data[0], rt2.plots[1].data[299], rt2.need].join(" / "));
 } catch (e) { errors.push("pineEngine : " + e.message); }
 
 // risque par position du Journal (riskCalc, fonction pure extraite d'index.html)

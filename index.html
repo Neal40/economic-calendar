@@ -8456,7 +8456,8 @@ const PineRuntime = (() => {
     const n = bars.length, nyFn = o.ny || ((t) => t), tfs = o.tfSec || (n > 1 ? bars[1][0] - bars[0][0] : 60), mintick = o.mintick || 0.25;
     const decimals = Math.max(0, Math.ceil(-Math.log10(mintick) - 1e-9));
     const rt = { i: 0, key: 0, sub: 0, loops: 0, warns: new Set(), plots: [], plotBySite: new Map(), hlines: [], hlBySite: new Map(), marks: [], inputs: [], inBySite: new Map(), inKeys: new Set(), meta: { name: "", overlay: true, max: { line: 50, label: 50, box: 50, polyline: 50 } },
-      fills: [], fillBySite: new Map(), bgs: [], bgBySite: new Map(), barcolors: null, methods: new Map(), enums: new Map(), secs: new Map(), ltfs: new Map(), strat: null, D: { line: [], label: [], box: [], table: [], linefill: [], polyline: [] } };
+      fills: [], fillBySite: new Map(), bgs: [], bgBySite: new Map(), barcolors: null, methods: new Map(), enums: new Map(), secs: new Map(), ltfs: new Map(), strat: null, D: { line: [], label: [], box: [], table: [], linefill: [], polyline: [] },
+      need: new Set() }; // v1.148.0 : symboles demandés par request.security que l'app doit charger (o.ext)
     const inVals = o.inputs || {};
     const warn = (m) => rt.warns.add(m);
     const newCtx = () => ({ v: {}, st: {}, h: {}, sub: {} });
@@ -8817,12 +8818,12 @@ const PineRuntime = (() => {
     const strategy_fn = (...a) => { meta(...a); if (rt.i !== 0 || rt.s !== main) return; const r = argsOf(a, ["title", "shorttitle", "overlay", "format", "precision", "scale", "pyramiding", "calc_on_order_fills", "calc_on_every_tick", "max_bars_back", "backtest_fill_limits_assumption", "default_qty_type", "default_qty_value", "initial_capital", "currency", "slippage", "commission_type", "commission_value"]), s = S0(); // v1.81
       if (+r.default_qty_value > 0 && (!r.default_qty_type || r.default_qty_type === "fixed")) s.qty = +r.default_qty_value; if (+r.initial_capital > 0) s.capital = +r.initial_capital; if (+r.commission_value > 0) { s.comm = +r.commission_value; s.commType = r.commission_type || "percent"; } if (+r.slippage > 0) s.slip = +r.slippage; if (+r.pyramiding > 0) s.pyr = +r.pyramiding; };
     /* --- request.security (même symbole, unité de temps supérieure, bougies reconstruites à partir du graphique) --- */
-    const symOk = (sym) => { if (sym === undefined || sym === null || sym === "" || isna(sym)) return true; const nrm = (v) => String(v).toUpperCase().replace(/^[A-Z_]+:/, "").replace(/[0-9]*!$/, "").replace(/[FGHJKMNQUVXZ]\d{2,4}$/, ""), s = nrm(sym), me = nrm(o.sym || "NQ"); return s === me || s === "M" + me || "M" + s === me || s === ""; };
+    const symOk = (sym) => { if (sym === undefined || sym === null || sym === "" || isna(sym)) return true; const nrm = (v) => String(v).toUpperCase().replace(/^(?:[A-Z0-9_.]+:)+/, "").replace(/[0-9]*!$/, "").replace(/[FGHJKMNQUVXZ]\d{2,4}$/, ""), s = nrm(sym), me = nrm(o.root || o.sym || "NQ"); return s === me || s === "M" + me || "M" + s === me || s === ""; };
     const clone = typeof structuredClone === "function" ? structuredClone : (x) => JSON.parse(JSON.stringify(x));
     function sec(site, sym, tf, fn, rest) {
       const r = argsOf(rest, ["gaps", "lookahead", "ignore_invalid_symbol", "currency", "calc_bars_count"]);
-      if (!symOk(sym)) { warn(`request.security : le symbole « ${sym} » n'est pas disponible dans l'app (seulement le symbole du graphique).`); return NaN; }
       const sp = tfSpec(tf); if (!sp) { warn(`request.security : unité de temps « ${tf} » non reconnue.`); return NaN; }
+      if (!symOk(sym)) return secX(site, sym, sp, fn, r); // v1.148.0 : autre symbole (ES pour un SMT sur NQ…)
       const parent = rt.ctx;
       if (sp.chart || sp.sec <= tfs) { if (sp.sec < tfs) warn("request.security vers une unité de temps inférieure : valeur du graphique utilisée."); const c = parent.sub["s" + site] || (parent.sub["s" + site] = newCtx()); rt.ctx = c; try { return fn(); } finally { rt.ctx = parent; } }
       let S = rt.secs.get(site); if (!S) { S = { b: [], view: null, ctx: newCtx(), id: null, snap: null, done: NaN, curV: NaN }; S.view = new View(S.b, sp.sec); rt.secs.set(site, S);
@@ -8836,6 +8837,37 @@ const PineRuntime = (() => {
       S.view.i = S.b.length - 1; const ps = rt.s; rt.s = S.view; rt.ctx = S.ctx;
       try { S.curV = fn(); } finally { rt.s = ps; rt.ctx = parent; }
       const la = r.lookahead === "on" || r.lookahead === true; return la ? S.curV : S.done;
+    }
+    /* --- v1.148.0 : request.security vers un autre symbole (SMT NQ / ES…). Bougies fournies par l'app : o.ext[symbole tel qu'écrit dans le script] = [[t, o, h, l, c, v], …]
+       à l'unité o.extSec (celle du graphique). Pour chaque bougie du graphique, les bougies de l'autre actif d'heure <= la sienne sont calculées dans leur propre contexte
+       (ta.*, pivots… comme sur TradingView), dans l'ordre ; unité supérieure = regroupement comme pour le même symbole. Trou (pas de bougie à cette heure) = dernière valeur,
+       sauf gaps = barmerge.gaps_on (na). Symbole absent : ajouté à rt.need (l'app le charge puis relance, o.extOk) ou avertissement (o.extBad[symbole] = raison). --- */
+    function secX(site, sym, sp, fn, r) {
+      const k = String(sym), E = o.ext && o.ext[k];
+      if (!E || !E.length) { const why = o.extBad && o.extBad[k];
+        if (why) warn(`request.security : « ${k} » indisponible (${why}).`);
+        else if (o.extOk) { rt.need.add(k); warn(`request.security : bougies de « ${k} » en cours de chargement…`); }
+        else warn(`request.security : le symbole « ${k} » n'est pas disponible ici (seulement le symbole du graphique).`);
+        return NaN; }
+      const es = o.extSec || tfs, t = rt.s.b[rt.s.i][0];
+      let S = rt.secs.get("x" + site);
+      if (!S) { const hi = !sp.chart && sp.sec > es; if (!sp.chart && sp.sec < es) warn(`request.security (« ${k} ») vers une unité de temps inférieure : bougies de l'unité du graphique utilisées.`);
+        S = { hi, j: 0, b: [], view: null, ctx: newCtx(), id: null, snap: null, done: NaN, curV: NaN, lastT: -Infinity, tc: NaN, ret: NaN }; S.view = hi ? new View(S.b, sp.sec) : new View(E, es); rt.secs.set("x" + site, S); }
+      if (S.tc === t) return S.ret; // même bougie du graphique (appel répété)
+      const parent = rt.ctx, ps = rt.s;
+      try {
+        while (S.j < E.length && E[S.j][0] <= t) { const e = E[S.j];
+          if (S.hi) { const id = periodId(e[0], sp);
+            if (id !== S.id) { if (S.b.length) S.done = S.curV; S.snap = clone(S.ctx); S.b.push([periodStart(e[0], sp), e[1], e[2], e[3], e[4], e[5] || 0]); S.id = id; }
+            else { const L = S.b[S.b.length - 1]; L[2] = Math.max(L[2], e[2]); L[3] = Math.min(L[3], e[3]); L[4] = e[4]; L[5] += e[5] || 0; S.ctx = clone(S.snap); }
+            S.view.i = S.b.length - 1; }
+          else S.view.i = S.j;
+          rt.s = S.view; rt.ctx = S.ctx; S.curV = fn(); rt.s = ps; rt.ctx = parent; S.lastT = e[0]; S.j++; }
+      } finally { rt.s = ps; rt.ctx = parent; }
+      const la = r.lookahead === "on" || r.lookahead === true, gapsOn = r.gaps === "on" || r.gaps === true;
+      let v = S.hi ? (la ? S.curV : S.done) : S.curV;
+      if (gapsOn && !S.hi && S.lastT !== t) v = Array.isArray(v) ? v.map(() => NaN) : NaN;
+      S.tc = t; S.ret = v; return v;
     }
     /* --- v1.93 : request.security_lower_tf (bougies 1 min… fournies par l'app dans o.ltf / o.ltfSec) --- */
     function secLtf(site, sym, tf, fn, nt) {
@@ -8877,7 +8909,7 @@ const PineRuntime = (() => {
     const cs = tfSpec("");
     const timeframe = { period: o.tfName && /^\d+[SDWM]?$|^[DWM]$/.test(o.tfName) ? o.tfName : tfStr(tfs), main_period: tfStr(tfs), multiplier: cs.mult, isintraday: tfs < 86400, isdaily: tfs >= 86400 && tfs < 604800, isweekly: tfs >= 604800 && tfs < 2419200, ismonthly: tfs >= 2419200, isdwm: tfs >= 86400, isseconds: tfs < 60, isminutes: tfs >= 60 && tfs < 86400, isticks: false,
       in_seconds: (tf) => { const s = tfSpec(tf); return s ? s.sec : NaN; }, from_seconds: (s) => tfStr(s), change: (tf) => { const sp = tfSpec(tf); const v = rt.s; if (!sp || v.i === 0) return v.i === 0 ? false : true; if (sp.chart) return true; return periodId(v.b[v.i][0], sp) !== periodId(v.b[v.i - 1][0], sp); } };
-    const syminfo = { ticker: o.sym || "NQ", tickerid: o.sym || "NQ", root: o.sym || "NQ", prefix: "CME", description: o.sym || "NQ", mintick: mintick, pointvalue: o.pv || 20, currency: "USD", basecurrency: "USD", type: "futures", timezone: "America/New_York", session: "regular", volumetype: "base", minmove: 1, pricescale: Math.round(1 / mintick), country: "US", main_tickerid: o.sym || "NQ" };
+    const syminfo = { ticker: o.sym || "NQ", tickerid: o.sym || "NQ", root: o.root || o.sym || "NQ", prefix: "CME", description: o.sym || "NQ", mintick: mintick, pointvalue: o.pv || 20, currency: "USD", basecurrency: "USD", type: "futures", timezone: "America/New_York", session: "regular", volumetype: "base", minmove: 1, pricescale: Math.round(1 / mintick), country: "US", main_tickerid: o.sym || "NQ" };
     const barstate = {};
     const chart = { point: pt, bg_color: o.bg || "#131722", fg_color: o.fg || "#d1d4dc", is_standard: true, is_heikinashi: false, is_renko: false, is_kagi: false, is_linebreak: false, is_pnf: false, is_range: false, left_visible_bar_time: o.lvis ? o.lvis * 1000 : bars.length ? bars[0][0] * 1000 : NaN, right_visible_bar_time: o.rvis ? o.rvis * 1000 : bars.length ? bars[bars.length - 1][0] * 1000 : NaN }; // v1.92.3 : bornes visibles réelles (page Graphique)
     /* --- espace de noms complet --- */
@@ -8988,7 +9020,7 @@ const PineEngine = (() => {
       if ((i & 63) === 0 && Date.now() - t0 > limit) { err = `Script trop lent (plus de ${Math.round(limit / 1000)} s sur ${n} bougies) : arrêté. Page Graphique : Paramètres › Scripts Pine pour calculer sur moins de bougies ou laisser plus de temps (ou calc_bars_count = 1000 dans indicator()).`; break; }
     }
     const s = rt.strat;
-    return { error: err, meta: rt.meta, plots: rt.plots, hlines: rt.hlines, marks: rt.marks, inputs: rt.inputs, warns: [...rt.warns], ms: Date.now() - t0, draw: R.drawOut(),
+    return { error: err, meta: rt.meta, plots: rt.plots, hlines: rt.hlines, marks: rt.marks, inputs: rt.inputs, warns: [...rt.warns], need: [...rt.need], ms: Date.now() - t0, draw: R.drawOut(),
       strategy: s ? { trades: s.trades.length, net: s.net, wins: s.wins, losses: s.losses, pos: s.pos, list: s.trades } : null };
   }
   return { compile, run };
@@ -9154,6 +9186,7 @@ const cmps = new Map();
 self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; let r;
   try { let c = cmps.get(code); if (!c) { c = PineEngine.compile(code); cmps.set(code, c); if (cmps.size > 30) cmps.delete(cmps.keys().next().value); }
     const bars = new Array(m); for (let i = 0; i < m; i++) { const k = i * 6; bars[i] = [flat[k], flat[k + 1], flat[k + 2], flat[k + 3], flat[k + 4], flat[k + 5]]; }
+    if (o.extF) { o.ext = {}; for (const s in o.extF) { const f = o.extF[s], q = f.length / 6, a = new Array(q); for (let i = 0; i < q; i++) { const k = i * 6; a[i] = [f[k], f[k + 1], f[k + 2], f[k + 3], f[k + 4], f[k + 5]]; } o.ext[s] = a; } delete o.extF; } // v1.148.0 : autres symboles
     r = PineEngine.run(c, bars, { mintick: 0.25, ...o, ny }); if (off) PineDraw.shift(r, off, n); r.off = off; r.engine = 2; r.ver = c.ver;
   } catch (err) { r = { error: "Erreur : " + (err && err.message || err), meta: { name: "", overlay: true }, plots: [], hlines: [], marks: [], inputs: [], warns: [], draw: null }; }
   self.postMessage({ id, sig, r }); };`;
@@ -9163,7 +9196,14 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
     } catch (e) { W = false; }
     return W;
   }
-  const sigOf = (code, bars, o) => { const L = bars[bars.length - 1] || []; return [hashOf(code), bars.length, bars[0] ? bars[0][0] : 0, L.join(","), JSON.stringify(o.inputs || {}), o.tfSec, o.sym, o.pv, o.rvis || 0, o.lvis || 0, o.ltf ? o.ltf.length + ":" + (o.ltf[o.ltf.length - 1] || []).join(",") : 0, o.hist ? o.hist.length + ":" + (o.hist[0] || [])[0] : 0, limOf(code, o)].join("|"); };
+  const sigOf = (code, bars, o) => { const L = bars[bars.length - 1] || []; return [hashOf(code), bars.length, bars[0] ? bars[0][0] : 0, L.join(","), JSON.stringify(o.inputs || {}), o.tfSec, o.sym, o.pv, o.rvis || 0, o.lvis || 0, o.ltf ? o.ltf.length + ":" + (o.ltf[o.ltf.length - 1] || []).join(",") : 0, o.hist ? o.hist.length + ":" + (o.hist[0] || [])[0] : 0, limOf(code, o),
+    o.ext ? Object.keys(o.ext).map((k) => { const a = o.ext[k]; return k + ":" + a.length + ":" + (a[0] || [])[0] + ":" + (a[a.length - 1] || []).join(","); }).join(";") : 0, o.extBad ? JSON.stringify(o.extBad) : 0, o.root || ""].join("|"); };
+  // v1.148.0 : bougies des autres symboles (request.security) gardées à partir de la 1re bougie calculée, moins 600 bougies d'amorce (pivots, moyennes de l'autre actif)
+  function extCut(o, bars, off) {
+    if (!o || !o.ext) return o; const t0 = bars[off] ? bars[off][0] : -Infinity, ext = {};
+    for (const k in o.ext) { const a = o.ext[k]; let lo = 0, hi = a.length; while (lo < hi) { const md = (lo + hi) >> 1; if (a[md][0] < t0) lo = md + 1; else hi = md; } ext[k] = lo > 600 ? a.slice(lo - 600) : a; }
+    return { ...o, ext };
+  }
   // v1.100.6 : bougies du graphique laissées de côté (limite de bougies des scripts) → ajoutées à l'historique 1 h de request.security,
   // sinon les unités supérieures (W, D…) avaient un trou entre l'historique et la 1re bougie calculée (NWOG / NDOG faux en 1 min)
   function histFill(o, bars, off) {
@@ -9174,12 +9214,13 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
   }
   function send(id, j) {
     let { sig, code, bars, o } = j.want; j.want = null; j.running = sig;
-    const n = bars.length, off = Math.max(0, n - limOf(code, o)), m = n - off, flat = new Float64Array(m * 6); o = histFill(o, bars, off);
+    const n = bars.length, off = Math.max(0, n - limOf(code, o)), m = n - off, flat = new Float64Array(m * 6); o = extCut(histFill(o, bars, off), bars, off);
     for (let i = 0; i < m; i++) { const b = bars[i + off], k = i * 6; flat[k] = b[0]; flat[k + 1] = b[1]; flat[k + 2] = b[2]; flat[k + 3] = b[3]; flat[k + 4] = b[4]; flat[k + 5] = b[5]; }
-    const oo = {}; for (const k in o) if (typeof o[k] !== "function") oo[k] = o[k]; if (isStrat(code) && !oo.timeLimit) oo.timeLimit = 120000; if (!oo.timeLimit) oo.timeLimit = pineCfg().sec * 1000; // calcul dans le Worker : l'app ne gèle pas pendant ce temps
-    W.postMessage({ id, sig, code, flat, m, off, n, o: oo }, [flat.buffer]);
+    const oo = {}, tr = [flat.buffer]; for (const k in o) if (typeof o[k] !== "function" && k !== "ext") oo[k] = o[k]; if (isStrat(code) && !oo.timeLimit) oo.timeLimit = 120000; if (!oo.timeLimit) oo.timeLimit = pineCfg().sec * 1000; // calcul dans le Worker : l'app ne gèle pas pendant ce temps
+    if (o.ext) { oo.extF = {}; for (const s in o.ext) { const a = o.ext[s], f = new Float64Array(a.length * 6); for (let i = 0; i < a.length; i++) { const b = a[i], k = i * 6; f[k] = b[0]; f[k + 1] = b[1]; f[k + 2] = b[2]; f[k + 3] = b[3]; f[k + 4] = b[4]; f[k + 5] = b[5] || 0; } oo.extF[s] = f; tr.push(f.buffer); } } // v1.148.0
+    W.postMessage({ id, sig, code, flat, m, off, n, o: oo }, tr);
   }
-  function runSync(code, bars, o) { const c = PineEngine.compile(code); const n = bars.length, off = Math.max(0, n - limOf(code, o)); o = histFill(o, bars, off); if (isStrat(code) && !o.timeLimit) o = { ...o, timeLimit: 120000 }; const r = PineEngine.run(c, off ? bars.slice(off) : bars, { mintick: 0.25, ...o }); if (off) PineDraw.shift(r, off, n); r.off = off; r.engine = 2; r.ver = c.ver; return r; }
+  function runSync(code, bars, o) { const c = PineEngine.compile(code); const n = bars.length, off = Math.max(0, n - limOf(code, o)); o = extCut(histFill(o, bars, off), bars, off); if (isStrat(code) && !o.timeLimit) o = { ...o, timeLimit: 120000 }; const r = PineEngine.run(c, off ? bars.slice(off) : bars, { mintick: 0.25, ...o }); if (off) PineDraw.shift(r, off, n); r.off = off; r.engine = 2; r.ver = c.ver; return r; }
   function request(id, code, bars, o, cb) {
     let j = jobs.get(id); if (!j) jobs.set(id, (j = {})); j.cb = cb;
     const sig = sigOf(code, bars, o); if (j.resSig === sig) return j.res;
@@ -9196,7 +9237,7 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
     try { const c = PineEngine.compile(code); if (c.error) v = true; else { const t = 1794000000, b = [[t, 1, 2, 0.5, 1.5, 1], [t + 60, 1.5, 2, 1, 1.2, 1]]; const r = PineEngine.run(c, b, { ny: (x) => x, tfSec: 60, timeLimit: 300 }); v = r.meta.overlay !== false; } } catch (e) { v = true; }
     if (ovCache.size > 100) ovCache.clear(); ovCache.set(code, v); return v;
   }
-  return { request, overlayOf, forget: (id) => jobs.delete(id), pending: (id) => { const j = jobs.get(id); return !!(j && (j.running || j.want)); } };
+  return { request, overlayOf, lim: limOf, forget: (id) => jobs.delete(id), pending: (id) => { const j = jobs.get(id); return !!(j && (j.running || j.want)); } };
 })();
 window.PineEngine = PineEngine; window.PineDraw = PineDraw; window.PineAsync = PineAsync;
 /* pineEngine:end */
@@ -10710,7 +10751,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
             <b>Pine Script v5 / v6</b><br>indicator(), input.int / float / bool / color / string / source, plot (line, stepline, histogram, columns, circles, area), hline, plotshape, plotchar,
             var, :=, if / else, for … to … by, while, fonctions =&gt;, tuples [a, b] =, x[n], na, nz, color.new, color.rgb, math.*, str.*, barstate, syminfo, timeframe.<br><br>
             <b>ta.*</b> sma, ema, rma, wma, vwma, hma, rsi, atr, tr, stdev, variance, highest, lowest, change, mom, roc, crossover, crossunder, cross, rising, falling, cum, vwap, macd, bb, stoch, cci, dev, median, linreg, valuewhen, barssince, pivothigh, pivotlow, obv.<br><br>
-            <b>v1.76 : moteur Pine v5 / v6 complet</b> : type, method, enum, switch, tableaux, maps, objets de dessin (box, line, label, table, linefill, polyline), fill, bgcolor, request.security (même symbole, unité supérieure), time() / sessions / fuseaux, stratégies (simulation simplifiée).<br><b>Non disponibles</b> : autres symboles dans request.security, bibliothèques (import), request.financial / economic.<br><br>
+            <b>v1.76 : moteur Pine v5 / v6 complet</b> : type, method, enum, switch, tableaux, maps, objets de dessin (box, line, label, table, linefill, polyline), fill, bgcolor, request.security (même symbole, unité supérieure), time() / sessions / fuseaux, stratégies (simulation simplifiée).<br><b>Non disponibles</b> : autres symboles dans request.security (possibles sur la page Graphique, pour un SMT), bibliothèques (import), request.financial / economic.<br><br>
             <b>TypeScript</b> : mêmes fonctions et séries ; plot(v, { title, color, linewidth, style }) ; indicator({ name, overlay }) ; hist("close", 1), ta.prev(x, n), state = mémoire entre les bougies. Les annotations de type sont retirées avant l'exécution.<br><br>
             <b>Raccourcis</b> : Ctrl+S enregistrer · Ctrl+Entrée tester · Tab indenter · Échap fermer.
           </aside>
@@ -15696,6 +15737,45 @@ const indTitle = (x) => { const d = indDef(x.t); if (!d) return x.t; const I = i
 let pineRaw = null, pineMemo = [];
 const pineList = () => { let raw = null; try { raw = localStorage.getItem("bt-indicators"); } catch (e) { raw = null; } if (raw !== pineRaw) { pineRaw = raw; try { const L = raw ? JSON.parse(raw) : null; pineMemo = Array.isArray(L) ? L : []; } catch (e) { pineMemo = []; } } return pineMemo; };
 const pineRepaint = (() => { const ids = new Set(); let raf = 0; return (id) => { ids.add(id); if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const S2 = new Set(ids); ids.clear(); (typeof CELLS !== "undefined" ? CELLS : []).forEach((c) => { if (c && c.st && c.st.inds.some((y) => S2.has(y.id))) { c.inds(true); requestAnimationFrame(() => c.keepCross && c.keepCross()); } }); }); }; })();
+/* v1.148.0 : request.security vers un autre symbole (SMT NQ / ES, YM, GC / SI…). Le moteur renvoie les symboles qui lui manquent (r.need) ; ils sont chargés depuis les flux
+   de l'app à l'unité du graphique (getFeed : TopstepX, TradingView, Forex Factory, même source que le graphique), suivis en direct et en replay, puis passés au calcul (o.ext). */
+const PINE_EXT = new Map(); // « instance|symbole du graphique|unité » -> Set des symboles demandés, tels qu'écrits dans le script
+// « ES », « ESZ26 », « ES1! », « CME_MINI:ES1! », « TopstepX:ESZ26 », « FX:EURUSD »… -> symbole de l'app (null = inconnu)
+function pineSymApp(raw, X) {
+  const s = String(raw == null ? "" : raw).trim(); if (!s) return null;
+  if (/^(TV|CSV):/i.test(s)) return s.slice(0, 3).toUpperCase() === "TV:" ? "TV:" + s.slice(3) : "CSV:" + s.slice(4);
+  const m = /^([A-Za-z0-9_.]+):(.+)$/.exec(s), ex = m ? m[1].toUpperCase() : "", body = (m ? m[2] : s).trim().toUpperCase(), tvc = X.spec.src === "tv";
+  if (ex && TVBASE.has(ex + ":" + body)) return tvc ? "TV:" + ex + ":" + body : TVBASE.get(ex + ":" + body);
+  const root = body.replace(/\d*!$/, "").replace(/[FGHJKMNQUVXZ]\d{2,4}$/, ""), sp = SYMS.get(root);
+  if (sp && sp.src === "tsx") return tvc ? "TV:" + sp.tv : root; // contrat en cours (ESZ26 -> ES : la bascule trimestrielle est suivie)
+  const ff = [...SYMS.values()].find((x) => x.src === "ff" && x.s.replace("/", "").toUpperCase() === body.replace("/", ""));
+  if (ff) return ff.s;
+  return tvc && ex ? "TV:" + ex + ":" + body : null;
+}
+const pineRoot = (X) => (X.spec.src === "tv" ? X.spec.base || String(X.spec.tv || "").split(":").pop().replace(/\d*!$/, "") : X.spec.src === "csv" ? X.sym.slice(4) : X.sym); // syminfo.root
+const pineAlive = (iid, sym, iv) => (typeof CELLS !== "undefined" ? CELLS : []).some((c) => c && c.st && c.st.sym === sym && c.st.iv === iv && c.st.inds.some((y) => y.id === iid));
+// bougie en cours de l'autre actif changée : recalcul en direct (même cadence que les ticks du graphique)
+const pineExtTick = (() => { const ids = new Set(); let raf = 0; return (id) => { ids.add(id); if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const S2 = new Set(ids); ids.clear(); (typeof CELLS !== "undefined" ? CELLS : []).forEach((c) => { if (c && c.DB && c.DB.length && c.st && c.st.inds.some((y) => S2.has(y.id))) c.indsLive(c.DB.length - 1); }); }); }; })();
+function pineExt(iid, X, B, code) { // -> { ext: { symbole: bougies }, bad: { symbole: raison } } ou null
+  const key = iid + "|" + X.sym + "|" + X.iv, want = PINE_EXT.get(key); if (!want || !want.size) return null;
+  const ext = {}, bad = {}, sec = ivSec(X.iv); let nx = 0;
+  for (const raw of want) {
+    const s2 = pineSymApp(raw, X); if (!s2) { bad[raw] = "symbole inconnu de l'app : écris par exemple ES, NQ, YM, GC ou CME_MINI:ES1!"; continue; }
+    if (s2 !== X.sym && ++nx > 4) { bad[raw] = "4 autres actifs au plus par script"; continue; }
+    if (s2 === X.sym) { ext[raw] = B; continue; } // même actif écrit autrement : bougies du graphique
+    const f = getFeed(s2, X.iv), sk = key + "|x|" + f.key;
+    if (!PINE_M1SUB.has(sk)) { PINE_M1SUB.add(sk); const fn = (t) => { if (!pineAlive(iid, X.sym, X.iv)) { f.subs.delete(fn); PINE_M1SUB.delete(sk); return; } if (t === "reset" || t === "prepend") pineRepaint(iid); else if (t === "tick") pineExtTick(iid); }; f.subs.add(fn); }
+    if (!f.ready) { if (!f.loading && (!f.err || Date.now() - (f.errAt || 0) > 30000)) f.load().then(() => pineRepaint(iid)); if (f.err) bad[raw] = f.err === "login" ? "connexion TopstepX nécessaire" : f.err; continue; }
+    const lim = PineAsync.lim(code, { tfSec: sec }), t0 = B.length ? B[Math.max(0, B.length - lim)][0] : 0; // assez d'historique pour les bougies calculées
+    if (f.bars.length && f.bars[0][0] > t0 && !f.done && !f.more && (f.pxMore || 0) < 4) { f.pxMore = (f.pxMore || 0) + 1; f.loadMore().then(() => pineRepaint(iid)); }
+    ext[raw] = f.bars;
+  }
+  return { ext, bad };
+}
+function pineExtNeed(iid, X, r) { // symboles qui manquaient au dernier calcul -> à charger, puis nouveau calcul
+  if (!r || !r.need || !r.need.length) return; const key = iid + "|" + X.sym + "|" + X.iv; let S = PINE_EXT.get(key); if (!S) PINE_EXT.set(key, (S = new Set()));
+  let add = false; for (const k of r.need) if (!S.has(k) && S.size < 40) { S.add(k); add = true; } if (add) setTimeout(() => pineRepaint(iid), 0);
+}
 const PCMP = new Map();
 function pineCmp(x) { const E2 = window.btIND; if (!E2) return { error: "moteur Pine indisponible (ouvre une fois le Backtesteur)" }; const k = x.lang + "\n" + x.code; let c = PCMP.get(k); if (!c) { c = E2.compile(x.code, x.lang); PCMP.set(k, c); if (PCMP.size > 40) PCMP.delete(PCMP.keys().next().value); } return c; }
 function pineDef(id) {
@@ -15739,7 +15819,10 @@ function pineDef0(id, x) {
         let hist = null; if (/request\.security\s*\(/.test(x.code) && sec < 3600 * 24 && X.spec.src !== "ff") { const fh = getFeed(X.sym, "60"); if (!PINE_M1SUB.has(iid + "|" + X.sym + "|hist")) { PINE_M1SUB.add(iid + "|" + X.sym + "|hist"); fh.subs.add((t) => { if (t === "reset" || t === "prepend") pineRepaint(iid); }); }
           if (!fh.ready) fh.load().then(() => pineRepaint(iid)); else if (fh.bars.length && B.length) { const t0 = B[0][0]; let a = 0, z = fh.bars.length; while (a < z) { const m = (a + z) >> 1; if (fh.bars[m][0] < t0) a = m + 1; else z = m; } hist = fh.bars.slice(0, a); } }
         const vis = X.vis && /(left|right)_visible_bar_time/.test(x.code) ? X.vis : null; // v1.92.3 : chart.left/right_visible_bar_time = bord réel de l'écran
-        const r = PineAsync.request("gr:" + iid, x.code, B, { inputs: inp, tfSec: sec, tfName: ivLabel(X.iv), sym: X.sym, pv: X.spec.pv, lvis: vis ? vis[0] : 0, rvis: vis ? vis[1] : 0, ltf, ltfSec: ltf ? 60 : 0, hist: hist && hist.length ? hist : null, histSec: 3600 }, () => pineRepaint(iid));
+        const xs = /request\.security\s*\(/.test(x.code) ? pineExt(iid, X, B, x.code) : null; // v1.148.0 : autres symboles (SMT…)
+        const r = PineAsync.request("gr:" + iid, x.code, B, { inputs: inp, tfSec: sec, tfName: ivLabel(X.iv), sym: X.sym, root: pineRoot(X), pv: X.spec.pv, lvis: vis ? vis[0] : 0, rvis: vis ? vis[1] : 0, ltf, ltfSec: ltf ? 60 : 0, hist: hist && hist.length ? hist : null, histSec: 3600,
+          extOk: true, ext: xs ? xs.ext : null, extBad: xs && Object.keys(xs.bad).length ? xs.bad : null, extSec: sec }, () => pineRepaint(iid));
+        pineExtNeed(iid, X, r);
         return r ? { _pine: r, _err: r.error || "" } : {}; }
       const c = pineCmp(x); if (c.error) return { _err: c.error };
       const r = window.btIND.run(c, B.map((b) => [b[0], b[1], b[2], b[3], b[4], b[5]]), { ny: (t) => t + nyOff(t), inputs: Object.assign({}, x.inputs || {}, (inst && inst.inp) || {}), tfSec: ivSec(X.iv), tfName: ivLabel(X.iv), sym: X.sym, pv: X.spec.pv });
@@ -18847,7 +18930,7 @@ function renderPine() {
     if (H.length) { show(0); d.el.querySelector(".pe-hl2").onclick = (e) => { const b = e.target.closest("[data-h]"); if (b) show(+b.dataset.h); }; }
   }
   function keysDlg() { dlg("Raccourcis clavier de l'éditeur", `<table class="pe-keys">${[["Ctrl + S", "Sauvegarder le script"], ["Ctrl + Entrée", "Ajouter / mettre à jour sur le graphique"], ["Ctrl + O", "Ouvrir un script"], ["Ctrl + /", "Commenter / décommenter les lignes"], ["Tab / Maj + Tab", "Indenter / désindenter"], ["Ctrl + Z / Ctrl + Y", "Annuler / rétablir"], ["Ctrl + D", "Dupliquer la ligne"], ["Alt + ↑ / ↓", "Déplacer la ligne"]].map(([k, t]) => `<tr><td><kbd>${k}</kbd></td><td>${t}</td></tr>`).join("")}</table>`, { w: 460, cancel: false }); }
-  function helpDlg() { dlg("Pine Script dans l'app", `<div class="pe-help">Moteur Pine Script <b>v5 / v6</b> : types (<code>type</code>), méthodes, <code>enum</code>, <code>switch</code>, tableaux, maps, objets de dessin (<code>box</code>, <code>line</code>, <code>label</code>, <code>table</code>, <code>linefill</code>, <code>polyline</code>), <code>fill</code>, <code>bgcolor</code>, <code>request.security</code> (même symbole, unité supérieure), <code>time()</code> / séances / fuseaux, stratégies (simulation simplifiée).<br><br><b>Non disponibles</b> : autres symboles dans <code>request.security</code>, bibliothèques (<code>import</code>), <code>request.financial</code> / <code>economic</code>. Les scripts v4 passent par l'ancien moteur.<br><br>Les scripts sont partagés avec le Backtesteur et calculés en arrière-plan sur les 5 000 dernières bougies.</div>`, { w: 520, cancel: false }); }
+  function helpDlg() { dlg("Pine Script dans l'app", `<div class="pe-help">Moteur Pine Script <b>v5 / v6</b> : types (<code>type</code>), méthodes, <code>enum</code>, <code>switch</code>, tableaux, maps, objets de dessin (<code>box</code>, <code>line</code>, <code>label</code>, <code>table</code>, <code>linefill</code>, <code>polyline</code>), <code>fill</code>, <code>bgcolor</code>, <code>request.security</code> (unités supérieures, et autres actifs de l'app pour un SMT : <code>"ES"</code>, <code>"ESZ26"</code>, <code>"CME_MINI:ES1!"</code>, YM, GC…, à l'unité du graphique ou au-dessus), <code>time()</code> / séances / fuseaux, stratégies (simulation simplifiée).<br><br><b>Non disponibles</b> : bibliothèques (<code>import</code>), <code>request.financial</code> / <code>economic</code>. Les scripts v4 passent par l'ancien moteur.<br><br>Les scripts sont partagés avec le Backtesteur et calculés en arrière-plan sur les 5 000 dernières bougies.</div>`, { w: 520, cancel: false }); }
   function pubDlg() { if (!x) return; const d = dlg("Publier le script", `<div class="pe-help">La publication se fait sur TradingView. Copie le code ci-dessous, puis colle-le dans l'Éditeur Pine de TradingView (mode TradingView de cette page) et clique sur <b>Publier le script</b>.</div>`, { w: 480, ok: "Copier le code", left: `<button class="gr-btn" data-pub="tv">Ouvrir TradingView</button>`, onOk: () => { navigator.clipboard && navigator.clipboard.writeText(ta.value).then(() => toast("Code copié"), () => toast("Copie impossible", true)); } });
     d.el.querySelector("[data-pub]").onclick = () => { d.close(false); navigator.clipboard && navigator.clipboard.writeText(ta.value).catch(() => {}); setMode("tv"); }; }
   function scriptMenu(btn) { const r = btn.getBoundingClientRect(), R = peRecent().filter((id) => id !== pineCur && L.some((y) => y.id === id)).slice(0, 5);
@@ -19717,7 +19800,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed, fireAlert, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

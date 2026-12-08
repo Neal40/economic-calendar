@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.148.0] — 2026-12-08
+### Ajouté
+- **SMT entre deux actifs dans tes scripts Pine (page Graphique).** `request.security` peut maintenant lire un autre actif que celui du graphique : l'app charge ses bougies depuis le même flux (TopstepX, TradingView ou Forex Factory), à la même unité de temps, et les suit en direct comme en replay. Un indicateur comme « BL Toolkit » trace donc ses SMT NQ ↔ ES sur un seul graphique, au lieu de renvoyer « NaN ».
+  - Écris le symbole comme sur TradingView ou comme dans l'app : `ES`, `ESZ26`, `ES1!`, `CME_MINI:ES1!` ou `TopstepX:ESZ26` donnent tous le contrat ES en cours, donc rien à changer au rollover. Même chose pour MES, MNQ, YM, RTY, GC, SI, 6E…
+  - `syminfo.root` renvoie la racine du contrat (NQ, MNQ, ES…), aussi sur un graphique TradingView : les scripts qui choisissent l'actif corrélé automatiquement fonctionnent.
+  - Jusqu'à 4 autres actifs par script. Pendant le chargement, ou si le symbole est inconnu, la légende de l'indicateur l'indique.
+
 ## [1.147.0] — 2026-12-08
 ### Modifié
 - App Android : l'app se concentre sur quatre pages, avec une barre d'onglets en bas : **Calendrier**, **News** (FinancialJuice en plein écran), **Saisonnalité** et **Graphique**. Le menu latéral et les autres pages ne s'affichent plus sur le téléphone.
