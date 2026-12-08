@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.146.0] — 2026-12-08
+### Ajouté
+- **Alertes sur ton téléphone.** Dans Paramètres › Profil › Alertes sur le téléphone, choisis l'appli gratuite ntfy (iPhone et Android) ou un salon Discord. Tu reçois alors, même loin du PC (l'app doit rester ouverte) :
+  - tes alertes du graphique, avec le prix (case « Téléphone » dans chaque alerte, cochée par défaut) ;
+  - les news rouges quelques minutes avant (5 min par défaut, réglable), regroupées quand plusieurs tombent à la même heure ;
+  - le début de tes killzones : celles choisies dans la Checklist du matin, sinon toutes, du lundi au vendredi.
+  - Bouton « Générer » pour un sujet ntfy difficile à deviner, « Envoyer un test » pour vérifier, « Couper les alertes » à tout moment. Sur l'app Windows / Mac, le sujet ou l'adresse du webhook est chiffré sur ton PC et ne s'affiche plus ensuite.
+- **Mode partage d'écran sur la page Graphique.** Le bouton « Partage d'écran » de la barre du bas (ou Alt+Maj+H) masque ton solde, ton P&L, tes positions et tes ordres : barre du compte du replay, panneaux Ordre, Trading et Paper Trading, lignes et étiquettes des positions et des ordres, marques d'exécution. Pratique pour un live, une vidéo ou une capture. Il reste actif au redémarrage ; un clic ou Alt+Maj+H pour tout réafficher.
+
 ## [1.145.0] — 2026-12-08
 ### Ajouté
 - **Règles de prop firm en un clic dans le replay.** Dans « Créer une session » (onglet Prop firm) et dans la fenêtre Replay de la page Graphique, choisis un modèle : Topstep (Trading Combine, Static Combine), Apex (évaluation fin de journée ou intraday), MFFU (Rapid, Pro, Builder), Tradeify (Growth, Select) ou Phidias (Fundamental, Premium, Express to Live), de 25K à 150K. Le solde et toutes les règles se remplissent : objectif, perte max. (MLL), perte max. du jour (DLL), consistance et jours de trading minimum. Les règles ont été relevées sur les sites des prop firms le 08/12/2026 ; vérifie-les avant un vrai challenge. Tu peux toujours les modifier à la main.

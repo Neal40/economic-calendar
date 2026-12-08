@@ -188,6 +188,26 @@ ipcMain.handle("ai:ask", async (e, prompt) => { const k = getAiKey(); if (!k) re
     return { ok: true, text: (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n"), model: j.model };
   } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
 
+/* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — ntfy (sujet + serveur) ou webhook d'un salon Discord ----------
+   Réglage chiffré (secret.js) dans push.bin : le sujet / l'adresse ne repassent jamais au renderer (seulement le type et un aperçu masqué) ; l'envoi part d'ici. */
+const PUSHFILE = () => path.join(app.getPath("userData"), "push.bin");
+function getPush() { try { return JSON.parse(secRead(PUSHFILE())); } catch (e) { return null; } }
+const pushHint = (c) => (!c ? "" : c.via === "discord" ? "salon Discord (webhook …" + String(c.url).slice(-4) + ")" : "ntfy (" + String(c.server).replace(/^https:\/\//, "") + "/" + String(c.topic).slice(0, 4) + "…)");
+ipcMain.handle("push:status", async () => { const c = getPush(); return { ok: !!c, via: c ? c.via : null, hint: pushHint(c) }; });
+ipcMain.handle("push:set", async (e, c) => { c = c || {};
+  if (!c.via) { try { fs.unlinkSync(PUSHFILE()); } catch (x) { /* déjà absent */ } return { ok: false, reason: "removed" }; }
+  if (c.via === "discord") { const u = String(c.url || "").trim(); if (!/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u)) return { ok: false, reason: "format" };
+    secWrite(PUSHFILE(), JSON.stringify({ via: "discord", url: u })); return { ok: true, hint: pushHint(getPush()) }; }
+  if (c.via === "ntfy") { const t = String(c.topic || "").trim(), sv = String(c.server || "https://ntfy.sh").trim().replace(/\/+$/, ""); if (!/^[\w-]{6,64}$/.test(t) || !/^https:\/\/[^\s/?#]+$/.test(sv)) return { ok: false, reason: "format" };
+    secWrite(PUSHFILE(), JSON.stringify({ via: "ntfy", topic: t, server: sv })); return { ok: true, hint: pushHint(getPush()) }; }
+  return { ok: false, reason: "format" }; });
+ipcMain.handle("push:send", async (e, m) => { const c = getPush(); if (!c) return { ok: false, reason: "non configuré" }; m = m || {};
+  const title = String(m.title || "Inner Circle Trader").slice(0, 150), body = String(m.body || "").slice(0, 1500), hi = m.prio === "high";
+  try { const r = c.via === "discord"
+      ? await net.fetch(c.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "Inner Circle Trader", content: ("**" + title + "**\n" + body).slice(0, 1990), allowed_mentions: { parse: [] } }) })
+      : await net.fetch(c.server, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: c.topic, title, message: body || title, priority: hi ? 4 : 3, tags: [String(m.tag || "bell")] }) });
+    return r.ok ? { ok: true } : { ok: false, reason: "HTTP " + r.status }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
+
 /* ---------- Notion (Review) ---------- */
 const NFILE = () => path.join(app.getPath("userData"), "notion-token.bin");
 function getNotionToken() {
@@ -711,7 +731,7 @@ function macAutoUpdate() {
 /** macOS : relit une dernière fois les secrets au format safeStorage et les réécrit avec la clé du trousseau, puis pose le repère (une seule demande de mot de passe) */
 function macSecretsMigrate() {
   if (process.platform !== "darwin") return; try { if (fs.existsSync(MACKEY_OK())) return; if (!SECRET.macReady()) return;
-    let ok = true; for (const f of [TSXFILE(), AIFILE(), NFILE(), CPFILE(), DBKEY()]) { if (!fs.existsSync(f)) continue; try { secRead(f); if (!SECRET._isNew(fs.readFileSync(f))) ok = false; } catch (e) { ok = false; } }
+    let ok = true; for (const f of [TSXFILE(), AIFILE(), NFILE(), CPFILE(), DBKEY(), PUSHFILE()]) { if (!fs.existsSync(f)) continue; try { secRead(f); if (!SECRET._isNew(fs.readFileSync(f))) ok = false; } catch (e) { ok = false; } }
     if (ok) fs.writeFileSync(MACKEY_OK(), new Date().toISOString()); } catch (e) { /* ignore */ } }
 app.whenReady().then(() => {
   if (!LOCK) return; macSecretsMigrate();

@@ -162,7 +162,7 @@ Le Backtesteur a déjà l'essentiel des outils ; les manques sont surtout des op
 | GRA-13 | Publier des scripts (code visible, code caché, privé) dans une bibliothèque communautaire | ⛔ app personnelle ; import / export de fichiers suffisent | — |
 | GRA-14 | Order flow sur futures : footprint (bid × ask, delta, volume, profil ; regroupement de ticks), CVD remis à zéro par jour / semaine / RTH, Time & Sales rejoué, marqueurs (déséquilibres diagonaux 3× / 4× / 5×, empilés, POC, value area 70 %, zero prints, absorption) | ❌ demande des trades au tick avec côté bid / ask, absents des CSV TopstepX | P3 |
 | GRA-15 | Calendrier économique dans le replay : semaine, heure, pays, impact, réel / prévision / précédent, compte à rebours ; filtres pays, impact et passé / futur sur le chart ; marques sous les bougies, masquables | 🟡 news Forex Factory jusqu'à l'heure du replay, drapeaux, filtre rouge / orange | P2 |
-| GRA-16 | Masquer le solde, et masquer positions et ordres sur le chart (partage d'écran, vidéo) | ❌ | P3 |
+| GRA-16 | Masquer le solde, et masquer positions et ordres sur le chart (partage d'écran, vidéo) | ✅ v1.146.0 : « Partage d'écran » (bouton de la barre du bas, Alt+Maj+H, gardé au redémarrage) : solde, P&L, positions et ordres masqués (barre de compte, panneaux Ordre / Trading / Paper Trading), lignes, étiquettes et exécutions retirées du graphique | P3 |
 | GRA-17 | Plein écran, et mode focus qui masque les barres d'outils | 🟡 plein écran | P3 |
 | GRA-18 | Capture du chart : télécharger, copier l'image, copier un lien | 🟡 pas de lien | P3 |
 | GRA-19 | Vue tableau des bougies et export CSV | 🟡 fenêtre de données sur la page Graphique | P3 |
