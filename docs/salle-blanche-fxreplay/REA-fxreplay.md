@@ -203,10 +203,10 @@ Les règles du challenge existent déjà et vont plus loin que FX Replay (consis
 | --- | --- | --- | --- |
 | PRO-01 | Session challenge : objectif de profit, perte maximale journalière, perte maximale totale | ✅ type de compte Prop (50K / 100K / 150K, MLL trailing fin de journée, DLL, objectif, consistance, payout) | — |
 | PRO-02 | Panneau des règles ouvrable au clavier : chaque règle, sa limite et la marge restante, mis à jour à chaque bougie | ✅ v1.66 : onglet Règles du dock (Alt+U) : objectif, DLL, MLL, consistance avec limite, valeur, marge et progression à chaque bougie | P1 |
-| PRO-03 | Échec : coupure immédiate, écran d'échec avec « recommencer » et « voir l'analytique » | 🟡 MLL : compte cramé et Reset ; DLL : arrêt jusqu'à la séance suivante | P2 |
-| PRO-04 | Réussite détectée en direct, avec un certificat image partageable | 🟡 objectif calculé à la clôture, pas de certificat | P3 |
+| PRO-03 | Échec : coupure immédiate, écran d'échec avec « recommencer » et « voir l'analytique » | ✅ v1.145.0 : MLL touchée = tout fermé, écran « Challenge échoué » (heure, équité, seuil, solde, trades, jours) avec « Recommencer » (compte neuf, mêmes règles, replay au départ de la session ; tentative rangée dans Journal backtest) et « Voir l'analytique » (session) ; DLL : arrêt jusqu'à la séance suivante | P2 |
+| PRO-04 | Réussite détectée en direct, avec un certificat image partageable | ✅ v1.145.0 : réussite constatée à plat sur le solde réalisé (objectif relevé par la consistance, jours minimum), écran « Challenge réussi » et certificat PNG 1600 × 900 (télécharger, copier), statut « réussi » / « échoué » sur la session | P3 |
 | PRO-05 | Indicateurs personnels autorisés pendant un challenge | ✅ | — |
-| PRO-06 | Adaptation ICT : modèles de règles en un clic pour Topstep, Apex, MFFU, Tradeify et Phidias, dont MLL statique et trailing intraday | 🟡 Topstep par défaut, le reste à saisir | P2 |
+| PRO-06 | Adaptation ICT : modèles de règles en un clic pour Topstep, Apex, MFFU, Tradeify et Phidias, dont MLL statique et trailing intraday | ✅ v1.145.0 : modèles `PFR` (12 plans, 25K à 150K, relevés le 08/12/2026) dans « Créer une session » et le replay rapide ; MLL fin de journée / intraday / statique, arrêt du trailing (départ, départ + 100 $, jamais), DLL facultative, consistance, jours minimum | P2 |
 
 Le retour arrière interdit en challenge est traité en REP-06. Source : [Simulateur prop firm](https://support.fxreplay.com/articles/prop-firm-simulator).
 

@@ -272,7 +272,38 @@ try {
   if (!(R3.pass && R3.rows.every((r) => r.st !== "ko") && R3.rows.find((r) => r.id === "cons").st === "ok" && near(R3.rows.find((r) => r.id === "cons").margin, 1700 - 1200))) errors.push("btRules réussite : " + JSON.stringify(R3));
   if (rules({ ...acc, blown: true }, 0, "c").rows.find((r) => r.id === "mll").st !== "ko") errors.push("btRules : compte cramé non signalé");
   const C = rules({ ...acc, cfg: { ...cfg, type: "classic" } }, 0, "c"); if (C.prop || C.rows.length) errors.push("btRules : compte classique avec des règles");
+  // v1.145.0 : DLL 0 et consistance 0 = règles absentes, jours minimum, nom de la MLL statique
+  const R4 = rules({ cfg: { ...cfg, dll: 0, cons: 0, minDays: 3, mllType: "static" }, bal: 53400, mll: 48000, rpDay: 0, trades: [{ day: "a", pnl: 3000 }, { day: "b", pnl: 400 }] }, 0, "c");
+  if (!(R4.rows.map((r) => r.id).join() === "target,mll,days" && R4.rows[1].name.includes("statique") && !R4.pass && R4.rows[2].margin === 1)) errors.push("btRules sans DLL ni consistance : " + JSON.stringify(R4.rows.map((r) => [r.id, r.st, r.margin])));
+  if (!rules({ cfg: { ...cfg, dll: 0, cons: 0, minDays: 2 }, bal: 53400, mll: 48000, rpDay: 0, trades: [{ day: "a", pnl: 3000 }, { day: "b", pnl: 400 }] }, 0, "c").pass) errors.push("btRules : réussite sans consistance refusée");
 } catch (e) { errors.push("btRules : " + e.message); }
+
+// v1.145.0 · modèles de règles prop firm (PFR) : seuils fin de journée / intraday / statique, arrêt du trailing, objectif relevé par la consistance, jours minimum
+try {
+  const PF = new Function(grab("pfRules") + "; return PFR;")(), near = (a, b) => Math.abs(a - b) < 1e-9;
+  const ts = PF.rules("ts-tc", 50000); if (!(ts.target === 3000 && ts.mll === 2000 && ts.dll === 1000 && ts.mllType === "eod" && ts.lock === 0 && ts.cons === 50 && ts.minDays === 2)) errors.push("PFR Topstep 50K : " + JSON.stringify(ts));
+  if (PF.fit("ph-fund", 25000) !== 50000 || PF.fit("ts-static", 150000) !== 50000 || PF.name("mf-rapid", 25000) !== "MFFU · Rapid 25K") errors.push("PFR tailles : fit / name");
+  if (!PF.T.every((t) => Object.values(t.s).every((v) => v.length === 3 && v[0] > 0 && v[1] > 0 && v[2] >= 0) && ["eod", "intraday", "static"].includes(t.mll))) errors.push("PFR : modèle mal formé");
+  if (!PF.same("ap-intra", 50000, { ...PF.rules("ap-intra", 50000) }) || PF.same("ap-intra", 50000, { ...PF.rules("ap-intra", 50000), lock: 0 }) || PF.same("ts-tc", 50000, { ...PF.rules("ts-tc", 50000), dll: 0 })) errors.push("PFR.same");
+  // fin de journée, arrêt au départ : 50 000 → 51 500 → 52 400 : seuil 48 000 → 49 500 → 50 000 (arrêté), puis ne redescend pas
+  const c1 = { mll: 2000, mllType: "eod", lock: 0 }, R1 = { eodHigh: 50000, mll: 48000 };
+  PF.eod(c1, R1, 50000, 51500); const m1 = R1.mll; PF.eod(c1, R1, 50000, 52400); const m2 = R1.mll; PF.eod(c1, R1, 50000, 49000);
+  if (!(m1 === 49500 && m2 === 50000 && R1.mll === 50000)) errors.push(`PFR fin de journée : ${m1} / ${m2} / ${R1.mll}`);
+  // arrêt à départ + 100 (MFFU, Tradeify Select) et sans arrêt (Apex, Phidias)
+  const R2 = { eodHigh: 50000, mll: 48000 }; PF.eod({ ...c1, lock: 100 }, R2, 50000, 53000); const R3 = { eodHigh: 50000, mll: 48000 }; PF.eod({ ...c1, lock: null }, R3, 50000, 53000);
+  if (!(R2.mll === 50100 && R3.mll === 51000)) errors.push(`PFR arrêt du trailing : ${R2.mll} / ${R3.mll}`);
+  // statique : jamais bougé ; intraday : suit le plus haut de l'équité, pas la clôture ; fin de journée : intra sans effet
+  const R5 = { eodHigh: 50000, mll: 48000, peak: 50000 }; PF.eod({ ...c1, mllType: "static" }, R5, 50000, 55000); PF.intra({ ...c1, mllType: "static" }, R5, 50000, 55000);
+  const R6 = { eodHigh: 50000, mll: 48000, peak: 50000 }, ci = { mll: 2000, mllType: "intraday", lock: null }; PF.intra(ci, R6, 50000, 50800); PF.intra(ci, R6, 50000, 50300); PF.eod(ci, R6, 50000, 52000);
+  const R7 = { eodHigh: 50000, mll: 48000, peak: 50000 }; PF.intra(c1, R7, 50000, 51000);
+  if (!(R5.mll === 48000 && R6.mll === 48800 && R6.peak === 50800 && R7.mll === 48000)) errors.push(`PFR statique / intraday : ${R5.mll} / ${R6.mll} / ${R7.mll}`);
+  // réussite : objectif 3 000, consistance 50 % → meilleur jour 2 200 relève l'objectif à 4 400 ; 2 jours min.
+  const cs = { target: 3000, cons: 50, minDays: 2 };
+  const E1 = PF.evaluate(cs, { start: 50000, bal: 53100, days: { a: 2200, b: 900 } }), E2 = PF.evaluate(cs, { start: 50000, bal: 54500, days: { a: 2200, b: 900, c: 1400 } });
+  const E3 = PF.evaluate(cs, { start: 50000, bal: 53200, days: { a: 3200 } }), E4 = PF.evaluate({ target: 3000, cons: 0, minDays: 1 }, { start: 50000, bal: 53200, days: { a: 3200 } }), E5 = PF.evaluate({ target: 0 }, { start: 50000, bal: 60000, days: { a: 10000 } });
+  if (!(near(E1.need, 4400) && !E1.pass && !E1.consOk && E2.pass && E2.consOk && E2.nDays === 3 && !E3.pass && E4.pass && near(E4.need, 3000) && !E5.pass)) errors.push("PFR réussite : " + JSON.stringify({ E1, E2, E3, E4, E5 }));
+  if (!(PF.mllTxt({ mllType: "eod", lock: 100 }).includes("+ 100") && PF.mllTxt({ mllType: "intraday", lock: null }).includes("sans arrêt") && PF.mllTxt({ mllType: "static" }) === "statique")) errors.push("PFR.mllTxt");
+} catch (e) { errors.push("PFR : " + e.message); }
 
 try {
   const SS = new Function(grab("btSes") + "; return btSes;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`btSes.${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };

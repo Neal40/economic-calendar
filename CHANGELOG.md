@@ -2,6 +2,20 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.145.0] — 2026-12-08
+### Ajouté
+- **Règles de prop firm en un clic dans le replay.** Dans « Créer une session » (onglet Prop firm) et dans la fenêtre Replay de la page Graphique, choisis un modèle : Topstep (Trading Combine, Static Combine), Apex (évaluation fin de journée ou intraday), MFFU (Rapid, Pro, Builder), Tradeify (Growth, Select) ou Phidias (Fundamental, Premium, Express to Live), de 25K à 150K. Le solde et toutes les règles se remplissent : objectif, perte max. (MLL), perte max. du jour (DLL), consistance et jours de trading minimum. Les règles ont été relevées sur les sites des prop firms le 08/12/2026 ; vérifie-les avant un vrai challenge. Tu peux toujours les modifier à la main.
+  - La perte max. peut maintenant suivre ton plus haut solde de fin de journée, suivre ton plus haut en direct (positions ouvertes comprises, comme l'évaluation intraday d'Apex) ou rester fixe (statique). Tu choisis aussi où elle s'arrête : au solde de départ, à départ + 100 $ ou jamais.
+  - DLL à 0 = pas de perte max. du jour. Consistance à 0 = pas de consistance.
+  - Topstep garde la consistance de 50 % de l'app, comme tu l'as décidé (le site de Topstep indique 55 %).
+- **Écran « Challenge échoué ».** Quand la perte max. est touchée, tout est fermé et un écran t'indique l'heure, l'équité et le seuil, avec « Recommencer » (compte neuf avec les mêmes règles, replay ramené au départ de la session) et « Voir l'analytique » (session). Avant de recommencer, la tentative est rangée dans Journal backtest : ses trades et tes notes restent dans Testing › Analytique.
+- **Écran « Challenge réussi » avec un certificat.** Dès que l'objectif est atteint (relevé par la consistance si ton meilleur jour est trop gros) avec assez de jours de trading, une fois à plat, le replay s'arrête et un certificat image s'affiche : profit, objectif, jours de trading, meilleur jour, trades. Tu peux le télécharger ou le copier pour le partager. Il précise qu'il s'agit d'une simulation, pas d'un certificat de la prop firm.
+- **Objectif dans la barre de compte du replay.** La puce OBJ montre ton profit et l'objectif à atteindre, avec une barre de progression ; elle passe à RÉUSSI ou ÉCHOUÉ. Un clic sur OBJ ou MLL ouvre « Règles du challenge » : chaque règle, sa limite, ta marge et ce qui reste à faire.
+- Testing › Sessions : le modèle de règles et le statut « Challenge réussi » / « Challenge échoué » s'affichent sur chaque session.
+
+### Corrigé
+- Les notes, tags et checklists posés dans Testing › Trades sur les trades d'une session ne sont plus effacés quand tu reprends la session sur le graphique.
+
 ## [1.144.0] — 2026-12-08
 ### Ajouté
 - **« Ça rame ? » dans Paramètres › Profil › Application.** Un bouton lance une mesure de 10 secondes : pendant ce temps, va sur la page qui rame et fais ce qui rame (glisser, zoomer, changer d'onglet…). Le rapport s'ouvre ensuite, prêt à copier dans la conversation avec Claude : images par seconde, blocages, processeur et mémoire de l'app, carte graphique et accélération graphique, graphiques et indicateurs ouverts, et le temps pris par chaque tâche, chaque graphique et chaque indicateur. Rien n'est envoyé.
