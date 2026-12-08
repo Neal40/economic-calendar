@@ -16272,7 +16272,7 @@ const defStyle = (tool) => { const t = T[tool]; if (!t) return {}; const tpl = L
 /* ---------- réglages du graphique (Paramètres) ---------- */
 const PDEF = { theme: "dark", tz: NYZ, up: "#089981", dn: "#f23645", wickUp: "#089981", wickDn: "#f23645", bdUp: "#089981", bdDn: "#f23645", bg: "#131722", bg2: "", txt: "#b2b5be", fs: 12,
   vgrid: true, hgrid: true, gridC: "rgba(42,46,57,0.55)", crossC: "#9598a1", crossS: 3, crossMag: false, measMag: true, lastLbl: true, priceLine: true, countdown: true, hiLo: false, prevClose: false,
-  wm: false, sess: true, sessC: "rgba(120,123,134,0.35)", events: true, evMed: true, evLine: false, trades: true, execSrc: "both", legSym: true, legOhlc: true, legChg: true, legVol: true, legArgs: true, legVals: true, legBg: false,
+  wm: false, sess: true, sessC: "rgba(120,123,134,0.35)", events: false, evMed: true, evLine: true, evV: 1, trades: true, execSrc: "both", legSym: true, legOhlc: true, legChg: true, legVol: true, legArgs: true, legVals: true, legBg: false,
   poll: 1000, rightOffset: 10, mTop: 10, mBot: 8, lineC: "#2962ff", lineW: 2, left: false, h24: true, rth: false, scaleW: 76, indLbl: true, symLbl: false,
   /* v1.73 : réglages façon TradingView */
   colorPrev: false, bodyOn: true, borderOn: true, wickOn: true, ethBg: "rgba(0,0,0,0)", legLogo: false, legTitle: "sym", legDay: false, legBgA: 40,
@@ -16286,6 +16286,7 @@ let PR = Object.assign({}, PDEF, LS.get("gr-prefs", {}));
 /* anciennes cases -> nouveaux menus (une fois), puis valeurs dérivées gardées à jour pour le reste du code */
 (() => { const sv0 = LS.get("gr-prefs", {});
   if (!("symLine" in sv0) && ("lastLbl" in sv0 || "priceLine" in sv0)) PR.symLine = PR.lastLbl && PR.priceLine ? "vl" : PR.lastLbl ? "v" : PR.priceLine ? "l" : "h";
+  if (!("evV" in sv0)) { PR.events = false; PR.evLine = true; } // v1.149.1 : plus de bulles des news en bas du graphique, traits gardés (une fois ; case « Bulles des news » de Paramètres › Événements pour les remettre)
   if (!("pcMode" in sv0) && sv0.prevClose) PR.pcMode = "vl"; if (!("hlMode" in sv0) && sv0.hiLo) PR.hlMode = "v"; if (!("scalePos" in sv0) && sv0.left) PR.scalePos = "left";
   const tf0 = LS.get("gr-trade", {}); if (!("trBtns" in sv0) && tf0.quick === false) PR.trBtns = false; if (!("tr1Click" in sv0) && tf0.confirm) PR.tr1Click = false; if (!("trPLposU" in sv0) && sv0.trPLu) PR.trPLposU = sv0.trPLu; })();
 function prDerive() { PR.left = PR.scalePos === "left"; PR.lastLbl = /v/.test(PR.symLine); PR.priceLine = /l/.test(PR.symLine); PR.prevClose = PR.pcMode !== "h"; PR.hiLo = PR.hlMode !== "h"; PR.h24 = PR.h24 !== false;
@@ -18570,7 +18571,7 @@ function openSettings(tab) {
       + row(ck("trShot", "Ordres, exécutions et positions dans les captures de graphique", true), "", "Affiche vos transactions sur le graphique sous forme de captures d'écran")
       + row(ck("shotSign", "Signature en bas à gauche des captures", false), "", "« Inner Circle Trader · @pseudo · date et heure » dans le coin des captures d'écran")],
     ["al", "Alertes", sec("Visibilité de la ligne graphique") + row(ck("alertLines", "Lignes d'alerte", true), sw("alertC")) + row(ck("alertActive", "Uniquement les alertes actives", true)) + sec("Notifications") + row(ck("toastAuto", "Masquer automatiquement les toasts", true))],
-    ["ev", "Événements", sec("Calendrier économique USD") + row(ck("events", "Événements économiques (calendrier de l'app)", true)) + row(ck("evMed", "Inclure l'impact moyen (orange)", true)) + row(ck("evLine", "Trait à l'heure de chaque news (sur tout le graphique)"), `<button class="gr-btn" data-evv="1">Visibilité…</button>`, "Unités de temps où le trait est affiché (ex. seulement en 1 minute)")]];
+    ["ev", "Événements", sec("Calendrier économique USD") + row(ck("evLine", "Trait à l'heure de chaque news (sur tout le graphique)"), `<button class="gr-btn" data-evv="1">Visibilité…</button>`, "Unités de temps où le trait est affiché (ex. seulement en 1 minute)") + row(ck("evMed", "Inclure l'impact moyen (orange)", true)) + row(ck("events", "Bulles des news en bas du graphique (« US » et prochaines news)", false))]];
   const cur = tabsDef.some(([k]) => k === tab) ? tab : tab === "app" ? "canvas" : tab === "data" ? "sym" : "sym";
   const body = `<div class="tv-wrap"><nav class="tv-nav">${tabsDef.map(([k, n]) => `<button class="tv-ni${k === cur ? " on" : ""}" data-p="${k}">${sv(IC[k])}<span>${n}</span></button>`).join("")}</nav><div class="tv-body">${tabsDef.map(([k, , h]) => `<div class="tv-pane" data-p="${k}" ${k === cur ? "" : "hidden"}>${h}</div>`).join("")}</div></div>`;
   const d = dlg("Réglages", body, { w: 780, cls: "gr-dset gr-tvset", ok: "D'accord", left: `<button class="gr-btn tv-tpl" data-ctpl="1">Modèle ▾</button>`, onCancel: () => { PR = JSON.parse(before); if (sc && sc.st.rth !== rthBefore) { if (rthBefore === undefined) delete sc.st.rth; else sc.st.rth = rthBefore; saveState(); } applyPrefs(); }, onOk: () => { savePrefs(); } });
