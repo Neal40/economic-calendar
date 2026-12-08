@@ -87,6 +87,7 @@ contextBridge.exposeInMainWorld("desktop", {
   appUpdCheck: (force) => ipcRenderer.invoke("app:updCheck", force),
   gpuGet: () => ipcRenderer.invoke("app:gpuGet"),
   gpuSet: (off) => ipcRenderer.invoke("app:gpuSet", !!off),
+  diagMetrics: () => ipcRenderer.invoke("app:diagMetrics"), // v1.144.0 : diagnostic « Ça rame ? »
   appRelaunch: () => ipcRenderer.invoke("app:relaunch"),
   appUpdInstall: () => ipcRenderer.invoke("app:updInstall"),
   onAppUpd: (cb) => ipcRenderer.on("app:updProgress", (e, p) => cb(p)),

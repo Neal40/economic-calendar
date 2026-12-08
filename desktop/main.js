@@ -617,6 +617,10 @@ const updSend = (p) => { try { if (win && !win.isDestroyed()) win.webContents.se
 const liveCopier = () => !!(copier && !copier.dry);
 ipcMain.handle("app:info", () => ({ lastUpd: process.platform === "darwin" ? updater.macSwapResult(MAC_UPDLOG()) : null, version: app.getVersion(), run: updCurrent().run, sha: String(BUILD.sha || "").slice(0, 7), platform: process.platform, packaged: app.isPackaged, install: updCanInstall(), downloading: updDl }));
 ipcMain.handle("app:gpuGet", () => ({ off: gpuOff(), active: app.isHardwareAccelerationEnabled ? !app.isHardwareAccelerationEnabled() : gpuOff() }));
+// v1.144.0 : diagnostic « Ça rame ? » (Profil › Application) : processeur (% d'un cœur depuis l'appel précédent) et mémoire de chaque processus, état du GPU
+ipcMain.handle("app:diagMetrics", (e) => { let self = 0, gpu = null; try { self = e.sender.getOSProcessId(); } catch (er) { /* ignore */ } try { gpu = app.getGPUFeatureStatus(); } catch (er) { /* ignore */ }
+  let procs = []; try { procs = app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type, name: m.name || m.serviceName || "", cpu: m.cpu ? m.cpu.percentCPUUsage : 0, mem: m.memory ? m.memory.workingSetSize : 0 })); } catch (er) { /* ignore */ }
+  return { self, gpu, procs, cores: require("os").cpus().length, cpuModel: (require("os").cpus()[0] || {}).model || "", ram: require("os").totalmem() }; });
 ipcMain.handle("app:gpuSet", (e, off) => { try { fs.writeFileSync(GPU_CFG(), JSON.stringify({ off: !!off })); return { ok: true, off: !!off }; } catch (er) { return { ok: false, error: String(er.message || er) }; } });
 ipcMain.handle("app:relaunch", () => { const exe = process.env.PORTABLE_EXECUTABLE_FILE; if (exe) app.relaunch({ execPath: exe }); else app.relaunch(); app.exit(0); }); // exe portable Windows : relancer le vrai .exe
 ipcMain.handle("app:updCheck", async (e, force) => updPublic(await updCheck(!!force)));

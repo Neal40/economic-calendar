@@ -786,6 +786,11 @@ body.th-ascension .side .applogo{background:linear-gradient(135deg,#2a7dff,#38bd
 .wn-x{background:none;border:0;color:#9a9ca7;font-size:24px;line-height:1;cursor:pointer}.wn-b{overflow:auto;padding:0 20px 8px;margin:0}.wn-b ul{font-size:13.5px!important;line-height:1.55!important}
 .wn-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 16px;border-top:1px solid #222839}
 .apv-new{margin-top:12px}.apv-new summary{cursor:pointer;font-size:12.5px;color:#9a9ca7}
+/* v1.144.0 : diagnostic « Ça rame ? » */
+.dg{margin-top:14px;padding-top:12px;border-top:1px solid var(--line,rgba(128,128,128,.25))}.dg .row2{margin-top:8px}
+.dg-run{position:fixed;right:16px;bottom:16px;z-index:100001;display:flex;align-items:center;gap:12px;padding:9px 12px 9px 14px;border-radius:10px;background:#0f1320;border:1px solid #2a3042;color:#e8e9ee;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.dg-run i{width:8px;height:8px;border-radius:50%;background:#ef4d5a;box-shadow:0 0 0 4px rgba(239,77,90,.2)}.dg-run button{background:none;border:1px solid #2a3042;color:#c9cad1;border-radius:6px;padding:3px 8px;cursor:pointer;font:inherit}
+.dg-rep{width:100%;box-sizing:border-box;min-height:min(52vh,460px);margin:0 0 6px;padding:10px 12px;border-radius:8px;border:1px solid #2a3042;background:#0a0d16;color:#d9dbe3;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;white-space:pre-wrap}
 .apv-new .apv-v{font-weight:600;font-size:12.5px;margin:10px 0 2px}.apv-new ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:#c9cad1}.apv-new li{margin:3px 0}.apv-new code{font-size:11.5px}
 .updot{display:none;width:8px;height:8px;border-radius:50%;background:#f5a524;flex:none;margin-left:auto;box-shadow:0 0 0 3px rgba(245,165,36,.2)}
 .gh .updot{margin-left:6px}
@@ -2808,7 +2813,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
 <section class="view" id="v-simu"><div class="page" id="cp-simu"></div></section>
 <section class="view" id="v-profil"><div class="page">
   <h2>Profil</h2><p class="lead">Ton nom, ton handle, ton logo, ta bio, tes stratégies et tes réseaux.</p>
-  <div class="panel apv" id="apvBox"><div class="ptitle">Application</div><div id="apvBody"></div></div>
+  <div class="panel apv" id="apvBox"><div class="ptitle">Application</div><div id="apvBody"></div><div id="dgBody"></div></div>
   <div class="panel pcard" id="pCard"></div>
   <div class="panel"><div class="pform">
     <label>Nom affiché</label><input id="bName" placeholder="Neal">
@@ -6430,6 +6435,138 @@ function propSim(days, R, o) {
 })();
 </script>
 <script>
+/* ---------- v1.144.0 : diagnostic « Ça rame ? » (Paramètres › Profil › Application) ----------
+   Rudy lance la mesure, va sur la page qui rame et fait ce qui rame. Pendant 10 s : images par seconde (requestAnimationFrame), blocages
+   (> 50 ms, PerformanceObserver « longtask »), processeur et mémoire de chaque processus (desktop.diagMetrics = app.getAppMetrics), mémoire JS,
+   temps propre des fonctions chaudes du Graphique (méthodes de Cell, par catégorie, par graphique et par indicateur), pages vues, graphiques,
+   flux et réglages qui comptent. Rapport en texte, prêt à coller dans la conversation ; rien n'est envoyé nulle part. */
+(function () {
+  const DUR = 10000, DK = () => window.desktop; // lu à chaque mesure
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const CAT = { tick: "bougies en direct", inds: "courbes des indicateurs", indCalc: "calcul des indicateurs", full: "reconstruction d'un graphique", legend: "légende",
+    redraw: "dessins et calques", paint: "dessins et calques", paintInd: "dessins et calques", markers: "marqueurs", futWs: "zone à droite des bougies" };
+  const LS = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const r1 = (v) => (v >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10)).replace(".", ",");
+  const mo = (b) => Math.round(b / 1048576) + " Mo";
+  const viewNow = () => { const v = document.querySelector(".view.on"); return v ? v.id.replace(/^v-/, "") : "?"; };
+  const VN = { profil: "Paramètres › Profil", graphique: "Graphique", calendrier: "Calendrier Économique", marche: "Marché", backtest: "Backtesteur", journal: "Journal de trading", checklist: "Checklist", review: "Review" };
+  const viewName = (v) => { if (VN[v]) return VN[v]; const b = document.querySelector('.nav[data-go="' + v + '"]'); return (b && b.textContent.replace(/\s+/g, " ").trim()) || v; };
+  function gpuName() { try { const c = document.createElement("canvas"), g = c.getContext("webgl") || c.getContext("experimental-webgl"); if (!g) return "WebGL indisponible"; const x = g.getExtension("WEBGL_debug_renderer_info"); return String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { return "?"; } }
+  let run = null, last = null;
+  /** fonctions chaudes du Graphique : temps propre (sans les appels internes déjà mesurés), par catégorie, par graphique et par indicateur */
+  function wrap(R) {
+    const G = window.grApi; if (!G || !G.Cell) return () => {};
+    const P = G.Cell.prototype, saved = [], stack = [];
+    Object.keys(CAT).forEach((n) => { const d = Object.getOwnPropertyDescriptor(P, n), f = d && d.value; if (typeof f !== "function") return; saved.push([n, f]);
+      P[n] = function (...a) { const fr = { t0: performance.now(), ch: 0 }; stack.push(fr);
+        try { return f.apply(this, a); } finally { stack.pop(); const dt = performance.now() - fr.t0, own = dt - fr.ch; if (stack.length) stack[stack.length - 1].ch += dt;
+          const c = CAT[n]; R.cat[c] = (R.cat[c] || 0) + own; const k = this.st ? this.st.sym + " " + this.st.iv : "?"; R.cell[k] = (R.cell[k] || 0) + own;
+          if (n === "indCalc" && a[0] && a[0].t) { const t = a[0].t; R.ind[t] = (R.ind[t] || 0) + own; } } }; });
+    return () => saved.forEach(([n, f]) => { P[n] = f; });
+  }
+  async function start() {
+    if (run) return; const R = run = { frames: [], long: [], hidden: 0, views: {}, cat: {}, cell: {}, ind: {}, m0: null };
+    const D = DK(); if (D && D.diagMetrics) { try { R.m0 = await D.diagMetrics(); } catch (e) { /* */ } } // 1er appel : départ du compteur de processeur
+    R.t0 = performance.now(); R.heap0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
+    try { R.po = new PerformanceObserver((l) => l.getEntries().forEach((e) => R.long.push(e.duration))); R.po.observe({ entryTypes: ["longtask"] }); } catch (e) { R.po = null; }
+    const fr = (t) => { if (run !== R) return; R.frames.push(t); requestAnimationFrame(fr); }; requestAnimationFrame(fr);
+    R.unwrap = wrap(R);
+    R.iv = setInterval(() => { const v = viewNow(); R.views[v] = (R.views[v] || 0) + 1; if (document.hidden) R.hidden += 250; badge(); }, 250);
+    R.end = setTimeout(() => stop(false), DUR); badge(); box();
+  }
+  async function stop(cancel) {
+    const R = run; if (!R) return; run = null; clearInterval(R.iv); clearTimeout(R.end); try { if (R.po) R.po.disconnect(); } catch (e) { /* */ } R.unwrap(); R.dur = performance.now() - R.t0;
+    const b = document.getElementById("dgRun"); if (b) b.remove(); if (cancel) { box(); return; } const D = DK();
+    if (D && D.diagMetrics) { try { R.m1 = await D.diagMetrics(); } catch (e) { /* */ } }
+    if (D && D.gpuGet) { try { R.gpu = await D.gpuGet(); } catch (e) { /* */ } }
+    if (D && D.appInfo) { try { R.info = await D.appInfo(); } catch (e) { /* */ } }
+    last = { at: new Date(), text: report(R) }; box(); popup();
+  }
+  function report(R) {
+    const L = [], now = new Date(), G = window.grApi, D = DK(), sec = R.dur / 1000, vis = Math.max(0.5, sec - R.hidden / 1000);
+    const F = R.frames, gaps = F.slice(1).map((t, i) => t - F[i]), big = gaps.filter((g) => g > 50), fps = F.length / vis;
+    let worst = Infinity; for (let a = 0; F.length && F[0] + 1000 <= F[F.length - 1] && a < F.length; a++) { let z = a; while (z < F.length && F[z] < F[a] + 1000) z++; if (z >= F.length) break; worst = Math.min(worst, z - a); }
+    const LT = R.long, ltSum = LT.reduce((a, b) => a + b, 0), ltMax = LT.length ? Math.max(...LT) : 0, gapMax = gaps.length ? Math.max(...gaps) : 0;
+    const procs = (R.m1 && R.m1.procs) || [], self = R.m1 && R.m1.self, cpuOf = (f) => procs.filter(f).reduce((a, p) => a + (p.cpu || 0), 0), memOf = (f) => procs.filter(f).reduce((a, p) => a + (p.mem || 0), 0) * 1024;
+    const isSelf = (p) => p.pid === self, isGpu = (p) => /gpu/i.test(p.type), isMain = (p) => /browser/i.test(p.type), isTab = (p) => /tab|renderer/i.test(p.type) && p.pid !== self;
+    const hwOff = R.gpu ? !!R.gpu.active : null, g2d = R.m1 && R.m1.gpu ? R.m1.gpu["2d_canvas"] : null, gcomp = R.m1 && R.m1.gpu ? R.m1.gpu.gpu_compositing : null;
+    const hot = Object.entries(R.cat).sort((a, b) => b[1] - a[1]), cells = Object.entries(R.cell).sort((a, b) => b[1] - a[1]), inds = Object.entries(R.ind).sort((a, b) => b[1] - a[1]);
+    const appMs = hot.reduce((a, [, v]) => a + v, 0), bad = fps < 45 || ltMax > 150 || big.length >= 8, meh = !bad && (big.length >= 3 || ltMax > 80);
+    // résumé
+    L.push("Diagnostic « Ça rame ? » — Inner Circle Trader v" + ((R.info && R.info.version) || "web") + (R.info && R.info.run ? " (build " + R.info.run + ")" : ""));
+    L.push(now.toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) + " (Paris) · mesure de " + r1(sec) + " s" + (R.hidden ? " dont " + r1(R.hidden / 1000) + " s fenêtre cachée" : ""));
+    L.push(""); L.push("RÉSUMÉ");
+    L.push((bad ? "- Ça rame : " : meh ? "- Quelques saccades : " : "- Fluide : ") + Math.round(fps) + " images/s (pire seconde : " + (isFinite(worst) ? worst : Math.round(fps)) + "), " + big.length + " saccade" + (big.length > 1 ? "s" : "") + " de plus de 50 ms, la plus longue " + Math.round(gapMax) + " ms");
+    if (hwOff) L.push("- ⚠ Accélération graphique coupée (Profil › Application) : tout l'affichage passe par le processeur");
+    else if (g2d && !/^enabled/.test(g2d)) L.push("- ⚠ Dessin des graphiques sans la carte graphique (2d_canvas : " + g2d + ")");
+    if (hot.length) L.push("- Le plus lourd dans l'app : " + hot.slice(0, 3).map(([k, v]) => k + " " + r1(v) + " ms").join(", "));
+    if (cells.length) L.push("- Graphique le plus lourd : " + cells[0][0] + " (" + r1(cells[0][1]) + " ms)");
+    if (inds.length) L.push("- Indicateur le plus lourd : " + inds[0][0] + " (" + r1(inds[0][1]) + " ms)");
+    // pages
+    const vt = Object.values(R.views).reduce((a, b) => a + b, 0) || 1;
+    L.push(""); L.push("PAGES PENDANT LA MESURE"); Object.entries(R.views).sort((a, b) => b[1] - a[1]).forEach(([v, n]) => L.push("- " + viewName(v) + " : " + Math.round((100 * n) / vt) + " %"));
+    // fluidité
+    L.push(""); L.push("FLUIDITÉ");
+    L.push("- Images par seconde : " + Math.round(fps) + " (pire seconde : " + (isFinite(worst) ? worst : "—") + ")");
+    L.push("- Blocages de plus de 50 ms : " + LT.length + (LT.length ? " (le plus long " + Math.round(ltMax) + " ms, total " + Math.round(ltSum) + " ms, soit " + Math.round((100 * ltSum) / R.dur) + " % du temps)" : ""));
+    L.push("- Temps passé dans le Graphique (code de l'app) : " + r1(appMs) + " ms, soit " + Math.round((100 * appMs) / R.dur) + " % du temps");
+    // processeur et mémoire
+    L.push(""); L.push("PROCESSEUR ET MÉMOIRE");
+    if (procs.length) {
+      L.push("- Processeur (% d'un cœur, moyenne) : cette fenêtre " + Math.round(cpuOf(isSelf)) + " %, carte graphique " + Math.round(cpuOf(isGpu)) + " %, app " + Math.round(cpuOf(isMain)) + " %" + (procs.some(isTab) ? ", autres fenêtres et pages " + Math.round(cpuOf(isTab)) + " %" : ""));
+      L.push("- Mémoire : cette fenêtre " + mo(memOf(isSelf)) + ", carte graphique " + mo(memOf(isGpu)) + ", total de l'app " + mo(memOf(() => true)) + " (" + procs.length + " processus, dont " + procs.filter((p) => /tab|renderer/i.test(p.type)).length + " fenêtres ou pages)");
+      if (R.m1.cpuModel) L.push("- PC : " + R.m1.cpuModel.trim() + ", " + R.m1.cores + " cœurs, " + Math.round(R.m1.ram / 1073741824) + " Go de RAM");
+    } else L.push("- Processeur : mesuré seulement dans l'app Windows / Mac");
+    if (performance.memory) L.push("- Mémoire JavaScript : " + mo(performance.memory.usedJSHeapSize) + " (" + (performance.memory.usedJSHeapSize >= R.heap0 ? "+" : "") + mo(performance.memory.usedJSHeapSize - R.heap0) + " pendant la mesure)");
+    // carte graphique et écran
+    L.push(""); L.push("AFFICHAGE");
+    L.push("- Carte graphique : " + gpuName());
+    L.push("- Accélération graphique : " + (hwOff == null ? "?" : hwOff ? "COUPÉE" : "activée") + (g2d ? " · graphiques (2d_canvas) : " + g2d : "") + (gcomp ? " · composition : " + gcomp : ""));
+    L.push("- Écran : " + screen.width + " × " + screen.height + " à " + (window.devicePixelRatio || 1) + "x · fenêtre " + innerWidth + " × " + innerHeight + " · effets allégés : " + (document.body.classList.contains("litefx") ? "oui" : "non") + " (" + (LS("econcal-litefx") || "auto") + ")");
+    L.push("- Thème : " + (LS("econcal-theme") || "défaut") + " · système : " + ((D && D.platform) || navigator.platform));
+    // Graphique
+    L.push(""); L.push("GRAPHIQUE");
+    const cs = G && G.cells ? G.cells() : [];
+    if (!cs.length) L.push("- Page Graphique pas encore ouverte");
+    else {
+      let tabs = null; try { tabs = JSON.parse(LS("gr-tabs") || "null"); } catch (e) { /* */ }
+      const cur = tabs && tabs.list ? tabs.list.find((t) => t.id === tabs.cur) : null;
+      L.push("- Onglet affiché : " + (cur ? "« " + (cur.custom || cur.name || cur.id) + " »" : "?") + " · " + cs.length + " graphique" + (cs.length > 1 ? "s" : "") + (tabs && tabs.list ? " · " + tabs.list.length + " onglets en tout" : "") + " · 1 an d'historique : " + (LS("gr-hist-1y") === "true" ? "oui" : "non"));
+      cs.forEach((c) => { const st = c.st || {}, nb = c.DB ? c.DB.length : 0, nf = c.feed && c.feed.bars ? c.feed.bars.length : 0, li = (st.inds || []).filter((x) => !x.hide).map((x) => x.t);
+        L.push("  · " + st.sym + " " + st.iv + " (" + (st.type || "bougies") + ") : " + nb.toLocaleString("fr-FR") + " bougies affichées" + (nf > nb ? " sur " + nf.toLocaleString("fr-FR") + " en mémoire" : "") + " · " + li.length + " indicateur" + (li.length > 1 ? "s" : "") + (li.length ? " (" + li.join(", ") + ")" : "") + (li.length && c.indMs != null ? " · recalcul " + r1(c.indMs) + " ms" : "") + (R.cell[st.sym + " " + st.iv] ? " · " + r1(R.cell[st.sym + " " + st.iv]) + " ms pendant la mesure" : "")); });
+      const FS = G.feeds ? [...G.feeds.values()] : []; if (FS.length) { const tot = FS.reduce((a, f) => a + (f.bars ? f.bars.length : 0), 0); L.push("- Flux en mémoire : " + FS.length + " (" + tot.toLocaleString("fr-FR") + " bougies, " + FS.filter((f) => f.subs && f.subs.size).length + " affichés)"); }
+    }
+    if (hot.length) { L.push(""); L.push("TEMPS PAR TÂCHE (Graphique, pendant la mesure)"); hot.forEach(([k, v]) => L.push("- " + k + " : " + r1(v) + " ms")); }
+    if (inds.length) { L.push(""); L.push("TEMPS PAR INDICATEUR"); inds.slice(0, 10).forEach(([k, v]) => L.push("- " + k + " : " + r1(v) + " ms")); }
+    if (cells.length > 1) { L.push(""); L.push("TEMPS PAR GRAPHIQUE"); cells.slice(0, 8).forEach(([k, v]) => L.push("- " + k + " : " + r1(v) + " ms")); }
+    return L.join("\n");
+  }
+  function badge() {
+    const R = run; if (!R) return; let b = document.getElementById("dgRun");
+    if (!b) { b = document.createElement("div"); b.id = "dgRun"; b.className = "dg-run"; b.innerHTML = '<i></i><span></span><button type="button">Arrêter</button>'; b.querySelector("button").onclick = () => stop(true); document.body.appendChild(b); }
+    const left = Math.max(0, Math.ceil((DUR - (performance.now() - (R.t0 || performance.now()))) / 1000)); b.querySelector("span").textContent = "Mesure de fluidité… " + left + " s : fais ce qui rame";
+  }
+  function copy(t, btn) { const ok = () => { if (btn) { btn.textContent = "Copié ✓"; setTimeout(() => { btn.textContent = "Copier le rapport"; }, 1800); } };
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok, () => { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); ok(); } catch (e) { /* */ } a.remove(); }); }
+  function popup() {
+    if (!last || document.querySelector(".wn-ov.dg-ov")) return; const ov = document.createElement("div"); ov.className = "wn-ov dg-ov";
+    ov.innerHTML = `<div class="wn-box" role="dialog" aria-label="Rapport de fluidité" style="width:min(760px,100%)"><div class="wn-h"><div><div class="wn-k">Ça rame ?</div><div class="wn-t">Rapport de fluidité</div></div><button class="wn-x" title="Fermer">×</button></div>
+      <div class="wn-b"><textarea class="dg-rep" readonly spellcheck="false">${esc(last.text)}</textarea></div>
+      <div class="wn-f"><span class="hintd" style="margin:0">Copie-le et colle-le dans la conversation avec Claude.</span><div class="row2" style="margin:0"><button class="btn gray" data-dg="close">Fermer</button><button class="btn" data-dg="copy">Copier le rapport</button></div></div></div>`;
+    const close = () => { ov.remove(); document.removeEventListener("keydown", key, true); }, key = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }; // capture : avant les raccourcis du Graphique
+    ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".wn-x,[data-dg=close]")) close(); const c = e.target.closest("[data-dg=copy]"); if (c) copy(last.text, c); });
+    document.addEventListener("keydown", key, true); document.body.appendChild(ov);
+  }
+  function box() {
+    const b = document.getElementById("dgBody"); if (!b) return;
+    b.innerHTML = `<div class="dg"><b>Ça rame ?</b><p class="hintd" style="margin:4px 0 0">Lance la mesure, va sur la page qui rame et fais ce qui rame (glisser, zoomer, changer d'onglet…). Au bout de 10 secondes, le rapport s'ouvre, prêt à copier dans la conversation. Rien n'est envoyé.</p>
+      <div class="row2">${run ? `<button class="btn gray" data-dgb="stop">Arrêter la mesure</button>` : `<button class="btn gray" data-dgb="go">Lancer la mesure (10 s)</button>`}${last && !run ? `<button class="btn gray" data-dgb="see">Voir le dernier rapport (${last.at.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })})</button>` : ""}</div></div>`;
+    b.onclick = (e) => { const t = e.target.closest("[data-dgb]"); if (!t) return; const k = t.dataset.dgb; if (k === "go") start(); else if (k === "stop") stop(true); else if (k === "see") popup(); };
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", box); else box();
+  window.diagFluid = { start, stop: () => stop(false), last: () => last && last.text }; // tests
+})();
+
 /* ---------- Thème : Classique, Noir (défaut sur la version Mac), et thèmes signature Matrix / Wall Street / ICT épuré ; image de fond facultative (Noir) ---------- */
 (function(){
   const isMac = (window.desktop && window.desktop.platform === "darwin") || !!window.Capacitor || matchMedia("(max-width:760px)").matches;
@@ -15402,6 +15539,29 @@ function pineDef0(id, x) {
       const r = window.btIND.run(c, B.map((b) => [b[0], b[1], b[2], b[3], b[4], b[5]]), { ny: (t) => t + nyOff(t), inputs: Object.assign({}, x.inputs || {}, (inst && inst.inp) || {}), tfSec: ivSec(X.iv), tfName: ivLabel(X.iv), sym: X.sym, pv: X.spec.pv });
       return { _pine: r, _err: r.error || "" }; } };
 }
+/* v1.144.0 : en direct, un indicateur n'est recalculé que sur la fin. Calcul sur les W dernières bougies (4 000, ou 40 × sa plus grande longueur :
+   assez pour qu'une moyenne exponentielle, un RSI, un ATR… aient « oublié » leur point de départ), puis vérification : les 1 000 bougies qui
+   précèdent la partie changée doivent redonner exactement les valeurs d'avant (à 1e-9 près). Si oui, seule la fin est remplacée (sur place) ;
+   sinon (indicateur cumulé, ancrage plus ancien, dessins, données changées…) calcul complet, comme avant. Même résultat, ~6 × moins de calcul. */
+const IND_META = new WeakMap(); // résultat -> { B, n, t0 } : bougies sur lesquelles il a été calculé
+const IND_NOTAIL = new Set(["psar", "st", "obv", "ad", "pvt", "netvol"]); // état caché qui ne s'oublie pas, ou cumul depuis la 1re bougie
+function indTail(x, B, X, from, prev, n0) {
+  const d = indDef(x.t), n = B.length; if (!d || IND_NOTAIL.has(x.t) || !(from >= 1) || from > n0 || n < n0) return null;
+  const keys = Object.keys(prev); if (!keys.length) return null;
+  for (const k of keys) if (k !== "_col" && (k[0] === "_" || !(Array.isArray(prev[k]) || ArrayBuffer.isView(prev[k])) || prev[k].length !== n0)) return null; // courbes seulement
+  const I = indInputs(x), L = Math.max(0, ...(d.inp || []).filter((f) => f.t === "int").map((f) => +I[f.k] || 0)), W = Math.max(4000, 40 * L), s0 = n - W;
+  if (s0 < 1) return null; const c0 = Math.max(s0 + (W >> 1), from - 1000); if (c0 >= from) return null;
+  let r; try { r = d.calc(B.slice(s0), I, X, x) || {}; } catch (e) { return null; }
+  const same = (u, v) => u === v || (u !== u && v !== v) || (typeof u === "number" && typeof v === "number" && Math.abs(u - v) <= 1e-9 * Math.max(1, Math.abs(u)));
+  for (const k of Object.keys(r)) if (k !== "_col" && !(k in prev)) return null;
+  for (const k of keys) { if (k === "_col") continue; const a = prev[k], b = r[k]; if (!b || b.length !== n - s0) return null; for (let i = c0; i < from; i++) if (!same(a[i], b[i - s0])) return null; }
+  const C = prev._col, C2 = r._col; if (!C !== !C2) return null;
+  if (C) for (const k of Object.keys(C)) { const a = C[k], b = C2[k]; if (!b || !a || a.length !== n0 || b.length !== n - s0) return null; for (let i = c0; i < from; i++) if (a[i] !== b[i - s0]) return null; }
+  const put = (a, b) => { if (Array.isArray(a)) { a.length = from; for (let i = from; i < n; i++) a.push(b[i - s0]); return a; }
+    const o = a.length === n ? a : new a.constructor(n); if (o !== a) o.set(a.subarray(0, from)); for (let i = from; i < n; i++) o[i] = b[i - s0]; return o; };
+  for (const k of keys) if (k !== "_col") prev[k] = put(prev[k], r[k]);
+  if (C) for (const k of Object.keys(C)) C[k] = put(C[k], C2[k]);
+  return prev; }
 function indCompute(x, B, X) { // -> { plots: {k: Float64Array}, col: {k: [couleurs]}, ...primitives }
   const d = indDef(x.t); if (!d || !B.length) return {};
   try { return d.calc(B, indInputs(x), X, x) || {}; } catch (e) { console.error(e); return { _err: String(e.message || e) }; }
@@ -16026,7 +16186,7 @@ class Cell {
     if (this.st.type === "baseline" && B.length) { const vis = B.slice(-300); this.series.applyOptions({ baseValue: { type: "price", price: (Math.max(...vis.map((b) => b[2])) + Math.min(...vis.map((b) => b[3]))) / 2 } }); }
     this.series.setData(data);
     if (this.hlc) { this.hlc[0].setData(B.map((b, i) => ({ time: this.T[i], value: b[2] }))); this.hlc[1].setData(B.map((b, i) => ({ time: this.T[i], value: b[3] }))); }
-    { const t0 = performance.now(); this.inds(true); if (this.indMs == null) this.indMs = performance.now() - t0; } // v1.143.0 : coût de départ des indicateurs (indsLive)
+    this.indCalcMs = 0; this.inds(true); if (this.indMs == null) this.indMs = this.indCalcMs; // v1.143.0 : coût de départ des indicateurs (indsLive) ; v1.144.0 : calcul seul, sans la création des courbes
     this.prevCloseLine(); this.loadEvents(); this.loadTrades();
     this.panes.forEach((p) => p.anchor.setData(this.T.map((t) => ({ time: t })))); this.wsM = null; this.futWs();
     const n = B.length;
@@ -16064,6 +16224,8 @@ class Cell {
     this.indNeedT = this.DB[Math.max(0, Math.min(Math.floor(lr.from) - (IND_WIN >> 2), c0 - (n - c0)))][0]; // au moins 2 × plus large à chaque fois (pas de coût répété en remontant loin)
     if (this.indExtT) return; const go = () => { this.indExtT = 0; if (this.dead) return; if (uiBusy()) { this.indExtT = setTimeout(go, 300); return; } if (this.indWin(this.DB) < this.indS0) { this.inds(true); this.legend(); this.redraw(); } };
     this.indExtT = setTimeout(go, 0); }
+  indCalc(x, B, X, from) { const prev = this.R[x.id], m = prev && IND_META.get(prev), t0 = B.length ? B[0][0] : 0, c0 = performance.now(); // v1.144.0 : fin seulement si possible (indTail)
+    const r = (from != null && m && m.B === B && m.t0 === t0 && indTail(x, B, X, from, prev, m.n)) || indCompute(x, B, X); IND_META.set(r, { B, n: B.length, t0 }); this.indCalcMs = (this.indCalcMs || 0) + performance.now() - c0; return r; }
   indOff(x, d) { return x.hide || DS.hideInd || (d.intra && !ivIntra(this.st.iv)) || !indVisIv(x, this.st.iv); }
   indsLive(from) { this.indFrom = this.indFrom == null ? from : Math.min(this.indFrom, from); if (this.indT) return;
     const done = (t0, later) => { const d = performance.now() - t0; this.indMs = this.indMs == null ? d : this.indMs * 0.7 + d * 0.3; this.indAt = performance.now(); if (later) { this.legend(); this.redraw(); } };
@@ -16072,11 +16234,11 @@ class Cell {
       const wait = uiBusy() ? 250 : this.indMs > 12 ? (this.indAt || 0) + Math.min(10000, this.indMs * 8) - performance.now() : 0;
       if (wait > 0) { this.indT = setTimeout(() => run(true), Math.max(16, wait)); return; }
       if (!(this.indMs > 12)) { const t0 = performance.now(); this.inds(false, take()); done(t0, later); return; } // pas cher : en une fois, comme avant
-      const B = this.DB, n = B.length, last = B[n - 1], X = this.ctx(), list = this.st.inds.slice(), pre = new Map(); let k = 0, spent = 0;
+      const B = this.DB, n = B.length, last = B[n - 1], X = this.ctx(), list = this.st.inds.slice(), pre = new Map(), f0 = Math.max(0, Math.min(this.indFrom, n - 1)); let k = 0, spent = 0;
       const step = () => { this.indT = 0; if (this.dead) return;
         if (this.DB !== B || B.length !== n || B[n - 1] !== last) { this.indT = setTimeout(() => run(true), 0); return; } // nouvelles données entre deux tranches : on recommence
         if (uiBusy()) { this.indT = setTimeout(step, 250); return; }
-        const t0 = performance.now(); while (k < list.length && performance.now() - t0 < 12) { const x = list[k++], d = indDef(x.t); if (d && !this.indOff(x, d)) pre.set(x.id, indCompute(x, B, X)); }
+        const t0 = performance.now(); while (k < list.length && performance.now() - t0 < 12) { const x = list[k++], d = indDef(x.t); if (d && !this.indOff(x, d)) pre.set(x.id, this.indCalc(x, B, X, f0)); }
         spent += performance.now() - t0; if (k < list.length) { this.indT = setTimeout(step, 0); return; }
         const t1 = performance.now(); this.inds(false, take(), pre); done(t1 - spent, true); };
       step(); };
@@ -16125,7 +16287,7 @@ class Cell {
     if (full || this.indS0 == null) this.indS0 = this.indWin(B); const s0 = Math.min(this.indS0, B.length); // v1.143.0 : courbes tracées sur les IND_WIN dernières bougies (voir indWin)
     if (full) { this.hl.forEach(([s, l]) => { try { s.removePriceLine(l); } catch (e) { /* */ } }); this.hl = []; }
     for (const x of this.st.inds) {
-      const d = indDef(x.t); if (!d) continue; const r = this.indOff(x, d) ? {} : pre && pre.has(x.id) ? pre.get(x.id) : indCompute(x, B, X); this.R[x.id] = r;
+      const d = indDef(x.t); if (!d) continue; const r = this.indOff(x, d) ? {} : pre && pre.has(x.id) ? pre.get(x.id) : this.indCalc(x, B, X, full ? null : from); this.R[x.id] = r;
       if (r._err && full) toast(`Indicateur « ${d.sh} » : ${r._err}`, true);
       const pine = r._pine, ov = indOv(x, d, r), pane = ov ? this.main : this.paneFor(x.id); if (!ov) usedPanes.add(x.id);
       const plots = pine ? pine.plots.filter((p) => p.display !== "none" && p.display !== "data_window").map((p, k) => ({ k: "p" + k, n: p.title || "Plot " + (k + 1), c: p.color, w: p.lw, t: p.style === "hist" ? "hist" : p.style === "area" ? "area" : p.style === "circles" ? "dots" : p.style === "step" ? "step" : "line", data: p.data, colors: p.varCol ? p.colors : null, off: p.offset || 0 }))
@@ -19221,7 +19383,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

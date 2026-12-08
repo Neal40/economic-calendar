@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.144.0] — 2026-12-08
+### Ajouté
+- **« Ça rame ? » dans Paramètres › Profil › Application.** Un bouton lance une mesure de 10 secondes : pendant ce temps, va sur la page qui rame et fais ce qui rame (glisser, zoomer, changer d'onglet…). Le rapport s'ouvre ensuite, prêt à copier dans la conversation avec Claude : images par seconde, blocages, processeur et mémoire de l'app, carte graphique et accélération graphique, graphiques et indicateurs ouverts, et le temps pris par chaque tâche, chaque graphique et chaque indicateur. Rien n'est envoyé.
+
+### Amélioré
+- **Indicateurs en direct : seule la fin est recalculée.** À chaque mise à jour du prix, un indicateur est recalculé sur ses 4 000 dernières bougies environ au lieu de toutes, puis l'app vérifie que les 1 000 bougies d'avant redonnent exactement les mêmes valeurs. Si ce n'est pas le cas (indicateur cumulé, dessins…), il est recalculé en entier, comme avant. 82 des 98 indicateurs intégrés en profitent, avec des valeurs identiques.
+  - Sur ton onglet 15 / 5 / 3 / 1 min avec 1 an d'historique et 8 indicateurs : mise à jour des indicateurs d'un graphique de 11-30 ms à 5-7 ms, processeur au repos de 13 % à 10 %.
+
 ## [1.143.0] — 2026-12-07
 ### Corrigé
 - **Graphique : plus de lag quand tu fais glisser, zoomes ou passes la souris.** Ce n'était pas le préchargement des onglets. À chaque mise à jour du prix (chaque seconde), la bibliothèque des graphiques retraitait toutes les bougies de chaque graphique et de chaque indicateur. Avec « 1 an d'historique » en 1 minute (environ 400 000 bougies), ce travail prenait plus d'une seconde à chaque seconde : l'app n'avait plus le temps de suivre la souris. Maintenant, seule la dernière bougie est retraitée.
