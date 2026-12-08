@@ -1351,6 +1351,24 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 @media (max-width:900px){.exd-ebody{grid-template-columns:1fr}}
 @media (max-width:760px){#v-excalidraw .exd{height:calc(100dvh - 64px)}}
 @media (max-width:760px){#v-graphique .gr{height:calc(100dvh - 64px)}.gr-left,.gr-rstrip,.gr-rpanel,.gr-ictbar,.gr-mode span,.gr-tb span{display:none!important}.gr-top{overflow-x:auto}}
+/* v1.147.0 : Graphique sur téléphone, façon TradingView mobile (classe gr-mob posée par mobWire) */
+.gr-miv,.gr-mmore,.gr-mfab,.gr-mtools{display:none}
+.gr.gr-mob{height:calc(100dvh - 74px - env(safe-area-inset-bottom))!important}
+.gr-mob .gr-tabs,.gr-mob .gr-bot,.gr-mob .gr-favbar,.gr-mob .gr-sep,.gr-mob #grCmpBtn,.gr-mob .gr-ivs,.gr-mob #grIvMore,.gr-mob #grTplBtn,.gr-mob #grAlertBtn,.gr-mob #grReplayBtn,.gr-mob #grUndo,.gr-mob #grRedo,.gr-mob #grSetBtn,.gr-mob #grFullBtn,.gr-mob #grShotBtn,.gr-mob .gr-tvnav{display:none!important}
+.gr-mob .gr-top{height:48px;padding:calc(env(safe-area-inset-top)) 8px 0;gap:4px;overflow:visible;box-sizing:content-box}
+.gr-mob .gr-top .gr-tb{height:36px;border-radius:8px}
+.gr-mob .gr-top .gr-tb.gr-ic{width:38px}
+.gr-mob #grSymBtn{font-size:16px;padding:0 8px;gap:6px}.gr-mob #grSymBtn b{font-size:16px}
+.gr-mob .gr-miv{display:flex;font-weight:700;font-size:14px;padding:0 10px;background:var(--gh)}
+.gr-mob .gr-mmore{display:flex;font-size:20px;letter-spacing:1px}
+.gr-mob #grIndBtn{width:38px;justify-content:center;padding:0}
+.gr-mob .gr-mfab{display:flex;position:absolute;left:12px;bottom:40px;z-index:9;width:46px;height:46px;border-radius:50%;align-items:center;justify-content:center;border:1px solid var(--gl);background:var(--gp,#1e222d);color:var(--gt);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.gr-mob .gr-mfab svg{width:24px;height:24px}.gr-mob .gr-mfab.on{background:var(--ga,#2962ff);color:#fff;border-color:transparent}
+.gr-mob .gr-mtools:not([hidden]){display:flex;position:absolute;left:68px;right:8px;bottom:40px;z-index:9;height:46px;align-items:center;gap:2px;padding:0 6px;overflow-x:auto;scrollbar-width:none;border-radius:23px;border:1px solid var(--gl);background:var(--gp,#1e222d);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.gr-mob .gr-mtools::-webkit-scrollbar{display:none}
+.gr-mtb{flex:none;width:40px;height:36px;border:0;border-radius:10px;background:none;color:var(--gt);display:flex;align-items:center;justify-content:center}.gr-mtb svg{width:24px;height:24px}.gr-mtb.on{background:var(--ga,#2962ff);color:#fff}
+.gr-msep2{flex:none;width:1px;height:22px;background:var(--gl);margin:0 4px}
+.gr-mob .gr-qt{top:40px}
 
 /* ---------- Earnings tracker ---------- */
 .etk{border:1px solid #d9dce3;border-radius:10px;margin:0 0 8px;background:#fff}.etk summary{display:grid;grid-template-columns:110px 70px 1fr 120px 120px;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;font-size:13px;color:#1b1e25}
@@ -17254,6 +17272,7 @@ ROOT.innerHTML = `
 <div class="gr-tabs" id="grTabs"></div>
 <div class="gr-top" id="grTop">
   <button class="gr-tb gr-sym" id="grSymBtn" title="Recherche de symbole (tape directement le nom)">${ICO.search}<b id="grSymTxt">NQ</b></button>
+  <button class="gr-tb gr-miv" id="grMIv" title="Unité de temps">5m</button>
   <button class="gr-tb gr-ic" id="grCmpBtn" title="Comparer ou ajouter un symbole (+)">${ICO.plus}</button><i class="gr-sep"></i>
   <div class="gr-ivs" id="grIvs"></div><button class="gr-tb gr-dd" id="grIvMore" title="Unité de temps">${ICO.chev}</button><i class="gr-sep"></i>
   <button class="gr-tb gr-ic" id="grTypeBtn" title="Type de graphique"></button><i class="gr-sep"></i>
@@ -17264,6 +17283,7 @@ ROOT.innerHTML = `
   <div class="gr-tvnav" id="grTvNav"><button class="gr-tb gr-ic" data-tv="back" title="Page précédente">${ICO.back}</button><button class="gr-tb gr-ic" data-tv="fwd" title="Page suivante">${ICO.fwd}</button><button class="gr-tb gr-ic" data-tv="reload" title="Recharger">${ICO.reload}</button><button class="gr-tb gr-ic" data-tv="home" title="Graphique TradingView">${ICO.home}</button><button class="gr-tb gr-ic" data-tv="window" title="Ouvrir dans une fenêtre">${ICO.extl}</button><span class="gr-tvsrc" id="grTvSrc"></span></div>
   <div class="gr-ictbar" id="grIctBar"><button class="gr-tb gr-ic" id="grGridBtn" title="Disposition des graphiques">${ICO.layout}</button><button class="gr-tb gr-lay" id="grLayBtn" title="Mises en page"><span id="grLayName">Sans titre</span>${ICO.chev}</button><button class="gr-tb gr-ic" id="grSaveBtn" title="Enregistrer la mise en page (Ctrl+S)">${ICO.save}</button>
   <button class="gr-tb gr-ic" id="grSetBtn" title="Paramètres du graphique">${ICO.gear}</button><button class="gr-tb gr-ic" id="grFullBtn" title="Plein écran (Maj+F)">${ICO.full}</button><button class="gr-tb gr-ic" id="grShotBtn" title="Instantané (Ctrl+Alt+S)">${ICO.camera}</button></div>
+  <button class="gr-tb gr-ic gr-mmore" id="grMMore" title="Plus">⋯</button>
   <div class="gr-mode" id="grMode" hidden><button data-m="ict">${ICO.candles}<span>Graphique</span></button><button data-m="tv">${ICO.tv}<span>TradingView</span></button></div>
 </div>
 <div class="gr-body">
@@ -17443,6 +17463,7 @@ function applyIv(iv) { targets("iv").forEach((c) => c.setIv(iv)); refreshHeader(
 function refreshHeader() {
   const c = activeCell(); if (!c) return; $r("#grSymTxt").textContent = symCode(c.st.sym);
   $r("#grIvs").innerHTML = IVFAV.map((iv) => `<button class="gr-tb gr-iv${iv === c.st.iv ? " on" : ""}" data-iv="${iv}" title="${E(ivLabel(iv, true))}">${E(ivLabel(iv))}</button>`).join("") + (IVFAV.includes(c.st.iv) ? "" : `<button class="gr-tb gr-iv on" data-iv="${c.st.iv}">${E(ivLabel(c.st.iv))}</button>`);
+  { const mi = $r("#grMIv"); if (mi) mi.textContent = ivLabel(c.st.iv); }
   $r("#grTypeBtn").innerHTML = ICO[c.st.type] || ICO.candles; $r("#grTypeBtn").title = "Type de graphique : " + (CHART_TYPES.find((x) => x[0] === c.st.type) || ["", "Bougies"])[1];
   $r("#grUndo").disabled = !HIST.u.length; $r("#grRedo").disabled = !HIST.r.length;
   const L = LAYOUTS.find((x) => x.id === STATE.layoutId); $r("#grLayName").textContent = L ? L.name : "Sans titre";
@@ -19658,12 +19679,36 @@ function txTick() {
   if (b) b.textContent = `BUY +${TX.qty} @ ${ty}`; if (sl) sl.textContent = `SELL -${TX.qty} @ ${ty}`;
 }
 
+/* ---------- v1.147.0 : téléphone (app Android, écran ≤ 760 px) — interface façon TradingView mobile ----------
+   Barre du haut réduite (symbole, unité de temps, type, indicateurs, ⋯), graphique en plein écran, bouton crayon flottant
+   qui ouvre une barre d'outils de dessin horizontale en bas (#grMTools). Classe gr-mob sur ROOT. Rien ne change sur ordinateur. */
+const MOBQ = matchMedia("(max-width:760px)"), MTOOLS = ["cross", "trend", "hline", "hray", "vline", "rect", "fib", "long", "short", "text", "brush", "measure"];
+function mobRender() { const bar = $r("#grMTools"); if (!bar || bar.hidden) return;
+  bar.innerHTML = MTOOLS.filter((t) => ICO[t]).map((t) => `<button class="gr-mtb${(t === "cross" ? DS.tool === "cross" : DS.tool === t) ? " on" : ""}" data-mt="${t}" title="${E(T[t] ? T[t].n : t === "measure" ? "Règle" : "Curseur")}">${ICO[t]}</button>`).join("")
+    + `<i class="gr-msep2"></i><button class="gr-mtb${DS.mag ? " on" : ""}" data-ma="mag" title="Aimant">${ICO.magnet}</button><button class="gr-mtb" data-ma="undo" title="Annuler">${ICO.undo}</button><button class="gr-mtb" data-ma="del" title="Supprimer">${ICO.trash}</button>`; }
+function mobWire() { if (ROOT._mob) return; ROOT._mob = 1; const ctr = $r(".gr-center"); if (!ctr) return;
+  const fab = el("button", "gr-mfab", ICO.trend); fab.id = "grMDraw"; fab.title = "Outils de dessin"; const bar = el("div", "gr-mtools"); bar.id = "grMTools"; bar.hidden = true; ctr.append(fab, bar);
+  const apply = () => { ROOT.classList.toggle("gr-mob", MOBQ.matches); if (MOBQ.matches) CELLS.forEach((c) => { try { c.redraw(); } catch (e) { /* */ } }); };
+  try { MOBQ.addEventListener("change", apply); } catch (e) { /* */ } apply();
+  fab.onclick = () => { bar.hidden = !bar.hidden; fab.classList.toggle("on", !bar.hidden); if (bar.hidden && DS.tool !== "cross") setTool("cross"); mobRender(); };
+  bar.onclick = (e) => { const t = e.target.closest("[data-mt]"), a = e.target.closest("[data-ma]");
+    if (t) { const k = t.dataset.mt; setTool(k === "cross" || DS.tool === k ? "cross" : k); }
+    if (a) { const k = a.dataset.ma; if (k === "mag") { DS.mag = DS.mag ? 0 : 1; LS.set("gr-mag", DS.mag); refreshTools(); } if (k === "undo") undoRedo(false);
+      if (k === "del") { if (selD() || TSEL.size) deleteSel(); else menuAt(a, [{ t: "Supprimer tous les dessins de " + undOf(activeCell().st.sym), f: () => removeAllDrawings(activeCell().st.sym) }]); } }
+    mobRender(); };
+  $r("#grMIv").onclick = (e) => ivMenu(e.currentTarget);
+  $r("#grMMore").onclick = (e) => menuAt(e.currentTarget, [
+    { t: "Annuler", f: () => undoRedo(false) }, { t: "Rétablir", f: () => undoRedo(true) }, "-",
+    { t: "Créer une alerte", f: () => $r("#grAlertBtn").click() }, { t: "Replay", f: () => $r("#grReplayBtn").click() }, { t: "Modèles d'indicateurs", f: () => $r("#grTplBtn").click() }, "-",
+    { t: "Télécharger l'image", f: () => shot(false) }, { t: "Paramètres du graphique", f: () => openSettings() }]);
+  const _rt = refreshTools; refreshTools = function () { _rt(); mobRender(); }; }
+
 /* ---------- démarrage (à la première ouverture de la page) ---------- */
 let booted = false;
 function boot() {
   if (booted) return; booted = true; if (STATE.mode === "tv") STATE.mode = "ict"; // v1.97 : bouton TradingView retiré (mode Graphique seulement)
   ROOT.classList.toggle("light", PR.theme === "light"); ROOT.style.setProperty("--grbg", PR.bg); ROOT.classList.toggle("tv", STATE.mode === "tv");
-  buildLeft(); renderStrip(); renderGrid(); tabsWire(); respWire(); renderPine(); renderTvSrc(); refreshPanels(); renderPaperP(); if (STATE.mode === "tv") tvOpen();
+  buildLeft(); renderStrip(); renderGrid(); tabsWire(); respWire(); mobWire(); renderPine(); renderTvSrc(); refreshPanels(); renderPaperP(); if (STATE.mode === "tv") tvOpen();
   setInterval(clockTick, 1000); liveLoop();
 }
 function onView() { document.body.classList.toggle("on-gr", viewOn()); if (viewOn()) { boot(); if (STATE.mode === "tv") tvOpen(); else CELLS.forEach((c) => c.redraw()); liveLoop(); } else { tvClose(); closeMenu(); } }
@@ -20177,6 +20222,12 @@ window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed,
   .day{min-height:0!important}
   .day.out{display:none}
   .fjwrap{height:calc(100dvh - 190px)}
+  /* v1.147.0 : app Android = 4 pages, pas de menu latéral ; News FinancialJuice en plein écran */
+  body.cap-and .app .side,body.cap-and #mback{display:none!important}
+  body.cap-and #v-financialjuice .page{padding:calc(8px + env(safe-area-inset-top)) 8px 8px!important}
+  body.cap-and #v-financialjuice h2,body.cap-and #v-financialjuice .lead,body.cap-and #v-financialjuice .hintd{display:none}
+  body.cap-and #v-financialjuice .fjwrap{height:calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0;border-radius:12px}
+  body.cap-and #v-saison .page h2{font-size:22px}body.cap-and #v-saison .page .lead{display:none}
 }
 </style>
 <nav id="mtabs" aria-label="Navigation">
@@ -20191,8 +20242,19 @@ window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed,
 /* ---------- Téléphone : onglets du bas + tiroir de menu ---------- */
 (function(){
   const tabs = document.getElementById("mtabs"), back = document.getElementById("mback"), b = document.body;
+  /* v1.147.0 : app Android (Capacitor, ou ?app=android pour tester) = seulement Calendrier, News FinancialJuice, Saisonnalité et Graphique, sans menu latéral */
+  const AND = !!window.Capacitor || /[?&]app=android\b/.test(location.search), ONLY = ["calendrier", "financialjuice", "saison", "graphique"];
+  if (AND) { b.classList.add("cap-and");
+    const ic = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+    tabs.innerHTML = [["calendrier", "Calendrier", '<path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/>'],
+      ["financialjuice", "News", '<path d="M4 4h13v16H6a2 2 0 0 1-2-2Z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>'],
+      ["saison", "Saisonnalité", '<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-6"/>'],
+      ["graphique", "Graphique", '<path d="M9 4v3M9 17v3M15 7v3M15 18v2"/><rect x="7" y="7" width="4" height="10" rx="1"/><rect x="13" y="10" width="4" height="8" rx="1"/>']]
+      .map(([v, n, d]) => `<button data-mt="${v}">${ic(d)}<span>${n}</span></button>`).join("");
+    const keep = () => { const v = (location.hash.slice(1) || "calendrier").split("/")[0]; if (!ONLY.includes(v)) { history.replaceState(null, "", "#calendrier"); go("calendrier"); } };
+    addEventListener("hashchange", keep); setTimeout(keep, 0); }
   const ACC = ["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu"];
-  const mark = () => { const v = location.hash.slice(1) || "calendrier"; tabs.querySelectorAll("button").forEach((x) => { const t = x.dataset.mt; x.classList.toggle("on", t === v || (t === "comptes" && ACC.includes(v)) || (t === "plus" && !["calendrier","journal","review"].concat(ACC).includes(v))); }); };
+  const mark = () => { const v = (location.hash.slice(1) || "calendrier").split("/")[0]; if (AND) { tabs.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.mt === v)); return; }  tabs.querySelectorAll("button").forEach((x) => { const t = x.dataset.mt; x.classList.toggle("on", t === v || (t === "comptes" && ACC.includes(v)) || (t === "plus" && !["calendrier","journal","review"].concat(ACC).includes(v))); }); };
   tabs.addEventListener("click", (e) => { const x = e.target.closest("button"); if (!x) return; const t = x.dataset.mt;
     if (t === "plus") { b.classList.toggle("mdrawer"); return; } b.classList.remove("mdrawer"); go(t); mark(); });
   back.addEventListener("click", () => b.classList.remove("mdrawer"));

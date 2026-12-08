@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.147.0] — 2026-12-08
+### Modifié
+- App Android : l'app se concentre sur quatre pages, avec une barre d'onglets en bas : **Calendrier**, **News** (FinancialJuice en plein écran), **Saisonnalité** et **Graphique**. Le menu latéral et les autres pages ne s'affichent plus sur le téléphone.
+- Graphique sur téléphone, façon TradingView mobile : barre du haut réduite (symbole, unité de temps, type de graphique, indicateurs, menu ⋯ avec annuler / rétablir, alerte, replay, capture et paramètres) et graphique en plein écran. Un **bouton crayon** en bas à gauche ouvre une barre d'outils de dessin (curseur, tendance, ligne horizontale, rayon, verticale, rectangle, Fibonacci, position longue / courte, texte, pinceau, règle, aimant, annuler, supprimer). Rien ne change sur ordinateur.
+
 ## [1.146.1] — 2026-12-08
 ### Modifié
 - Graphique et Backtesteur : quand un outil de dessin est choisi, un **clic droit sur le graphique désélectionne l'outil** (et annule le dessin commencé), comme sur TradingView, au lieu d'ouvrir le menu. Un second clic droit ouvre le menu habituel.
