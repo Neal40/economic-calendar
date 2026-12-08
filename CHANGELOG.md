@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.146.1] — 2026-12-08
+### Modifié
+- Graphique et Backtesteur : quand un outil de dessin est choisi, un **clic droit sur le graphique désélectionne l'outil** (et annule le dessin commencé), comme sur TradingView, au lieu d'ouvrir le menu. Un second clic droit ouvre le menu habituel.
+
 ## [1.146.0] — 2026-12-08
 ### Ajouté
 - **Alertes sur ton téléphone.** Dans Paramètres › Profil › Alertes sur le téléphone, choisis l'appli gratuite ntfy (iPhone et Android) ou un salon Discord. Tu reçois alors, même loin du PC (l'app doit rester ouverte) :

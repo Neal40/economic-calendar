@@ -12552,7 +12552,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
         else { mv.forEach((s) => delete s.folder); shapes.push(...mv); } }
       dragIds = dragF = null; saveDrawings();
     };
-    $("btWrap").addEventListener("contextmenu", (e) => { if (tool !== "cross") return; const { x, y } = pos(e), h = hit(x, y); if (!h) return; e.preventDefault(); e.stopPropagation(); sel = h.s; msel = new Set([h.s.id]); tree(); ctxMenu(e.clientX, e.clientY); }, true);
+    $("btWrap").addEventListener("contextmenu", (e) => { if (tool !== "cross") { /* v1.146.1 : clic droit avec un outil choisi = l'outil est désélectionné (dessin en cours annulé), comme TradingView */ e.preventDefault(); e.stopPropagation(); setTool(cursorMode); return; } const { x, y } = pos(e), h = hit(x, y); if (!h) return; e.preventDefault(); e.stopPropagation(); sel = h.s; msel = new Set([h.s.id]); tree(); ctxMenu(e.clientX, e.clientY); }, true);
     // panneau d'ordres (simulé, uniquement sur le compte démo du backtesteur)
     $("oBuy").onclick = () => order(1); $("oSell").onclick = () => order(-1);
     $("oFlat").onclick = () => { if (S.raw.length) { flatten("Flatten"); draw(); ui(); } };
@@ -16938,7 +16938,9 @@ function gapMenu(pb, c, x, y) { const f = fmtPx;
     { t: "Les deux", f: () => gapMake(pb, c, "both") }]); }
 Cell.prototype.zoomBox = function (end) { let z = this.el.querySelector(".gr-zoom"); if (end || !DS.zoom) { if (z) z.remove(); return; } if (!z) { z = el("div", "gr-zoom"); this.main.host.append(z); } const a = DS.zoom; z.style.cssText = `left:${Math.min(a.x0, a.x1)}px;top:0;width:${Math.abs(a.x1 - a.x0)}px;height:100%`; };
 Cell.prototype.ctxMenu = function (e) {
-  const { x, y } = this.evPos(e), G = this.geo(); stopEv(e); if (DS.creating) { cancelCreate(); return; }
+  const { x, y } = this.evPos(e), G = this.geo(); stopEv(e);
+  /* v1.146.1 : clic droit avec un outil de dessin choisi = l'outil est désélectionné (et le dessin en cours annulé), comme TradingView */
+  if (DS.creating || DS.tool !== "cross") { if (DS.creating) cancelCreate(); setTool(["cross", "dot", "arrow"].includes(DS.cursor) ? DS.cursor : "cross"); return; }
   const onPlot = this.inPlot(x, y, G), h = onPlot ? this.hit(x, y) : null, price = G.p(y), sp = this.spec;
   if (h) { selectD(h.d, this); return drawMenu(h.d, this, e.clientX, e.clientY); }
   if (!onPlot) return scaleMenu(this, e.clientX, e.clientY);
