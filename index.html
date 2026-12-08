@@ -2786,6 +2786,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <button id="dataBtn">Sauvegarde / Import</button>
 </div>
 
+<div id="mcal"></div>
 <div class="wrap"><div class="poster" id="poster">
   <div class="head">
     <div>
@@ -3617,7 +3618,48 @@ function renderFocus(){
   document.getElementById("foot").innerHTML=footHTML(footNotes);
 }
 
+/* ---------- v1.149.0 : Calendrier sur téléphone (≤ 760 px, app Android) = agenda du mois ----------
+   Barre du mois collante, bande des jours (lun. → ven.) avec le nombre de news rouges, filtres en pastilles, puis une section par jour
+   (heure de New York en 24 h, barre de couleur de l'impact, earnings regroupés). Toucher un jour = éditeur du jour habituel. #mcal, rendu par renderM(). */
+const MJ=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."], MJL=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"], MMC=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const m24=t=>{ const x=/(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(t||""); if(!x) return /all day/i.test(t||"")?"Journée":/tentative/i.test(t||"")?"À confirmer":(t||"—"); return String(+x[1]%12+(x[3].toUpperCase()==="PM"?12:0)).padStart(2,"0")+":"+x[2]; };
+let mSel=null;
+function renderM(){
+  const box=document.getElementById("mcal"); if(!box||!matchMedia("(max-width:760px)").matches) return;
+  const y=cur.getFullYear(), m=cur.getMonth(), today=nyToday(), days=[];
+  for(let d=D(y,m,1); d.getMonth()===m; d=addD(d,1)) if(d.getDay()>0&&d.getDay()<6) days.push(d);
+  const keys=days.map(iso); if(!keys.includes(mSel)) mSel=keys.includes(today)?today:null;
+  const chips=[["high","High"],["med","Medium"],["low","Low"],["earn","Earnings"]].map(([f,n])=>`<button class="mc-f${filt[f]?" on":""}" data-mf="${f}">${f==="earn"?"☾":`<i class="dot ${f}"></i>`}${n}</button>`).join("");
+  const strip=days.map(d=>{ const k=iso(d), hi=(S.events[k]||[]).filter(e=>e.k==="ev"&&e.i==="high").length, info=dayInfo(d);
+    return `<button class="mc-d${k===today?" tdy":""}${k===mSel?" sel":""}${k<today?" past":""}${info.st==="closed"?" cl":""}" data-mk="${k}"><small>${MJ[d.getDay()]}</small><b>${d.getDate()}</b><i>${hi?"●".repeat(Math.min(3,hi)):""}</i></button>`; }).join("");
+  let list="", wkSeen=null;
+  days.forEach(d=>{ const info=dayInfo(d), raw=S.events[info.k]||[], he=holEv(info,raw), evs=(he?[he]:[]).concat(raw).filter(evShow);
+    const mon=addD(d,-((d.getDay()+6)%7)), mk=iso(mon);
+    if(mk!==wkSeen){ wkSeen=mk; const wd=[0,1,2,3,4].map(i=>addD(mon,i)), wk=iso(wd[0])+(wd[0].getMonth()===m?"":"@"+m), ov=S.weeks[wk]||{}, au=autoWeek(wd,m);
+      list+=`<div class="mc-wk"><b>${esc(ov.l||au.l)}</b><span>${esc(ov.s!==undefined&&ov.s!==""?ov.s:au.s)}</span></div>`; }
+    const news=evs.filter(e=>e.k==="ev"), earn=evs.filter(e=>e.k!=="ev"), byK={};
+    earn.forEach(e=>(byK[e.k]=byK[e.k]||[]).push(e.n));
+    let body=news.map(e=>`<div class="mc-e ${e.i||"low"}"><span class="mc-t">${esc(m24(e.t))}</span><span class="mc-n">${esc(e.n)}</span></div>`).join("");
+    body+=["pre","after","tbd"].filter(k=>byK[k]).map(k=>`<div class="mc-e earn"><span class="mc-t">${earnIc(k)} ${k==="after"?"Clôture":k==="pre"?"Ouverture":"À conf."}</span><span class="mc-n">${esc(byK[k].join(" · "))}</span></div>`).join("");
+    if(info.note) body+=`<div class="mc-note">${esc(info.note)}</div>`;
+    if(!body) body=`<div class="mc-none">Pas de news</div>`;
+    list+=`<section class="mc-day${info.k===today?" tdy":""}${info.k<today?" past":""}" id="mcd-${info.k}" data-mk="${info.k}"><div class="mc-dh"><span>${MJL[d.getDay()]} ${d.getDate()} ${MMC[m]}</span>${info.k===today?'<em>Aujourd\'hui</em>':""}${stBadge(info.st)}</div>${body}</section>`; });
+  box.innerHTML=`<div class="mc-top"><div class="mc-nav"><button data-mn="-1" aria-label="Mois précédent">‹</button><b>${MFR[m]} ${y}</b><button data-mn="1" aria-label="Mois suivant">›</button><button class="mc-today" data-mn="0">Aujourd'hui</button></div>
+    <div class="mc-strip">${strip}</div><div class="mc-fs">${chips}</div></div><div class="mc-list">${list}</div><div class="mc-src">${esc(document.getElementById("src")?document.getElementById("src").textContent:"")} · heures de New York</div>`;
+  const sel=box.querySelector(".mc-d.sel,.mc-d.tdy"); if(sel) sel.scrollIntoView({inline:"center",block:"nearest"});
+}
+document.getElementById("mcal").addEventListener("click",e=>{
+  const n=e.target.closest("[data-mn]"); if(n){ const v=+n.dataset.mn; if(v) cur=D(cur.getFullYear(),cur.getMonth()+v,1); else { const t=nyDate(); cur=D(t.getFullYear(),t.getMonth(),1); mSel=nyToday(); } render(); if(!v) setTimeout(mScroll,50); else document.querySelector("#v-calendrier").scrollTop=0; return; }
+  const f=e.target.closest("[data-mf]"); if(f){ filt[f.dataset.mf]=!filt[f.dataset.mf]; try{localStorage.setItem("econcal-filt",JSON.stringify(filt))}catch(x){} render(); return; }
+  const d=e.target.closest(".mc-d[data-mk]"); if(d){ mSel=d.dataset.mk; document.querySelectorAll("#mcal .mc-d").forEach(x=>x.classList.toggle("sel",x===d)); mScroll(); return; }
+  const s=e.target.closest(".mc-day[data-mk]"); if(s){ const t=document.createElement("div"); t.className="day"; t.dataset.d=s.dataset.mk; document.getElementById("grid").append(t); t.click(); t.remove(); }
+});
+function mScroll(){ const el=mSel&&document.getElementById("mcd-"+mSel), top=document.querySelector("#mcal .mc-top"); if(!el) return; const sc=el.closest(".main")||document.scrollingElement;
+  const y=el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-(top?top.offsetHeight:0)-6; sc.scrollTo({top:y,behavior:"smooth"}); }
+matchMedia("(max-width:760px)").addEventListener("change",()=>render());
+
 function render(){
+  try{ renderM(); }catch(e){ console.error(e); }
   const y=cur.getFullYear(), m=cur.getMonth();
   const wkm=calView==="week";
   document.getElementById("vMonth").classList.toggle("on",!wkm); document.getElementById("vWeek").classList.toggle("on",wkm);
@@ -20265,7 +20307,7 @@ window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed,
 </script>
 <style>
 /* ---------- Téléphone (≤ 760 px, app Android) : barre d'onglets en bas, menu en tiroir, pages sur une colonne ---------- */
-#mtabs,#mback{display:none}
+#mtabs,#mback,#mcal{display:none}
 @media (max-width:760px){
   html,body{overscroll-behavior:none}
   .app{height:100dvh}
@@ -20305,6 +20347,37 @@ window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed,
   .day{min-height:0!important}
   .day.out{display:none}
   .fjwrap{height:calc(100dvh - 190px)}
+  /* v1.149.0 : calendrier = agenda #mcal (renderM), l'affiche du mois et sa barre sont masquées */
+  #v-calendrier>.bar,#v-calendrier>.wrap{display:none!important}
+  #mcal{display:block;padding:0 0 12px;color:var(--mc-ink,#e9e9ee);--mc-bg:#0b0b0d;--mc-card:#141418;--mc-line:rgba(255,255,255,.08);--mc-mute:#8b8d98}
+  body:not(.noir):not(.thx) #mcal{--mc-ink:#1d1d1f;--mc-bg:#f5f5f7;--mc-card:#fff;--mc-line:rgba(0,0,0,.08);--mc-mute:#6e6e73}
+  .mc-top{position:sticky;top:0;z-index:5;background:var(--mc-bg);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--mc-line)}
+  .mc-nav{display:flex;align-items:center;gap:6px}
+  .mc-nav b{flex:1;text-align:center;font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .mc-nav button{border:0;background:var(--mc-card);color:inherit;height:36px;min-width:36px;border-radius:10px;font-size:22px;line-height:1;font-family:inherit}
+  .mc-nav .mc-today{font-size:13px;font-weight:600;padding:0 12px}
+  .mc-strip{display:flex;gap:6px;overflow-x:auto;margin:10px -12px 0;padding:0 12px;scrollbar-width:none}.mc-strip::-webkit-scrollbar{display:none}
+  .mc-d{flex:none;width:46px;padding:6px 0 4px;border:1px solid var(--mc-line);border-radius:12px;background:var(--mc-card);color:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit}
+  .mc-d small{font-size:10.5px;color:var(--mc-mute);text-transform:uppercase}.mc-d b{font-size:17px}.mc-d i{font-style:normal;font-size:7px;color:#e5484d;height:9px;letter-spacing:1px}
+  .mc-d.past{opacity:.5}.mc-d.cl b{text-decoration:line-through}
+  .mc-d.tdy{border-color:#3b82f6}.mc-d.sel{background:#3b82f6;border-color:#3b82f6;color:#fff;opacity:1}.mc-d.sel small,.mc-d.sel i{color:#fff}
+  .mc-fs{display:flex;gap:6px;overflow-x:auto;margin:10px -12px 0;padding:0 12px;scrollbar-width:none}.mc-fs::-webkit-scrollbar{display:none}
+  .mc-f{flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--mc-line);background:none;color:var(--mc-mute);font-size:13px;font-family:inherit}
+  .mc-f.on{background:var(--mc-card);color:inherit;border-color:transparent}.mc-f .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .mc-list{padding:4px 12px 0}
+  .mc-wk{display:flex;align-items:baseline;gap:8px;margin:16px 2px 6px;font-size:12px;color:var(--mc-mute);text-transform:uppercase;letter-spacing:.06em}.mc-wk b{color:inherit;font-weight:700}.mc-wk span{text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mc-day{background:var(--mc-card);border:1px solid var(--mc-line);border-radius:14px;padding:10px 12px;margin-bottom:8px;scroll-margin-top:170px}
+  .mc-day.past{opacity:.55}.mc-day.tdy{border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f6 inset}
+  .mc-dh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-bottom:4px}.mc-dh em{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#3b82f6;border-radius:6px;padding:2px 6px}.mc-dh .badge{position:static;margin:0}
+  .mc-e{display:flex;gap:10px;align-items:flex-start;padding:7px 0 7px 10px;border-left:3px solid var(--mc-line);margin:4px 0;font-size:14px;line-height:1.3}
+  .mc-e.high{border-left-color:#e5484d}.mc-e.med{border-left-color:#f08c2a}.mc-e.low{border-left-color:#e6b422}.mc-e.hol{border-left-color:#8b8d98}.mc-e.earn{border-left-color:#6e56cf}
+  .mc-e.high .mc-n{font-weight:700}.mc-e.low{color:var(--mc-mute)}
+  .mc-t{flex:none;width:76px;font-variant-numeric:tabular-nums;color:var(--mc-mute);font-size:13px}.mc-n{flex:1;min-width:0}
+  .mc-note{margin-top:6px;font-size:13px;color:#ff5a5f;white-space:pre-wrap}.mc-none{font-size:13px;color:var(--mc-mute);padding:4px 0}
+  .mc-src{font-size:11px;color:var(--mc-mute);text-align:center;padding:10px 16px 0}
+  #ovDay .modal{width:calc(100vw - 16px)!important;max-width:none!important;padding:16px 12px!important;box-sizing:border-box}
+  #rows .row{grid-template-columns:84px 1fr 1fr 32px;grid-template-areas:"t i k x" "n n n n";row-gap:4px;padding-bottom:8px;border-bottom:1px solid rgba(128,128,128,.18)}
+  #rows .row .rt{grid-area:t;min-width:0}#rows .row .ri{grid-area:i;min-width:0}#rows .row .rk{grid-area:k;min-width:0}#rows .row button{grid-area:x}#rows .row .rn{grid-area:n;min-width:0}
   /* v1.147.0 : app Android = 4 pages, pas de menu latéral ; News FinancialJuice en plein écran */
   body.cap-and .app .side,body.cap-and #mback{display:none!important}
   body.cap-and #v-financialjuice .page{padding:calc(8px + env(safe-area-inset-top)) 8px 8px!important}

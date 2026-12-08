@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.149.0] — 2026-12-08
+### Modifié
+- Calendrier sur téléphone (app Android et petits écrans) : nouvel **agenda du mois** à la place de l'affiche. En haut, une barre qui reste visible avec le mois, ‹ › et « Aujourd'hui », la bande des jours (un point rouge par news à fort impact ; toucher un jour y descend) et les filtres High / Medium / Low / Earnings. En dessous, une carte par jour avec les heures de New York en 24 h, une barre de couleur selon l'impact, les earnings regroupés et le thème de la semaine (« NFP week »…). Toucher un jour ouvre son éditeur, maintenant lisible sur téléphone. L'affiche avec le nom et le logo du profil n'est plus affichée sur téléphone ; sur ordinateur, rien ne change.
+
 ## [1.148.0] — 2026-12-08
 ### Ajouté
 - **SMT entre deux actifs dans tes scripts Pine (page Graphique).** `request.security` peut maintenant lire un autre actif que celui du graphique : l'app charge ses bougies depuis le même flux (TopstepX, TradingView ou Forex Factory), à la même unité de temps, et les suit en direct comme en replay. Un indicateur comme « BL Toolkit » trace donc ses SMT NQ ↔ ES sur un seul graphique, au lieu de renvoyer « NaN ».
