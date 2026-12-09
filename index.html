@@ -18664,8 +18664,9 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
   const bkRows = () => { if (!bsp) return ""; const und = undOf(s), key = ctOfCode(und, bcode); if (!key) return ""; const L = ctBackups(und), cur = L.find((b) => b.key === key);
     const mine = (DRAW[und] || []).some((d) => !d.bk), head = cur ? `${bkOne(cur)} · <a href="#" data-ctbk="1">Mettre à jour</a>` : mine ? `<a href="#" data-ctbk="1">Copier mes dessins sur ${E(symCode(key))}</a>` : "";
     const more = L.filter((b) => b.key !== key).slice(0, 3).map(bkOne); return head || more.length ? row("Copie de secours", [head].concat(more).filter(Boolean).join("<br>")) : ""; };
-  const ctRows = () => { const L = (DRAW[undOf(s)] || []).filter((d) => d.bk), by = new Map(); L.forEach((d) => { const x = by.get(d.bk.u) || { n: 0, at: 0 }; x.n++; x.at = Math.max(x.at, d.bk.at || 0); by.set(d.bk.u, x); });
-    return [...by].map(([u, x]) => row("Copie de secours", `${x.n} dessin${x.n > 1 ? "s" : ""} de ${E(undName(u))} · ${E(when(x.at))}`)).join(""); };
+  const ctRows = () => { const L = (DRAW[undOf(s)] || []).filter((d) => d.bk), by = new Map(); L.forEach((d) => { const x = by.get(d.bk.u) || { n: 0, at: 0, v: 0 }; x.n++; if (c.syncOk(d)) x.v++; x.at = Math.max(x.at, d.bk.at || 0); by.set(d.bk.u, x); });
+    // v1.156.2 : les copies suivent les mises en page de leurs dessins : combien sont dans celle-ci
+    return [...by].map(([u, x]) => row("Copie de secours", `${x.n} dessin${x.n > 1 ? "s" : ""} de ${E(undName(u))} · ${E(when(x.at))}<br><small>${x.v} dans cette mise en page</small>`)).join(""); };
   const rollRows = () => { if (sp.src !== "tsx" || !sp.q) return ""; const lr = lastRoll(sp), und = undOf(s), rs = (LS.get("gr-rollshift", {}) || {})[und];
     if (!lr || NOW() - lr.t > 21 * 86400 || !(DRAW[und] || []).length) return "";
     return rs && rs.t === lr.t ? row("Dessins", `décalés de ${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))} <a href="#" data-rollundo="1">Annuler</a>`) : row("Dessins", `<a href="#" data-rollshift="1">Décaler de l'écart ${E(lr.from)} → ${E(lr.to)}…</a>`); };
@@ -18725,15 +18726,31 @@ function ctBackup(und, code, o = {}) {
   const key = ctOfCode(und, code); if (!key) return null;
   const sh = o.unshift && Array.isArray(o.unshift.ids) ? new Set(o.unshift.ids) : null, at = Date.now(), lim = o.before ? o.before * 1000 : Infinity, G = dGroups(und), gmap = new Map();
   const copies = (DRAW[und] || []).filter((d) => !d.bk && (!d.at || d.at < lim || (sh && sh.has(d.id)))).map((d) => {
-    const c2 = JSON.parse(JSON.stringify(d)); c2.id = uid(); c2.sym = key; c2.bk = { u: und, c: code, id: d.id, at }; c2.sync = "global"; delete c2.lays; if (c2.s) { c2.s._sync = "global"; delete c2.s._lays; }
+    const c2 = JSON.parse(JSON.stringify(d)); c2.id = uid(); c2.sym = key; c2.bk = { u: und, c: code, id: d.id, at, ly: 1 }; // v1.156.2 : synchro du dessin gardée telle quelle (sync / lay / lays / cell)
     if (sh && sh.has(d.id)) (c2.p || []).forEach((q) => { if (q && fin(q.p)) q.p = +(q.p - o.unshift.S).toFixed(8); });
-    if (d.grp) { if (!gmap.has(d.grp)) { const g = G.find((x) => x.id === d.grp); gmap.set(d.grp, g ? Object.assign(JSON.parse(JSON.stringify(g)), { id: uid(), sync: "global", bk: und }) : null); }
+    if (d.grp) { if (!gmap.has(d.grp)) { const g = G.find((x) => x.id === d.grp); gmap.set(d.grp, g ? Object.assign(JSON.parse(JSON.stringify(g)), { id: uid(), bk: und, bkg: g.id }) : null); }
       const g2 = gmap.get(d.grp); if (g2) c2.grp = g2.id; else delete c2.grp; }
     return c2; });
   snap(); DRAW[key] = (DRAW[key] || []).filter((d) => !(d.bk && d.bk.u === und)).concat(copies);
-  dGroupsSet(key, dGroups(key).filter((g) => g.bk !== und).concat([...gmap.values()].filter(Boolean).map((g) => { delete g.lays; return g; })));
+  dGroupsSet(key, dGroups(key).filter((g) => g.bk !== und).concat([...gmap.values()].filter(Boolean)));
   saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); return { key, n: copies.length };
 }
+/* v1.156.2 : une copie de secours suit les mises en page comme son dessin d'origine (synchro « ce graphique », « la mise en page », « mises en page choisies »
+   ou « globale », avec sa mise en page / son onglet et son graphique) : un tracé fait dans la mise en page « Prévisions » n'apparaît sur NQZ2026 que dans « Prévisions ».
+   Les copies faites en v1.155.0 / v1.156.x étaient en synchro globale (visibles partout) : elles reprennent une fois la synchro de leur dessin d'origine (bk.ly),
+   et leurs dossiers celle du dossier d'origine (bkg). Dessin d'origine supprimé depuis : copie laissée telle quelle. */
+const cpJ = (v) => JSON.parse(JSON.stringify(v)), setOrDel = (o, k, v) => { if (v === undefined) delete o[k]; else o[k] = cpJ(v); };
+function ctBkLayFix() { let n = 0; const gm = new Map(); // contrat -> Map(id du dossier copié -> { u, id du dossier d'origine })
+  Object.keys(DRAW).forEach((k) => { if (!k.startsWith("TV:") || !Array.isArray(DRAW[k])) return;
+    DRAW[k].forEach((d) => { if (!d.bk || d.bk.ly) return; d.bk.ly = 1; n++; const o = (DRAW[d.bk.u] || []).find((x) => x.id === d.bk.id); if (!o) return;
+      ["sync", "lay", "lays", "cell"].forEach((q) => setOrDel(d, q, o[q])); if (d.s && o.s) ["_sync", "_lays"].forEach((q) => setOrDel(d.s, q, o.s[q]));
+      if (d.grp && o.grp) { const M = gm.get(k) || new Map(); gm.set(k, M); if (!M.has(d.grp)) M.set(d.grp, { u: d.bk.u, id: o.grp }); } }); });
+  if (!n) return 0; LS.set("gr-draw", DRAW);
+  Object.keys(DRAW).forEach((k) => { if (!k.startsWith("TV:")) return; const L = dGroups(k), M = gm.get(k) || new Map(); let ch = false;
+    L.forEach((g) => { if (!g.bk || g.bkg) return; const m = M.get(g.id), og = m ? dGroups(m.u).find((x) => x.id === m.id) : null; ch = true;
+      if (og) { ["sync", "lays", "lay"].forEach((q) => setOrDel(g, q, og[q])); g.bkg = og.id; } else if (g.sync === "global") delete g.sync; }); // dossier d'origine introuvable : plus affiché partout s'il est vide
+    if (ch) dGroupsSet(k, L); });
+  return n; }
 /** v1.156.1 : actif TopstepX trimestriel d'un symbole : NQ lui-même, ou NQ1! / MNQ1! de TradingView (mêmes dessins que NQ) ; sinon null (contrat NQZ2026, Forex Factory, CSV…) */
 function ctBaseOf(sym) { const sp = SYM(sym); if (sp.src === "tsx") return sp.q ? sp : null; if (sp.src !== "tv" || sp.ct) return null; const b = SYM(undOf(sym)); return b && b.src === "tsx" && b.q ? b : null; }
 /** v1.156.0 : clic droit sur un graphique TopstepX trimestriel (v1.156.1 : ou son continu TradingView) : « Copie de secours des dessins » › copier sur le contrat en cours, ouvrir une copie */
@@ -20259,6 +20276,7 @@ function mobWire() { if (ROOT._mob) return; ROOT._mob = 1; const ctr = $r(".gr-c
   const _rt = refreshTools; refreshTools = function () { _rt(); mobRender(); }; }
 
 /* ---------- démarrage (à la première ouverture de la page) ---------- */
+try { ctBkLayFix(); } catch (e) { console.error(e); } // v1.156.2 : copies de secours en synchro globale -> synchro de leur dessin d'origine (une fois)
 let booted = false;
 function boot() {
   if (booted) return; booted = true; if (STATE.mode === "tv") STATE.mode = "ict"; // v1.97 : bouton TradingView retiré (mode Graphique seulement)
@@ -20272,7 +20290,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

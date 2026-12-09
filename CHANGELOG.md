@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.156.2] — 2026-12-09
+### Modifié
+- **Copie de secours : chaque dessin reste dans sa mise en page.** Les copies sur `NQZ2026` gardent la synchronisation de leur dessin de NQ (ce graphique, la mise en page, des mises en page choisies ou partout). Tes tracés faits dans la mise en page « Prévisions » n'apparaissent sur `NQZ2026` que dans « Prévisions », plus dans « QMS NQ HTF » ni ailleurs. Avant, toutes les copies apparaissaient dans toutes les mises en page.
+  - Les copies déjà faites sont remises toutes seules dans la mise en page de leur dessin, dossiers de l'arborescence compris. Si tu as supprimé un dessin depuis, sa copie reste visible partout.
+  - Panneau Détails d'un contrat : la ligne **Copie de secours** dit combien de dessins sont dans la mise en page ouverte.
+
 ## [1.156.1] — 2026-12-09
 ### Ajouté
 - **Copie de secours aussi depuis NQ1! (TradingView)** : le continu TradingView partage les dessins de NQ, la copie de secours y est donc proposée elle aussi, au clic droit › **Copie de secours des dessins** et dans le panneau Détails (icône ⓘ, Alt+D) › Contrat › **Copie de secours**. Même chose pour ES1!, MNQ1!… Les autres symboles TradingView (actions, indices) ne sont pas concernés.
