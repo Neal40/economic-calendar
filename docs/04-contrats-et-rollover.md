@@ -85,8 +85,11 @@ Mais le nouveau contrat ne cote pas au même prix que l'ancien : sur le NQ, le c
 En plus, l'app garde une **copie de secours** de tes dessins sur le contrat lui-même, avec le ticker de TradingView : `NQZ2026`, `ESZ2026`, `NQH2027`… Tes analyses y restent **aux prix de ce contrat**, telles que tu les as tracées, même après le décalage.
 
 - **Toute seule à la bascule** : la première fois que tu ouvres l'actif après la bascule, avant toute proposition de décalage, tes dessins d'avant la bascule sont copiés sur l'ancien contrat (ex. NQ → `NQZ2026`). Un message le confirme. Si tu avais déjà décalé tes dessins avec une version plus ancienne de l'app, la copie les remet aux prix de l'ancien contrat.
-- **À la main** : panneau **Détails** › Contrat › **Copie de secours** › **Copier mes dessins sur NQZ2026**, puis **Mettre à jour** pour remplacer la copie par tes dessins du moment.
-- **Pour la retrouver** : recherche de symbole › catégorie **Contrats** (ou tape `NQZ2026`), ou le lien de la ligne **Copie de secours** du panneau Détails. Les copies sont visibles dans tous les onglets.
+- **À la main**, sur le graphique de l'actif (`NQ`, `ES`… de TopstepX) :
+  - **clic droit sur le graphique** › **Copie de secours des dessins** › **Copier mes dessins sur NQZ2026** ;
+  - ou panneau **Détails** (icône ⓘ en bas de la barre de droite, Alt+D) › section **Contrat** › ligne **Copie de secours** › **Copier mes dessins sur NQZ2026** ;
+  - ensuite, **Mettre à jour la copie** (aux mêmes endroits) remplace la copie par tes dessins du moment.
+- **Pour la retrouver** : recherche de symbole › catégorie **Contrats** (ou tape `NQZ2026`), clic droit › Copie de secours des dessins › **Ouvrir NQZ2026**, ou le lien de la ligne **Copie de secours** du panneau Détails. Les copies sont visibles dans tous les onglets.
 - **Les contrats dans l'app** : pour chaque contrat trimestriel (NQ, ES, YM, RTY, leurs micros, devises, taux), le précédent, celui en cours et le suivant, plus tous ceux qui ont des dessins. Tick, valeur du point et nom repris de TopstepX ; `MNQZ2026` montre les mêmes dessins que `NQZ2026`.
 - **Bougies** : celles de TradingView ; si TradingView ne les donne pas (contrat échu, TradingView non connecté), celles de TopstepX pour ce contrat seulement, gardées environ un an. La ligne **Bougies** du panneau Détails dit laquelle est utilisée.
 - Tu peux aussi dessiner directement sur un contrat : ces dessins-là ne sont jamais touchés par une nouvelle copie.

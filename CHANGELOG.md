@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.156.0] — 2026-12-09
+### Corrigé
+- **Molette avec un indicateur dans un volet (CVD Div, RSI…).** Dès qu'un indicateur était affiché dans un volet sous le graphique, la molette ne zoomait plus, et les plages de dates de la barre du bas (1J, 5J…) comme les autres commandes qui recadrent la vue (Aller à, clic sur une news…) restaient sans effet ; un double-clic n'importe où sur le graphique remettait aussi l'échelle de prix en automatique. Tout remarche. En plus, la molette sur l'échelle de prix d'un volet zoome les prix de ce volet seulement ; double-clic sur l'échelle pour revenir en automatique.
+### Modifié
+- **SET coupé et B-ADJ activé par défaut** sur les symboles TradingView (`NQ1!`, `ES1!`…), et de nouveau à chaque changement de symbole ou d'unité de temps (en daily compris). Ces deux réglages par défaut se changent dans les réglages du graphique (roue dentée) › Symbole › TradingView. Les boutons SET et B-ADJ de la barre du bas ne valent que pour le graphique en cours, jusqu'au prochain changement de symbole ou d'unité ; les choix faits graphique par graphique avant cette version ne sont pas repris. Les contrats (`NQZ2026`…) restent sans B-ADJ.
+- **Positions longue / courte avec sorties partielles : le montant au-dessus de l'objectif tient compte des paliers.** C'est le solde si les paliers puis l'objectif sont atteints (le « Total » du détail des gains), et plus celui de toute la position à l'objectif. Exemple : 0,3 contrat, 0,1 sorti à 1R puis 0,1 à 2R, objectif à 4,05R : 50 578,00 au lieu de 50 996,00. Sans paliers, rien ne change.
+### Ajouté
+- **Copie de secours des dessins au clic droit** : clic droit sur le graphique de NQ (ou ES…) › **Copie de secours des dessins** › « Copier mes dessins sur NQZ2026 » (puis « Mettre à jour la copie »), et « Ouvrir NQZ2026 » pour aller la voir. Elle reste aussi dans le panneau Détails (icône ⓘ en bas de la barre de droite, Alt+D) › Contrat › Copie de secours.
+- Documentation : molette et volets, SET / B-ADJ, montant des positions avec paliers, où trouver la copie de secours (Graphique, Contrats et rollover, questions fréquentes).
+
 ## [1.155.0] — 2026-12-09
 ### Ajouté
 - **Contrats au format TradingView dans l'app** : `NQZ2026`, `NQH2027`, `ESZ2026`, `MNQZ2026`… (recherche de symbole › nouvelle catégorie **Contrats**, ou tape le ticker, ou le code TopstepX `NQH27`). Pour chaque contrat trimestriel (NQ, ES, YM, RTY, leurs micros, devises, taux) : le précédent, celui en cours et le suivant, plus tous ceux qui ont des dessins. Tick, valeur du point et nom repris de TopstepX ; dessins propres à chaque contrat (le micro avec son mini). Bougies TradingView, ou TopstepX pour ce contrat seulement si TradingView ne les donne pas (contrat échu, TradingView non connecté).

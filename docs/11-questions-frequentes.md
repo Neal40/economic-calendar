@@ -12,10 +12,13 @@ C'est la bascule vers le contrat suivant, qui ne cote pas au même prix. Le pann
 Non : ils sont rangés par actif (NQ et MNQ ensemble), pas par contrat. À la bascule, l'app propose de les décaler de l'écart entre l'ancien et le nouveau contrat. Voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover).
 
 **Où retrouver mes analyses de l'ancien contrat, à leurs prix d'origine ?**
-Sur le contrat lui-même, avec son ticker TradingView : recherche de symbole › **Contrats** › `NQZ2026` (ou `ESZ2026`…). L'app y copie tes dessins toute seule à la bascule, avant le décalage ; panneau Détails › **Copie de secours** pour la faire ou la mettre à jour à la main. Voir [Copie de secours sur le contrat](04-contrats-et-rollover.md#copie-de-secours-sur-le-contrat-nqz2026).
+Sur le contrat lui-même, avec son ticker TradingView : recherche de symbole › **Contrats** › `NQZ2026` (ou `ESZ2026`…). L'app y copie tes dessins toute seule à la bascule, avant le décalage. Pour la faire ou la mettre à jour à la main, depuis le graphique de NQ (ou ES…) : **clic droit** › **Copie de secours des dessins**, ou panneau **Détails** (icône ⓘ en bas de la barre de droite, Alt+D) › Contrat › **Copie de secours**. Voir [Copie de secours sur le contrat](04-contrats-et-rollover.md#copie-de-secours-sur-le-contrat-nqz2026).
 
 **La position longue / courte affiche un R:R plus petit que celui de l'objectif.**
 Avec des sorties partielles, c'était le R:R moyen des paliers. Depuis la v1.155.0, le milieu de la position montre le R:R de l'objectif par défaut ; Style › Sorties partielles › **R:R au milieu** pour choisir le moyen, ou les deux.
+
+**Avec des sorties partielles, le montant au-dessus de l'objectif est plus petit qu'avant.**
+C'est voulu depuis la v1.156.0 : il donne le solde si les paliers puis l'objectif sont atteints (le « Total » du détail des gains). La partie sortie aux paliers gagne moins que si elle allait jusqu'à l'objectif ; sans paliers, rien ne change.
 
 **« Connexion TopstepX nécessaire » ou graphique vide sur un contrat TopstepX.**
 Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (ou reconnecte-toi depuis Chrome avec le favori « Synchro App & TopstepX »).
@@ -30,7 +33,13 @@ Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (
 TopstepX ne dit pas si chaque transaction a été faite à l'achat ou à la vente : le delta de l'indicateur **CVD Div** est estimé à partir de chaque bougie (voir [Graphique](03-graphique.md#cvd-div)). La forme générale suit, le détail peut différer, surtout sur de grandes unités de temps.
 
 **Après un zoom sur l'échelle de prix, le graphique revient en « auto » quand je le déplace.**
-C'était le cas avec un indicateur posé sur les prix (Bandes VWAP, moyennes…), corrigé en v1.153.0 : mets l'app à jour. Depuis, le zoom tient quand tu glisses le graphique ; un double-clic sur l'échelle (ou le bouton **auto** en bas à droite) la remet en automatique.
+C'était le cas avec un indicateur posé sur les prix (Bandes VWAP, moyennes…), corrigé en v1.154.0 : mets l'app à jour. Depuis, le zoom tient quand tu glisses le graphique ; un double-clic sur l'échelle (ou le bouton **auto** en bas à droite) la remet en automatique.
+
+**La molette ne zoome plus quand un indicateur est dans un volet en dessous (CVD Div, RSI…).**
+Corrigé en v1.156.0 : mets l'app à jour. La molette zoome de nouveau dans le temps, sur le graphique comme sur le volet ; sur l'échelle de prix d'un volet, elle zoome les prix de ce volet seulement (double-clic sur l'échelle pour revenir en automatique).
+
+**SET et B-ADJ reviennent tout seuls à « SET coupé, B-ADJ activé ».**
+C'est voulu depuis la v1.156.0 : ce sont les réglages par défaut des symboles TradingView (`NQ1!`, `ES1!`…), dans les réglages du graphique (roue dentée en haut) › Symbole › TradingView. Les boutons SET et B-ADJ de la barre du bas ne changent que le graphique en cours, jusqu'au prochain changement de symbole ou d'unité de temps. Pour avoir SET partout, coche-le dans ces réglages.
 
 **Comment retirer une unité de temps personnalisée (ex. 600T) ?**
 Ouvre le menu des unités : elle est dans son groupe. L'**étoile** la retire de la barre du haut ; la **poubelle** (deux clics) la supprime du menu. Voir [Unités personnalisées](03-graphique.md#unités-personnalisées).

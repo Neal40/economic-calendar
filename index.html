@@ -8044,13 +8044,17 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
 })();
 /* ---------- molette sur les échelles (Backtesteur + page Graphique) : sur l'échelle de prix = étirer / rétrécir les prix (autour du curseur), sur l'échelle de temps = étirer / rétrécir le temps (ancré à droite) ;
    l'échelle de prix étirée ou glissée passe en mode manuel (onManual(true) -> bouton « auto » éteint), double-clic sur l'échelle ou bouton auto = retour en auto ---------- */
+/* v1.156.0 : largeur de la zone des bougies d'un graphique Lightweight Charts. timeScale().width() vaut 0 quand l'axe du temps est caché : graphique principal
+   avec un panneau d'indicateur en dessous (CVD Div, RSI…). Avant, la molette ne zoomait plus du tout dans ce cas (setRange attendait une largeur qui ne venait jamais)
+   et tout le graphique comptait comme l'échelle de prix (double-clic n'importe où = échelle remise en auto). */
+const lwPaneW = (ch) => { try { const z = ch.paneSize && ch.paneSize(); if (z && z.width > 0) return z.width; } catch (e) { /* */ } try { return ch.timeScale().width() || 0; } catch (e) { return 0; } };
 function ictWheelScale(o) { const st = { man: null }, prov = (orig) => (st.man ? { priceRange: { minValue: st.man[0], maxValue: st.man[1] } } : orig());
   /* v1.143.0 : la fonction d'échelle n'est posée qu'UNE fois par série (elle lit st.man à chaque calcul ; « autoScale: true » sur l'échelle suffit à relancer le calcul).
      Avant, elle était reposée à chaque mouvement quand on glissait le graphique verticalement : Lightweight Charts retraitait alors toutes les bougies à chaque image
      (avec 1 an d'historique en 1 min, plus de 100 Mo de mémoire par image) -> le Graphique ramait énormément au glisser. */
   const done = new WeakSet();
   const attach = () => { try { o.series().filter(Boolean).forEach((x) => { if (done.has(x)) return; x.applyOptions({ autoscaleInfoProvider: prov }); done.add(x); }); } catch (e) { /* série retirée */ } };
-  const geom = () => { const ch = o.chart(), r = o.el.getBoundingClientRect(), ts = ch.timeScale(); let lw = 0; try { lw = ch.priceScale("left").width(); } catch (e) { lw = 0; } return { r, lw, pw: ts.width(), ph: r.height - ts.height() }; };
+  const geom = () => { const ch = o.chart(), r = o.el.getBoundingClientRect(), ts = ch.timeScale(); let lw = 0; try { lw = ch.priceScale("left").width(); } catch (e) { lw = 0; } return { r, lw, pw: lwPaneW(ch), ph: r.height - ts.height() }; };
   const onAxis = (g, x, y) => (x < g.lw || x > g.lw + g.pw) && y < g.ph;
   o.el.addEventListener("wheel", (e) => { const ch = o.chart && o.chart(); if (!ch || (o.enabled && !o.enabled())) return; const g = geom(), x = e.clientX - g.r.left, y = e.clientY - g.r.top, onP = onAxis(g, x, y), onT = y >= g.ph && x >= g.lw && x <= g.lw + g.pw; if (!onP && !onT) return;
     e.preventDefault(); e.stopPropagation(); const dy = Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1))), f = Math.exp(dy * 0.0007); // v1.138 : selon la force de la molette / du trackpad (avant : 12 % par événement, beaucoup trop rapide au trackpad)
@@ -15089,7 +15093,7 @@ async function histTv(f, before, n) { // v1.109
   if (!HAS_TV) throw new Error("données TradingView disponibles dans l'app Windows");
   return tvCandles(f, before, n);
 }
-async function tvCandles(f, before, n) { const o = f.opt || TV_DEF, r = await D.tvdCandles({ symbol: f.spec.tv, iv: f.iv, count: Math.min(20000, n), to: before ? before - 1 : 0, set: o.set, badj: o.badj });
+async function tvCandles(f, before, n) { const o = f.opt || tvDef(), r = await D.tvdCandles({ symbol: f.spec.tv, iv: f.iv, count: Math.min(20000, n), to: before ? before - 1 : 0, set: o.set, badj: o.badj });
   if (!r || !r.ok) throw new Error("TradingView : " + ((r && r.reason) || "injoignable")); return normDaily(cleanBars(r.data || []), f.iv); }
 /* v1.155.0 : contrat non continu (NQZ2026…) : TradingView d'abord ; sans réponse ou sans bougie (contrat échu, TradingView non connecté), TopstepX avec le contrat imposé.
    f.ctSrc = source retenue au 1er chargement, gardée pour l'historique plus ancien et le direct */
@@ -15106,7 +15110,7 @@ async function ctTsx(f, before, n) { const ct = f.spec.ct, iv = f.iv, res = base
 const histOf = (f, before, n) => f.spec.src === "ff" ? histFf(f, before, n) : f.spec.src === "csv" ? histCsv(f, before, n) : f.spec.src === "tv" ? histTv(f, before, n) : histTsx(f, before, n);
 async function pollOf(f) { // dernières bougies (direct)
   const iv = f.iv, last = f.bars[f.bars.length - 1];
-  if (f.spec.src === "tv") { if (f.spec.ct && f.ctSrc === "tsx") return HAS_TSX ? ctTsx(f, 0, 3) : []; if (!HAS_TV) return []; const o = f.opt || TV_DEF, r = await D.tvdLive({ symbol: f.spec.tv, iv, set: o.set, badj: o.badj }); if (!r || !r.ok) throw new Error((r && r.reason) || "TradingView"); return normDaily(cleanBars(r.data || []), iv); }
+  if (f.spec.src === "tv") { if (f.spec.ct && f.ctSrc === "tsx") return HAS_TSX ? ctTsx(f, 0, 3) : []; if (!HAS_TV) return []; const o = f.opt || tvDef(), r = await D.tvdLive({ symbol: f.spec.tv, iv, set: o.set, badj: o.badj }); if (!r || !r.ok) throw new Error((r && r.reason) || "TradingView"); return normDaily(cleanBars(r.data || []), iv); }
   if (f.spec.src === "tsx") {
     if (!HAS_TSX) return []; const res = baseOf("tsx", iv); if (!res) return [];
     const kf = keyFn(iv), from = last ? (res === iv ? last[0] - 1 : ivIntra(iv) ? last[0] : last[0] - 3 * 86400) : NOW() - 3600;
@@ -15131,9 +15135,13 @@ const IND_WIN = 20000; // v1.143.0 : bougies tracées par courbe d'indicateur (C
 const DISP_WIN = 30000; // v1.143.0 : bougies données au graphique quand l'historique est énorme (Cell.dispWin) ; doublé en remontant
 const lowerT = (A, t) => { let lo = 0, hi = A.length; while (lo < hi) { const m = (lo + hi) >> 1; if (A[m][0] < t) lo = m + 1; else hi = m; } return lo; }; // 1re bougie à t ou après
 const INIT_N = (iv) => { const s = ivSec(iv); if (HIST_1Y() && s >= 60 && s < 3600) return Math.ceil(400 * 23 * 3600 * 5 / 7 / s); return s < 60 ? 6000 : s < 3600 ? 5000 : s < 86400 ? 4000 : 3000; };
-const TV_DEF = { set: true, badj: false }; // TradingView : settlement comme clôture activé par défaut (comme sur leur graphique), B-ADJ coupé
+/* v1.156.0 : réglages par défaut des symboles TradingView réglés dans Réglages › Symbole (PR.tvSetDef / PR.tvAdjDef) : SET coupé, B-ADJ activé ;
+   les boutons SET / B-ADJ de la barre du bas changent le graphique en cours (st.tvS / st.tvA), remis par défaut au changement de symbole ou d'unité de temps.
+   Contrat non continu (NQZ2026…) : jamais de B-ADJ. */
+const tvDef = () => ({ set: !!PR.tvSetDef, badj: PR.tvAdjDef !== false });
+const tvO = (sym, opt) => { const sp = SYM(sym); if (sp.src !== "tv") return null; const o = Object.assign({}, tvDef(), opt || {}); if (sp.ct) o.badj = false; return o; };
 class Feed {
-  constructor(sym, iv, opt) { this.sym = sym; this.iv = iv; this.spec = SYM(sym); this.opt = this.spec.src === "tv" ? Object.assign({}, TV_DEF, opt || {}) : null; this.key = feedKey(sym, iv, this.opt); this.bars = []; this.subs = new Set(); this.done = false; this.loading = null; this.more = null; this.err = ""; this.ver = 0; this.lastPoll = 0; this.ready = false; this.used = Date.now(); }
+  constructor(sym, iv, opt) { this.sym = sym; this.iv = iv; this.spec = SYM(sym); this.opt = tvO(sym, opt); this.key = feedKey(sym, iv, this.opt); this.bars = []; this.subs = new Set(); this.done = false; this.loading = null; this.more = null; this.err = ""; this.ver = 0; this.lastPoll = 0; this.ready = false; this.used = Date.now(); }
   emit(type, info) { this.subs.forEach((fn) => { try { fn(type, info); } catch (e) { console.error(e); } }); }
   async load(force) {
     if (this.loading) return this.loading; if (this.ready && !force) return;
@@ -15263,9 +15271,9 @@ Feed.prototype.tickPoll = async function () {
   if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0;
 };
 function feedKey(sym, iv, opt) { return sym + "|" + iv + (opt ? `|${opt.set ? "s" : ""}${opt.badj ? "a" : ""}` : ""); }
-function getFeed(sym, iv, opt) { const o = SYM(sym).src === "tv" ? Object.assign({}, TV_DEF, opt || {}) : null, k = feedKey(sym, iv, o); let f = FEEDS.get(k); if (!f) { f = new Feed(sym, iv, o); FEEDS.set(k, f); } f.used = Date.now(); return f; }
+function getFeed(sym, iv, opt) { const o = tvO(sym, opt), k = feedKey(sym, iv, o); let f = FEEDS.get(k); if (!f) { f = new Feed(sym, iv, o); FEEDS.set(k, f); } f.used = Date.now(); return f; }
 /** v1.109 : options TradingView d'un graphique (boutons SET / B-ADJ de la barre du bas) */
-const tvOpt = (st) => ({ set: st.tvSet !== false, badj: !!st.tvAdj });
+const tvOpt = (st) => ({ set: st.tvS != null ? !!st.tvS : !!PR.tvSetDef, badj: st.tvA != null ? !!st.tvA : PR.tvAdjDef !== false }); // v1.156.0 : réglage du graphique, sinon celui de Réglages
 /** v1.98 : bougies journalières pour la page Saisonnalité : [[jour de séance NY AAAA-MM-JJ, clôture], …] (≈ 15 ans si les données le permettent) */
 window.grSeason = { tsx: HAS_TSX, syms: () => [...SYMS.values()].filter((x) => x.src !== "csv").map((x) => ({ s: x.s, n: x.n, cat: x.cat })),
   async bars(sym) { const f = getFeed(sym, "1D"); await f.load(); if (f.err) throw new Error(f.err === "login" ? "connexion TopstepX nécessaire (page Graphique)" : f.err);
@@ -15278,7 +15286,7 @@ let KEEP = { at: 0, map: new Map() };
 function tabFeedKeys(force) { // clé du flux -> [symbole, unité, options TradingView], onglet ouvert d'abord puis les onglets voisins
   if (!force && Date.now() - KEEP.at < 4000) return KEEP.map;
   const out = new Map(), add = (sym, iv, opt) => { try { if (!sym || !iv || !ivParse(iv)) return; const S = String(sym); if (!SYMS.has(sym) && !S.startsWith("CSV:") && !S.startsWith("TV:")) return;
-    const o = SYM(sym).src === "tv" ? Object.assign({}, TV_DEF, opt || {}) : null, k = feedKey(sym, iv, o); if (!out.has(k)) out.set(k, [sym, iv, opt]); } catch (e) { /* symbole inconnu */ } };
+    const o = tvO(sym, opt), k = feedKey(sym, iv, o); if (!out.has(k)) out.set(k, [sym, iv, opt]); } catch (e) { /* symbole inconnu */ } };
   const cellsOf = (cells) => (cells || []).forEach((c) => { if (!c) return; add(c.sym, c.iv, tvOpt(c)); (c.cmp || []).forEach((x) => x && add(x.s, c.iv)); });
   try { cellsOf(STATE.cells);
     const L = TABS.list, i0 = Math.max(0, L.indexOf(tabCur())), order = [];
@@ -16471,9 +16479,10 @@ function posDraw(pen, P, d, G, dir) { // position longue / courte façon Trading
   plan.forEach((l, k) => { const y = G.y(l.p), done = sim.hits.some((h) => h.k === k); pen.st(alpha(s.tp, done ? 1 : 0.9), done ? 1.5 : 1, done ? 0 : 2).seg(x0, y, x1, y); }); // v1.121.0 : paliers (pointillés, pleins une fois atteints)
   const show = s.always || DS.sel === d.id || (DS.hover && DS.hover.id === d.id) || (DS.drag && DS.drag.d === d) || (DS.creating && DS.creating.d === d); if (!show) return;
   const fs = +s.tfs || 12, col = s.txc || "#ffffff", xc = (x0 + x1) / 2, st = s.stats || "all", qtxt = qtyTxt(qty);
-  /* v1.155.0 : avec des sorties partielles, R:R du milieu au choix (s.rrMode) : celui de l'objectif (toute la position, par défaut), le R:R moyen des paliers, ou les deux ;
-     le montant de l'objectif suit (toute la position à l'objectif, ou avec les paliers) */
-  const rrMode = plan.length ? s.rrMode || "tp" : "tp", rewShow = rrMode === "tp" ? rew : rewE, rrShow = rrMode === "avg" ? nf(rrE, 2) : rrMode === "both" ? `${nf(rr, 2)} · moy. ${nf(rrE, 2)}` : nf(rr, 2);
+  /* v1.155.0 : avec des sorties partielles, R:R du milieu au choix (s.rrMode) : celui de l'objectif (toute la position, par défaut), le R:R moyen des paliers, ou les deux.
+     v1.156.0 : le montant de l'objectif tient toujours compte des paliers (gains des paliers + le reste à l'objectif = « Total si tout est atteint ») : avec des partiels,
+     il n'est plus celui de toute la position à l'objectif */
+  const rrMode = plan.length ? s.rrMode || "tp" : "tp", rewShow = rewE, rrShow = rrMode === "avg" ? nf(rrE, 2) : rrMode === "both" ? `${nf(rr, 2)} · moy. ${nf(rrE, 2)}` : nf(rr, 2);
   const part = (off, pc, tk, amt) => st === "amt" ? amt : st === "op" ? `${off} (${pc}%)` : st === "ot" ? `${off} ${tk}` : `${off} (${pc}%) ${tk} ${amt}`;
   const solid = (c) => alpha(c, 1);
   const tTxt = s.compact !== false ? part(nf(rew, 2), nf(rew / e * 100, 3), nf(rew / tick, 0), nf(acc + rewShow * qty * pv, 2)) : `Objectif : ${G.fp(tp)} (${nf(rew, 2)}) ${nf(rew / e * 100, 3)} %, ${nf(rew / tick, 0)} ticks, Montant : ${nf(rewShow * qty * pv, 2)}`;
@@ -16506,7 +16515,7 @@ const defStyle = (tool) => { const t = T[tool]; if (!t) return {}; const tpl = L
 /* ---------- réglages du graphique (Paramètres) ---------- */
 const PDEF = { theme: "dark", tz: NYZ, up: "#089981", dn: "#f23645", wickUp: "#089981", wickDn: "#f23645", bdUp: "#089981", bdDn: "#f23645", bg: "#131722", bg2: "", txt: "#b2b5be", fs: 12,
   vgrid: true, hgrid: true, gridC: "rgba(42,46,57,0.55)", crossC: "#9598a1", crossS: 3, crossMag: false, measMag: true, lastLbl: true, priceLine: true, countdown: true, hiLo: false, prevClose: false,
-  wm: false, sess: true, sessC: "rgba(120,123,134,0.35)", events: false, evPills: false, evMed: true, evLine: true, evV: 1, trades: true, execSrc: "both", legSym: true, legOhlc: true, legChg: true, legVol: true, legArgs: true, legVals: true, legBg: false,
+  wm: false, sess: true, sessC: "rgba(120,123,134,0.35)", tvSetDef: false, tvAdjDef: true, events: false, evPills: false, evMed: true, evLine: true, evV: 1, trades: true, execSrc: "both", legSym: true, legOhlc: true, legChg: true, legVol: true, legArgs: true, legVals: true, legBg: false,
   poll: 1000, rightOffset: 10, mTop: 10, mBot: 8, lineC: "#2962ff", lineW: 2, left: false, h24: true, rth: false, scaleW: 76, indLbl: true, symLbl: false,
   /* v1.73 : réglages façon TradingView */
   colorPrev: false, bodyOn: true, borderOn: true, wickOn: true, ethBg: "rgba(0,0,0,0)", legLogo: false, legTitle: "sym", legDay: false, legBgA: 40,
@@ -16613,7 +16622,8 @@ class Cell {
     this.el.addEventListener("wheel", (e) => { if (!e.target.closest || !e.target.closest("canvas") || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); e.stopPropagation();
       const ts = this.main.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const host = this.main.host.getBoundingClientRect(), sw = (() => { try { return this.main.chart.priceScale("right").width() || 0; } catch (er) { return 0; } })();
       let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); dy = clamp(dy, -120, 120); const f = Math.exp(dy * (e.ctrlKey ? 0.003 : 0.0007)), /* v1.138 : molette plus lente */ x = e.clientX - host.left;
-      const onScale = PR.scalePos === "left" ? x < sw : x >= host.width - sw, m = this.st.scale || {};
+      const onScale = PR.scalePos === "left" ? x < sw : x >= host.width - sw, m = this.st.scale || {}, pn = onScale ? this.panes.find((q) => { const b = q.host.getBoundingClientRect(); return e.clientY >= b.top && e.clientY < b.bottom; }) : null;
+      if (pn) { this.paneZoom(pn, e.clientY, dy); return; } // v1.156.0 : échelle de prix d'un panneau d'indicateur (CVD Div…) : zoom de ce panneau, plus du graphique principal
       if (onScale && this.wsc && this.series && !m.mode && !m.inv) { /* v1.116.3 : molette sur l'échelle de prix = zoom vertical des prix autour du curseur, comme TradingView */
         const ph = host.height - ts.height(), top = this.series.coordinateToPrice(0), bot = this.series.coordinateToPrice(ph), y = clamp(e.clientY - host.top, 0, ph), pa = this.series.coordinateToPrice(y);
         if (fin(top) && fin(bot) && fin(pa) && top > bot) { const fv = Math.exp(dy * 0.0007); this.wsc.setView(pa - (pa - bot) * fv, pa + (top - pa) * fv); clearTimeout(this._wsv); this._wsv = setTimeout(() => { saveState(); if (STATE.active === this.idx) refreshBottom(); }, 300); }
@@ -16833,8 +16843,17 @@ class Cell {
   /** v1.120.4 : r = plage logique ou fonction qui la calcule. Graphique pas encore dimensionné (données arrivées avant la mise en page,
       ex. retour sur un onglet) : la plage est posée dès qu'il a sa largeur. Avant, elle était perdue et la vue tombait au zoom minimum (bougies tassées). */
   setRange(r) { const ch = this.main.chart;
-    if (!ch.timeScale().width()) { this.rangePend = r; if (this.rangeCh !== ch) { this.rangeCh = ch; const f = () => { if (!ch.timeScale().width()) return; try { ch.timeScale().unsubscribeSizeChange(f); } catch (e) { /* */ } if (this.rangeCh === ch) this.rangeCh = null; const p = this.rangePend; this.rangePend = null; if (p && !this.dead && this.main.chart === ch) this.setRange(p); }; ch.timeScale().subscribeSizeChange(f); } return; }
+    /* v1.156.0 : lwPaneW (et pas timeScale().width(), nul quand un panneau d'indicateur cache l'axe du temps du graphique principal) ; graphique pas encore dessiné :
+       vue gardée en attente, reprise au premier changement de taille de n'importe quel graphique de la cellule (l'axe du temps visible est celui du dernier panneau) */
+    if (!lwPaneW(ch)) { this.rangePend = r; if (this.rangeCh !== ch) { this.rangeCh = ch; const L = this.allCharts(), f = () => { if (!lwPaneW(ch)) return; L.forEach((c) => { try { c.timeScale().unsubscribeSizeChange(f); } catch (e) { /* */ } }); if (this.rangeCh === ch) this.rangeCh = null; const p = this.rangePend; this.rangePend = null; if (p && !this.dead && this.main.chart === ch) this.setRange(p); };
+      L.forEach((c) => { try { c.timeScale().subscribeSizeChange(f); } catch (e) { /* */ } }); } return; }
     this.rangePend = null; const R = typeof r === "function" ? r() : r; this.syncing = true; try { this.allCharts().forEach((c) => c.timeScale().setVisibleLogicalRange(R)); } catch (e) { /* pas encore de données */ } this.syncing = false; }
+  /* v1.156.0 : zoom vertical à la molette sur l'échelle de prix d'un panneau, autour du curseur (échelle manuelle propre au panneau ; double-clic sur l'échelle = auto) */
+  paneSer(p) { const L = []; this.IS.forEach((s) => { if (s._pane === p) L.push(s); }); return L; }
+  paneZoom(p, cy, dy) { if (!p.wsc) p.wsc = ictWheelScale({ el: p.host, chart: () => p.chart, series: () => this.paneSer(p), scaleId: () => { const s = this.paneSer(p)[0]; return (s && s._sc) || "right"; }, onManual: () => {} });
+    const ser = this.paneSer(p).find((s) => { try { return s.options().visible !== false; } catch (e) { return false; } }); if (!ser) return; const b = p.host.getBoundingClientRect(), ph = b.height - p.chart.timeScale().height();
+    const top = ser.coordinateToPrice(0), bot = ser.coordinateToPrice(ph), pa = ser.coordinateToPrice(clamp(cy - b.top, 0, ph)); if (!(fin(top) && fin(bot) && fin(pa) && top > bot)) return;
+    const fv = Math.exp(dy * 0.0007); p.wsc.setView(pa - (pa - bot) * fv, pa + (top - pa) * fv); }
   syncPaneRange(p) { const r = this.main.chart.timeScale().getVisibleLogicalRange(); if (r) try { p.chart.timeScale().setVisibleLogicalRange(r); } catch (e) { /* */ } }
   msg(k) { const m = this.msgEl; if (!k) { m.hidden = true; return; } m.hidden = false; const sp = this.spec;
     if (k === "loading") m.innerHTML = `<div class="gr-spin"></div><span>Chargement de ${E(symCode(this.st.sym))} · ${E(ivLabel(this.st.iv, true))}…</span>`;
@@ -16885,6 +16904,7 @@ class Cell {
     }
     this.IS.forEach((s, k) => { if (!used.has(k)) { try { s._pane.chart.removeSeries(s); } catch (e) { /* */ } this.IS.delete(k); } });
     if (this.wsc) this.wsc.attach(); // v1.154.0 : une courbe ajoutée sur le graphique suit aussi l'échelle réglée à la main
+    this.panes.forEach((p) => { if (p.wsc) p.wsc.attach(); }); // v1.156.0 : idem dans un panneau zoomé à la molette
     this.panes.filter((p) => !usedPanes.has(p.id)).forEach((p) => this.removePane(p));
     this.markers(); { const ps = this.main.chart.priceScale(PR.left ? "left" : "right"), top = PR.mTop / 100, bottom = Math.max(PR.mBot / 100, this.volBand()), m = ps.options().scaleMargins; // v1.143.0 : seulement si elles changent (avant : à chaque seconde)
       if (!m || m.top !== top || m.bottom !== bottom) ps.applyOptions({ scaleMargins: { top, bottom } }); }
@@ -17349,6 +17369,7 @@ Cell.prototype.ctxMenu = function (e) {
     { t: DS.hideAll ? "Afficher les dessins" : "Masquer les dessins", k: "Ctrl+Alt+H", f: () => toggleHideAll() },
     { t: "News sur le graphique", ic: RSICO.news, tip: "Bulles à l'heure de la news (comme TradingView), traits verticaux, les deux ou rien", sub: EVMODES.map(([k, n]) => ({ t: n, on: evMode() === k, f: () => evModeSet(k) })) }, // v1.153.0
     { t: DS.lockAll ? "Déverrouiller les dessins" : "Verrouiller les dessins", f: () => toggleLockAll() },
+    ...ctMenuItems(this), // v1.156.0 : copie de secours sur le contrat, aussi au clic droit
     { t: "Supprimer les dessins de " + undOf(this.st.sym), f: () => removeAllDrawings(this.st.sym) },
     { t: "Arborescence des objets", k: "Alt+O", f: () => openPanel("tree") },
     "-",
@@ -17832,8 +17853,8 @@ function syncCross(src, p) { if (!STATE.sync.cross || CELLS.length < 2 || !src.p
 let syncingT = false;
 function syncTime(src) { if (!STATE.sync.time || syncingT || CELLS.length < 2 || STATE.active !== src.idx) return; const r = src.main.chart.timeScale().getVisibleLogicalRange(); if (!r || !src.DB.length) return;
   const t0 = tOfLi(src.DB, src.st.iv, r.from), t1 = tOfLi(src.DB, src.st.iv, r.to); syncingT = true; CELLS.forEach((c) => { if (c === src || !c.DB.length) return; c.setRange({ from: liOf(c.DB, c.st.iv, t0), to: liOf(c.DB, c.st.iv, t1) }); }); syncingT = false; }
-Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) { delete this.st.scale.auto; delete this.st.scale.rng; delete this.st.scale.man; } if (this.wsc) this.wsc.reset(); this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
-Cell.prototype.setIv = function (iv) { if (this.st.iv === iv) return; this.st.iv = iv; this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); this.applyFmt(); this.bind(); saveState(); };
+Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; delete this.st.tvS; delete this.st.tvA; delete this.st.tvSet; delete this.st.tvAdj; /* v1.156.0 : SET / B-ADJ par défaut */ this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) { delete this.st.scale.auto; delete this.st.scale.rng; delete this.st.scale.man; } if (this.wsc) this.wsc.reset(); this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
+Cell.prototype.setIv = function (iv) { if (this.st.iv === iv) return; this.st.iv = iv; delete this.st.tvS; delete this.st.tvA; delete this.st.tvSet; delete this.st.tvAdj; /* v1.156.0 : SET / B-ADJ par défaut */ this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); this.applyFmt(); this.bind(); saveState(); };
 Cell.prototype.setType = function (t) { this.st.type = t; this.mkMain(); this.full(false); saveState(); refreshHeader(); };
 const targets = (kind) => (STATE.sync[kind] ? CELLS : [activeCell()]).filter(Boolean);
 function applySym(s) { targets("sym").forEach((c) => c.setSym(s)); refreshHeader(); refreshPanels(); refreshBottom(); } // v1.109.1 : boutons B-ADJ / SET selon le symbole
@@ -18712,6 +18733,12 @@ function ctBackup(und, code, o = {}) {
   dGroupsSet(key, dGroups(key).filter((g) => g.bk !== und).concat([...gmap.values()].filter(Boolean).map((g) => { delete g.lays; return g; })));
   saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); return { key, n: copies.length };
 }
+/** v1.156.0 : clic droit sur un graphique TopstepX trimestriel : « Copie de secours des dessins » › copier sur le contrat en cours, ouvrir une copie */
+function ctMenuItems(c) { const sp = c.spec; if (!sp || sp.src !== "tsx" || !sp.q) return []; const und = undOf(c.st.sym), code = frontInfo(sp).code.slice(sp.s.length), key = ctOfCode(und, code); if (!key) return [];
+  const L = ctBackups(und), cur = L.find((b) => b.key === key), mine = (DRAW[und] || []).some((d) => !d.bk);
+  const sub = [mine && { t: cur ? `Mettre à jour la copie sur ${symCode(key)}` : `Copier mes dessins sur ${symCode(key)}`, f: () => { const x = ctBackup(und, code); if (x) toast(`${x.n} dessin${x.n > 1 ? "s" : ""} de ${undName(und)} copié${x.n > 1 ? "s" : ""} sur ${symCode(x.key)} (copie de secours)`); if (STATE.panel === "det") renderDet(); } }]
+    .concat(L.slice(0, 4).map((b) => ({ t: `Ouvrir ${symCode(b.key)} · ${b.n} dessin${b.n > 1 ? "s" : ""}`, f: () => applySym(b.key) }))).filter(Boolean);
+  return sub.length ? [{ t: "Copie de secours des dessins", tip: `Tes dessins de ${undName(und)} copiés tels quels sur le contrat au format TradingView (${symCode(key)}…), aux prix de ce contrat`, sub }] : []; }
 /** copies de secours d'un actif : [{ key, code, n, at }], la plus récente d'abord */
 function ctBackups(und) { const out = []; Object.keys(DRAW).forEach((k) => { if (!k.startsWith("TV:")) return; const L = (DRAW[k] || []).filter((d) => d.bk && d.bk.u === und); if (L.length) out.push({ key: k, code: L[0].bk.c, n: L.length, at: Math.max(...L.map((d) => d.bk.at || 0)) }); });
   return out.sort((a, b) => b.at - a.at); }
@@ -18892,14 +18919,15 @@ function refreshDataWin(i, c) { if (STATE.panel !== "dw" || !c) return; const P 
 const RANGES = [["1J", "1", 86400], ["5J", "5", 5 * 86400], ["1M", "30", 31 * 86400], ["3M", "60", 92 * 86400], ["6M", "120", 183 * 86400], ["YTD", "1D", "ytd"], ["1A", "1D", 365 * 86400], ["5A", "1W", 5 * 365 * 86400], ["Tout", "1M", "all"]];
 function refreshBottom() { const b = $r("#grBot"), c = activeCell(); if (!b) return; const m = (c && c.st.scale) || {};
   b.innerHTML = `<div class="gr-ranges">${RANGES.map(([n]) => `<button class="gr-bb" data-rg="${n}">${n}</button>`).join("")}<button class="gr-bb gr-ic" data-b="goto" title="Aller à… (Alt+G)">${ICO.drange.replace('width="28" height="28"', 'width="20" height="20"')}</button><i class="gr-bsep"></i><button class="gr-bb gr-pp${STATE.ppanel ? " on" : ""}" data-b="paper" title="Paper Trading (compte démo, aucun vrai ordre)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14l4-4 3 3 6-6"/><path d="M12 7h4v4"/></svg><span>Paper Trading</span></button><button class="gr-bb gr-pp${SHARE.on ? " on" : ""}" data-b="share" title="Partage d'écran : masque le solde, le P&amp;L, les positions et les ordres (Alt+Maj+H)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 13.5V17"/>${SHARE.on ? '<path d="M3 2l14 14"/>' : ""}</svg><span>Partage d'écran</span></button></div><span class="gr-fill"></span>
-    <button class="gr-bb" data-b="tz" id="grClock" title="Fuseau horaire"></button><i class="gr-bsep"></i><button class="gr-bb${rthOn() ? " on" : ""}" data-b="rth" title="Séance (Alt+Maj+E)">${rthOn() ? "RTH" : "ETH"}</button>${c && SYM(c.st.sym).src === "tv" ? `<button class="gr-bb${c.st.tvSet !== false ? " on" : ""}" data-b="tvset" title="Settlement comme clôture (daily et +) — TradingView">SET</button>${SYM(c.st.sym).ct ? "" : `<button class="gr-bb${c.st.tvAdj ? " on" : ""}" data-b="tvadj" title="Ajuster les changements de contrat (back-adjustment) — TradingView">B-ADJ</button>`}` : ""}<i class="gr-bsep"></i>
+    <button class="gr-bb" data-b="tz" id="grClock" title="Fuseau horaire"></button><i class="gr-bsep"></i><button class="gr-bb${rthOn() ? " on" : ""}" data-b="rth" title="Séance (Alt+Maj+E)">${rthOn() ? "RTH" : "ETH"}</button>${c && SYM(c.st.sym).src === "tv" ? `<button class="gr-bb${tvOpt(c.st).set ? " on" : ""}" data-b="tvset" title="Settlement comme clôture (daily et +) — TradingView">SET</button>${SYM(c.st.sym).ct ? "" : `<button class="gr-bb${tvOpt(c.st).badj ? " on" : ""}" data-b="tvadj" title="Ajuster les changements de contrat (back-adjustment) — TradingView">B-ADJ</button>`}` : ""}<i class="gr-bsep"></i>
     <button class="gr-bb${m.mode === 2 ? " on" : ""}" data-b="pct" title="Échelle en % (Alt+P)">%</button><button class="gr-bb${m.mode === 1 ? " on" : ""}" data-b="log" title="Échelle logarithmique (Alt+A)">log</button><button class="gr-bb${m.auto !== false ? " on" : ""}" data-b="auto" title="Échelle automatique">auto</button>`;
   clockTick(); }
 function clockTick() { const k = $r("#grClock"); if (!k) return; const t = RP.on ? RP.t : NOW(), /* v1.137 : en replay, heure du replay */ d = new Date((t + tzOff(dispTZ(), t)) * 1000); k.textContent = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} (${tzAbbr(t)}) ${(TZS.find((z) => z[0] === dispTZ()) || [, dispTZ()])[1]}`; CELLS.forEach((c) => { if (PR.countdown && c.feed && ivIntra(c.st.iv)) c.lay && c.lay.update(); }); }
 $r("#grBot").onclick = (e) => { const c = activeCell(); if (!c) return; const rg = e.target.closest("[data-rg]"), b = e.target.closest("[data-b]");
   if (rg) { const r = RANGES.find((x) => x[0] === rg.dataset.rg); const t0 = r[2] === "ytd" ? nyTime(nyDate(NOW()).slice(0, 4) + "-01-01", 0, 0) : r[2] === "all" ? 0 : NOW() - r[2]; targets("range").forEach((x) => { x.pendT = t0; if (x.st.iv !== r[1]) x.setIv(r[1]); else x.full(false); }); refreshHeader(); return; }
   if (!b) return; const k = b.dataset.b; if (k === "goto") openGoto(); if (k === "share") return shareSet(!SHARE.on); if (k === "paper") { STATE.ppanel = !STATE.ppanel; saveState(); refreshBottom(); renderPaperP(); return; } if (k === "tz") menuAt(b, ["h:Fuseau horaire", ...TZS.map(([z, n]) => ({ t: n, on: dispTZ() === z, f: () => { PR.tz = z; savePrefs(); CELLS.forEach((x) => { x.applyFmt(); x.full(false); }); refreshBottom(); } }))]);
-  if (k === "tvset" || k === "tvadj") { if (k === "tvset") c.st.tvSet = c.st.tvSet === false; else c.st.tvAdj = !c.st.tvAdj; saveState(); c.bind(); refreshBottom(); toast(k === "tvset" ? (c.st.tvSet !== false ? "Settlement comme clôture (daily et +)" : "Dernier prix comme clôture") : (c.st.tvAdj ? "Changements de contrat ajustés (B-ADJ)" : "Sans ajustement des changements de contrat")); return; } // v1.109
+  if (k === "tvset" || k === "tvadj") { const o = tvOpt(c.st); if (k === "tvset") c.st.tvS = !o.set; else c.st.tvA = !o.badj; saveState(); c.bind(); refreshBottom(); const n = tvOpt(c.st); // v1.156.0 : pour ce graphique, jusqu'au prochain changement de symbole ou d'unité
+    toast((k === "tvset" ? (n.set ? "Settlement comme clôture (daily et +)" : "Dernier prix comme clôture") : (n.badj ? "Changements de contrat ajustés (B-ADJ)" : "Sans ajustement des changements de contrat")) + " · revient au réglage par défaut au changement de symbole ou d'unité de temps"); return; } // v1.109
   if (k === "rth") toggleRTH(); if (k === "pct") setScale(c, { mode: (c.st.scale || {}).mode === 2 ? 0 : 2 }); if (k === "log") setScale(c, { mode: (c.st.scale || {}).mode === 1 ? 0 : 1 }); if (k === "auto") { setScale(c, { auto: true }); c.main.chart.timeScale().scrollToRealTime(); } };
 function setScale(c, o) { if (o.auto && c.wsc) { c.wsc.reset(); c.wsc.attach(); } c.st.scale = Object.assign({}, c.st.scale || {}, o); c.scaleMode(); refreshBottom(); saveState(); }
 function toggleRTH() { const c = activeCell(); if (c) setCellRTH(c, !rthOn(c)); } // v1.102 : seulement la fenêtre active
@@ -18930,6 +18958,8 @@ function openSettings(tab) {
       + row("Ligne / zone (types ligne)", sw("lineC") + sl("lineW", [[1, "1 px"], [2, "2 px"], [3, "3 px"], [4, "4 px"]], "sm"))
       + sec("Modification des données") + row("Séance", `<select class="gr-in tv-sel" data-cs="rth">${[["false", "Horaires de trading électronique (ETH)"], ["true", "Horaires de trading réguliers (RTH 9:30 – 16:15)"]].map(([v, t]) => `<option value="${v}" ${String(rthOn(sc)) === v ? "selected" : ""}>${t}</option>`).join("")}</select>`, sc ? `Pour cette fenêtre seulement (${E(symCode(sc.st.sym))} · ${E(ivLabel(sc.st.iv))}) : chaque fenêtre garde sa séance. Raccourci : Alt+Maj+E sur la fenêtre active.` : "") + row("Fond des heures de trading électronique", sw("ethBg"))
       + row("Précision", sl("prec", [["auto", "Par défaut"], [0, "1"], [1, "0,1"], [2, "0,01"], [3, "0,001"], [4, "0,0001"], [5, "0,00001"]])) + row("Fuseau horaire", sl("tz", TZS.map(([z, n]) => [z, n])))
+      + (HAS_TV ? sec("TradingView (NQ1!, ES1!…)") + row(ck("tvAdjDef", "Ajuster les changements de contrat (B-ADJ)", true), "", "Prix d'avant chaque rollover décalés de l'écart entre les contrats, comme le bouton B-ADJ de TradingView.")
+        + row(ck("tvSetDef", "Settlement comme clôture (SET), en daily et plus", false), "", "Les boutons SET et B-ADJ de la barre du bas changent le graphique en cours ; ils reviennent à ces réglages quand tu changes de symbole ou d'unité de temps.") : "") // v1.156.0
       + row("Rafraîchissement en direct", sl("poll", [[500, "0,5 s"], [1000, "1 s"], [2000, "2 s"], [5000, "5 s"]], "sm")) + `<div class="tv-r"><span class="tv-l tv-mut">${HAS_TSX ? "Historique : CSV data_csv / data puis chartapi.topstepx.com." : "Sur le web : Forex Factory et CSV importés."}</span><span class="tv-c"><button class="gr-btn" data-clr="1">Vider le cache des bougies</button></span></div>${HAS_TV && D.tvdAccount ? `<div class="tv-r"><span class="tv-l">Compte TradingView<br><span class="tv-mut" style="font-size:11.5px">Symboles TradingView (NQ1!, ES1!…) : sans compte, environ 4 jours de bougies 1 min ; connecté, l'historique de ton abonnement TradingView.</span></span><span class="tv-c" id="grTvAcc"><span class="tv-mut">…</span></span></div>` : ""}`],
     ["leg", "Ligne d'état", sec("Instrument") + row(ck("legLogo", "Logo")) + row(ck("legSym", "Titre", true), sl("legTitle", [["name", "Nom"], ["sym", "Symbole"], ["symname", "Symbole & nom"]])) + row("Couleur du texte", `<label class="gr-chk"><input type="checkbox" data-legauto ${PR.legC ? "" : "checked"}><span>Automatique (selon le fond)</span></label>` + colorInput("p:legC", PR.legC || (legColor().t || "#d1d4dc"))) + row(ck("legOhlc", "Valeurs du graphique", true)) + row(ck("legChg", "Valeurs du changement de barre", true)) + row(ck("legVol", "Volume", true)) + row(ck("legDay", "Valeurs de changement du dernier jour"))
       + sec("Indicateurs") + row(ck("legArgs", "Paramètres des indicateurs", true)) + row(ck("legVals", "Valeurs des indicateurs", true))
@@ -18999,7 +19029,7 @@ function openSettings(tab) {
 /** v1.119.0 : état du compte TradingView dans Réglages › Symbole */
 function tvAccFill() { const el = document.getElementById("grTvAcc"); if (!el || !D || !D.tvdAccount) return;
   D.tvdAccount().then((r) => { const on = !!(r && r.ok && r.data && r.data.logged); el.innerHTML = on ? `<span class="tv-mut" style="margin-right:8px">Connecté</span><button class="gr-btn" data-tvlogin="out">Se déconnecter</button>` : `<button class="gr-btn gr-pri" data-tvlogin="in">Se connecter à TradingView</button>`; }).catch(() => {}); }
-function applyPrefs() { prDerive(); ROOT.classList.toggle("light", PR.theme === "light"); ROOT.style.setProperty("--grbg", PR.bg); CELLS.forEach((c) => { c.applyFmt(); c.mkMain(); try { c.allCharts().forEach((ch) => ch.timeScale().applyOptions({ minBarSpacing: PR.zoomExt ? 0.02 : 0.3 })); } catch (e) { /* */ } c.full(false); c.redraw(); }); /* v1.118.0 : zoom arrière étendu */ refreshBottom(); try { PA.ovSig = ""; paLines(); paQuick(); } catch (e) { /* compte démo pas encore prêt */ } }
+function applyPrefs() { prDerive(); CELLS.forEach((c) => { try { if (c.feed && c.feed.spec.src === "tv" && c.feed.key !== feedKey(c.st.sym, c.st.iv, tvO(c.st.sym, tvOpt(c.st)))) c.bind(); } catch (e) { /* */ } }); /* v1.156.0 : SET / B-ADJ par défaut changés */ ROOT.classList.toggle("light", PR.theme === "light"); ROOT.style.setProperty("--grbg", PR.bg); CELLS.forEach((c) => { c.applyFmt(); c.mkMain(); try { c.allCharts().forEach((ch) => ch.timeScale().applyOptions({ minBarSpacing: PR.zoomExt ? 0.02 : 0.3 })); } catch (e) { /* */ } c.full(false); c.redraw(); }); /* v1.118.0 : zoom arrière étendu */ refreshBottom(); try { PA.ovSig = ""; paLines(); paQuick(); } catch (e) { /* compte démo pas encore prêt */ } }
 
 /* ---------- disposition, mises en page ---------- */
 const gridIco = (k, w = 28) => { const g = GRIDS[k] || GRIDS["1"], X = 5, Y = 5, S = 18, cw = S / g.c, ch = S / g.r; let d = "";

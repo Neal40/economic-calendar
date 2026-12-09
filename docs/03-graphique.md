@@ -8,7 +8,7 @@ Une page façon **TradingView** : plusieurs graphiques, indicateurs, scripts Pin
 |---|---|---|
 | **TopstepX** | NQ, ES, YM, RTY et leurs micros, or, pétrole, devises, taux, agricoles, crypto… | En direct (relu chaque seconde), contrat par contrat : voir [Contrats et rollover](04-contrats-et-rollover.md). Aussi en ticks. Demande la connexion TopstepX. |
 | **Forex Factory** | EUR/USD, GBP/USD, USD/JPY…, S&P 500, Nikkei, DXY, VIX, or et pétrole spot, Bitcoin, Ether | Prix indicatifs, sans volume. |
-| **TradingView** (app Windows / Mac) | n'importe quel symbole de TradingView, dont les continus `NQ1!`, `ES1!` | Options SET (règlement comme clôture) et B-ADJ (ajustement au rollover) dans la barre du bas. Un compte TradingView facultatif donne plus d'historique. |
+| **TradingView** (app Windows / Mac) | n'importe quel symbole de TradingView, dont les continus `NQ1!`, `ES1!` | Options **SET** (règlement comme clôture, en daily et plus) et **B-ADJ** (ajustement au rollover) : SET coupé et B-ADJ activé par défaut, réglables dans les réglages du graphique (roue dentée en haut) › Symbole › TradingView. Les boutons SET / B-ADJ de la barre du bas changent le graphique en cours, jusqu'au prochain changement de symbole ou d'unité de temps. Un compte TradingView facultatif donne plus d'historique. |
 | **Contrats** (app Windows / Mac) | un contrat précis au format TradingView : `NQZ2026`, `ESH2027`, `MNQZ2026`… | Bougies TradingView, ou TopstepX pour ce contrat si TradingView ne les donne pas. Sert de copie de secours de tes dessins au rollover : voir [Copie de secours sur le contrat](04-contrats-et-rollover.md#copie-de-secours-sur-le-contrat-nqz2026). |
 | **Fichiers CSV** | tes propres bougies, importées | Gardées dans l'app. |
 
@@ -53,6 +53,7 @@ Si un graphique en ticks affiche « Données indisponibles » ou « Aucune bougi
 - Près d'une centaine d'indicateurs classiques (moyennes, RSI, MACD, bandes, volume, ATR…), avec leurs réglages, modèles et configurations.
 - **Pack ICT** : sessions et killzones, niveaux (PDH / PDL, ouvertures), NWOG / NDOG, gaps et FVG.
 - Indicateurs en direct : seule la fin est recalculée, pour rester fluide même avec un an d'historique.
+- **Molette** : sur le graphique ou sur un volet d'indicateur (CVD Div, RSI…), elle zoome dans le temps. Sur une échelle de prix, elle zoome les prix de ce volet seulement (le graphique ou l'indicateur) ; double-clic sur l'échelle pour revenir en automatique.
 
 ### Bandes VWAP
 
@@ -110,7 +111,8 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 - **Paramètres en entrée** : taille du compte, risque (en $, en % ou en contrats), entrée, objectif et stop en prix ou en ticks.
 - **Sorties partielles** : clôturer une partie de la position à des paliers de R:R (1R, 2R…), avec en option le stop au prix d'entrée après le 1er palier. Le détail des gains (chaque palier, le reste à l'objectif, le total et son R:R) s'affiche sous les paliers.
 - **Style › Sorties partielles** :
-  - **R:R au milieu** : **Objectif**, le R:R de toute la position (par défaut, ex. 4,05), **Moyen des paliers**, une fois tous les paliers et l'objectif atteints (ex. 2,35), ou **Les deux** (« 4,05 · moy. 2,35 »). Le montant affiché au-dessus de l'objectif suit le même choix.
+  - **R:R au milieu** : **Objectif**, le R:R de toute la position (par défaut, ex. 4,05), **Moyen des paliers**, une fois tous les paliers et l'objectif atteints (ex. 2,35), ou **Les deux** (« 4,05 · moy. 2,35 »).
+  - **Montant au-dessus de l'objectif** : le solde du compte si les paliers puis l'objectif sont atteints (le « Total » du détail des gains). Avec des partiels, il est donc plus petit que celui de toute la position à l'objectif : la partie déjà sortie aux paliers gagne moins.
   - **Étiquettes des paliers** : **À droite**, contre le bord droit de la position (par défaut), **À droite, dehors**, **À gauche** ou **Masquées**. Une coche ✓ apparaît quand le palier est atteint.
   - **Gain de chaque palier en $** sur son étiquette (ex. « 1R · −0,1 (33,33 %) · +82,00 $ »).
 - **Raccourcis** de TradingView (personnalisables), clic molette réglable.
