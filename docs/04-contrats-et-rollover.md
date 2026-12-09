@@ -1,0 +1,83 @@
+# Contrats et rollover
+
+Un contrat à terme (future) a une **date d'échéance**. Plusieurs fois par an, le marché quitte le contrat qui arrive à échéance pour passer au suivant : c'est le **rollover**. Cette page explique comment l'app choisit les bougies qu'elle affiche, et pourquoi.
+
+## Lire le nom d'un contrat
+
+`ESZ26` se lit en trois morceaux :
+
+| Morceau | Sens |
+|---|---|
+| `ES` | le produit : E-mini S&P 500 |
+| `Z` | le mois d'échéance : décembre |
+| `26` | l'année : 2026 |
+
+| Lettre | F | G | H | J | K | M | N | Q | U | V | X | Z |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mois | janv. | févr. | **mars** | avr. | mai | **juin** | juil. | août | **sept.** | oct. | nov. | **déc.** |
+
+Les indices (ES, NQ, YM, RTY et leurs micros), les devises (6E, 6B, 6J…) et les taux (ZN, ZB…) n'ont que quatre échéances par an : **H, M, U, Z** (mars, juin, septembre, décembre).
+
+## Ce que fait l'app depuis la v1.150.0
+
+L'app demande à TopstepX les bougies d'**un seul contrat à la fois**, comme le graphique de TopstepX.
+
+```mermaid
+timeline
+    title ES autour du rollover de décembre 2026 (heure de New York)
+    Jusqu'au mercredi 9 décembre 17h59 : bougies de ESZ26
+    Mercredi 9 décembre 18h00 : bascule (ouverture de la séance du jeudi 10)
+    Ensuite : bougies de ESH27
+```
+
+- Le nom affiché sur le graphique (`ESZ26`, puis `ESH27`) change au même moment que les bougies.
+- Le panneau **Détails** du symbole (barre de droite de la page Graphique) donne la date de la prochaine bascule. Son lien **« Pourquoi ? »** résume cette page.
+
+### Pourquoi ce changement
+
+Avant, l'app demandait le **produit en continu** (« /ES »). Le reste du trimestre, il donne exactement les bougies du contrat en cours, donc aucune différence. Mais pendant la semaine du rollover, les deux contrats s'échangent beaucoup, et « /ES » prend par moments la bougie du contrat suivant à la place de celle du contrat en cours.
+
+Sur l'ES, le contrat de mars cote environ 65 points au-dessus de celui de décembre. On voyait alors, à partir de l'ouverture du 8 décembre 2026 au soir, une deuxième série de petites bougies qui flottait au-dessus du vrai graphique. Sur TopstepX, en affichant `ESZ26`, tout était normal : TopstepX demande les bougies de ce contrat-là, et seulement lui.
+
+## Quand l'app passe au contrat suivant
+
+| Produits | Bascule |
+|---|---|
+| Indices : ES, NQ, YM, RTY, NKD, MES, MNQ, MYM, M2K | jour de roll du CME : le jeudi 8 jours avant l'échéance (3e vendredi de mars, juin, septembre, décembre) |
+| Devises : 6E, 6B, 6J, 6A, 6C, 6S, 6N, 6M, M6E | même règle que les indices |
+| Taux : ZN, ZB, UB, ZF, ZT | une semaine avant le 1er jour du mois du contrat (l'avis de livraison tombe à la fin du mois précédent) |
+| Or, argent, cuivre, platine, pétrole, gaz, agricoles, viande, crypto | contrat actif de TopstepX, sur les 7 derniers jours |
+
+La bascule se fait **à l'ouverture de la séance** du jour de bascule, c'est-à-dire la veille à 18:00, heure de New York. Une séance n'est donc jamais coupée en deux.
+
+> Exemple : pour l'ES de décembre 2026, l'échéance est le vendredi 18 décembre et le jour de roll le jeudi 10. La séance du jeudi 10 ouvre le mercredi 9 à 18:00 : c'est l'heure de la bascule vers ESH27.
+
+## L'historique
+
+- **Environ un an** (ce que TopstepX garde) : un contrat par période, d'une bascule à la suivante (ESU26, puis ESZ26, puis ESH27…).
+- **Au-delà** : le produit en continu, comme avant.
+- **À chaque bascule**, le prix saute de l'écart entre les deux contrats. Ce sont des prix **bruts, non ajustés**, comme sur TopstepX, ou comme `ES1!` sur TradingView (sans l'option B-ADJ).
+- Si TopstepX refuse un contrat (contrat trop ancien, par exemple), l'app reprend le produit en continu pour cette période.
+
+## Les bougies enregistrées sur ton PC
+
+Le Backtesteur et le replay lisent aussi des bougies enregistrées sur ton PC (NQ, ES et leurs micros) : celles de la synchro du soir, tes fichiers `data_csv` et l'historique Databento.
+
+- **Synchro du soir** (23:01) : elle télécharge maintenant contrat par contrat. À la première synchro après la mise à jour, les **21 derniers jours** sont retirés puis retéléchargés de cette façon, une seule fois.
+- **Page Graphique** : les 21 derniers jours viennent toujours de TopstepX, même si tes fichiers les contiennent.
+- **Filtre « Écarter les données douteuses »** (activé par défaut) : il retire les bougies d'un autre contrat qui se seraient glissées dans des fichiers plus anciens. Ses seuils sont maintenant propres à chaque produit : ceux du NQ (120 points) laissaient passer l'écart de l'ES.
+- **Historique Databento** (`ES.v.0`, `NQ.v.0`) : Databento passe au contrat suivant selon le volume, parfois un jour avant ou après le jour de roll du CME.
+
+## Questions fréquentes
+
+**Pourquoi le graphique fait un saut le jour de la bascule ?**
+Le contrat suivant ne cote pas au même prix (sur l'ES, souvent 50 à 80 points d'écart). L'app montre les vrais prix de chaque contrat, sans ajustement, comme TopstepX.
+
+**Mon ancien graphique (ESZ26, août 2026) ne montre plus les mêmes bougies.**
+Normal : en août, le contrat en cours était ESU26. L'app montre le contrat qui était en cours à chaque date, comme un graphique `ES1!`.
+
+**Je veux voir un contrat précis pendant toute sa vie.**
+Avec les contrats TopstepX, l'app suit toujours le contrat en cours. Pour regarder un contrat précis, ouvre-le sur TopstepX (par exemple `ESH27`).
+
+**Mes niveaux tracés sur l'ancien contrat ne collent plus après la bascule.**
+Les dessins restent aux mêmes prix. Après une bascule, décale-les de l'écart entre les contrats, ou retrace-les sur le nouveau contrat.

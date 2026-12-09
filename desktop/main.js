@@ -8,6 +8,7 @@ const copierLib = require("./copier");
 const path = require("path");
 const fs = require("fs");
 const topstepx = require("./topstepx");
+const contracts = require("./contracts"); // v1.150.0 : bougies TopstepX contrat par contrat (plus de bougies de deux contrats mêlées au rollover)
 const notion = require("./notion");
 const backup = require("./backup");
 const propsync = require("./propsync");
@@ -111,6 +112,10 @@ async function getToken(interactive) {
   return null;
 }
 const sfetch = (url, opts) => session.fromPartition(PART).fetch(url, opts);
+/* v1.150.0 : contrats de TopstepX (liste de la plateforme : code du produit dans l'identifiant du contrat, contrat actif),
+   relue au plus toutes les 6 h (10 min après un échec : on garde alors la table et le calendrier de contracts.js) */
+const tsxContractList = contracts.createListCache({ fetchFn: sfetch }); // jamais plus de 4 s d'attente pour les bougies
+const tsxBars = contracts.createFetcher({ fetchFn: sfetch, list: tsxContractList, log: (m) => console.log("[contrats] " + m) });
 
 async function doSync(interactive) {
   if (syncing) return syncing;
@@ -143,7 +148,11 @@ async function doSync(interactive) {
 }
 
 ipcMain.handle("journal:get", () => loadDb());
-ipcMain.handle("tsx:bars", async (e, sym, from, to, res) => { try { const t = await getToken(false); if (!t) return { ok: false, reason: "login" }; return { ok: true, data: await topstepx.bars(t, sfetch, sym, from, to, res === "1S" ? "1S" : "1") }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
+ipcMain.handle("tsx:bars", async (e, sym, from, to, res) => { try { const t = await getToken(false); if (!t) return { ok: false, reason: "login" };
+  const m = /^\/([A-Z0-9]{1,6})$/.exec(String(sym || "")), r = res === "1S" ? "1S" : "1";
+  if (m) { const a = Math.floor(+from) || 0, b = Math.floor(+to) || a, cnt = Math.min(25000, Math.ceil((b - a) / (r === "1S" ? 1 : 60)) + 5); // v1.150.0 : contrat par contrat
+    return { ok: true, data: (await tsxBars(t, m[1], r, a - (r === "1S" ? 1 : 60), b, cnt)).map((x) => ({ t: x[0], h: x[2], l: x[3] })) }; }
+  return { ok: true, data: await topstepx.bars(t, sfetch, sym, from, to, r) }; } catch (err) { return { ok: false, reason: err.code === "login" ? "login" : String(err.message || err) }; } });
 /* ids of accounts to recover by hand (accounts that vanished from TopstepX before being synced) */
 const XFILE = () => path.join(app.getPath("userData"), "tsx-extra-ids.json");
 function readExtra() { try { return JSON.parse(fs.readFileSync(XFILE(), "utf8")) || []; } catch (e) { return []; } }
@@ -301,12 +310,9 @@ ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback) => {
     if (!/^[A-Z0-9]{1,6}$/.test(sym) || !GR_RES.test(res)) return { ok: false, reason: "paramètres invalides" };
     const t = await getToken(false); if (!t) return { ok: false, reason: "login" };
     const n = Math.max(1, Math.min(25000, Math.floor(+countback) || 500)), f = Math.max(0, Math.floor(+from) || 0), tt = Math.floor(+to) || Math.floor(Date.now() / 1000);
-    const r = await sfetch(`https://chartapi.topstepx.com/History?Symbol=${encodeURIComponent("/" + sym)}&Resolution=${encodeURIComponent(res)}&Countback=${n}&From=${f}&To=${tt}`, { headers: { Authorization: "Bearer " + t, Accept: "application/json" } });
-    if (r.status === 401 || r.status === 403) return { ok: false, reason: "login" };
-    if (!r.ok) return { ok: false, reason: "HTTP " + r.status };
-    const j = await r.json(), T = (j && j.t) || [];
-    return { ok: true, data: T.map((x, i) => [x, +j.o[i], +j.h[i], +j.l[i], +j.c[i], j.v ? +j.v[i] || 0 : 0]).sort((a, b) => a[0] - b[0]) };
-  } catch (err) { return { ok: false, reason: String(err.message || err) }; }
+    // v1.150.0 : contrat par contrat (ESZ26, puis ESH27 après la bascule…) comme le graphique de TopstepX, produit en continu (/ES) en repli
+    return { ok: true, data: await tsxBars(t, sym, res, f, tt, n) };
+  } catch (err) { return { ok: false, reason: err.code === "login" ? "login" : String(err.message || err) }; }
 });
 // TradingView.com dans une vue de la fenêtre (session « persist:tradingview » : la connexion reste), placée par la page Graphique sur sa zone
 let tvView = null, tvHost = null;
@@ -482,7 +488,7 @@ ipcMain.handle("app:newWindow", (e, view) => {
 let mdStore = null;
 // dossier « data_csv » (un CSV par symbole et par unité de temps, téléchargé à la main) : dans le dossier ICT, ou dans le dépôt posé dans le dossier ICT (marketdata.csvDirsOf, v1.67.1)
 const csvDirs = () => marketdata.csvDirsOf(ICT(), app.isPackaged ? [] : [path.join(__dirname, "..", "data_csv")]);
-const md = () => (mdStore = mdStore || marketdata.create(path.join(ICT(), "data"), { csvDirs: csvDirs(), dbDir: path.join(ICT(), "databento") }));
+const md = () => (mdStore = mdStore || marketdata.create(path.join(ICT(), "data"), { csvDirs: csvDirs(), dbDir: path.join(ICT(), "databento"), bars: tsxBars })); // v1.150.0 : synchro contrat par contrat
 async function mdSync(interactive) {
   const token = await getToken(!!interactive);
   if (!token) return { ok: false, reason: "login" };

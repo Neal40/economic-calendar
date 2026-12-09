@@ -1,0 +1,57 @@
+# Questions fréquentes
+
+## Graphique et données
+
+**Mon ES (ou un autre contrat) affiche une deuxième série de bougies au-dessus ou en dessous.**
+C'était le mélange de deux contrats pendant le rollover, corrigé en v1.150.0 : mets l'app à jour. Explication complète dans [Contrats et rollover](04-contrats-et-rollover.md).
+
+**Le prix saute d'un coup un jeudi de mars, juin, septembre ou décembre.**
+C'est la bascule vers le contrat suivant, qui ne cote pas au même prix. Le panneau **Détails** donne la date de la prochaine bascule.
+
+**« Connexion TopstepX nécessaire » ou graphique vide sur un contrat TopstepX.**
+Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (ou reconnecte-toi depuis Chrome avec le favori « Synchro App & TopstepX »).
+
+**Il manque des bougies dans le Backtesteur ou le replay.**
+- Vérifie que la synchro du soir a tourné (l'app doit être ouverte à 23:01, sinon lance-la à la main depuis le Backtesteur).
+- **Réparer** retélécharge tout l'historique de la synchro.
+- Avant juillet 2023, il faut `data_csv` ou l'historique Databento.
+
+**Un indicateur Pine affiche « NaN » ou un avertissement.**
+Ouvre l'aide de l'éditeur Pine : elle liste ce qui est pris en charge. Pour un SMT, écris l'autre actif comme `ES`, `ESZ26` ou `CME_MINI:ES1!` ; la légende de l'indicateur indique s'il est en cours de chargement ou inconnu.
+
+**Les news n'apparaissent pas sur le graphique.**
+Paramètres du graphique › **Événements** : coche « Trait à l'heure de chaque news » et vérifie sa visibilité par unité de temps (bouton Visibilité…).
+
+## Application
+
+**L'app rame.**
+1. **Paramètres › Profil › Application › Ça rame ?** pendant que tu fais ce qui rame, puis copie le rapport.
+2. Sur la page Graphique, moins de graphiques en direct et l'historique à 5 000 bougies allègent beaucoup.
+3. Si l'écran clignote ou reste lent : coupe l'**accélération graphique** au même endroit.
+
+**La mise à jour ne se fait pas.**
+- Windows : l'exe doit s'appeler `Inner Circle Trader.exe` et être dans `Bureau\Inner Circle Trader`. Ferme l'app si elle reste ouverte en arrière-plan, puis relance.
+- Sinon, télécharge la dernière version sur la page des [releases](https://github.com/Neal40/economic-calendar/releases/latest) et remplace l'exe.
+
+**macOS dit que l'app est endommagée ou d'un développeur non identifié.**
+L'app n'est pas notarisée : clic droit › Ouvrir, ou `xattr -cr "/Applications/Inner Circle Trader.app"` dans le Terminal.
+
+**Forex Factory ne répond plus (Marché, Calendrier).**
+Forex Factory demande parfois une vérification anti-robot : l'app ouvre une fenêtre, passe la vérification, puis tout reprend.
+
+**La Review ne voit pas une base Notion.**
+Ouvre **Connexion Notion** (Review, ou ⚙ Notion dans le Journal) : le panneau indique les pages que l'intégration ne voit pas. Partage-les avec ton intégration dans Notion.
+
+## Comptes et alertes
+
+**Mes comptes prop firms ne sont pas à jour.**
+Clique **Synchroniser** dans la page de la firm (ou « Synchroniser toutes les prop firms ») et connecte-toi dans la fenêtre qui s'ouvre.
+
+**Je ne reçois pas les alertes sur mon téléphone.**
+- L'app doit rester ouverte sur le PC.
+- **Envoyer un test** dans Paramètres › Profil › Alertes sur le téléphone.
+- ntfy : vérifie que l'appli est abonnée au **même sujet**.
+
+## Où signaler un problème
+
+Ouvre une *issue* sur le dépôt GitHub avec ta version (Paramètres › Profil › Application), ce que tu faisais, et une capture d'écran.

@@ -1,0 +1,178 @@
+// node --test : contrats TopstepX (un contrat à la fois, bascule au rollover, repli sur le produit en continu)
+const test = require("node:test");
+const assert = require("node:assert");
+const C = require("./contracts");
+
+const ny = (s) => { // « AAAA-MM-JJ HH:MM » heure de New York -> secondes UTC
+  const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(s); return C.nyUtc(+m[1], +m[2] - 1, +m[3], +m[4]) + +m[5] * 60;
+};
+
+test("nyUtc : heure d'hiver (UTC-5) et d'été (UTC-4)", () => {
+  assert.strictEqual(C.nyUtc(2026, 11, 9, 18), Date.parse("2026-12-09T23:00:00Z") / 1000);
+  assert.strictEqual(C.nyUtc(2026, 8, 9, 18), Date.parse("2026-09-09T22:00:00Z") / 1000);
+});
+
+test("contractAt (indices) : ESZ26 jusqu'au mercredi 9 décembre 18:00 New York, puis ESH27", () => {
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-09 07:46")).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-09 17:59")).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-09 18:00")).code, "H27"); // séance du jeudi 10 = jour de roll du CME
+  const z = C.contractAt("idx", ny("2026-11-02 10:00"));
+  assert.strictEqual(z.code, "Z26");
+  assert.strictEqual(z.start, ny("2026-09-09 18:00")); // 3e vendredi de septembre = 18, roll le jeudi 10
+  assert.strictEqual(z.end, ny("2026-12-09 18:00"));
+  assert.strictEqual(C.contractAt("idx", ny("2027-03-10 18:00")).code, "M27"); // 3e vendredi de mars 2027 = 19, roll le jeudi 11
+  assert.strictEqual(C.contractAt("idx", ny("2027-03-10 17:00")).code, "H27");
+});
+
+test("contractAt (taux) : bascule 7 jours avant le mois du contrat", () => {
+  assert.strictEqual(C.contractAt("tsy", ny("2026-11-23 17:00")).code, "Z26");
+  assert.strictEqual(C.contractAt("tsy", ny("2026-11-23 18:00")).code, "H27"); // séance du 24 novembre
+  assert.strictEqual(C.contractAt("tsy", ny("2026-12-09 10:00")).code, "H27");
+});
+
+test("rootOf : nom du produit ou du contrat", () => {
+  assert.strictEqual(C.rootOf("/ES", "ESZ26"), "ES");
+  assert.strictEqual(C.rootOf("", "MNQZ6"), "MNQ");
+  assert.strictEqual(C.rootOf(null, "6EZ26"), "6E");
+  assert.strictEqual(C.rootOf(undefined, "M2KH27"), "M2K");
+  assert.strictEqual(C.rootOf("F.US.GCE", "GCG27"), "GC");
+  assert.strictEqual(C.rootOf("", "?"), null);
+});
+
+test("parseList : codes des produits et contrat actif, forme tolérée", () => {
+  const L = C.parseList({ contracts: [
+    { contractId: "CON.F.US.EP.Z26", contractName: "ESZ26", productName: "/ES", active: true },
+    { contractId: "CON.F.US.EP.H27", contractName: "ESH27", productName: "/ES", active: true },
+    { contractId: "CON.F.US.GCE.G27", contractName: "GCG27", productName: "/GC", active: true },
+    { contractId: "CON.F.US.CLE.F27", contractName: "CLF27", productName: "/CL", active: false },
+    { id: "CON.F.US.MGC.G27", name: "MGCG27", isActive: true },
+    { contractId: "pas un contrat", productName: "/XX", active: true },
+  ] });
+  assert.deepStrictEqual(L.codes, { ES: "EP", GC: "GCE", CL: "CLE", MGC: "MGC" });
+  assert.deepStrictEqual(L.active, { ES: "Z26", GC: "G27", MGC: "G27" }); // deux contrats actifs : le plus proche de l'échéance
+  assert.deepStrictEqual(C.parseList(null), { codes: {}, active: {} });
+  assert.deepStrictEqual(C.parseList([{ contractId: "CON.F.US.ENQ.Z26", productName: "/NQ", active: true }]).active, { NQ: "Z26" });
+});
+
+test("plan : ES sur une semaine = un seul contrat", () => {
+  const now = ny("2026-12-09 07:46");
+  assert.deepStrictEqual(C.plan("ES", ny("2026-12-02 18:00"), now, now), [{ sym: "CON.F.US.EP.Z26", from: ny("2026-12-02 18:00"), to: now, contract: "ESZ26" }]);
+});
+
+test("plan : à cheval sur le rollover = deux contrats, sans recouvrement", () => {
+  const now = ny("2026-12-11 12:00"), a = ny("2026-12-07 18:00"), r = ny("2026-12-09 18:00");
+  assert.deepStrictEqual(C.plan("NQ", a, now, now).map((s) => [s.sym, s.from, s.to]), [["CON.F.US.ENQ.Z26", a, r - 1], ["CON.F.US.ENQ.H27", r, now]]);
+});
+
+test("plan : au-delà d'un an, le produit en continu", () => {
+  const now = ny("2026-12-09 12:00"), from = now - 500 * 86400, P = C.plan("MES", from, now, now);
+  assert.strictEqual(P[0].sym, "/MES"); assert.strictEqual(P[0].from, from); assert.strictEqual(P[0].to, now - C.YEAR_BACK - 1);
+  assert.ok(P.slice(1).every((s) => /^CON\.F\.US\.MES\.[HMUZ]\d\d$/.test(s.sym)));
+  for (let i = 1; i < P.length; i++) assert.strictEqual(P[i].from, P[i - 1].to + 1); // périodes jointives
+  assert.strictEqual(P[P.length - 1].to, now);
+});
+
+test("plan : produit sans calendrier = contrat actif de TopstepX sur 7 jours, continu avant", () => {
+  const now = ny("2026-12-09 12:00"), from = now - 30 * 86400;
+  assert.deepStrictEqual(C.plan("GC", from, now, now), [{ sym: "/GC", from, to: now, contract: null }]); // sans la liste : comme avant
+  const P = C.plan("GC", from, now, now, { codes: { GC: "GCE" }, active: { GC: "G27" } });
+  assert.deepStrictEqual(P.map((s) => [s.sym, s.from, s.to]), [["/GC", from, now - C.RECENT - 1], ["CON.F.US.GCE.G27", now - C.RECENT, now]]);
+  assert.deepStrictEqual(C.plan("YM", from, now, now).map((s) => s.sym), ["/YM"]); // code inconnu sans la liste
+  assert.strictEqual(C.plan("YM", from, now, now, { codes: { YM: "YM" } }).pop().sym, "CON.F.US.YM.Z26"); // code appris : calendrier des indices
+});
+
+test("udfBars : no_data = vide, error = erreur", () => {
+  assert.deepStrictEqual(C.udfBars({ s: "no_data", nextTime: 1 }), []);
+  assert.throws(() => C.udfBars({ s: "error", errmsg: "unknown symbol" }), /unknown symbol/);
+  assert.deepStrictEqual(C.udfBars({ s: "error" }, false), []); // produit en continu : comme avant, aucune bougie
+  assert.deepStrictEqual(C.udfBars({ s: "ok", t: [120, 60], o: [2, 1], h: [3, 2], l: [1, 0], c: [2, 1], v: [5, 4] }), [[60, 1, 2, 0, 1, 4], [120, 2, 3, 1, 2, 5]]);
+});
+
+// faux chartapi : réponses par symbole, et journal des demandes
+function fakeApi(handler) {
+  const calls = [];
+  const fetchFn = async (url) => {
+    const u = new URL(url), q = Object.fromEntries(u.searchParams), sym = q.Symbol;
+    calls.push(sym); const r = handler(sym, +q.From, +q.To, +q.Countback);
+    if (typeof r === "number") return { ok: false, status: r, json: async () => ({}) };
+    const t = r.map((b) => b[0]); return { ok: true, status: 200, json: async () => (t.length ? { s: "ok", t, o: r.map((b) => b[1]), h: r.map((b) => b[1] + 1), l: r.map((b) => b[1] - 1), c: r.map((b) => b[1]), v: r.map(() => 1) } : { s: "no_data" }) };
+  };
+  return { fetchFn, calls };
+}
+const series = (from, to, px) => { const out = []; for (let t = Math.ceil(from / 60) * 60; t <= to; t += 60) out.push([t, px]); return out; };
+
+test("createFetcher : ES pendant le rollover = bougies de ESZ26 seulement (plus de bougies de mars mêlées)", async () => {
+  const now = ny("2026-12-09 07:46"), from = ny("2026-12-08 17:00");
+  const api = fakeApi((sym, a, b) => sym === "CON.F.US.EP.Z26" ? series(a, b, 7230) : sym === "/ES" ? series(a, b, 7230).map((x, i) => (i % 7 === 3 ? [x[0], 7297] : x)) : []);
+  const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
+  const B = await bars("tok", "ES", "1", from, now, 5000);
+  assert.deepStrictEqual(api.calls, ["CON.F.US.EP.Z26"]);
+  assert.ok(B.length > 800 && B.every((x) => x[4] === 7230));
+  assert.ok(B[0][0] >= from && B[B.length - 1][0] <= now);
+});
+
+test("createFetcher : deux contrats autour de la bascule, les plus récentes d'abord dans la limite demandée", async () => {
+  const now = ny("2026-12-10 10:00"), r = ny("2026-12-09 18:00"), from = ny("2026-12-08 18:00");
+  const api = fakeApi((sym, a, b) => sym === "CON.F.US.EP.Z26" ? series(a, b, 7230) : sym === "CON.F.US.EP.H27" ? series(a, b, 7297) : 500);
+  const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
+  const all = await bars("tok", "ES", "1", from, now, 25000);
+  assert.deepStrictEqual(api.calls, ["CON.F.US.EP.H27", "CON.F.US.EP.Z26"]);
+  assert.ok(all.filter((x) => x[0] < r).every((x) => x[4] === 7230) && all.filter((x) => x[0] >= r).every((x) => x[4] === 7297));
+  for (let i = 1; i < all.length; i++) assert.ok(all[i][0] > all[i - 1][0]);
+  const few = await bars("tok", "ES", "1", from, now, 100); // limite : seulement les 100 dernières, prises dans H27
+  assert.strictEqual(few.length, 100); assert.ok(few.every((x) => x[4] === 7297));
+});
+
+test("createFetcher : contrat refusé par TopstepX = produit en continu, puis plus redemandé", async () => {
+  const now = ny("2026-12-09 07:46"), from = now - 3600;
+  const api = fakeApi((sym, a, b) => sym.startsWith("CON.") ? 400 : series(a, b, 7230));
+  const logs = [], bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now, log: (m) => logs.push(m) });
+  assert.strictEqual((await bars("tok", "ES", "1", from, now, 500)).length, 61); // de 06:46 à 07:46 compris
+  assert.strictEqual((await bars("tok", "ES", "1", from, now, 500)).length, 61);
+  assert.deepStrictEqual(api.calls, ["CON.F.US.EP.Z26", "/ES", "/ES"]);
+  assert.match(logs[0], /refusé/);
+});
+
+test("createFetcher : contrat vide jamais servi = vérifié avec le continu ; contrat déjà servi et vide = pas de bougie", async () => {
+  const now = ny("2026-12-09 07:46");
+  let empty = true;
+  const api = fakeApi((sym, a, b) => sym === "CON.F.US.ENQ.Z26" ? (empty ? [] : series(a, b, 26700)) : series(a, b, 26690));
+  const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
+  assert.ok((await bars("tok", "NQ", "1", now - 600, now, 50)).every((x) => x[4] === 26690)); // jamais servi : continu
+  assert.deepStrictEqual(api.calls, ["CON.F.US.ENQ.Z26", "/NQ"]);
+  // un autre contrat déjà servi puis vide (minute sans échange) : on ne retombe pas sur le continu
+  const api2 = fakeApi((sym, a, b) => (sym === "CON.F.US.MNQ.Z26" && !empty ? series(a, b, 26700) : sym === "CON.F.US.MNQ.Z26" ? [] : series(a, b, 26690)));
+  const bars2 = C.createFetcher({ fetchFn: api2.fetchFn, now: () => now });
+  empty = false; await bars2("tok", "MNQ", "1", now - 600, now, 50);
+  empty = true; assert.deepStrictEqual(await bars2("tok", "MNQ", "1", now - 60, now, 5), []);
+  assert.deepStrictEqual(api2.calls, ["CON.F.US.MNQ.Z26", "CON.F.US.MNQ.Z26"]);
+});
+
+test("createFetcher : connexion expirée = erreur login (pas de repli)", async () => {
+  const now = ny("2026-12-09 07:46"), api = fakeApi(() => 401), bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
+  await assert.rejects(bars("tok", "ES", "1", now - 600, now, 50), (e) => e.code === "login");
+});
+
+test("createFetcher : liste de TopstepX = codes appris et contrat actif (or)", async () => {
+  const now = ny("2026-12-09 12:00");
+  const api = fakeApi((sym, a, b) => sym === "CON.F.US.GCE.G27" ? series(a, b, 4200) : series(a, b, 4100));
+  const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now, list: async () => ({ codes: { GC: "GCE" }, active: { GC: "G27" } }) });
+  const B = await bars("tok", "GC", "1", now - 3600, now, 1000);
+  assert.deepStrictEqual(api.calls, ["CON.F.US.GCE.G27"]); assert.ok(B.every((x) => x[4] === 4200));
+});
+
+test("createListCache : liste lente = pas d'attente au-delà de waitMs, réponse gardée pour la suite ; échec = nouvel essai plus tard", async () => {
+  let now = 0, calls = 0, release;
+  const slow = new Promise((r) => (release = r));
+  const fetchFn = async () => { calls++; await slow; return { ok: true, json: async () => [{ contractId: "CON.F.US.GCE.G27", productName: "/GC", active: true }] }; };
+  const list = C.createListCache({ fetchFn, waitMs: 20, clock: () => now });
+  const t0 = Date.now(); assert.strictEqual(await list("tok"), null); assert.ok(Date.now() - t0 < 500); // la liste n'est pas arrivée : on continue sans
+  assert.strictEqual(await list("tok"), null); assert.strictEqual(calls, 1); // une seule demande en cours
+  release(); await new Promise((r) => setTimeout(r, 10));
+  assert.deepStrictEqual(await list("tok"), { codes: { GC: "GCE" }, active: { GC: "G27" } });
+  now += 3600e3; await list("tok"); assert.strictEqual(calls, 1); // gardée 6 h
+  const bad = C.createListCache({ fetchFn: async () => { calls++; throw new Error("réseau"); }, waitMs: 20, clock: () => now });
+  assert.strictEqual(await bad("tok"), null); const c0 = calls;
+  await bad("tok"); assert.strictEqual(calls, c0); // pas de nouvel essai tout de suite
+  now += 600e3; await bad("tok"); assert.strictEqual(calls, c0 + 1); // 10 min après un échec
+});

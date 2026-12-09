@@ -2,6 +2,20 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.150.0] — 2026-12-09
+### Corrigé
+- **Graphique pendant le rollover : plus de bougies de deux contrats mêlées.** L'app demandait à TopstepX le produit en continu (« /ES », « /NQ »…). Pendant la semaine du rollover, il mélange par moments des bougies du contrat en cours et du suivant : sur l'ES, une deuxième série de bougies apparaissait environ 65 points au-dessus de la vraie. L'app demande maintenant les bougies d'**un seul contrat à la fois**, comme le graphique de TopstepX : ESZ26 jusqu'à la bascule, puis ESH27. Pour tous les contrats TopstepX, pas seulement l'ES.
+  - Bascule : indices et devises au jour de roll du CME (le jeudi 8 jours avant l'échéance) ; taux (ZN, ZB…) une semaine avant le mois du contrat ; toujours à l'ouverture de la séance, la veille à 18:00 heure de New York. Le nom du contrat affiché sur le graphique change au même moment.
+  - Or, pétrole, agricoles, crypto : contrat actif de TopstepX sur les 7 derniers jours.
+  - Historique : un contrat par période sur environ un an (ce que TopstepX garde), puis le produit en continu. À chaque bascule, le prix saute de l'écart entre les deux contrats (prix bruts, comme sur TopstepX).
+  - Les 21 derniers jours viennent toujours de TopstepX, contrat par contrat, même si tes fichiers de bougies les contiennent.
+  - Si TopstepX refuse un contrat, l'app reprend le produit en continu pour cette période, comme avant.
+- **Bougies enregistrées (NQ, ES et leurs micros, Backtesteur et replay)** : à la prochaine synchro des données, les 21 derniers jours sont retirés puis retéléchargés contrat par contrat, une seule fois. Le filtre « Écarter les données douteuses » a maintenant des seuils propres à l'ES : ceux du NQ laissaient passer l'écart entre deux contrats de l'ES.
+- MAE / MFE calculés depuis TopstepX dans la Review : mêmes bougies, contrat par contrat.
+### Ajouté
+- Panneau **Détails** du symbole (page Graphique) : date de la prochaine bascule et lien « Pourquoi ? », qui explique les contrats, le rollover et ce que fait l'app.
+- **Documentation de l'application** sur GitHub, dans le dossier `docs` : installation, chaque page de l'app, contrats et rollover, données et sécurité, questions fréquentes. Lien « Documentation de l'app » dans Paramètres › Profil › Application.
+
 ## [1.149.1] — 2026-12-08
 ### Modifié
 - Graphique : **plus de bulles des news en bas du graphique** (les ronds « US » et les pastilles des prochaines news comme « mer. 14:00 › »). Le **trait à l'heure de chaque news** reste, et il est maintenant activé par défaut. Pour remettre les bulles : Paramètres du graphique › Événements › « Bulles des news en bas du graphique ».

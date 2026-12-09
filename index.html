@@ -6416,8 +6416,10 @@ function propSim(days, R, o) {
     const v = ST.webVer;
     return `<div class="apv-top"><span class="apv-name">Inner Circle Trader</span>${v ? `<span class="pf-chip">v${esc(v)}</span>` : ""}<span class="hintd" style="margin:0">Version web</span></div>
       <div class="apv-st ok"><i class="apv-dot"></i><div><span>La version web est toujours à jour : recharge la page pour avoir la dernière version.</span></div></div>${curNews()}
-      <div class="row2"><span class="hintd" style="margin:0">Télécharger l'app :</span><a class="btn gray" href="${REPO}/releases/tag/latest" target="_blank" rel="noopener">Windows</a><a class="btn gray" href="${REPO}/releases/tag/latest-mac" target="_blank" rel="noopener">Mac</a><a class="btn gray" href="${REPO}/releases/tag/latest-android" target="_blank" rel="noopener">Android</a></div>`;
+      <div class="row2"><span class="hintd" style="margin:0">Télécharger l'app :</span><a class="btn gray" href="${REPO}/releases/tag/latest" target="_blank" rel="noopener">Windows</a><a class="btn gray" href="${REPO}/releases/tag/latest-mac" target="_blank" rel="noopener">Mac</a><a class="btn gray" href="${REPO}/releases/tag/latest-android" target="_blank" rel="noopener">Android</a></div>${docLink()}`;
   }
+  // v1.150.0 : lien vers la documentation de l'app (dossier docs du dépôt GitHub)
+  function docLink() { return `<p class="hintd apv-doc"><a href="${REPO}/blob/main/docs/README.md" target="_blank" rel="noopener">Documentation de l'app</a> : installation, chaque page, contrats et rollover, données et sécurité, questions fréquentes.</p>`; }
   function render() {
     const b = document.getElementById("apvBody"), box = document.getElementById("apvBox"); if (!b) return;
     if (box) box.classList.toggle("new", avail() || !!ST.phase);
@@ -6426,7 +6428,7 @@ function propSim(days, R, o) {
     const hint = avail() && !ST.phase ? (can && can.ok ? "L'app se ferme, installe la nouvelle version et se relance toute seule. Tes données sont gardées." : can ? reasonText(can.reason) : "") : "";
     const lu = ST.info && ST.info.lastUpd, luTxt = lu && !lu.ok ? `<p class="hintd apv-msg err">Dernière mise à jour (${esc(lu.at)}) bloquée : ${lu.step === "ancienne-app" ? "macOS a refusé de remplacer l'app. Ouvre Réglages Système › Confidentialité et sécurité › Gestion des apps, autorise Inner Circle Trader, puis relance la mise à jour." : "la nouvelle version n'a pas pu être copiée, l'ancienne a été gardée."} <span style="opacity:.6">(${esc(lu.detail || "")})</span></p>` : "";
     b.innerHTML = head() + status() + luTxt + news() + curNews() + actions() + (ST.msg ? `<p class="hintd apv-msg ${ST.msgKind}">${esc(ST.msg)}</p>` : "") + (hint ? `<p class="hintd">${esc(hint)}</p>` : "")
-      + (D.platform === "win32" && !ST.phase ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "") + gpuBox();
+      + (D.platform === "win32" && !ST.phase ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "") + gpuBox() + docLink();
     b.onclick = async (e) => { const lf = e.target.closest("[data-litefx]"); if (lf) { try { localStorage.setItem("econcal-litefx", lf.dataset.litefx); } catch (er) { /* */ } if (window.liteFxApply) window.liteFxApply(); render(); return; }
       const t = e.target.closest("[data-gpu]"); if (!t || !D.gpuSet) return; const off = t.dataset.gpu === "off"; const r = await D.gpuSet(off); if (r && r.ok) { ST.gpu = Object.assign({}, ST.gpu, { off }); render(); } if (t.dataset.restart && D.appRelaunch) D.appRelaunch(); };
     if (!ST.gpu && D.gpuGet) { ST.gpu = { off: false, active: false }; D.gpuGet().then((g) => { ST.gpu = g || ST.gpu; render(); }).catch(() => {}); }
@@ -14847,10 +14849,14 @@ function SYM(s) { if (String(s).startsWith("TV:")) return tvSpec(String(s)); ret
 const decOf = (tick) => { if (!fin(tick) || tick <= 0) return 2; let d = 0; while (d < 8 && Math.abs(Math.round(tick * 10 ** d) - tick * 10 ** d) > 1e-9) d++; return Math.min(d, 6); };
 const MCODE = "FGHJKMNQUVXZ";
 function thirdFriday(y, m) { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return Date.UTC(y, m, 1 + ((5 - wd + 7) % 7) + 14) / 1000; }
-function frontInfo(spec, t = NOW()) { // contrat en cours (trimestriel : bascule 8 jours avant le 3e vendredi de mars / juin / sept. / déc.)
+/* v1.150.0 : bascule = ouverture de la séance du jour de roll (18:00 New York la veille), même calendrier que desktop/contracts.js
+   (qui choisit le contrat des bougies demandées à TopstepX) : indices et devises = jeudi 8 jours avant le 3e vendredi ; taux = 7 jours avant le mois du contrat */
+const TSY = new Set(["ZB", "UB", "ZN", "ZF", "ZT"]);
+const rollAt = (tsy, yy, mm) => { const d = tsy ? Date.UTC(yy, mm, 1) / 1000 - 7 * 86400 : thirdFriday(yy, mm) - 8 * 86400; return nyTime(new Date((d - 86400) * 1000).toISOString().slice(0, 10), 18, 0); };
+function frontInfo(spec, t = NOW()) { // contrat en cours (trimestriel : mars / juin / sept. / déc.)
   if (!spec.q) return { code: spec.s + "1!", roll: null };
-  const d = new Date(t * 1000); let y = d.getUTCFullYear(), m = d.getUTCMonth();
-  for (let k = 0; k < 6; k++) { const qm = Math.floor(m / 3) * 3 + 2, yy = y + Math.floor(qm / 12), mm = qm % 12, roll = thirdFriday(yy, mm) - 8 * 86400;
+  const tsy = TSY.has(spec.s), d = new Date(t * 1000); let y = d.getUTCFullYear(), m = d.getUTCMonth();
+  for (let k = 0; k < 6; k++) { const qm = Math.floor(m / 3) * 3 + 2, yy = y + Math.floor(qm / 12), mm = qm % 12, roll = rollAt(tsy, yy, mm);
     if (t < roll) return { code: spec.s + MCODE[mm] + String(yy).slice(-2), roll, exp: thirdFriday(yy, mm) }; m = qm + 1; if (m > 11) { m -= 12; y++; } }
   return { code: spec.s + "1!", roll: null };
 }
@@ -14997,22 +15003,26 @@ async function csvRead(sym, iv, from, to) { // bougies data_csv / data d'une uni
   const r = k === "m1" || k === "1s" ? (D.dataRead ? await D.dataRead(sym, from, to, k) : null) : await D.dataReadTf(sym, k, from, to);
   if (!r || !r.ok || !Array.isArray(r.data)) return null; return cleanBars(r.data.map((b) => [b[0], +b[1], +b[2], +b[3], +b[4], +b[5] || 0]));
 }
+const CSV_FRESH = 21 * 86400; // v1.150.0 : les 21 derniers jours viennent toujours de TopstepX, contrat par contrat (synchro d'avant le rollover parfois mêlée)
 async function histTsx(f, before, n) {
   const sym = f.sym, iv = f.iv, sec = ivSec(iv), spec = f.spec, end = before ? before - 1 : NOW() + 60;
+  const cut = HAS_TSX && spec.q ? NOW() - CSV_FRESH : Infinity, cEnd = Math.min(end, cut), w0 = end - n * sec * calF("tsx", iv);
   let bars = [];
-  if (spec.csv && HAS_CSV) { // 1) fichiers CSV de l'utilisateur (mêmes prix que TopstepX) : fenêtre élargie tant qu'il manque des bougies (week-ends, fériés)
+  if (spec.csv && HAS_CSV && w0 - 3600 < cEnd) { // 1) fichiers CSV de l'utilisateur (mêmes prix que TopstepX) : fenêtre élargie tant qu'il manque des bougies (week-ends, fériés)
     const cb = csvBaseOf(iv);
-    if (cb) { let span = n * sec * calF("tsx", iv) + 3600;
-      for (let k = 0; k < 4; k++) { let b = await csvRead(sym, cb, Math.max(0, end - span), end).catch(() => null);
-        if (!b) break; b = cb !== iv ? aggregate(b, iv) : normDaily(b, iv); bars = b.filter((x) => x[0] <= end).slice(-n);
-        if (bars.length >= n * 0.98) break; span *= 4; }
+    if (cb) { let span = Math.max(3600, cEnd - w0) + 3600;
+      for (let k = 0; k < 4; k++) { let b = await csvRead(sym, cb, Math.max(0, cEnd - span), cEnd).catch(() => null);
+        if (!b) break; b = cb !== iv ? aggregate(b, iv) : normDaily(b, iv); bars = b.filter((x) => x[0] <= cEnd).slice(-n);
+        if (bars.length >= n * 0.98 || cEnd < end) break; span *= 4; }
     }
   }
   if (!HAS_TSX) return bars;
   // 2) chartapi : ce qui manque après le dernier CSV (ou tout, sans CSV) — natif si possible, sinon recalculé depuis une résolution plus fine
-  const needFrom = before ? (bars.length ? null : end - n * sec * calF("tsx", iv)) : (bars.length ? bars[bars.length - 1][0] : end - n * sec * calF("tsx", iv));
+  const needFrom = bars.length ? (before && end <= cut ? null : bars[bars.length - 1][0]) : w0;
   if (needFrom == null) return bars;
-  const pull = async (r) => { const rs = ivSec(r); return tsxRes(sym, r, Math.max(0, needFrom - rs), end, Math.min(25000, Math.ceil((end - needFrom) / rs) + 5)); };
+  const pull = async (r) => { const rs = ivSec(r), step = TSX_TRY.includes(r) ? Infinity : 20000 * rs; let a = Math.max(0, needFrom - rs), out = []; // v1.150.0 : par tranches de 20 000 bougies au plus (21 jours de 1 min = ~29 000) ; unité « à tester » : une seule demande, comme avant
+    while (a < end) { const b = Math.min(end, a + step), g = await tsxRes(sym, r, a, b, Math.min(25000, Math.ceil((b - a) / rs) + 5)); if (g === null) return null; out = out.length ? out.concat(g) : g; a = b + 1; }
+    return out; };
   let res = baseOf("tsx", iv); if (!res) return bars;
   let got = await pull(res); if (got === null) { res = baseOf("tsx", iv); got = res ? await pull(res) : []; }
   got = (got || []).filter((x) => x[0] <= end); got = res !== iv ? aggregate(got, iv) : normDaily(got, iv);
@@ -18376,9 +18386,24 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
     ${n ? `<div class="gr-dsec">Séance</div>${row("Ouverture", fmtPx(B[n - 1][1], sp))}${row("Plus haut / bas", fmtPx(B[n - 1][2], sp) + " / " + fmtPx(B[n - 1][3], sp))}${row("Clôture précédente", fmtPx(prev, sp))}${B[n - 1][5] ? row("Volume", fmtVol(B[n - 1][5])) : ""}
     <div class="gr-dsec">Plage 52 semaines</div><div class="gr-rng"><span>${fmtPx(lo52, sp)}</span><div><i style="left:${clamp((last - lo52) / ((hi52 - lo52) || 1) * 100, 0, 100)}%"></i></div><span>${fmtPx(hi52, sp)}</span></div>
     <div class="gr-dsec">Performance</div><div class="gr-perf">${[["1S", perf(5)], ["1M", perf(21)], ["3M", perf(63)], ["6M", perf(126)], ["YTD", ytd], ["1A", perf(252)]].map(([k, v]) => `<div class="${v >= 0 ? "up" : "dn"}"><b>${fin(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + " %" : "—"}</b><span>${k}</span></div>`).join("")}</div>` : `<div class="gr-empty">${f.err ? E(f.err === "login" ? "Connexion TopstepX requise" : f.err) : "Chargement des bougies journalières…"}</div>`}
-    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", new Date(fi.roll * 1000).toLocaleDateString("fr-FR", { timeZone: NYZ })) : "") + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00") : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : "Fichier CSV importé")}
+    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : "") + row("Bougies", `un contrat à la fois <a href="#" data-rollhelp="1">Pourquoi ?</a>`) + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00") : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : "Fichier CSV importé")}
     ${sp.tv ? `<div class="gr-pfoot"><a href="#" data-tvopen="1">Voir ${E(sp.tv)} sur TradingView</a></div>` : ""}</div>`;
-  const a = P.querySelector("[data-tvopen]"); if (a) a.onclick = (e) => { e.preventDefault(); setMode("tv"); }; }
+  const a = P.querySelector("[data-tvopen]"); if (a) a.onclick = (e) => { e.preventDefault(); setMode("tv"); };
+  const rh = P.querySelector("[data-rollhelp]"); if (rh) rh.onclick = (e) => { e.preventDefault(); rollHelp(sp, fi); }; }
+// v1.150.0 : jour de séance d'une heure (une séance commence la veille à 18:00, heure de New York)
+const sessDay = (t) => new Date(sessDate(t) + "T12:00:00Z").toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+/* v1.150.0 : explication des contrats et du rollover (panneau Détails, lien « Pourquoi ? ») */
+function rollHelp(sp, fi) {
+  const q = sp.q, ex = q ? fi.code : sp.s + "Z26", nx = q && fi.roll ? frontInfo(sp, fi.roll + 60).code : null;
+  const MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  dlg("Contrats et rollover", `<div class="pe-help gr-rollhelp">
+  <p>Un contrat à terme a une échéance : <b>${E(ex)}</b> = ${E(sp.n)}, ${q ? `contrat de ${E(MONTHS_FR[MCODE.indexOf(fi.code.slice(-3, -2))] || "")} 20${E(fi.code.slice(-2))}` : "contrat d'un mois donné"}. Avant l'échéance, le marché passe au contrat suivant : c'est le <b>rollover</b>.</p>
+  <p><b>Ce que fait l'app.</b> Comme le graphique de TopstepX, elle demande les bougies d'<b>un seul contrat à la fois</b>${nx ? ` : ${E(fi.code)} jusqu'à la bascule, puis ${E(nx)}` : ""}. Avant, elle demandait le produit en continu (« /${E(sp.s)} »). Pendant la semaine du rollover, TopstepX y mélange par moments des bougies des deux contrats : une deuxième série de bougies apparaissait alors à côté de la vraie (sur l'ES, environ 65 points au-dessus).</p>
+  <p><b>Bascule.</b> ${q ? (TSY.has(sp.s) ? "Taux : une semaine avant le mois du contrat" : "Jour de roll du CME : le jeudi 8 jours avant l'échéance (3e vendredi de mars, juin, septembre et décembre)") + ", à l'ouverture de la séance (la veille à 18:00, heure de New York)." + (fi.roll ? ` Prochaine bascule : ${E(sessDay(fi.roll))}.` : "") : "Pour ce produit, l'app suit le contrat actif de TopstepX sur les 7 derniers jours."}</p>
+  <p><b>Historique.</b> Un contrat par période sur environ un an (ce que TopstepX garde) ; au-delà, le produit en continu. À la bascule, le prix saute de l'écart entre les deux contrats : ce sont des prix bruts, non ajustés, comme sur TopstepX ou ${E(sp.tv || sp.s + "1!")} sur TradingView.</p>
+  <p><b>Bougies enregistrées</b> (NQ, ES et leurs micros, Backtesteur) : à la prochaine synchro des données, les 21 derniers jours sont retéléchargés contrat par contrat. En attendant, l'option « Écarter les données douteuses » retire les bougies mêlées.</p>
+  <p><a href="https://github.com/Neal40/economic-calendar/blob/main/docs/04-contrats-et-rollover.md" target="_blank" rel="noopener">Documentation complète : contrats et rollover</a></p></div>`, { w: 560, cancel: false });
+}
 // ----- arborescence des objets -----
 /* arborescence des objets (façon TopstepX) : groupes (gr-dgroups = { sous-jacent: [{ id, name, open }] }, d.grp), glisser-déposer = ordre d'affichage (premier plan en haut) et rangement dans un groupe,
    renommer (double-clic sur le nom → d.name), sélection multiple (Ctrl / Maj), masquer / verrouiller / supprimer par ligne, par groupe ou pour la sélection, recherche */

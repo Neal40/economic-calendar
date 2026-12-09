@@ -16,6 +16,11 @@ const SEC_TFS = ["1s", "5s", "15s", "30s"];
 const M1_START = Date.UTC(2023, 6, 1) / 1000; // first m1 data available on TopstepX ~ July 2023
 const TAIL = 15;                          // v1.85 : bougies de fin de bloc jetées (retéléchargées ensuite)
 const HEADER = "time_ny,ts,open,high,low,close,volume\n";
+/* v1.150.0 : seuils du filtre « données douteuses » par sous-jacent. Ceux d'avant (120 / 40 / 600 points) étaient pensés pour le NQ :
+   sur l'ES, l'écart entre deux contrats pendant un rollover (~65 points) passait dessous. Même part du prix pour l'ES. */
+const TH = { NQ: { jump: 120, back: 40, big: 600 }, ES: { jump: 30, back: 10, big: 160 } };
+const thOf = (sym) => TH[UND[sym] || sym] || {};
+const CT_V = 1, REDO = 21 * 86400; // v1.150.0 : une fois, les 21 derniers jours de la synchro retéléchargés contrat par contrat
 
 const fmtNY = (() => {
   const f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -157,6 +162,28 @@ async function csvEdges(file, chunk = 65536) {
   } finally { await fh.close(); }
 }
 
+/* v1.150.0 : fichier de la synchro réduit aux bougies d'avant `cut` (écrit à côté en .part puis renommé, en flux) ;
+   renvoie la dernière bougie gardée { t, c } ou null. En-tête inconnu : fichier laissé tel quel. */
+async function trimFile(file, cut) {
+  let size = 0; try { size = fs.statSync(file).size; } catch (e) { return null; }
+  if (!size) return null;
+  const readline = require("readline"), tmp = file + ".part", out = fs.createWriteStream(tmp);
+  const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
+  let cols = null, ci = -1, last = null, head = true;
+  try {
+    for await (const raw of rl) {
+      const line = raw.replace(/\r$/, "");
+      if (head) { head = false; cols = csvCols(line); if (!cols) break; ci = line.split(cols.sep).map((x) => x.trim().toLowerCase()).indexOf("close"); out.write(line + "\n"); continue; }
+      if (!line.trim()) continue;
+      const t = tsOf(line, cols);
+      if (isFinite(t) && t < cut) { if (!out.write(line + "\n")) await new Promise((r) => out.once("drain", r)); last = { t, c: ci >= 0 ? +line.split(cols.sep)[ci] : NaN }; }
+    }
+  } finally { rl.close(); await new Promise((res) => out.end(res)); }
+  if (!cols) { fs.rmSync(tmp, { force: true }); return null; }
+  fs.renameSync(tmp, file);
+  return last;
+}
+
 // 1re bougie dont l'heure est >= t (recherche dichotomique)
 function lowerBound(b, t) { let lo = 0, hi = b.n; while (lo < hi) { const m = (lo + hi) >> 1; if (b.a[m * 6] < t) lo = m + 1; else hi = m; } return lo; }
 // bougies [ts, o, h, l, c, v] d'une banque entre deux heures unix (bornes incluses)
@@ -214,6 +241,8 @@ function create(baseDir, opts = {}) {
   const fileS1 = (sym, ym) => path.join(dir, `${sym}_1s_${ym}.csv`);
 
   async function chunk(token, fetchFn, sym, res, from, to, countback) {
+    // v1.150.0 : opts.bars (main.js) = bougies contrat par contrat (ESZ26, puis ESH27…), comme le graphique de TopstepX
+    if (opts.bars) return (await opts.bars(token, sym, res, from, to, countback)).filter((b) => b[0] >= from && b[0] <= to).map((b) => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: b[5] }));
     const u = `https://chartapi.topstepx.com/History?Symbol=${encodeURIComponent("/" + sym)}&Resolution=${res}&Countback=${countback}&From=${from}&To=${to}`;
     const r = await fetchFn(u, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
     if (r.status === 401 || r.status === 403) { const e = new Error("auth"); e.code = "AUTH"; throw e; }
@@ -237,6 +266,22 @@ function create(baseDir, opts = {}) {
     try {
       for (const sym of SYMS) {
         st[sym] = st[sym] || {};
+        // v1.150.0 : une fois, les 21 derniers jours (m1 et 1 s) retirés puis retéléchargés contrat par contrat :
+        // la synchro d'avant lisait « /ES », qui mélange deux contrats pendant le rollover (ex. ESZ26 et ESH27)
+        if (opts.bars && (st[sym].ctV || 0) < CT_V) {
+          try {
+            const cut = now - REDO, cut1 = Math.max(cut, now - 4 * 86400);
+            if (st[sym].m1Last && st[sym].m1Last >= cut) {
+              let last = null; for (let y = yearOf(cut); y <= yearOf(now); y++) { const r = await trimFile(fileM1(sym, y), cut); if (y === yearOf(cut)) last = r; }
+              st[sym].m1Last = last ? last.t : cut - 60; if (last && isFinite(last.c)) st[sym].m1LastClose = last.c; else delete st[sym].m1LastClose;
+            }
+            if (st[sym].s1Last && st[sym].s1Last >= cut1) {
+              for (const f of syncFiles(sym, cut1, now, "1s")) await trimFile(f, cut1); // chemins complets
+              st[sym].s1Last = cut1 - 1;
+            }
+            st[sym].ctV = CT_V; writeState(st);
+          } catch (e) { /* fichier occupé : on réessaiera à la prochaine synchro (les bougies douteuses restent écartées à la lecture) */ }
+        }
         // ---- m1: forward from the last saved bar (or July 2023), 15 calendar days per request (< 25 000 bars)
         // v1.85 : les dernières bougies renvoyées par l'API History pour un bloc sont parfois fausses (prix d'autres contrats en escalier) :
         // les TAIL dernières sont jetées et retéléchargées au début du bloc suivant (ou à la prochaine synchro), puis le bloc est nettoyé (cleanBars)
@@ -245,7 +290,7 @@ function create(baseDir, opts = {}) {
           const to = Math.min(cur + 15 * 86400, now), final = to >= now;
           let rows = (await chunk(token, fetchFn, sym, "1", cur, to, 25000)).filter((b) => !st[sym].m1Last || b.t > st[sym].m1Last);
           if (rows.length > TAIL) rows = rows.slice(0, rows.length - TAIL); else if (final) rows = [];
-          const cl = cleanBars(rows.map((b) => [b.t, b.o, b.h, b.l, b.c, b.v]), { prevClose: st[sym].m1LastClose, minBars: 0 });
+          const cl = cleanBars(rows.map((b) => [b.t, b.o, b.h, b.l, b.c, b.v]), Object.assign({ prevClose: st[sym].m1LastClose, minBars: 0 }, thOf(sym)));
           const keep = cl.rows.map((r) => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] }));
           const byYear = {};
           keep.forEach((b) => (byYear[yearOf(b.t)] = byYear[yearOf(b.t)] || []).push(b));
@@ -271,7 +316,7 @@ function create(baseDir, opts = {}) {
       st.lastSync = new Date().toISOString(); writeState(st);
       return { ok: true, summary, dir };
     } catch (e) {
-      return { ok: false, reason: e.code === "AUTH" ? "login" : String(e.message || e), summary };
+      return { ok: false, reason: e.code === "AUTH" || e.code === "login" ? "login" : String(e.message || e), summary };
     } finally { running = false; }
   }
 
@@ -308,7 +353,7 @@ function create(baseDir, opts = {}) {
   async function read(sym, from, to, res = "m1", clean = false) {
     res = res === "1s" ? "1s" : "m1";
     if (sym in UND && !hasOwn(sym, res)) return read(UND[sym], from, to, res, clean);
-    if (clean) return cleanBars(await read(sym, from, to, res, false), res === "1s" ? { look: 3600, minBars: 0 } : {}).rows;
+    if (clean) return cleanBars(await read(sym, from, to, res, false), Object.assign(res === "1s" ? { look: 3600, minBars: 0 } : {}, thOf(sym))).rows; // v1.150.0 : seuils du sous-jacent
     to = Math.min(to, Math.floor(Date.now() / 1000) + 86400); from = Math.max(from, 0);
     const main = await rowsOf(csvFile(sym, res), from, to);
     let fill = [], db = [];
@@ -454,4 +499,4 @@ function parseNY(s) {
   return g;
 }
 
-module.exports = { create, csvDirsOf, parseCsv, parseNY, mergeRows, csvEdges, cleanBars, offSession, extendBank, SYMS, UND, SEC_TFS };
+module.exports = { create, csvDirsOf, parseCsv, parseNY, mergeRows, csvEdges, cleanBars, offSession, extendBank, trimFile, thOf, SYMS, UND, SEC_TFS };

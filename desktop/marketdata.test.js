@@ -169,3 +169,56 @@ test("v1.115 : fichier à plusieurs contrats (colonne symbol) : le contrat le pl
     assert.deepStrictEqual((await S.read("MNQ", t, t + 180, "m1")).map((r) => [r[0] - t, r[4]]), [[0, 28800], [60, 28805], [180, 28810]]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---------- v1.150.0 : rollover (deux contrats mêlés), seuils par sous-jacent, synchro contrat par contrat ----------
+const md150 = require("./marketdata");
+const minuteRows = (t0, n, px, bad) => Array.from({ length: n }, (_, i) => { const p = bad && bad(i) ? px + 65 : px + (i % 5) * 0.25; return [t0 + i * 60, p, p + 0.5, p - 0.5, p, 10]; });
+
+test("cleanBars + seuils de l'ES : bougies du contrat suivant (~65 points plus haut) écartées ; sur le NQ, un tel écart reste", () => {
+  const t0 = Date.parse("2026-12-09T05:00:00Z") / 1000, rows = minuteRows(t0, 120, 7230, (i) => i % 9 === 4);
+  const es = md150.cleanBars(rows, Object.assign({ minBars: 0 }, md150.thOf("ES")));
+  assert.strictEqual(es.removed.spikes, rows.filter((r, i) => i % 9 === 4).length);
+  assert.ok(es.rows.every((r) => r[4] < 7240));
+  assert.deepStrictEqual(md150.thOf("MES"), md150.thOf("ES")); // micro = seuils du sous-jacent
+  const nq = md150.cleanBars(rows, Object.assign({ minBars: 0 }, md150.thOf("NQ")));
+  assert.strictEqual(nq.removed.spikes, 0); // 65 points sur le NQ : écart normal, rien d'écarté
+});
+
+test("trimFile : garde les bougies d'avant la coupure, renvoie la dernière", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-")), f = path.join(dir, "ES_m1_2026.csv");
+  try {
+    fs.writeFileSync(f, "time_ny,ts,open,high,low,close,volume\nx,60,1,2,0,1.5,5\nx,120,1,2,0,1.75,5\nx,180,9,9,9,9,5\n");
+    assert.deepStrictEqual(await md150.trimFile(f, 180), { t: 120, c: 1.75 });
+    assert.strictEqual(fs.readFileSync(f, "utf8"), "time_ny,ts,open,high,low,close,volume\nx,60,1,2,0,1.5,5\nx,120,1,2,0,1.75,5\n");
+    assert.strictEqual(await md150.trimFile(path.join(dir, "absent.csv"), 0), null);
+    assert.ok(!fs.existsSync(f + ".part"));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("sync avec bars (contrat par contrat) : les 21 derniers jours mêlés sont retéléchargés une fois", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-"));
+  try {
+    const now = Math.floor(Date.now() / 1000), y = new Date(now * 1000).getUTCFullYear();
+    const old = Math.floor((now - 30 * 86400) / 60) * 60;
+    let recent = 0; for (let k = 2; k < 9 && !recent; k++) { const d = new Date((now - k * 86400) * 1000); if (d.getUTCDay() >= 1 && d.getUTCDay() <= 4) recent = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15) / 1000; } // un lundi → jeudi, 10:00 New York
+    const line = (t, px) => `x,${t},${px},${px + 0.5},${px - 0.5},${px},10`;
+    fs.writeFileSync(path.join(dir, `ES_m1_${y}.csv`), ["time_ny,ts,open,high,low,close,volume", line(old, 7000), line(old + 60, 7000.25), line(recent, 7297), line(recent + 60, 7230), ""].join("\n"));
+    fs.writeFileSync(path.join(dir, "data-state.json"), JSON.stringify({ ES: { m1Last: recent + 60, m1LastClose: 7230 }, NQ: { m1Last: now - 120 } }));
+    const asked = [], st0 = () => JSON.parse(fs.readFileSync(path.join(dir, "data-state.json"), "utf8"));
+    const bars = async (token, sym, res, from, to) => { asked.push([sym, res, from]); if (sym !== "ES" || res !== "1") return [];
+      const out = []; for (let t = Math.max(Math.ceil(from / 60) * 60, recent - 60); t <= Math.min(to, recent + 3600); t += 60) out.push([t, 7230, 7230.5, 7229.5, 7230, 10]); return out; }; // une heure après « recent » : les 15 dernières (TAIL) sont jetées
+    const store = md150.create(dir, { bars });
+    const r = await store.sync("tok", async () => { throw new Error("fetch direct interdit"); });
+    assert.ok(r.ok, r.reason);
+    const st = st0();
+    assert.strictEqual(st.ES.ctV, 1);
+    const esFirst = asked.find((a) => a[0] === "ES" && a[1] === "1");
+    assert.ok(esFirst[2] <= now - 21 * 86400 + 60 && esFirst[2] > old + 60); // repris juste après la dernière bougie gardée (avant la coupure)
+    const rows = await store.read("ES", now - 40 * 86400, now, "m1");
+    assert.ok(rows.some((x) => x[0] === old) && rows.every((x) => x[4] !== 7297)); // ancien gardé, bougie mêlée remplacée
+    assert.ok(rows.some((x) => x[0] === recent && x[4] === 7230));
+    // deuxième synchro : pas de nouveau nettoyage
+    asked.length = 0; await store.sync("tok", async () => { throw new Error("x"); });
+    assert.ok(!asked.some((a) => a[0] === "ES" && a[1] === "1" && a[2] < recent));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -1,0 +1,192 @@
+/* v1.150.0 : bougies TopstepX contrat par contrat, comme le graphique de TopstepX.
+ *
+ * Pourquoi : « /ES » (le produit en continu) mélange, pendant la semaine du rollover, des bougies de deux contrats
+ * (ex. ESZ26 et ESH27, ce dernier ~65 points plus haut). Le graphique de TopstepX demande, lui, les bougies d'un contrat
+ * précis par son identifiant (« CON.F.US.EP.Z26 » = ESZ26). L'app fait pareil :
+ *   - produits trimestriels connus (indices, devises, taux) : un contrat par période, d'une bascule à la suivante,
+ *     sur un an (l'historique de TopstepX) ; au-delà, le produit en continu ;
+ *   - autres produits (métaux, énergie, agricoles, crypto) : le contrat actif de TopstepX (/UserContract/all) pour
+ *     les 7 derniers jours, le produit en continu avant ;
+ *   - un contrat refusé ou jamais servi par TopstepX : le produit en continu pour cette période (comme avant).
+ * Pur (sauf createFetcher, qui reçoit fetch), testé dans contracts.test.js. */
+"use strict";
+
+const MCODE = "FGHJKMNQUVXZ";
+const RX_CID = /^CON\.F\.[A-Z]{2}\.([A-Z0-9]{1,8})\.([FGHJKMNQUVXZ])(\d{2})$/;
+const RX_ROOT = /^[A-Z0-9]{1,6}$/;
+const DAY = 86400;
+const YEAR_BACK = 400 * DAY; // TopstepX garde environ un an d'historique : au-delà, le produit en continu
+const RECENT = 7 * DAY;      // produits sans calendrier : contrat actif de TopstepX sur les 7 derniers jours
+
+/* Codes produit de TopstepX (ProjectX) dans les identifiants de contrats. Certains diffèrent du symbole de la bourse :
+ * CON.F.US.EP.Z26 = ESZ26, CON.F.US.ENQ.H25 = NQH5 (documentation ProjectX). La liste de TopstepX lue au lancement
+ * (parseList) complète et corrige cette table pour les autres produits. */
+const PX = { ES: "EP", NQ: "ENQ", MES: "MES", MNQ: "MNQ", RTY: "RTY", M2K: "M2K", NKD: "NKD", "6E": "EU6", "6B": "BP6", "6J": "JY6", "6A": "DA6",
+  "6C": "CA6", "6S": "SF6", "6N": "NE6", "6M": "MX6", M6E: "M6E", MGC: "MGC", HE: "HE", LE: "GLE", MBT: "MBT", MET: "GMET" };
+
+/* Calendrier des contrats trimestriels (mars, juin, septembre, décembre) :
+ *  "idx" : indices et devises, bascule le jeudi 8 jours avant le 3e vendredi du mois du contrat (date de roll du CME) ;
+ *  "tsy" : taux (T-Notes, T-Bonds), bascule 7 jours avant le 1er jour du mois du contrat (avis de livraison fin du mois précédent).
+ * La bascule se fait à l'ouverture de la séance du jour de bascule (18:00, heure de New York, la veille). */
+const CAL = { ES: "idx", NQ: "idx", MES: "idx", MNQ: "idx", YM: "idx", MYM: "idx", RTY: "idx", M2K: "idx", NKD: "idx",
+  "6E": "idx", M6E: "idx", "6B": "idx", "6J": "idx", "6A": "idx", "6C": "idx", "6S": "idx", "6N": "idx", "6M": "idx",
+  ZB: "tsy", UB: "tsy", ZN: "tsy", ZF: "tsy", ZT: "tsy" };
+
+const nyFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" });
+/** heure de New York (y, m 0-11, d, hh) -> secondes UTC (heure d'hiver UTC-5, d'été UTC-4) */
+function nyUtc(y, m, d, hh) {
+  const est = Date.UTC(y, m, d, hh + 5) / 1000;
+  return +nyFmt.format(new Date(est * 1000)) === hh ? est : est - 3600;
+}
+/** 3e vendredi du mois (y, m 0-11), en jour du mois */
+function thirdFridayDay(y, m) { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return 1 + ((5 - wd + 7) % 7) + 14; }
+/** jour de bascule (y, m, d) du contrat trimestriel (y, qm) */
+function rollDay(cal, y, qm) {
+  const d = cal === "tsy" ? new Date(Date.UTC(y, qm, 1) - 7 * DAY * 1000) : new Date(Date.UTC(y, qm, thirdFridayDay(y, qm) - 8));
+  return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
+}
+/** début de la séance du jour de bascule : 18:00 New York la veille (secondes UTC) */
+function rollTime(cal, y, qm) { const [a, b, c] = rollDay(cal, y, qm), p = new Date(Date.UTC(a, b, c) - DAY * 1000); return nyUtc(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate(), 18); }
+const yy = (y) => String(y).slice(-2).padStart(2, "0");
+
+/** contrat trimestriel en cours à l'instant t : { code: "Z26", y, m, start, end } (start = bascule depuis le précédent, end = bascule vers le suivant) */
+function contractAt(cal, t) {
+  const d = new Date(t * 1000); let y = d.getUTCFullYear(), qm = Math.floor(d.getUTCMonth() / 3) * 3 + 2;
+  for (let k = 0; k < 3; k++) { qm -= 3; if (qm < 0) { qm += 12; y--; } } // on part de trois trimestres plus tôt
+  let prevEnd = rollTime(cal, y, qm);
+  for (let k = 0; k < 12; k++) {
+    qm += 3; if (qm > 11) { qm -= 12; y++; }
+    const end = rollTime(cal, y, qm);
+    if (t < end) return { code: MCODE[qm] + yy(y), y, m: qm, start: prevEnd, end };
+    prevEnd = end;
+  }
+  return null;
+}
+
+/** symbole « racine » de l'app (ES, MNQ, 6E…) d'une ligne de la liste de TopstepX */
+function rootOf(product, name) {
+  const p = String(product || "").toUpperCase().replace(/^\//, "");
+  if (RX_ROOT.test(p) && !/[FGHJKMNQUVXZ]\d{1,2}$/.test(p)) return p;
+  const n = String(name || "").toUpperCase().replace(/^\//, ""), m = /^([A-Z0-9]{1,6}?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(n);
+  return m ? m[1] : null;
+}
+
+/** Liste des contrats de TopstepX (réponse de /UserContract/all, forme tolérée : tableau, ou objet qui en contient un)
+ *  -> { codes: { ES: "EP", … }, active: { ES: "Z26", … } } (contrat actif = le plus proche de l'échéance parmi ceux marqués actifs) */
+function parseList(json) {
+  const codes = {}, act = {}, seen = new Set();
+  const walk = (x, depth) => {
+    if (!x || depth > 5 || typeof x !== "object" || seen.has(x)) return; seen.add(x);
+    if (Array.isArray(x)) { x.forEach((y) => walk(y, depth + 1)); return; }
+    const id = [x.contractId, x.id, x.contractID, x.ContractId].find((v) => typeof v === "string" && RX_CID.test(v));
+    if (id) {
+      const m = RX_CID.exec(id), root = rootOf(x.productName || x.product || x.ticker, x.contractName || x.name || x.symbol);
+      if (root) {
+        if (!codes[root]) codes[root] = m[1];
+        if (x.active === true || x.isActive === true || x.activeContract === true) {
+          const k = +m[3] * 12 + MCODE.indexOf(m[2]), cur = act[root];
+          if (!cur || k < cur.k) act[root] = { k, code: m[2] + m[3] };
+        }
+      }
+      return;
+    }
+    Object.values(x).forEach((y) => walk(y, depth + 1));
+  };
+  walk(json, 0);
+  const active = {}; Object.entries(act).forEach(([r, v]) => (active[r] = v.code));
+  return { codes, active };
+}
+
+/** Périodes à demander pour [from, to] : [{ sym: "CON.F.US.EP.Z26" | "/ES", from, to, contract }], de la plus ancienne à la plus récente.
+ *  info = { codes, active } (liste de TopstepX, facultative). */
+function plan(root, from, to, now, info = {}) {
+  root = String(root || "").toUpperCase();
+  const R = "/" + root, out = [], code = (info.codes && info.codes[root]) || PX[root] || null, cal = CAL[root] || null;
+  if (!(to >= from)) return out;
+  const cont = (a, b) => { if (b >= a) out.push({ sym: R, from: a, to: b, contract: null }); };
+  if (!code) { cont(from, to); return out; }
+  if (cal) {
+    const t0 = Math.max(from, now - YEAR_BACK); cont(from, Math.min(to, t0 - 1));
+    let t = t0;
+    for (let k = 0; t <= to && k < 12; k++) {
+      const c = contractAt(cal, t); if (!c) { cont(t, to); return out; }
+      const b = Math.min(to, c.end - 1);
+      out.push({ sym: `CON.F.US.${code}.${c.code}`, from: t, to: b, contract: root + c.code });
+      t = c.end;
+    }
+    if (t <= to) cont(t, to);
+    return out;
+  }
+  const a = info.active && info.active[root];
+  if (!a) { cont(from, to); return out; }
+  const t0 = Math.max(from, now - RECENT); cont(from, Math.min(to, t0 - 1));
+  if (t0 <= to) out.push({ sym: `CON.F.US.${code}.${a}`, from: t0, to, contract: root + a });
+  return out;
+}
+
+/** Réponse de chartapi /History (tableaux t, o, h, l, c, v) -> [[t, o, h, l, c, v]] triées.
+ *  strict (demande d'un contrat) : une réponse « error » est une erreur (on reprendra le produit en continu) ;
+ *  sinon (produit en continu) : aucune bougie, comme avant la v1.150.0. */
+function udfBars(j, strict = true) {
+  if (!j || j.s === "error") { if (!strict) return []; const e = new Error("History : " + ((j && (j.errmsg || j.message)) || "réponse invalide")); e.code = "bad"; throw e; }
+  const T = j.t || [];
+  return T.map((x, i) => [+x, +j.o[i], +j.h[i], +j.l[i], +j.c[i], j.v ? +j.v[i] || 0 : 0]).filter((b) => isFinite(b[0]) && isFinite(b[4])).sort((a, b) => a[0] - b[0]);
+}
+
+/** Lecture des bougies TopstepX d'un symbole « racine » (ES, NQ…) période par période.
+ *  fetchFn(url, opts) = fetch de la session TopstepX ; list(token) -> liste parsée (parseList) ou null.
+ *  bars(token, root, res, from, to, countback) -> [[t, o, h, l, c, v]] : les `countback` plus récentes de [from, to], comme une seule demande avant. */
+function createFetcher({ fetchFn, list = async () => null, now = () => Math.floor(Date.now() / 1000), log = () => {} }) {
+  const bad = new Map(), good = new Set(); // contrat refusé (jusqu'à quand, ms) / contrat qui a déjà renvoyé des bougies
+  async function hist(token, sym, res, a, b, cnt) {
+    const u = `https://chartapi.topstepx.com/History?Symbol=${encodeURIComponent(sym)}&Resolution=${encodeURIComponent(res)}&Countback=${cnt}&From=${a}&To=${b}`;
+    const r = await fetchFn(u, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (r.status === 401 || r.status === 403) { const e = new Error("login"); e.code = "login"; throw e; }
+    if (!r.ok) { const e = new Error("HTTP " + r.status); e.code = "http"; throw e; }
+    return udfBars(await r.json(), sym.startsWith("CON.")).filter((x) => x[0] >= a && x[0] <= b);
+  }
+  return async function bars(token, root, res, from, to, countback) {
+    let info = null; try { info = await list(token); } catch (e) { info = null; }
+    const segs = plan(root, from, to, now(), info || {}), out = [], sec = resSec(res);
+    let left = Math.max(1, countback | 0);
+    for (let i = segs.length - 1; i >= 0 && left > 0; i--) { // du plus récent au plus ancien, jusqu'au nombre demandé
+      const s = segs[i], cnt = Math.min(25000, left, Math.ceil((s.to - s.from) / sec) + 5);
+      let got = null;
+      if (s.contract && !(bad.get(s.sym) > Date.now())) {
+        try { got = await hist(token, s.sym, res, s.from, s.to, cnt); }
+        catch (e) { if (e.code === "login") throw e; bad.set(s.sym, Date.now() + 10 * 60e3); log(`contrat ${s.sym} refusé (${e.message}) : produit en continu`); got = null; }
+        if (got && !got.length && !good.has(s.sym)) got = null; // jamais servi : on vérifie avec le produit en continu
+        if (got && got.length) good.add(s.sym);
+      }
+      if (!got) {
+        const c = await hist(token, "/" + root, res, s.from, s.to, cnt);
+        if (s.contract && c.length && !good.has(s.sym) && !bad.has(s.sym)) { bad.set(s.sym, Date.now() + 10 * 60e3); log(`contrat ${s.sym} sans bougies : produit en continu`); }
+        got = c;
+      }
+      const g = got.slice(-left); out.unshift(g); left -= g.length;
+    }
+    return [].concat(...out);
+  };
+}
+/** Liste des contrats de TopstepX gardée en cache : relue au plus toutes les `ttlOk` ms (`ttlBad` après un échec).
+ *  Une lecture lente ne bloque jamais les bougies : on attend au plus `waitMs`, puis on continue sans la liste (table + calendrier) ;
+ *  la réponse, arrivée plus tard, sert aux demandes suivantes. Demande coupée après `timeoutMs`. */
+function createListCache({ fetchFn, url = "https://userapi.topstepx.com/UserContract/all", ttlOk = 6 * 3600e3, ttlBad = 600e3, waitMs = 4000, timeoutMs = 15000, clock = () => Date.now() }) {
+  let at = -Infinity, data = null, pending = null;
+  return function list(token) {
+    if (clock() - at >= (data ? ttlOk : ttlBad) && !pending) {
+      at = clock();
+      const ac = typeof AbortController === "function" ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), timeoutMs) : null;
+      pending = Promise.resolve().then(() => fetchFn(url, Object.assign({ headers: { Authorization: "Bearer " + token, Accept: "application/json" } }, ac ? { signal: ac.signal } : {})))
+        .then(async (r) => { if (r && r.ok) { const d = parseList(await r.json()); if (Object.keys(d.codes).length) data = d; } })
+        .catch(() => { /* liste indisponible : table et calendrier */ })
+        .finally(() => { if (tm) clearTimeout(tm); pending = null; });
+    }
+    if (!pending) return Promise.resolve(data);
+    return Promise.race([pending.then(() => data), new Promise((res) => setTimeout(() => res(data), waitMs))]);
+  };
+}
+/** durée d'une résolution TradingView (1S, 5, 60, 1D, 1W, 1M…) en secondes */
+function resSec(r) { const m = /^(\d*)([SDWM]?)$/.exec(String(r)); if (!m) return 60; const n = +(m[1] || 1); return m[2] === "S" ? n : m[2] === "D" ? n * DAY : m[2] === "W" ? n * 7 * DAY : m[2] === "M" ? n * 30 * DAY : n * 60; }
+
+module.exports = { MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };

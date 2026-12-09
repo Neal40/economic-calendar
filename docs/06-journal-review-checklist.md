@@ -1,0 +1,59 @@
+# Journal, Review et Checklist
+
+## Journal de trading
+
+Tes trades **TopstepX**, relus au lancement puis toutes les 5 minutes (app Windows / Mac). Le bouton **⟳ Synchro TopstepX** relance la synchro.
+
+### Stats TopstepX
+
+- Les **KPI** (P&L net, taux de réussite, profit factor, gain moyen / perte moyenne…), chacun avec une phrase qui le résume (« 3 jours verts sur 4 »).
+- **Comptes** : chaque compte TopstepX, son solde et ses chiffres.
+- Graphiques (dont la courbe de capital) et **calendrier P&L**.
+- **Tableau des trades**, avec tags et images (la fiche **Tags** de chaque trade : note de setup de S à C, raison de sortie, erreurs…).
+
+### Discipline
+
+Tes règles, vérifiées sur tes positions réelles : check-in du matin fait, stop respecté, nombre de trades, taille, trading dans tes killzones, news, pause après une perte, perte max.
+
+- Coût des erreurs taguées, respect du plan, journées propres et séries.
+- **Alertes en direct** (facultatives) quand une règle vient d'être cassée.
+
+### Performance
+
+Équité nette et brute, drawdown (max, le plus long, actuel), espérance en dollars et en R, profit factor, distribution des R, séries, résultats après une perte, par jour × killzone, par heure d'entrée, par contexte (avis du matin, jours de news), par compte, par tag. Deux périodes peuvent être comparées côte à côte.
+
+### Autres onglets
+
+- **20/80** : les valeurs qui font l'essentiel de tes gains et de tes pertes, et « sortie à 2R ou 3R ? » simulé sur le MFE de chaque setup.
+- **Hexagone de performance** : six axes, dont la Discipline.
+- **Journal backtest** : le récapitulatif de chaque session de backtest clôturée.
+
+## Review
+
+Ta review dans **Notion** : la page « What to focus on ? » et ton journal de trading Notion, lus dans l'app (et gardés en cache pour s'ouvrir vite).
+
+- Vues de tes bases reproduites dans l'app, biais psychologiques, analyses (loi 80/20, pire drawdown, pire série de SL, % BE / TP / SL).
+- **App Windows / Mac** : ajouter, modifier, supprimer des fiches Notion depuis l'app, glisser-déposer dans le calendrier.
+- **MAE / MFE** remplis depuis les bougies TopstepX du trade (contrat par contrat).
+- **Connexion Notion** : voir [Installer et démarrer](01-installer-et-demarrer.md#notion-review). Le panneau dit quelles pages l'app voit et lesquelles il faut partager.
+
+## Checklist
+
+Ta routine du jour en trois onglets (page **Laboratoire › Checklist**).
+
+### Avant la session
+
+Un **check-in** une question à la fois : questions du jour, news (celles du Calendrier, croisées avec tes killzones), biais, liquidité, plan. À la fin, un avis : **prêt**, **sous conditions** ou **stop**, et un résumé.
+
+- **Verrou volontaire** : bloque les nouveaux ordres démo de la page Graphique jusqu'à une heure de New York (fin de ta killzone, 9h30, 11h10…), ou jusqu'à la prochaine séance avec « J'ai pris mon trade du jour ». Fermer une position, annuler un ordre ou déplacer un stop reste possible ; le Trade copier et tes comptes réels ne sont jamais touchés.
+- Réglages des questions, historique des check-ins, export / import.
+
+### Avant le trade
+
+Contexte (gardé d'un trade à l'autre), setup et risque, avec un verdict **GO / STOP / PAS ENCORE**, l'horloge de New York et les macros (xxh50 → xxh10). Risque max proposé : 10 % de (solde − MLL).
+
+### Après la session
+
+Ton plan du matin, tes trades TopstepX du jour, une review en trois questions et le plan du lendemain, repris le matin suivant.
+
+> La Checklist calcule et affiche. Elle ne passe aucun ordre et ne décide d'aucun trade.
