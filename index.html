@@ -18660,7 +18660,8 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
     return row("Bougies", `<span style="color:#e8a33d">⚠ produit en continu /${E(sp.s)}</span>`) + `<div class="gr-dnote warn">TopstepX a refusé ${E(fi.code)} (${E(x.why || "refusé")}) : pendant un rollover, des bougies de deux contrats peuvent se mêler. ${why}</div>`; };
   // v1.155.0 : copie de secours des dessins sur le contrat au format TradingView (NQZ2026…)
   const when = (t) => new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), bkOne = (b) => `<a href="#" data-ctopen="${E(b.key)}" title="Ouvrir ${E(symCode(b.key))}">${E(symCode(b.key))}</a> · ${b.n} dessin${b.n > 1 ? "s" : ""} · ${E(when(b.at))}`;
-  const bkRows = () => { if (sp.src !== "tsx" || !sp.q) return ""; const und = undOf(s), key = ctOfCode(und, fi.code.slice(sp.s.length)); if (!key) return ""; const L = ctBackups(und), cur = L.find((b) => b.key === key);
+  const bsp = ctBaseOf(s), bcode = bsp ? frontInfo(bsp).code.slice(bsp.s.length) : ""; // v1.156.1 : aussi sur NQ1! de TradingView (mêmes dessins que NQ)
+  const bkRows = () => { if (!bsp) return ""; const und = undOf(s), key = ctOfCode(und, bcode); if (!key) return ""; const L = ctBackups(und), cur = L.find((b) => b.key === key);
     const mine = (DRAW[und] || []).some((d) => !d.bk), head = cur ? `${bkOne(cur)} · <a href="#" data-ctbk="1">Mettre à jour</a>` : mine ? `<a href="#" data-ctbk="1">Copier mes dessins sur ${E(symCode(key))}</a>` : "";
     const more = L.filter((b) => b.key !== key).slice(0, 3).map(bkOne); return head || more.length ? row("Copie de secours", [head].concat(more).filter(Boolean).join("<br>")) : ""; };
   const ctRows = () => { const L = (DRAW[undOf(s)] || []).filter((d) => d.bk), by = new Map(); L.forEach((d) => { const x = by.get(d.bk.u) || { n: 0, at: 0 }; x.n++; x.at = Math.max(x.at, d.bk.at || 0); by.set(d.bk.u, x); });
@@ -18675,12 +18676,12 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
     <div class="gr-dsec">Performance</div><div class="gr-perf">${[["1S", perf(5)], ["1M", perf(21)], ["3M", perf(63)], ["6M", perf(126)], ["YTD", ytd], ["1A", perf(252)]].map(([k, v]) => `<div class="${v >= 0 ? "up" : "dn"}"><b>${fin(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + " %" : "—"}</b><span>${k}</span></div>`).join("")}</div>` : `<div class="gr-empty">${f.err ? E(f.err === "login" ? "Connexion TopstepX requise" : f.err) : "Chargement des bougies journalières…"}</div>`}
     <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : "") + srcRows() + rollRows() + bkRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00")
       : sp.ct ? row("Contrat", `${E(symCode(s))} · ${E(MOIS[sp.ct.m])} ${sp.ct.y} <small>(${E(sp.ct.tsx)} chez TopstepX)</small>`) + row("Bougies", c.feed && c.feed.ctSrc === "tsx" ? "TopstepX (ce contrat seulement)" : "TradingView") + ctRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv))
-      : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : sp.src === "tv" ? "TradingView" : "Fichier CSV importé")}
+      : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : sp.src === "tv" ? "TradingView" : "Fichier CSV importé") + bkRows()}
     ${sp.tv ? `<div class="gr-pfoot"><a href="#" data-tvopen="1">Voir ${E(sp.tv)} sur TradingView</a></div>` : ""}</div>`;
   const a = P.querySelector("[data-tvopen]"); if (a) a.onclick = (e) => { e.preventDefault(); setMode("tv"); };
   const rh = P.querySelector("[data-rollhelp]"); if (rh) rh.onclick = (e) => { e.preventDefault(); rollHelp(sp, fi); };
   const rsb = P.querySelector("[data-rollshift]"); if (rsb) rsb.onclick = (e) => { e.preventDefault(); rollDlg(c, false); };
-  const cbk = P.querySelector("[data-ctbk]"); if (cbk) cbk.onclick = (e) => { e.preventDefault(); const x = ctBackup(undOf(s), fi.code.slice(sp.s.length)); if (x) toast(`${x.n} dessin${x.n > 1 ? "s" : ""} de ${undName(undOf(s))} copié${x.n > 1 ? "s" : ""} sur ${symCode(x.key)} (copie de secours)`); renderDet(); };
+  const cbk = P.querySelector("[data-ctbk]"); if (cbk) cbk.onclick = (e) => { e.preventDefault(); const x = bsp ? ctBackup(undOf(s), bcode) : null; if (x) toast(`${x.n} dessin${x.n > 1 ? "s" : ""} de ${undName(undOf(s))} copié${x.n > 1 ? "s" : ""} sur ${symCode(x.key)} (copie de secours)`); renderDet(); };
   P.querySelectorAll("[data-ctopen]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); applySym(a.dataset.ctopen); })); // v1.155.0
   const rub = P.querySelector("[data-rollundo]"); if (rub) rub.onclick = (e) => { e.preventDefault(); const n = rollUndo(undOf(s)); toast(n ? `${n} dessin${n > 1 ? "s" : ""} remis aux prix d'avant le décalage` : "Rien à annuler"); renderDet(); }; }
 /* ---------- v1.152.0 : dessins au rollover ----------
@@ -18733,8 +18734,10 @@ function ctBackup(und, code, o = {}) {
   dGroupsSet(key, dGroups(key).filter((g) => g.bk !== und).concat([...gmap.values()].filter(Boolean).map((g) => { delete g.lays; return g; })));
   saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); return { key, n: copies.length };
 }
-/** v1.156.0 : clic droit sur un graphique TopstepX trimestriel : « Copie de secours des dessins » › copier sur le contrat en cours, ouvrir une copie */
-function ctMenuItems(c) { const sp = c.spec; if (!sp || sp.src !== "tsx" || !sp.q) return []; const und = undOf(c.st.sym), code = frontInfo(sp).code.slice(sp.s.length), key = ctOfCode(und, code); if (!key) return [];
+/** v1.156.1 : actif TopstepX trimestriel d'un symbole : NQ lui-même, ou NQ1! / MNQ1! de TradingView (mêmes dessins que NQ) ; sinon null (contrat NQZ2026, Forex Factory, CSV…) */
+function ctBaseOf(sym) { const sp = SYM(sym); if (sp.src === "tsx") return sp.q ? sp : null; if (sp.src !== "tv" || sp.ct) return null; const b = SYM(undOf(sym)); return b && b.src === "tsx" && b.q ? b : null; }
+/** v1.156.0 : clic droit sur un graphique TopstepX trimestriel (v1.156.1 : ou son continu TradingView) : « Copie de secours des dessins » › copier sur le contrat en cours, ouvrir une copie */
+function ctMenuItems(c) { const sp = ctBaseOf(c.st.sym); if (!sp) return []; const und = undOf(c.st.sym), code = frontInfo(sp).code.slice(sp.s.length), key = ctOfCode(und, code); if (!key) return [];
   const L = ctBackups(und), cur = L.find((b) => b.key === key), mine = (DRAW[und] || []).some((d) => !d.bk);
   const sub = [mine && { t: cur ? `Mettre à jour la copie sur ${symCode(key)}` : `Copier mes dessins sur ${symCode(key)}`, f: () => { const x = ctBackup(und, code); if (x) toast(`${x.n} dessin${x.n > 1 ? "s" : ""} de ${undName(und)} copié${x.n > 1 ? "s" : ""} sur ${symCode(x.key)} (copie de secours)`); if (STATE.panel === "det") renderDet(); } }]
     .concat(L.slice(0, 4).map((b) => ({ t: `Ouvrir ${symCode(b.key)} · ${b.n} dessin${b.n > 1 ? "s" : ""}`, f: () => applySym(b.key) }))).filter(Boolean);

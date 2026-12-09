@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.156.1] — 2026-12-09
+### Ajouté
+- **Copie de secours aussi depuis NQ1! (TradingView)** : le continu TradingView partage les dessins de NQ, la copie de secours y est donc proposée elle aussi, au clic droit › **Copie de secours des dessins** et dans le panneau Détails (icône ⓘ, Alt+D) › Contrat › **Copie de secours**. Même chose pour ES1!, MNQ1!… Les autres symboles TradingView (actions, indices) ne sont pas concernés.
+
 ## [1.156.0] — 2026-12-09
 ### Corrigé
 - **Molette avec un indicateur dans un volet (CVD Div, RSI…).** Dès qu'un indicateur était affiché dans un volet sous le graphique, la molette ne zoomait plus, et les plages de dates de la barre du bas (1J, 5J…) comme les autres commandes qui recadrent la vue (Aller à, clic sur une news…) restaient sans effet ; un double-clic n'importe où sur le graphique remettait aussi l'échelle de prix en automatique. Tout remarche. En plus, la molette sur l'échelle de prix d'un volet zoome les prix de ce volet seulement ; double-clic sur l'échelle pour revenir en automatique.
