@@ -8951,7 +8951,8 @@ const PineRuntime = (() => {
     const ltf = (f) => (t = rt.s.time, tz) => { if (isna(t)) return NaN; const d = new Date(local(t / 1000, tz) * 1000); return f(d); };
     /* --- timeframe / syminfo / barstate --- */
     const cs = tfSpec("");
-    const timeframe = { period: o.tfName && /^\d+[SDWM]?$|^[DWM]$/.test(o.tfName) ? o.tfName : tfStr(tfs), main_period: tfStr(tfs), multiplier: cs.mult, isintraday: tfs < 86400, isdaily: tfs >= 86400 && tfs < 604800, isweekly: tfs >= 604800 && tfs < 2419200, ismonthly: tfs >= 2419200, isdwm: tfs >= 86400, isseconds: tfs < 60, isminutes: tfs >= 60 && tfs < 86400, isticks: false,
+    const tkTf = /^\d+T$/.test(o.tfName || ""); // v1.151.0 : graphique en ticks
+    const timeframe = { period: o.tfName && /^\d+[SDWMT]?$|^[DWM]$/.test(o.tfName) ? o.tfName : tfStr(tfs), main_period: tfStr(tfs), multiplier: cs.mult, isintraday: tfs < 86400, isdaily: tfs >= 86400 && tfs < 604800, isweekly: tfs >= 604800 && tfs < 2419200, ismonthly: tfs >= 2419200, isdwm: tfs >= 86400, isseconds: tfs < 60 && !tkTf, isminutes: tfs >= 60 && tfs < 86400, isticks: tkTf,
       in_seconds: (tf) => { const s = tfSpec(tf); return s ? s.sec : NaN; }, from_seconds: (s) => tfStr(s), change: (tf) => { const sp = tfSpec(tf); const v = rt.s; if (!sp || v.i === 0) return v.i === 0 ? false : true; if (sp.chart) return true; return periodId(v.b[v.i][0], sp) !== periodId(v.b[v.i - 1][0], sp); } };
     const syminfo = { ticker: o.sym || "NQ", tickerid: o.sym || "NQ", root: o.root || o.sym || "NQ", prefix: "CME", description: o.sym || "NQ", mintick: mintick, pointvalue: o.pv || 20, currency: "USD", basecurrency: "USD", type: "futures", timezone: "America/New_York", session: "regular", volumetype: "base", minmove: 1, pricescale: Math.round(1 / mintick), country: "US", main_tickerid: o.sym || "NQ" };
     const barstate = {};
@@ -14754,13 +14755,17 @@ const pad2 = (n) => String(n).padStart(2, "0");
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 
-/* ---------- unités de temps (codes TradingView) : "1S" "5S" … "1" "5" "60" "240" "1D" "1W" "1M" "3M" "6M" "12M" ---------- */
-function ivParse(iv) { const m = /^(\d+)([SDWM]?)$/.exec(String(iv || "")); return m ? { n: +m[1] || 1, u: m[2] || "m" } : null; }
-function ivSec(iv) { const p = ivParse(iv); if (!p) return 60; return p.u === "S" ? p.n : p.u === "m" ? p.n * 60 : p.u === "D" ? p.n * 86400 : p.u === "W" ? p.n * 604800 : p.n * 2629800; }
-const ivIntra = (iv) => { const p = ivParse(iv); return !!p && (p.u === "S" || p.u === "m"); };
+/* ---------- unités de temps (codes TradingView) : "100T" (ticks) "1S" "5S" … "1" "5" "60" "240" "1D" "1W" "1M" "3M" "6M" "12M" ---------- */
+function ivParse(iv) { const m = /^(\d+)([SDWMT]?)$/.exec(String(iv || "")); return m ? { n: +m[1] || 1, u: m[2] || "m" } : null; }
+/** v1.151.0 : unité en ticks (« 100T » = une bougie toutes les 100 transactions, comme TopstepX). Pas de durée fixe : ivSec = 1 s (valeur nominale des calculs d'heures). */
+const ivTick = (iv) => /^\d+T$/.test(String(iv || ""));
+function ivSec(iv) { const p = ivParse(iv); if (!p) return 60; return p.u === "T" ? 1 : p.u === "S" ? p.n : p.u === "m" ? p.n * 60 : p.u === "D" ? p.n * 86400 : p.u === "W" ? p.n * 604800 : p.n * 2629800; }
+const ivIntra = (iv) => { const p = ivParse(iv); return !!p && (p.u === "S" || p.u === "m" || p.u === "T"); };
+const ivOrd = (iv) => (ivTick(iv) ? ivParse(iv).n / 1e7 - 1 : ivSec(iv)); // v1.151.0 : ordre d'affichage (ticks d'abord, comme TopstepX)
 function ivLabel(iv, long) {
   const p = ivParse(iv); if (!p) return String(iv);
   const pl = (n, w) => `${n} ${w}${n > 1 && !/s$/.test(w) ? "s" : ""}`;
+  if (p.u === "T") return long ? pl(p.n, "tick") : p.n + "T";
   if (p.u === "S") return long ? pl(p.n, "seconde") : p.n + "s";
   if (p.u === "m") { if (p.n % 60 === 0) return long ? pl(p.n / 60, "heure") : p.n / 60 + "h"; return long ? pl(p.n, "minute") : p.n + "m"; }
   if (p.u === "D") return long ? pl(p.n, "jour") : p.n === 1 ? "D" : p.n + "D";
@@ -14770,6 +14775,7 @@ function ivLabel(iv, long) {
 /** v1.95 : visibilité d'un dessin par unité avec plage (comme TradingView) : { tick, sec: { on, min, max }, min, hr, day, wk, mo, range } ; ancien format { hr: false } compris */
 const VIS_U = [["sec", "Secondes", 1, 59], ["min", "Minutes", 1, 59], ["hr", "Heures", 1, 24], ["day", "Jours", 1, 366], ["wk", "Semaines", 1, 52], ["mo", "Mois", 1, 12]];
 function visOk(v, iv) { if (!v) return true; const p = ivParse(iv); if (!p) return true; let k, n;
+  if (p.u === "T") { const e = v.tick; return !(e === false || (e && typeof e === "object" && e.on === false)); } // v1.151.0 : ticks
   if (p.u === "S") { k = "sec"; n = p.n; } else if (p.u === "m") { if (p.n >= 60) { k = "hr"; n = p.n / 60; } else { k = "min"; n = p.n; } } else if (p.u === "D") { k = "day"; n = p.n; } else if (p.u === "W") { k = "wk"; n = p.n; } else { k = "mo"; n = p.n; }
   const e = v[k]; if (e === false) return false; if (e && typeof e === "object") { if (e.on === false) return false; if (fin(+e.min) && n < +e.min) return false; if (fin(+e.max) && n > +e.max) return false; } return true; }
 /** v1.97 : visibilité du trait des news par unité de temps (même réglage que la Visibilité des dessins, PR.evLineVis) */
@@ -14786,9 +14792,10 @@ function evVisDlg() { const V0 = PR.evLineVis || {}, vOn = (k) => !(V0[k] === fa
   const setAll = (only1) => VIS_U.forEach(([k, , a, b]) => { root.querySelector(`[data-vk="${k}"]`).checked = !only1 || k === "min"; const lo = a, hi = only1 && k === "min" ? 1 : b; root.querySelector(`[data-vmin="${k}"]`).value = root.querySelector(`[data-vr1="${k}"]`).value = lo; root.querySelector(`[data-vmax="${k}"]`).value = root.querySelector(`[data-vr2="${k}"]`).value = hi; });
   root.querySelector("[data-vm1]").onclick = () => setAll(true); root.querySelector("[data-vall]").onclick = () => setAll(false); }
 const ivCat = (iv) => { const p = ivParse(iv); if (!p) return "min"; if (p.u === "S") return "sec"; if (p.u === "m") return p.n >= 60 ? "hr" : "min"; return { D: "day", W: "wk", M: "mo" }[p.u]; };
-const IV_GROUPS = [["Secondes", ["1S", "5S", "10S", "15S", "30S"]], ["Minutes", ["1", "2", "3", "5", "10", "15", "30", "45"]], ["Heures", ["60", "120", "180", "240", "360", "480", "720"]], ["Jours", ["1D", "2D", "3D", "1W", "1M", "3M", "6M", "12M"]]];
+const IV_GROUPS = [["Ticks", ["100T", "500T", "1000T", "2000T", "5000T"]], ["Secondes", ["1S", "5S", "10S", "15S", "30S"]], ["Minutes", ["1", "2", "3", "5", "10", "15", "30", "45"]], ["Heures", ["60", "120", "180", "240", "360", "480", "720"]], ["Jours", ["1D", "2D", "3D", "1W", "1M", "3M", "6M", "12M"]]];
 function ivFromText(s) { // « 5 » « 5s » « 15m » « 1h » « H4 » « 4h » « D » « 2D » « W » « M » « 3M »
   s = String(s || "").trim(); let m;
+  if ((m = /^(\d+)\s*(t|ticks?)$/i.exec(s))) return +m[1] > 0 && +m[1] <= 99999 ? +m[1] + "T" : null; // v1.151.0 : « 600T », « 600 ticks »
   if (/^\d+$/.test(s)) return +s > 0 ? String(+s) : null;
   if ((m = /^(\d+)\s*[sS]$/.exec(s))) return +m[1] + "S";
   if ((m = /^(\d+)\s*m(in)?$/.exec(s))) return String(+m[1]);
@@ -14870,6 +14877,7 @@ const tsxBad = new Set(LS.get("gr-tsxbad", []));
 const FF_IV = { "1": "M1", "5": "M5", "15": "M15", "30": "M30", "60": "H1", "240": "H4", "1D": "D1", "1W": "W1", "1M": "MN1" };
 const nativeList = (src) => src === "ff" ? Object.keys(FF_IV) : src === "csv" ? [] : TSX_SAFE.concat(TSX_TRY.filter((r) => !tsxBad.has(r)));
 function baseOf(src, iv) { // résolution à demander (native) pour construire l'unité iv
+  if (ivTick(iv)) return null; // v1.151.0 : ticks -> flux à part (Feed.tickLoad)
   if (src === "tv") return iv; // v1.109 : TradingView sert toutes les unités
   const nat = nativeList(src); if (nat.includes(iv)) return iv;
   const p = ivParse(iv), sec = ivSec(iv);
@@ -14877,11 +14885,12 @@ function baseOf(src, iv) { // résolution à demander (native) pour construire l
   let best = null; for (const r of nat) { if (!ivIntra(r)) continue; const s = ivSec(r); if (sec % s === 0 && (!best || s > ivSec(best))) best = r; }
   return best;
 }
-const csvBaseOf = (iv) => { if (CSV_TF[iv]) return iv; const p = ivParse(iv), sec = ivSec(iv); if (!p) return null; if (p.u === "D") return "1D"; if (p.u === "W") return "1W"; if (p.u === "M") return "1M";
+const csvBaseOf = (iv) => { if (CSV_TF[iv]) return iv; const p = ivParse(iv), sec = ivSec(iv); if (!p || p.u === "T") return null; if (p.u === "D") return "1D"; if (p.u === "W") return "1W"; if (p.u === "M") return "1M";
   let best = null; for (const r of Object.keys(CSV_TF)) { if (!ivIntra(r)) continue; const s = ivSec(r); if (sec % s === 0 && (!best || s > ivSec(best))) best = r; } return best; };
 // regroupement d'unités : clé du seau + heure de la bougie (séances CME : jours de 18:00 à 17:00 NY, semaines du lundi, mois civils)
 function keyFn(iv) {
   const p = ivParse(iv), sec = ivSec(iv);
+  if (p && p.u === "T") return { key: (t) => t, time: (t, k) => k }; // v1.151.0 : bougies en ticks jamais regroupées par heure
   if (p.u === "S" || (p.u === "m" && sec <= 3600 && 3600 % sec === 0)) return { key: (t) => Math.floor(t / sec) * sec, time: (t, k) => k };
   if (p.u === "m") return { key: (t) => { const o = nyOff(t); return Math.floor((t + o - 64800) / sec) * sec + 64800 - o; }, time: (t, k) => k }; // ≥ 1 h : aligné sur 18:00 NY
   if (p.u === "D") { if (p.n === 1) return { key: (t) => sessDate(t), time: (t, k) => nyTime(k, 9, 30) };
@@ -15080,10 +15089,10 @@ class Feed {
     if (this.loading) return this.loading; if (this.ready && !force) return;
     this.loading = (async () => { let again = false;
       try { this.err = ""; this.emit("loading"); const g0 = RP.gen, tL = RP.t;
-        const b = RP.on ? await rpHist(this, INIT_N(this.iv)) : await histOf(this, null, INIT_N(this.iv));
+        const b = RP.on ? await rpHist(this, INIT_N(this.iv)) : ivTick(this.iv) ? await this.tickLoad() : await histOf(this, null, INIT_N(this.iv)); // v1.151.0 : ticks
         if (g0 !== RP.gen) { again = true; return; } // v1.137 : le replay a démarré / changé pendant le chargement -> on recharge (sinon les bougies du direct remplaçaient celles du replay)
         this.bars = b; // v1.129 : en replay, bougies jusqu'à l'heure du replay
-        if (RP.on) { this.rpT = tL; if (RP.t !== tL) setTimeout(() => this.rpTick(tL), 0); } const s1 = ivSec(this.iv); this.done = HIST_1Y() && s1 >= 60 && s1 < 3600; this.ready = true; this.lastPoll = Date.now(); this.ver++; this.emit("reset"); // v1.81 : « 1 an » chargé d'un coup -> pas de chargement automatique au bord gauche (chaque ajout redessinait ~600 000 bougies et relançait les stratégies)
+        if (RP.on) { this.rpT = tL; if (RP.t !== tL) setTimeout(() => this.rpTick(tL), 0); } const s1 = ivSec(this.iv); this.done = ivTick(this.iv) ? !!this.tkEnd : HIST_1Y() && s1 >= 60 && s1 < 3600; this.ready = true; this.lastPoll = Date.now(); this.ver++; this.emit("reset"); // v1.81 : « 1 an » chargé d'un coup -> pas de chargement automatique au bord gauche (chaque ajout redessinait ~600 000 bougies et relançait les stratégies)
       } catch (e) { this.err = e.code === "login" ? "login" : String(e.message || e); this.errAt = Date.now(); this.ready = false; this.emit("error", this.err); }
       finally { this.loading = null; }
       if (again) return this.load(true);
@@ -15093,7 +15102,8 @@ class Feed {
   async loadMore() { // historique plus ancien (défilement vers la gauche)
     if (this.more || this.done || !this.bars.length || this.loading) return this.more;
     this.more = (async () => {
-      try { const first = this.bars[0][0], b = (await histOf(this, first, Math.max(1500, Math.round(INIT_N(this.iv) / 2)))).filter((x) => x[0] < first);
+      try { if (ivTick(this.iv)) { await this.tickMore(); return; } // v1.151.0
+        const first = this.bars[0][0], b = (await histOf(this, first, Math.max(1500, Math.round(INIT_N(this.iv) / 2)))).filter((x) => x[0] < first);
         if (!b.length) { this.done = true; return; } this.bars = b.concat(this.bars); this.ver++; this.emit("prepend", b.length);
       } catch (e) { this.done = true; } finally { this.more = null; }
     })();
@@ -15102,7 +15112,8 @@ class Feed {
   async poll() {
     if (RP.on) return; // v1.129 : pas de direct pendant le replay
     if (!this.ready || this.loading || this.polling) return; this.polling = true; this.lastPoll = Date.now();
-    try { const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
+    try { if (ivTick(this.iv)) { await this.tickPoll(); return; } // v1.151.0 : ticks
+      const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
       const n0 = this.bars.length, at = mergeTail(this.bars, got, this.iv); if (at < 0) this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
       const from = at < 0 ? Math.max(0, n0 - 1) : Math.max(0, Math.min(at, n0 - 1));
       if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from, added: n1 - n0 });
@@ -15113,7 +15124,7 @@ class Feed {
   last() { return this.bars[this.bars.length - 1] || null; }
   // v1.129 : le replay avance (ou recule) -> bougies jusqu'à RP.t, la dernière en formation
   async rpTick(prevT) {
-    if (!this.ready || this.loading) return; const iv = this.iv, kf = keyFn(iv);
+    if (!this.ready || this.loading || ivTick(this.iv)) return; const iv = this.iv, kf = keyFn(iv);
     try {
       let got; const lb = this.last(); if (lb && lb[0] > RP.t + ivSec(iv)) return this.load(true); // v1.137 : bougies d'après l'heure du replay (direct resté affiché) -> rechargement
       if (this.rpT != null) prevT = this.rpT; // v1.137 : chaque flux part de sa propre heure (un flux sauté pendant un chargement rattrape au pas suivant)
@@ -15128,6 +15139,78 @@ class Feed {
     } catch (e) { /* bougies indisponibles : le prochain pas réessaie */ }
   }
 }
+/* ---------- v1.151.0 : graphiques en ticks ----------
+   TopstepX sert les bougies en 100, 500, 1 000, 2 000 et 5 000 ticks (chartapi, résolution « 100T »…) sur environ un mois.
+   Autre nombre (600 ticks…) : demandé tel quel une fois ; refusé -> construit en regroupant des bougies servies (600 = 6 × 100), compte repris à chaque séance (18:00 NY).
+   Plusieurs bougies peuvent commencer dans la même seconde : l'ordre de TopstepX est gardé, l'heure d'affichage décalée de 1 ms (unique et croissante),
+   l'heure réelle gardée en b[6] (b[7] = 1re bougie de base). this.base = bougies reçues de TopstepX, this.bars = bougies affichées. */
+const TICK_NAT = [100, 500, 1000, 2000, 5000];
+const TICK_BACK = 35 * 86400; // TopstepX garde environ un mois de ticks
+const tickBad = new Set(LS.get("gr-tickbad", []));
+async function tickFetch(sym, res, from, to, cnt) {
+  const r = await D.grBars(sym, res, Math.max(0, Math.floor(from)), Math.floor(to), Math.max(1, Math.min(25000, Math.ceil(cnt))));
+  if (!r || !r.ok) { if (r && r.reason === "login") throw errLogin(); throw new Error((r && r.reason) || "TopstepX injoignable"); }
+  const out = []; for (const b of r.data || []) { if (!b || !fin(+b[0]) || !fin(+b[4])) continue; out.push([+b[0], +b[1], +b[2], +b[3], +b[4], +b[5] || 0]); }
+  return out; // pas de cleanBars : plusieurs bougies par seconde, ordre de TopstepX
+}
+/** les n bougies les plus récentes de [stop, to], par fenêtres taillées sur la densité observée : au plus ~15 000 bougies par demande,
+    quel que soit le sens donné à « Countback » par TopstepX. end = début de l'historique atteint. */
+async function tickWin(sym, res, to, n, stop) {
+  let out = [], b = to, w = 4 * 3600, k = 0;
+  while (out.length < n && b > stop && k++ < 40) {
+    const a = Math.max(stop, b - w), g = await tickFetch(sym, res, a, b, 25000);
+    if (g.length >= 20000 && b - a > 300) { w = Math.max(300, Math.floor((b - a) / 4)); continue; } // fenêtre trop pleine : redemandée plus petite
+    if (g.length) out = g.concat(out); b = a - 1;
+    const dens = out.length / Math.max(1, to - b);
+    w = dens > 0 ? clamp(Math.ceil((n - out.length) * 1.3 / dens), 1800, Math.min(31 * 86400, Math.floor(15000 / dens))) : Math.min(w * 3, 4 * 86400);
+  }
+  let s0 = Math.max(0, out.length - n); while (s0 > 0 && Math.floor(out[s0 - 1][0]) === Math.floor(out[s0][0])) s0--; // seconde de la 1re bougie gardée entière
+  return { bars: s0 ? out.slice(s0) : out, end: b <= stop };
+}
+/** bougies affichées (this.bars) recalculées depuis la bougie de base j0 ; renvoie l'indice de la 1re bougie affichée refaite */
+function tickBuild(f, j0) {
+  const A = f.base, k = f.tk.k, out = f.bars; let m0 = 0;
+  if (j0 > 0 && out.length) { let lo = 0, hi = out.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (out[m][7] <= j0) lo = m; else hi = m - 1; } m0 = out[lo][7] <= j0 ? lo : 0; }
+  const g0 = m0 < out.length ? out[m0][7] : 0; out.length = m0;
+  let prev = m0 > 0 ? out[m0 - 1][0] : -Infinity, cur = null, cnt = 0, sd = null;
+  for (let j = g0; j < A.length; j++) { const b = A[j]; let start = true;
+    if (k > 1) { const d = sessDate(b[0]); if (d !== sd) { sd = d; cnt = 0; } start = cnt % k === 0; cnt++; } // regroupement compté depuis le début de la séance
+    if (start) { if (cur) out.push(cur); const t = b[0] > prev ? b[0] : prev + 0.001; prev = t; cur = [t, b[1], b[2], b[3], b[4], b[5] || 0, b[0], j]; }
+    else { if (b[2] > cur[2]) cur[2] = b[2]; if (b[3] < cur[3]) cur[3] = b[3]; cur[4] = b[4]; cur[5] += b[5] || 0; } }
+  if (cur) out.push(cur); return m0;
+}
+Feed.prototype.tickLoad = async function () {
+  if (this.spec.src !== "tsx") throw new Error("graphiques en ticks : contrats TopstepX seulement (NQ, ES, MNQ, GC…)");
+  if (!HAS_TSX) return [];
+  const N = ivParse(this.iv).n, nOut = INIT_N(this.iv), nat = TICK_NAT.includes(N), base = TICK_NAT.filter((x) => x < N && N % x === 0).pop(), cand = [];
+  if (nat || !tickBad.has(N) || !base) cand.push(N); if (!nat && base) cand.push(base);
+  let last = null;
+  for (const r of cand) { const k = N / r; let w;
+    try { w = await tickWin(this.sym, r + "T", NOW() + 60, nOut * k, NOW() - TICK_BACK); }
+    catch (e) { if (e.code === "login" || r !== N || !base) throw e; last = e; w = null; }
+    if (!w || !w.bars.length) { if (r === N && !nat && base) { tickBad.add(N); LS.set("gr-tickbad", [...tickBad]); continue; } break; } // 600 ticks refusés : 6 × 100 ticks
+    this.tk = { n: N, res: r + "T", k }; this.base = w.bars; this.tkEnd = w.end; this.bars = []; tickBuild(this, 0); return this.bars; }
+  throw new Error(`TopstepX n'a renvoyé aucune bougie en ${N} ticks pour ${symCode(this.sym)}` + (last ? ` (${last.message})` : "") + (nat ? "" : " : essaie 100, 500, 1000, 2000 ou 5000 ticks"));
+};
+Feed.prototype.tickMore = async function () {
+  const first = this.base && this.base[0]; if (!first || !this.tk || this.tkEnd) { this.done = true; return; }
+  const w = await tickWin(this.sym, this.tk.res, Math.floor(first[0]) - 1, Math.max(1500, Math.round(INIT_N(this.iv) / 2)) * this.tk.k, NOW() - TICK_BACK);
+  this.tkEnd = w.end; if (!w.bars.length) { this.done = true; return; }
+  const n0 = this.bars.length; this.base = w.bars.concat(this.base); this.bars = []; tickBuild(this, 0);
+  this.ver++; this.emit("prepend", Math.max(0, this.bars.length - n0));
+};
+/** direct : bougies de base relues depuis la seconde de la dernière (celle en formation et ses voisines de la même seconde), remplacées telles quelles */
+Feed.prototype.tickPoll = async function () {
+  const A = this.base, last = A && A[A.length - 1]; if (!last || !this.tk) return;
+  const from = Math.floor(last[0]), got = await tickFetch(this.sym, this.tk.res, from, NOW() + 120, 3000); if (RP.on || !got.length) return; // toute la seconde (heures précises possibles)
+  if (got.length >= 3000) { setTimeout(() => this.load(true), 0); return; } // longue absence (veille du PC…) : rechargement
+  let j = A.length; while (j > 0 && A[j - 1][0] >= from) j--;
+  if (A.length - j === got.length && got.every((b, i) => { const a = A[j + i]; return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3] && a[4] === b[4] && a[5] === b[5]; })) { this.fails = 0; return; } // rien de neuf
+  A.length = j; for (const b of got) A.push(b);
+  const n0 = this.bars.length, m0 = tickBuild(this, j), n1 = this.bars.length;
+  if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from: Math.min(m0, Math.max(0, n0 - 1)), added: n1 - n0 });
+  if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0;
+};
 function feedKey(sym, iv, opt) { return sym + "|" + iv + (opt ? `|${opt.set ? "s" : ""}${opt.badj ? "a" : ""}` : ""); }
 function getFeed(sym, iv, opt) { const o = SYM(sym).src === "tv" ? Object.assign({}, TV_DEF, opt || {}) : null, k = feedKey(sym, iv, o); let f = FEEDS.get(k); if (!f) { f = new Feed(sym, iv, o); FEEDS.set(k, f); } f.used = Date.now(); return f; }
 /** v1.109 : options TradingView d'un graphique (boutons SET / B-ADJ de la barre du bas) */
@@ -15185,7 +15268,7 @@ function warmFeeds(delay) { // préchargement des onglets (application Windows /
    dernier prix) sans demande en plus. Ces grandes unités ne sont relues elles-mêmes qu'au plus toutes les 5 s, et tout de suite quand une nouvelle bougie
    commence. Unités compatibles seulement (la petite divise l'heure et la grande ; journalier, hebdo, mensuel : séances de 18 h à 17 h NY). */
 const aligned = (g) => { if (!ivIntra(g.iv)) return true; const gl = g.bars[g.bars.length - 1]; return !!gl && keyFn(g.iv).key(gl[0]) === gl[0]; }; // bougies de TopstepX calées comme les nôtres
-const shareOk = (f, g) => !!f && !!g && f !== g && g.sym === f.sym && f.spec.src === "tsx" && g.spec.src === "tsx" && ivIntra(f.iv) && 3600 % ivSec(f.iv) === 0
+const shareOk = (f, g) => !!f && !!g && f !== g && g.sym === f.sym && f.spec.src === "tsx" && g.spec.src === "tsx" && !ivTick(f.iv) && !ivTick(g.iv) && ivIntra(f.iv) && 3600 % ivSec(f.iv) === 0
   && (ivIntra(g.iv) ? ivSec(g.iv) > ivSec(f.iv) && ivSec(g.iv) % ivSec(f.iv) === 0 : true) && aligned(g);
 function shareLast(f, i0) { // i0 : première bougie relue (v1.142.0 : on ne parcourt que celles-là)
   const F = f.bars, fl = F[F.length - 1]; if (!fl || RP.on) return; const a = Math.max(0, i0 == null ? F.length - 1 : i0);
@@ -15198,7 +15281,7 @@ function shareLast(f, i0) { // i0 : première bougie relue (v1.142.0 : on ne par
     G[G.length - 1] = [gl[0], gl[1], hi, lo, fl[4], gl[5]]; g.emit("tick", { from: G.length - 1, added: 0 });
   }
 }
-function leads() { const m = new Map(); for (const f of FEEDS.values()) if (f.subs.size && f.ready && !f.err && !f.fails && f.spec.src === "tsx" && ivIntra(f.iv) && 3600 % ivSec(f.iv) === 0) { const g = m.get(f.sym); if (!g || ivSec(f.iv) < ivSec(g.iv)) m.set(f.sym, f); } return m; }
+function leads() { const m = new Map(); for (const f of FEEDS.values()) if (f.subs.size && f.ready && !f.err && !f.fails && f.spec.src === "tsx" && !ivTick(f.iv) && ivIntra(f.iv) && 3600 % ivSec(f.iv) === 0) { const g = m.get(f.sym); if (!g || ivSec(f.iv) < ivSec(g.iv)) m.set(f.sym, f); } return m; }
 const idleMs = (f) => { const s = ivSec(f.iv); return (s < 3600 ? 30000 : s < 86400 ? 60000 : 180000) + (f.fails ? Math.min(300000, 15000 * 2 ** (f.fails - 1)) : 0); };
 let idleBusy = false;
 const liveMs = (f) => { const s = ivSec(f.iv), base = +(PREF().poll || 1000), back = f.fails ? Math.min(60000, 2000 * 2 ** (f.fails - 1)) : 0; return back + (f.spec.src === "ff" ? Math.max(5000, base) : f.spec.src === "tv" ? Math.max(1500, base) : s >= 86400 ? Math.max(3000, base) : base); };
@@ -15244,6 +15327,7 @@ async function rpPart(f) {
 }
 // historique d'un flux en replay : bougies terminées avant le seau de RP.t + bougie en formation
 async function rpHist(f, n) {
+  if (ivTick(f.iv)) throw new Error("replay indisponible en ticks : choisis une unité en secondes ou en minutes"); // v1.151.0
   const iv = f.iv, kf = keyFn(iv), ck = kf.key(RP.t), sec = ivSec(iv);
   if (!rpSrc(f)) { const b = await histOf(f, RP.t + 1, n); return b.filter((x) => x[0] + sec <= RP.t); }
   const hist = (await histTsx(f, RP.t + 1, n + 3)).filter((b) => b[0] <= RP.t && kf.key(b[0]) !== ck);
@@ -15497,7 +15581,7 @@ const shiftA = (a, k) => { const o = F64(a.length); for (let i = 0; i < a.length
 function STOCH(c, h, l, n) { const hh = HH(h, n), ll = LL(l, n); return mapA(c.length, (i) => hh[i] - ll[i] ? 100 * (c[i] - ll[i]) / (hh[i] - ll[i]) : 50); }
 function VWAPx(B, mode, mult) { // VWAP remis à zéro à chaque séance (18:00 NY), semaine ou mois ; bandes d'écart-type pondéré
   const n = B.length, v = F64(n), up = [F64(n), F64(n), F64(n)], dn = [F64(n), F64(n), F64(n)]; let key = null, sv = 0, spv = 0, spv2 = 0;
-  for (let i = 0; i < n; i++) { const b = B[i], d = sessDate(b[0]), k = mode === "Semaine" ? mondayOf(d) : mode === "Mois" ? d.slice(0, 7) : d;
+  for (let i = 0; i < n; i++) { const b = B[i], d = sessDate(b[0]), k = mode === "Semaine" ? mondayOf(d) : mode === "Mois" ? d.slice(0, 7) : mode === "RTH" ? nyDate(b[0] - (nyMin(b[0]) < 570 ? 86400 : 0)) : d; // v1.151.0 : RTH = de 9:30 NY à 9:30 NY
     if (k !== key) { key = k; sv = spv = spv2 = 0; } const tp = (b[2] + b[3] + b[4]) / 3, vol = b[5] || 1; sv += vol; spv += tp * vol; spv2 += tp * tp * vol;
     const m = spv / sv, sd = Math.sqrt(Math.max(0, spv2 / sv - m * m)); v[i] = m; for (let j = 0; j < 3; j++) { up[j][i] = m + sd * mult[j]; dn[j][i] = m - sd * mult[j]; } }
   return { v, up, dn }; }
@@ -15582,6 +15666,22 @@ const IND = {
     pl: [{ k: "v", n: "VWAP", c: "#2962ff", w: 2 }, { k: "u1", n: "Haute 1", c: C.green }, { k: "l1", n: "Basse 1", c: C.green }, { k: "u2", n: "Haute 2", c: "#808000" }, { k: "l2", n: "Basse 2", c: "#808000" }, { k: "u3", n: "Haute 3", c: C.teal }, { k: "l3", n: "Basse 3", c: C.teal }],
     fills: [["u1", "l1", "rgba(8,153,129,0.06)"]],
     calc: (B, I) => { const r = VWAPx(B, I.anc, [I.m1, I.m2, I.m3]), nn = F64(B.length); return { v: r.v, u1: I.b1 ? r.up[0] : nn, l1: I.b1 ? r.dn[0] : nn, u2: I.b2 ? r.up[1] : nn, l2: I.b2 ? r.dn[1] : nn, u3: I.b3 ? r.up[2] : nn, l3: I.b3 ? r.dn[2] : nn }; } },
+  /* v1.151.0 : Bandes VWAP (style du graphique en ticks de l'utilisateur : VWAP blanc, bandes violettes, 3e bande rose en pointillés, fonds violets de plus en plus marqués vers l'extérieur) */
+  vwapb: { n: "Bandes VWAP (écarts-types)", sh: "Bandes VWAP", cat: "Volume", ov: 1, intra: 1,
+    inp: [{ k: "anc", n: "Période d'ancrage", d: "Séance", t: "sel", o: ["Séance", "RTH", "Semaine", "Mois"], tip: "Séance : depuis 18:00 New York (CME). RTH : depuis 9:30 New York." }, { k: "m1", n: "Bande 1 (× écart-type)", d: 1, t: "float", step: 0.1 }, { k: "m2", n: "Bande 2 (× écart-type)", d: 2, t: "float", step: 0.1 }, { k: "m3", n: "Bande 3 (× écart-type)", d: 3, t: "float", step: 0.1 }, { k: "b3", n: "Bande 3", d: true, t: "bool" }],
+    pl: [{ k: "v", n: "VWAP", c: "#ffffff", w: 2 }, { k: "u1", n: "Haute 1", c: "#b388ff" }, { k: "l1", n: "Basse 1", c: "#b388ff" }, { k: "u2", n: "Haute 2", c: "#9c27b0" }, { k: "l2", n: "Basse 2", c: "#9c27b0" }, { k: "u3", n: "Haute 3", c: "#f48fb1", ls: 1 }, { k: "l3", n: "Basse 3", c: "#f48fb1", ls: 1 }],
+    fills: [["v", "u1", "rgba(156,39,176,0.07)"], ["v", "l1", "rgba(156,39,176,0.07)"], ["u1", "u2", "rgba(156,39,176,0.14)"], ["l1", "l2", "rgba(156,39,176,0.14)"], ["u2", "u3", "rgba(156,39,176,0.22)"], ["l2", "l3", "rgba(156,39,176,0.22)"]],
+    calc: (B, I) => { const r = VWAPx(B, I.anc, [I.m1, I.m2, I.m3]), nn = F64(B.length); return { v: r.v, u1: r.up[0], l1: r.dn[0], u2: r.up[1], l2: r.dn[1], u3: I.b3 ? r.up[2] : nn, l3: I.b3 ? r.dn[2] : nn }; } },
+  /* v1.151.0 : CVD Div = delta cumulé en bougies (volet) + divergences prix / CVD. DE (épuisement, trait plein) : le prix fait un nouveau plus bas
+     (plus haut) mais pas le CVD ; DA (absorption, pointillés) : le CVD fait un nouveau plus bas (plus haut) mais pas le prix. Traits dans le volet
+     et sur le prix, ▲ (haussière) / ▼ (baissière). Delta estimé depuis chaque bougie (cvdBars) : TopstepX ne donne pas le côté de chaque transaction. */
+  cvddiv: { n: "CVD Div (delta cumulé et divergences)", sh: "CVD Div", cat: "Volume",
+    inp: [{ k: "div", n: "Divergences", d: true, t: "bool" }, { k: "de", n: "Épuisement (DE)", d: true, t: "bool", tip: "Le prix fait un nouveau plus bas (plus haut), le CVD non : vendeurs (acheteurs) à bout." }, { k: "da", n: "Absorption (DA)", d: true, t: "bool", tip: "Le CVD fait un nouveau plus bas (plus haut), le prix non : ventes (achats) agressives absorbées." },
+      { k: "lbL", n: "Pivot : bougies à gauche", d: 5, t: "int", min: 1 }, { k: "lbR", n: "Pivot : bougies à droite", d: 5, t: "int", min: 1 }, { k: "rmin", n: "Écart minimum entre deux pivots", d: 5, t: "int", min: 1 }, { k: "rmax", n: "Écart maximum entre deux pivots", d: 60, t: "int", min: 2 },
+      { k: "rst", n: "Remise à zéro du CVD", d: "Séance", t: "sel", o: ["Séance", "Semaine", "Jamais"], tip: "Séance : à 18:00 New York. Pas de divergence entre deux séances quand le CVD repart de zéro." }, { k: "px", n: "Traits sur le prix", d: true, t: "bool" },
+      { k: "cu", n: "Bougie CVD en hausse", d: "#26a69a", t: "color" }, { k: "cd", n: "Bougie CVD en baisse", d: "#7e57c2", t: "color" }, { k: "cb", n: "Divergence haussière", d: "#26a69a", t: "color" }, { k: "cs", n: "Divergence baissière", d: "#e040fb", t: "color" }],
+    pl: [{ k: "c", n: "CVD", c: "#26a69a", t: "candle" }],
+    calc: (B, I) => cvdDiv(B, I) },
   ichi: { n: "Nuage d'Ichimoku", sh: "Ichimoku", cat: "Tendance", ov: 1, inp: [{ k: "a", n: "Tenkan", d: 9, t: "int", min: 1 }, { k: "b", n: "Kijun", d: 26, t: "int", min: 1 }, { k: "c", n: "Senkou B", d: 52, t: "int", min: 1 }, { k: "d", n: "Décalage", d: 26, t: "int", min: 1 }],
     pl: [{ k: "t", n: "Tenkan-sen", c: "#2962ff" }, { k: "k", n: "Kijun-sen", c: "#b71c1c" }, { k: "ch", n: "Chikou span", c: "#43a047" }, { k: "sa", n: "Senkou A", c: "#a5d6a7" }, { k: "sb", n: "Senkou B", c: "#ef9a9a" }], cloud: ["sa", "sb"],
     calc: (B, I) => { const h = srcOf(B, "high"), l = srcOf(B, "low"), mid = (n) => { const a = HH(h, n), b = LL(l, n); return mapA(B.length, (i) => (a[i] + b[i]) / 2); };
@@ -15885,7 +15985,7 @@ function pineDef0(id, x) {
    précèdent la partie changée doivent redonner exactement les valeurs d'avant (à 1e-9 près). Si oui, seule la fin est remplacée (sur place) ;
    sinon (indicateur cumulé, ancrage plus ancien, dessins, données changées…) calcul complet, comme avant. Même résultat, ~6 × moins de calcul. */
 const IND_META = new WeakMap(); // résultat -> { B, n, t0 } : bougies sur lesquelles il a été calculé
-const IND_NOTAIL = new Set(["psar", "st", "obv", "ad", "pvt", "netvol"]); // état caché qui ne s'oublie pas, ou cumul depuis la 1re bougie
+const IND_NOTAIL = new Set(["psar", "st", "obv", "ad", "pvt", "netvol", "cvddiv"]); // état caché qui ne s'oublie pas, ou cumul depuis la 1re bougie
 function indTail(x, B, X, from, prev, n0) {
   const d = indDef(x.t), n = B.length; if (!d || IND_NOTAIL.has(x.t) || !(from >= 1) || from > n0 || n < n0) return null;
   const keys = Object.keys(prev); if (!keys.length) return null;
@@ -15903,6 +16003,50 @@ function indTail(x, B, X, from, prev, n0) {
   for (const k of keys) if (k !== "_col") prev[k] = put(prev[k], r[k]);
   if (C) for (const k of Object.keys(C)) C[k] = put(C[k], C2[k]);
   return prev; }
+/* ---------- v1.151.0 : CVD (delta cumulé) estimé depuis les bougies, et divergences ----------
+   Chaque bougie est parcourue ouverture -> plus bas -> plus haut -> clôture (haussière) ou ouverture -> plus haut -> plus bas -> clôture (baissière),
+   son volume réparti le long du chemin : ce qui monte = achats, ce qui descend = ventes. Delta = v·(c − o)/L, mèches du CVD = v·(h − o)/L et v·(l − o)/L
+   (L = longueur du chemin). Sans mouvement : le volume suit le sens depuis la clôture précédente. */
+function cvdBars(B, rst) {
+  const n = B.length, O = F64(n), H = F64(n), L = F64(n), Cc = F64(n), cut = new Uint8Array(n); let cv = 0, key = null, pc = NaN;
+  for (let i = 0; i < n; i++) { const b = B[i], o = b[1], h = b[2], l = b[3], c = b[4], v = b[5] || 0;
+    if (rst !== "Jamais") { const d = sessDate(b[0]), k = rst === "Semaine" ? mondayOf(d) : d; if (k !== key) { if (key !== null) cut[i] = 1; key = k; cv = 0; } }
+    const len = c >= o ? (o - l) + (h - l) + (h - c) : (h - o) + (h - l) + (c - l); let dl, hi, lo;
+    if (len > 0) { const f = v / len; dl = f * (c - o); hi = f * (h - o); lo = f * (l - o); } else { dl = c > pc ? v : c < pc ? -v : 0; hi = Math.max(0, dl); lo = Math.min(0, dl); }
+    O[i] = cv; H[i] = cv + hi; L[i] = cv + lo; cv += dl; Cc[i] = cv; pc = c; }
+  return { O, H, L, C: Cc, cut };
+}
+function cvdDiv(B, I) {
+  const n = B.length, q = cvdBars(B, I.rst), col = new Array(n), cu = I.cu || "#26a69a", cd = I.cd || "#7e57c2";
+  for (let i = 0; i < n; i++) col[i] = q.C[i] >= q.O[i] ? cu : cd;
+  const out = { c: q.C, _cdl: { o: q.O, h: q.H, l: q.L, c: q.C, col }, _seg: [], _mseg: [] };
+  if (!I.div || n < 3) return out;
+  const lbL = Math.max(1, I.lbL | 0), lbR = Math.max(1, I.lbR | 0), rmin = Math.max(1, I.rmin | 0), rmax = Math.max(rmin + 1, I.rmax | 0), cb = I.cb || "#26a69a", cs = I.cs || "#e040fb";
+  const cutBetween = (a, b) => { for (let k = a + 1; k <= b; k++) if (q.cut[k]) return true; return false; };
+  const piv = (lo) => { const P = []; for (let i = lbL; i < n - lbR; i++) { const v = lo ? B[i][3] : B[i][2]; let ok = true;
+      for (let k = i - lbL; k < i && ok; k++) { const w = lo ? B[k][3] : B[k][2]; if (lo ? w <= v : w >= v) ok = false; }
+      for (let k = i + 1; k <= i + lbR && ok; k++) { const w = lo ? B[k][3] : B[k][2]; if (lo ? w < v : w > v) ok = false; }
+      if (ok) P.push(i); } return P; };
+  const add = (i1, i2, lo, reg) => { const c = lo ? cb : cs, t = reg ? "DE" : "DA", d = reg ? 0 : 2;
+    out._seg.push({ i0: i1, p0: lo ? q.L[i1] : q.H[i1], i1: i2, p1: lo ? q.L[i2] : q.H[i2], c, d, t, up: lo });
+    if (I.px) out._mseg.push({ i0: i1, p0: lo ? B[i1][3] : B[i1][2], i1: i2, p1: lo ? B[i2][3] : B[i2][2], c, d, t, up: lo }); };
+  [true, false].forEach((lo) => { const P = piv(lo);
+    for (let k = 1; k < P.length; k++) { const i1 = P[k - 1], i2 = P[k], gap = i2 - i1; if (gap < rmin || gap > rmax || cutBetween(i1, i2)) continue;
+      const p1 = lo ? B[i1][3] : B[i1][2], p2 = lo ? B[i2][3] : B[i2][2], c1 = lo ? q.L[i1] : q.H[i1], c2 = lo ? q.L[i2] : q.H[i2];
+      if (lo) { if (I.de && p2 < p1 && c2 > c1) add(i1, i2, true, true); else if (I.da && p2 > p1 && c2 < c1) add(i1, i2, true, false); }
+      else { if (I.de && p2 > p1 && c2 < c1) add(i1, i2, false, true); else if (I.da && p2 < p1 && c2 > c1) add(i1, i2, false, false); } } });
+  return out;
+}
+/** traits de divergence (CVD Div) : segment, ▲ sous un plus bas / ▼ au-dessus d'un plus haut, étiquette DE / DA */
+function paintDivSegs(c, G, yf, L) {
+  if (!L || !L.length) return; const pen = new Pen(c, false), sp = Math.max(3.5, Math.min(7, (G.bs || 8) * 0.45)); // taille du ▲ / ▼ selon la largeur des bougies
+  for (const s of L) { const x0 = G.lx(s.i0), x1 = G.lx(s.i1); if (x1 < -30 || x0 > G.W + 30) continue; const y0 = yf(s.p0), y1 = yf(s.p1); if (!fin(y0) || !fin(y1)) continue;
+    c.save(); pen.st(s.c, 1.5, s.d).seg(x0, y0, x1, y1); c.setLineDash([]);
+    const ym = s.up ? y1 + 6 + sp : y1 - 6 - sp; c.fillStyle = s.c; c.beginPath();
+    if (s.up) { c.moveTo(x1, ym - sp * 0.9); c.lineTo(x1 - sp * 0.75, ym + sp * 0.4); c.lineTo(x1 + sp * 0.75, ym + sp * 0.4); } else { c.moveTo(x1, ym + sp * 0.9); c.lineTo(x1 - sp * 0.75, ym - sp * 0.4); c.lineTo(x1 + sp * 0.75, ym - sp * 0.4); }
+    c.closePath(); c.fill(); pen.text(x1, s.up ? ym + sp * 0.4 + 2 : ym - sp * 0.4 - 2, s.t, { col: s.c, fs: 10, bold: true, al: "center", bl: s.up ? "top" : "bottom" }); c.restore(); }
+}
+const fmtSV = (v) => (!fin(v) ? "—" : (v < 0 ? "−" : "") + fmtVol(Math.abs(v))); // volume signé (CVD)
 function indCompute(x, B, X) { // -> { plots: {k: Float64Array}, col: {k: [couleurs]}, ...primitives }
   const d = indDef(x.t); if (!d || !B.length) return {};
   try { return d.calc(B, indInputs(x), X, x) || {}; } catch (e) { console.error(e); return { _err: String(e.message || e) }; }
@@ -16325,7 +16469,7 @@ function liOf(B, iv, t) {
   let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m][0] <= t) lo = m; else hi = m - 1; }
   return lo + Math.min(1, (t - B[lo][0]) / Math.max(1, Math.min(B[lo + 1][0] - B[lo][0], sec)));
 }
-function tOfLi(B, iv, l) { const n = B.length, sec = ivSec(iv); if (!n) return NOW(); if (l >= n - 1) return Math.round(B[n - 1][0] + (l - (n - 1)) * sec); if (l <= 0) return Math.round(B[0][0] + l * sec); const i = Math.floor(l), f = l - i; return Math.round(B[i][0] + f * Math.min(B[i + 1][0] - B[i][0], sec)); }
+function tOfLi(B, iv, l) { const n = B.length, sec = ivSec(iv), R = ivTick(iv) ? (x) => x : Math.round; if (!n) return NOW(); if (l >= n - 1) return R(B[n - 1][0] + (l - (n - 1)) * sec); if (l <= 0) return R(B[0][0] + l * sec); const i = Math.floor(l), f = l - i; return R(B[i][0] + f * Math.min(B[i + 1][0] - B[i][0], sec)); } // v1.151.0 : ticks -> heure exacte (plusieurs bougies par seconde)
 
 /* ---------- transformations : Heikin Ashi, Renko, cassure de lignes, barres de range, RTH ---------- */
 const alphaOf = (c) => { const m = /rgba\([^)]*,\s*([\d.]+)\)/.exec(String(c)); return m ? +m[1] : String(c).length === 9 && c[0] === "#" ? parseInt(c.slice(7), 16) / 255 : 1; };
@@ -16509,9 +16653,9 @@ class Cell {
   }
   toTimes(B, into, from) { // heure unix -> heure du graphique (fuseau d'affichage), strictement croissante (heure d'hiver : heure répétée)
     // v1.143.0 : « into » + « from » = on complète le tableau existant à partir de « from » (direct : quelques bougies au lieu de tout l'historique)
-    const a = into ? Math.max(0, from) : 0, out = into || new Array(B.length), intra = ivIntra(this.st.iv), tz = dispTZ(); let last = a > 0 ? out[a - 1] : -Infinity; if (into) out.length = B.length;
+    const a = into ? Math.max(0, from) : 0, out = into || new Array(B.length), intra = ivIntra(this.st.iv), tz = dispTZ(), step = ivTick(this.st.iv) ? 0.001 : 1; let last = a > 0 ? out[a - 1] : -Infinity; if (into) out.length = B.length; // v1.151.0 : ticks -> plusieurs bougies par seconde (pas de 1 ms)
     for (let i = a; i < B.length; i++) { let t = B[i][0]; if (intra) t = t + tzOff(tz, t); else { const d = sessDate(t); t = Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 1000; }
-      if (t <= last) t = last + 1; out[i] = t; last = t; }
+      if (t <= last) t = last + step; out[i] = t; last = t; }
     if (!into) this.tzK = tz + "|" + this.st.iv;
     return out;
   }
@@ -16586,7 +16730,7 @@ class Cell {
       step(); };
     run(false); }
   /** v1.97 : heures à droite de la dernière bougie (comme TradingView) = série invisible de points vides, au même pas que l'extrapolation des dessins (liOf / tOfLi) */
-  futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !["renko", "lb", "range"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
+  futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !ivTick(iv) && !["renko", "lb", "range"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
     let len = 500; if (ok && sec >= 60 && this.evs && this.evs.length && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = this.evs.reduce((a, e) => Math.max(a, e.t), 0); if (te > tl) len = Math.max(500, Math.min(3500, Math.ceil((te - tl) / sec) + 60)); } // v1.141.1 ; v1.142.0 : 3 500 au plus (le graphique ne montre jamais plus loin)
     /* v1.142.0 : la zone vide n'est reconstruite que si la nouvelle bougie ne la prolonge pas exactement (trou, autre unité), s'il en reste moins de 300,
        ou si les news demandent plus loin. Avant : à chaque nouvelle bougie, jusqu'à 12 000 points par volet (à-coups toutes les minutes en 1 min). */
@@ -16636,14 +16780,18 @@ class Cell {
         : d.pl.map((p) => ({ ...p, data: r[p.k], colors: r._col && r._col[p.k] })), sty = x.sty || {};
       plots.forEach((p) => {
         const key = x.id + "|" + p.k, ps = sty[p.k] || {}; if (!p.data || ps.v === false || x.hide) return; used.add(key);
-        let s = this.IS.get(key); const kind = ps.t || p.t || "line", col = ps.c || p.c, lw = ps.w || p.w || (d.vol ? 1 : 1.5), scale = d.vol ? "vol" : ov ? (x.scale === "none" ? "ov-" + x.id : x.scale === "left" || x.scale === "right" ? x.scale : PR.left ? "left" : "right") : "right", ls = kind === "hist" || kind === "dots" ? 0 : +ps.ls || 0;
+        let s = this.IS.get(key); const kind = ps.t || p.t || "line", col = ps.c || p.c, lw = ps.w || p.w || (d.vol ? 1 : 1.5), cdl = kind === "candle" ? r._cdl : null, scale = d.vol ? "vol" : ov ? (x.scale === "none" || cdl ? "ov-" + x.id : x.scale === "left" || x.scale === "right" ? x.scale : PR.left ? "left" : "right") : "right", ls = kind === "hist" || kind === "dots" || kind === "candle" ? 0 : ps.ls != null ? +ps.ls : +p.ls || 0; // v1.151.0 : style de trait par défaut du tracé (p.ls)
+        if (kind === "candle" && !cdl) return; // v1.151.0 : bougies (CVD Div) sans données de bougies
         const sty1 = col + "|" + lw + "|" + ls; if (scale === "left" && x.scale === "left") pane.chart.applyOptions({ leftPriceScale: { visible: true } });
         if (s && (s._kind !== kind || s._sc !== scale)) { try { pane.chart.removeSeries(s); } catch (e) { /* */ } s = null; }
         if (!s) { const o = { priceScaleId: scale, priceLineVisible: false, lastValueVisible: !!PR.indLbl && !d.vol, crosshairMarkerVisible: !d.vol, title: "" };
-          s = kind === "hist" ? pane.chart.addHistogramSeries({ ...o, color: col, base: 0 }) : kind === "area" ? pane.chart.addAreaSeries({ ...o, lineColor: col, topColor: alpha(col, 0.3), bottomColor: alpha(col, 0.02), lineWidth: lw, lineStyle: ls }) : pane.chart.addLineSeries({ ...o, color: col, lineWidth: lw, lineStyle: ls, lineType: kind === "step" ? 1 : 0, lineVisible: kind !== "dots", pointMarkersVisible: kind === "dots", pointMarkersRadius: kind === "dots" ? 1.6 : undefined });
+          s = kind === "candle" ? pane.chart.addCandlestickSeries({ ...o, upColor: col, downColor: col, borderVisible: false, wickUpColor: col, wickDownColor: col, priceFormat: { type: "volume" } }) // v1.151.0 : bougies (CVD Div)
+            : kind === "hist" ? pane.chart.addHistogramSeries({ ...o, color: col, base: 0 }) : kind === "area" ? pane.chart.addAreaSeries({ ...o, lineColor: col, topColor: alpha(col, 0.3), bottomColor: alpha(col, 0.02), lineWidth: lw, lineStyle: ls }) : pane.chart.addLineSeries({ ...o, color: col, lineWidth: lw, lineStyle: ls, lineType: kind === "step" ? 1 : 0, lineVisible: kind !== "dots", pointMarkersVisible: kind === "dots", pointMarkersRadius: kind === "dots" ? 1.6 : undefined });
+          if (kind === "candle" && !ov && pane.anchor) [pane.ws, pane.anchor].forEach((q) => { try { if (q) q.applyOptions({ priceFormat: { type: "volume" } }); } catch (e) { /* */ } }); // v1.151.0 : échelle du volet en volume (12,3K) — la 1re série de l'échelle donne le format
           s._kind = kind; s._sc = scale; s._pane = pane; s._sty = sty1; this.IS.set(key, s); if (d.vol) pane.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false }); full = true; }
-        else if (s._sty !== sty1) { s._sty = sty1; s.applyOptions(kind === "hist" ? { color: col } : kind === "area" ? { lineColor: col, lineWidth: lw, lineStyle: ls } : { color: col, lineWidth: lw, lineStyle: ls }); } // v1.143.0 : seulement si le style a changé (avant : à chaque seconde, la bibliothèque recolorait alors tous les points de l'indicateur)
-        const pt = (i) => { const j = i - (p.off || 0), v = j >= 0 && j < p.data.length ? p.data[j] : NaN; if (!fin(v)) return { time: this.T[i] }; const c = p.colors && p.colors[j]; return c ? { time: this.T[i], value: v, color: c } : { time: this.T[i], value: v }; };
+        else if (s._sty !== sty1) { s._sty = sty1; if (kind !== "candle") s.applyOptions(kind === "hist" ? { color: col } : kind === "area" ? { lineColor: col, lineWidth: lw, lineStyle: ls } : { color: col, lineWidth: lw, lineStyle: ls }); } // v1.143.0 : seulement si le style a changé (avant : à chaque seconde, la bibliothèque recolorait alors tous les points de l'indicateur)
+        const pt = (i) => { const j = i - (p.off || 0), v = j >= 0 && j < p.data.length ? p.data[j] : NaN; if (!fin(v)) return { time: this.T[i] };
+          if (cdl) { const cc = cdl.col[j]; return { time: this.T[i], open: cdl.o[j], high: cdl.h[j], low: cdl.l[j], close: cdl.c[j], color: cc, wickColor: cc }; } const c = p.colors && p.colors[j]; return c ? { time: this.T[i], value: v, color: c } : { time: this.T[i], value: v }; };
         const all = () => { const o = new Array(B.length - s0); for (let i = s0; i < B.length; i++) o[i - s0] = pt(i); return o; };
         if (full || from == null) s.setData(all()); else { try { for (let i = Math.max(from, s0); i < B.length; i++) s.update(pt(i)); } catch (e) { s.setData(all()); } }
       });
@@ -16703,7 +16851,7 @@ class Cell {
     const top = `<div class="gr-lrow">${h}</div>`;
     (this.st.cmp || []).length && (this.cmpLeg = (this.st.cmp || []).map((c) => `<div class="gr-lind" data-cmp="${E(c.s)}"><span style="color:${c.c}">● ${E(symCode(c.s))}</span><span class="gr-lb"><button data-a="cmpx" title="Retirer">×</button></span></div>`).join(""));
     const indRow = (x, idx) => { const d = indDef(x.t); if (!d) return ""; const r = this.R[x.id] || {}, sty = x.sty || {}, pine = r._pine;
-      const vals = P.legVals === false || x.hide || sty._lv === false ? "" : (pine ? pine.plots.filter((p) => p.display !== "none").map((p) => [p.color, p.data[idx]]) : d.pl.filter((p) => !(sty[p.k] && sty[p.k].v === false)).map((p) => [(sty[p.k] && sty[p.k].c) || p.c, r[p.k] ? r[p.k][idx] : NaN])).filter(([, v]) => fin(v) && !(v === 0 && ["vol", "volpane"].includes(x.t))).map(([c, v]) => `<b style="color:${c}">${["vol", "volpane", "obv"].includes(x.t) || Math.abs(v) >= 1e5 ? fmtVol(v) : fmtPx(v, sp)}</b>`).join(" ");
+      const vals = P.legVals === false || x.hide || sty._lv === false ? "" : (pine ? pine.plots.filter((p) => p.display !== "none").map((p) => [p.color, p.data[idx]]) : d.pl.filter((p) => !(sty[p.k] && sty[p.k].v === false)).map((p) => [(sty[p.k] && sty[p.k].c) || p.c, r[p.k] ? r[p.k][idx] : NaN])).filter(([, v]) => fin(v) && !(v === 0 && ["vol", "volpane"].includes(x.t))).map(([c, v]) => `<b style="color:${c}">${x.t === "cvddiv" ? fmtSV(v) : ["vol", "volpane", "obv"].includes(x.t) || Math.abs(v) >= 1e5 ? fmtVol(v) : fmtPx(v, sp)}</b>`).join(" ");
       return `<div class="gr-lind${x.hide || !indVisIv(x, this.st.iv) ? " off" : ""}${LEGHOV.id === x.id ? " hov" : ""}" data-ind="${x.id}"><span class="gr-ln">${E(indTitle(x))}</span>${vals}${r._err ? `<em class="gr-lerr" title="${E(r._err)}">⚠</em>` : ""}<span class="gr-lb"><button data-a="eye" title="${x.hide ? "Afficher" : "Masquer"}">${x.hide ? ICO.eyeoff : ICO.eye}</button><button data-a="code" class="gr-lcode${String(x.t).startsWith("pine:") ? "" : " dis"}" title="${String(x.t).startsWith("pine:") ? "Code source" : "Indicateur intégré (pas de code Pine)"}">${ICO.code}</button><button data-a="set" title="Paramètres">${ICO.gear}</button><button data-a="del" title="Supprimer">${ICO.x}</button><button data-a="more" title="Plus">⋯</button></span></div>`; };
     const ovl = this.st.inds.filter((x) => { const d = indDef(x.t); return d && indOv(x, d, this.R[x.id]); }), col = !!this.st.legCol;
     const tog = ovl.length ? `<div class="gr-lind gr-ltog" data-tog="1"><button data-a="tog" title="${col ? "Afficher la légende des indicateurs" : "Masquer la légende des indicateurs"}">${col ? `${ICO.chevd}<span>${ovl.length}</span>` : ICO.chevu}</button></div>` : "";
@@ -16788,7 +16936,7 @@ class Cell {
       for (let i = i0; i <= i1; i++) if (sessDate(B[i][0]) !== sessDate(B[i - 1][0])) { const x = Math.round(G.lx(i - 0.5)) + 0.5; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, G.H); c.stroke(); } c.restore(); }
     // indicateurs : zones (remplissages), boîtes, niveaux, polylignes, profil de volume
     for (const x of this.st.inds) { const d = indDef(x.t), r = this.R[x.id]; if (!d || !r || x.hide || DS.hideInd) continue; const pen = new Pen(c, false), sty = x.sty || {};
-      const ov = indOv(x, d, r); if (!ov) continue;
+      const ov = indOv(x, d, r); if (!ov) { if (r._mseg && r._mseg.length) paintDivSegs(c, G, G.y, r._mseg); continue; } // v1.151.0 : CVD Div -> traits sur le prix
       (d.fills || []).forEach(([a, b, col]) => { if (sty[a] && sty[a].v === false || sty[b] && sty[b].v === false) return; this.fillBetween(c, G, r[a], r[b], (sty._fill && sty._fill.c) || col); });
       if (d.cloud) this.cloud(c, G, r[d.cloud[0]], r[d.cloud[1]], r._fwd);
       (r._box || []).forEach((bx) => { const x0 = G.lx(bx.i0), x1 = bx.ext ? G.W + 10 : G.lx(bx.i1), y0 = G.y(bx.p0), y1 = G.y(bx.p1); if (x1 < -5 || x0 > G.W + 5) return; pen.fl(bx.f).st(bx.c, 1, 0).rect(x0, y0, x1 - x0, y1 - y0, true, false);
@@ -16821,6 +16969,7 @@ class Cell {
     const yP = (v) => { const ser = [...this.IS.entries()].find(([k]) => k.startsWith(x.id + "|")); const host = ser ? ser[1] : s; const y = host.priceToCoordinate(v); return y == null ? NaN : y; };
     if (d.band) { const y0 = yP(d.band[0]), y1 = yP(d.band[1]); if (fin(y0) && fin(y1)) { c.fillStyle = (x.sty && x.sty._band && x.sty._band.c) || d.band[2]; c.fillRect(0, Math.min(y0, y1), G.W, Math.abs(y1 - y0)); } }
     (d.fills || []).forEach(([a, b, col]) => this.fillBetween(c, G, r[a], r[b], col, yP));
+    if (r._seg && r._seg.length) paintDivSegs(c, G, yP, r._seg); // v1.151.0 : CVD Div
     if (r._pine && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, pineG({ ...G, y: yP }, r._pine, this.DB), r._pine, { n: this.DB.length }); }
   fillBetween(c, G, A, Bv, col, yfn) { if (!A || !Bv) return; const y = yfn || G.y, i0 = Math.max(0, Math.floor(G.lOfX(-10))), i1 = Math.min(this.DB.length - 1, Math.ceil(G.lOfX(G.W + 10))); let seg = [];
     const flush = () => { if (seg.length > 1) { c.beginPath(); seg.forEach(([x, ya], k) => (k ? c.lineTo(x, ya) : c.moveTo(x, ya))); for (let k = seg.length - 1; k >= 0; k--) c.lineTo(seg[k][0], seg[k][2]); c.closePath(); c.fill(); } seg = []; };
@@ -16839,7 +16988,7 @@ class Cell {
       // v1.105 : tous les dessins — étiquettes de prix gardées sur l'échelle à la couleur du dessin (Fibonacci : un prix par niveau coché, à la couleur du niveau)
       else if (d.s.ax && def.g !== "pos" && !def.taxis && DS.sel !== d.id) axD(d).forEach(([p, col]) => out.push(lbl(p, col)));
       else if (DS.sel === d.id) d.p.forEach((q) => out.push(lbl(q.p, "#2962ff"))); }
-    if (PR.countdown && ivIntra(this.st.iv) && this.DB.length && this.feed && this.feed.spec.src !== "csv") { const b = this.DB[this.DB.length - 1], end = b[0] + ivSec(this.st.iv), left = end - NOW();
+    if (PR.countdown && ivIntra(this.st.iv) && !ivTick(this.st.iv) && this.DB.length && this.feed && this.feed.spec.src !== "csv") { const b = this.DB[this.DB.length - 1], end = b[0] + ivSec(this.st.iv), left = end - NOW();
       if (left > 0 && left < ivSec(this.st.iv) + 5) { const y = G.y(b[4]) + 17, txt = left >= 3600 ? `${Math.floor(left / 3600)}:${pad2(Math.floor(left % 3600 / 60))}:${pad2(left % 60)}` : `${pad2(Math.floor(left / 60))}:${pad2(left % 60)}`;
         out.push({ coordinate: () => y, text: () => txt, textColor: () => "#fff", backColor: () => b[4] >= b[1] ? PR.up : PR.dn, visible: () => true, tickVisible: () => false }); } }
     return out;
@@ -17128,7 +17277,7 @@ Cell.prototype.ctxMenu = function (e) {
 const DV_IVS = ["12M", "3M", "1M", "1W", "1D", "240", "60", "15", "5"];
 function setDrawIv(c, iv) { if (!c) return; if (iv) c.st.div = iv; else delete c.st.div; c.legend(); c.redraw(); saveState();
   toast(iv ? `Écran ${c.idx + 1} : dessins de l'analyse ${ivLabel(iv)} (bougies en ${ivLabel(c.st.iv)})` : `Écran ${c.idx + 1} : dessins de sa propre unité de temps (${ivLabel(c.st.iv)})`); }
-function dvItems(c) { const cur = c.st.div || null, L = [...new Set(DV_IVS.concat(CELLS.map((x) => x.st.iv), cur ? [cur] : []))].filter((v) => ivParse(v)).sort((a, b) => ivSec(b) - ivSec(a));
+function dvItems(c) { const cur = c.st.div || null, L = [...new Set(DV_IVS.concat(CELLS.map((x) => x.st.iv), cur ? [cur] : []))].filter((v) => ivParse(v)).sort((a, b) => ivOrd(b) - ivOrd(a));
   return [{ t: `Celle des bougies (${ivLabel(c.st.iv)})`, on: !cur, f: () => setDrawIv(c, null) }, "-",
     ...L.map((v) => ({ t: `${ivLabel(v)} · ${ivLabel(v, true)}`, on: cur === v, tip: `Dessins visibles comme sur un graphique ${ivLabel(v, true)}, quelle que soit l'unité des bougies`, f: () => setDrawIv(c, v) }))]; }
 
@@ -17663,10 +17812,10 @@ function addCompare(s) { const c = activeCell(); if (!c || s === c.st.sym || (c.
 /* ---------- unités de temps, types de graphique ---------- */
 function ivMenu(btn) {
   const c = activeCell(), items = [];
-  IV_GROUPS.forEach(([g, list]) => { items.push("h:" + g); list.forEach((iv) => items.push({ t: ivLabel(iv, true), on: c && c.st.iv === iv, star: IVFAV.includes(iv), f: () => applyIv(iv), onStar: () => { IVFAV = IVFAV.includes(iv) ? IVFAV.filter((x) => x !== iv) : IVFAV.concat(iv).sort((a, b) => ivSec(a) - ivSec(b)); LS.set("gr-ivfav", IVFAV); refreshHeader(); ivMenu(btn); } })); });
+  IV_GROUPS.forEach(([g, list]) => { items.push("h:" + g); list.forEach((iv) => items.push({ t: ivLabel(iv, true), on: c && c.st.iv === iv, star: IVFAV.includes(iv), f: () => applyIv(iv), onStar: () => { IVFAV = IVFAV.includes(iv) ? IVFAV.filter((x) => x !== iv) : IVFAV.concat(iv).sort((a, b) => ivOrd(a) - ivOrd(b)); LS.set("gr-ivfav", IVFAV); refreshHeader(); ivMenu(btn); } })); });
   if (D && D.dataCleanSet) items.push("-", { t: GR_CLEAN ? "Données douteuses : écartées (cliquer pour les données brutes)" : "Données douteuses : gardées (cliquer pour les écarter)", on: GR_CLEAN ? true : undefined, f: async () => { closeMenu(); const on = !GR_CLEAN; await D.dataCleanSet(on); window.dispatchEvent(new CustomEvent("ict-data-clean", { detail: on })); toast(on ? "Données douteuses écartées (week-end, sauts aberrants, rollovers, séances clairsemées)" : "Données brutes de la synchro"); } });
   items.push("-", { t: HIST_1Y() ? "Historique chargé : 1 an (cliquer pour 5 000 bougies)" : "Historique chargé : 5 000 bougies (cliquer pour 1 an)", on: HIST_1Y() ? true : undefined, f: () => { LS.set("gr-hist-1y", !HIST_1Y()); closeMenu(); FEEDS.forEach((f) => { if (f.ready || f.err) f.load(true); }); toast(HIST_1Y() ? "Chargement d'1 an de bougies (1 à 59 min)…" : "Retour à 5 000 bougies"); } });
-  items.push("-", { html: `<div class="gr-ivadd"><input placeholder="Personnalisé : 7, 90, 4h, 2D…" id="grIvAdd"><button class="gr-btn">Ajouter</button></div>`, init: (w) => { const i = w.querySelector("input"), go = () => { const iv = ivFromText(i.value); if (!iv) { i.classList.add("bad"); return; } if (!IVFAV.includes(iv)) { IVFAV = IVFAV.concat(iv).sort((a, b) => ivSec(a) - ivSec(b)); LS.set("gr-ivfav", IVFAV); } closeMenu(); applyIv(iv); }; w.querySelector("button").onclick = go; i.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") go(); }; } });
+  items.push("-", { html: `<div class="gr-ivadd"><input placeholder="Personnalisé : 7, 90, 4h, 2D, 600T…" id="grIvAdd"><button class="gr-btn">Ajouter</button></div>`, init: (w) => { const i = w.querySelector("input"), go = () => { const iv = ivFromText(i.value); if (!iv) { i.classList.add("bad"); return; } if (!IVFAV.includes(iv)) { IVFAV = IVFAV.concat(iv).sort((a, b) => ivOrd(a) - ivOrd(b)); LS.set("gr-ivfav", IVFAV); } closeMenu(); applyIv(iv); }; w.querySelector("button").onclick = go; i.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") go(); }; } });
   menuAt(btn, items, { cls: "gr-ivm" });
 }
 function typeMenu(btn) { const c = activeCell(); menuAt(btn, CHART_TYPES.map(([k, n]) => ({ t: n, ic: ICO[k] || ICO.candles, on: c.st.type === k ? true : undefined, f: () => { targets("iv").forEach((x) => x.setType(k)); } }))
@@ -17712,8 +17861,8 @@ const indOv = (x, d, r) => (x.pane === "main" ? true : x.pane === "new" ? false 
 // Visibilité des intervalles (x.vis absent = toutes les unités)
 const VISCATS = [["tk", "Ticks", null], ["s", "Secondes", [1, 59]], ["m", "Minutes", [1, 59]], ["h", "Heures", [1, 24]], ["d", "Jours", [1, 366]], ["w", "Semaines", [1, 52]], ["mo", "Mois", [1, 12]], ["rg", "Ranges", null]];
 const visOf = (x) => { const v = (x && x.vis) || {}; const o = {}; VISCATS.forEach(([k, , r]) => { const c = v[k]; o[k] = r ? (Array.isArray(c) ? [c[0] !== false, clamp(+c[1] || r[0], r[0], r[1]), clamp(+c[2] || r[1], r[0], r[1])] : [true, r[0], r[1]]) : c !== false; }); return o; };
-const ivVisKey = (iv) => { const p = ivParse(iv); if (!p) return ["m", 1]; if (p.u === "S") return ["s", p.n]; if (p.u === "m") return p.n >= 60 ? ["h", p.n / 60] : ["m", p.n]; return [{ D: "d", W: "w", M: "mo" }[p.u], p.n]; };
-const indVisIv = (x, iv) => { if (!x || !x.vis) return true; const [k, n] = ivVisKey(iv), v = visOf(x)[k]; return !Array.isArray(v) || (v[0] && n >= v[1] && n <= v[2]); };
+const ivVisKey = (iv) => { const p = ivParse(iv); if (!p) return ["m", 1]; if (p.u === "T") return ["tk", p.n]; if (p.u === "S") return ["s", p.n]; if (p.u === "m") return p.n >= 60 ? ["h", p.n / 60] : ["m", p.n]; return [{ D: "d", W: "w", M: "mo" }[p.u], p.n]; };
+const indVisIv = (x, iv) => { if (!x || !x.vis) return true; const [k, n] = ivVisKey(iv), v = visOf(x)[k]; if (typeof v === "boolean") return v; return !Array.isArray(v) || (v[0] && n >= v[1] && n <= v[2]); };
 // Configurations : par type d'indicateur (x.t) → { def: { inp, sty, vis }, tpls: { nom: { inp, sty, vis } } }
 const indCfgAll = () => LS.get("gr-indcfg", {});
 const indCfgOf = (t) => indCfgAll()[t] || {};
@@ -17795,8 +17944,8 @@ function openIndSettings(c, x, o = {}) {
   const wSel = (k, w) => `<select class="gr-in tvi-in tvi-w" data-sw="${k}" title="Épaisseur">${[1, 2, 3, 4].map((q) => `<option value="${q}" ${(w || 1) == q ? "selected" : ""}>${q}px</option>`).join("")}</select>`;
   const styRow = (p) => { const s = sty[p.k] || {}, kind = s.t || p.t || "line";
     return `<div class="tvi-r"><div class="tvi-l"><label class="tv-ck"><input type="checkbox" data-sv="${p.k}" ${s.v === false ? "" : "checked"}><span>${E(p.n)}</span></label></div><div class="tvi-c">${colorInput("s:" + p.k, s.c || p.c)}${wSel(p.k, s.w || p.w)}
-      <select class="gr-in tvi-in tvi-st" data-st="${p.k}" title="Type de tracé">${[["line", "Ligne"], ["step", "Escalier"], ["hist", "Histogramme"], ["area", "Zone"], ["dots", "Points"]].map(([k, n2]) => `<option value="${k}" ${kind === k ? "selected" : ""}>${n2}</option>`).join("")}</select>
-      <select class="gr-in tvi-in tvi-ls" data-sl="${p.k}" title="Style du trait" ${kind === "hist" || kind === "dots" ? "disabled" : ""}>${LSTY.map(([v, n2]) => `<option value="${v}" ${(s.ls || 0) == v ? "selected" : ""}>${n2}</option>`).join("")}</select></div></div>`; };
+      <select class="gr-in tvi-in tvi-st" data-st="${p.k}" title="Type de tracé">${(p.t === "candle" ? [["candle", "Bougies"]] : []).concat([["line", "Ligne"], ["step", "Escalier"], ["hist", "Histogramme"], ["area", "Zone"], ["dots", "Points"]]).map(([k, n2]) => `<option value="${k}" ${kind === k ? "selected" : ""}>${n2}</option>`).join("")}</select>
+      <select class="gr-in tvi-in tvi-ls" data-sl="${p.k}" title="Style du trait" ${kind === "hist" || kind === "dots" || kind === "candle" ? "disabled" : ""}>${LSTY.map(([v, n2]) => `<option value="${v}" ${(s.ls != null ? s.ls : p.ls || 0) == v ? "selected" : ""}>${n2}</option>`).join("")}</select></div></div>`; };
   const extra = (d0.hl && d0.hl.length ? `<div class="tvi-r"><div class="tvi-l">Lignes horizontales</div><div class="tvi-c">${colorInput("hl", (sty._hl && sty._hl.c) || "rgba(120,123,134,0.6)")}</div></div>` : "") + (d0.band ? `<div class="tvi-r"><div class="tvi-l">Fond entre les niveaux</div><div class="tvi-c">${colorInput("band", (sty._band && sty._band.c) || d0.band[2])}</div></div>` : "") + (d0.fills && d0.fills.length ? `<div class="tvi-r"><div class="tvi-l">Remplissage</div><div class="tvi-c">${colorInput("fill", (sty._fill && sty._fill.c) || d0.fills[0][2])}</div></div>` : "");
   const stH = styInH + (plots.length ? `<div class="tv-sec tvi-sec">Tracés</div>` + plots.map(styRow).join("") : "") + (extra ? `<div class="tv-sec tvi-sec">Niveaux et fonds</div>` + extra : "")
     + (!plots.length && !extra && !inSty.length ? `<div class="tvi-note">${pine ? "Ce script dessine avec line.new / box.new / label.new : ses couleurs et ses styles de trait se règlent dans l'onglet « Paramètres en entrée »." : "Aucun tracé à régler."}</div>` : "")
@@ -17815,7 +17964,7 @@ function openIndSettings(c, x, o = {}) {
   const root = d.el, curTab = () => (root.querySelector(".gr-tab.on") || {}).dataset?.p || "in";
   const read = () => { x.inp = x.inp || {}; root.querySelectorAll("[data-i]").forEach((e) => { const k = e.dataset.i, f = inp.find((q) => String(q.k) === k); if (!f) return; x.inp[k] = e.type === "checkbox" ? e.checked : f.t === "int" ? Math.round(+e.value) : f.t === "float" ? +e.value : e.value; });
     inp.filter((f) => f.t === "color").forEach((f) => { const v = readColor(root, "i:" + f.k); if (v) x.inp[f.k] = v; });
-    x.sty = x.sty || {}; plots.forEach((p) => { const v = root.querySelector(`[data-sv="${p.k}"]`); if (!v) return; const t = root.querySelector(`[data-st="${p.k}"]`).value, ls = root.querySelector(`[data-sl="${p.k}"]`); ls.disabled = t === "hist" || t === "dots"; x.sty[p.k] = { v: v.checked, c: readColor(root, "s:" + p.k), w: +root.querySelector(`[data-sw="${p.k}"]`).value, t, ls: +ls.value }; });
+    x.sty = x.sty || {}; plots.forEach((p) => { const v = root.querySelector(`[data-sv="${p.k}"]`); if (!v) return; const t = root.querySelector(`[data-st="${p.k}"]`).value, ls = root.querySelector(`[data-sl="${p.k}"]`); ls.disabled = t === "hist" || t === "dots" || t === "candle"; x.sty[p.k] = { v: v.checked, c: readColor(root, "s:" + p.k), w: +root.querySelector(`[data-sw="${p.k}"]`).value, t, ls: +ls.value }; });
     ["hl", "band", "fill"].forEach((k) => { const v = readColor(root, k); if (v) x.sty["_" + k] = { c: v }; });
     const lv = root.querySelector('[data-sx="_lv"]'); if (lv) { if (lv.checked) delete x.sty._lv; else x.sty._lv = false; }
     const vis = {}; let all = true; VISCATS.forEach(([k, , rg]) => { const ck = root.querySelector(`[data-vk="${k}"]`); if (!rg) { vis[k] = ck.checked; if (!ck.checked) all = false; return; } const a = +root.querySelector(`[data-v0="${k}"]`).value, b = +root.querySelector(`[data-v1="${k}"]`).value; vis[k] = [ck.checked, a, b]; if (!ck.checked || a !== rg[0] || b !== rg[1]) all = false; });
@@ -18515,7 +18664,7 @@ function refreshDataWin(i, c) { if (STATE.panel !== "dw" || !c) return; const P 
   const rows = [["Date", fmtTimeLbl(c.T[i], ivIntra(c.st.iv), ivSec(c.st.iv) < 60)], ["Ouverture", fmtPx(b[1], sp)], ["Plus haut", fmtPx(b[2], sp)], ["Plus bas", fmtPx(b[3], sp)], ["Clôture", fmtPx(b[4], sp)], ["Variation", `${ch >= 0 ? "+" : ""}${fmtPx(ch, sp)} (${(ch / prev * 100).toFixed(2)} %)`], ["Amplitude", fmtPx(b[2] - b[3], sp) + ` · ${Math.round((b[2] - b[3]) / sp.tick)} ticks`], ["Volume", fmtVol(b[5])]];
   let h = rows.map(([k, v]) => `<div class="gr-dr"><span>${k}</span><b>${E(v)}</b></div>`).join("");
   c.st.inds.forEach((x) => { const d = indDef(x.t), r = c.R[x.id]; if (!d || !r || x.hide) return; const pl = r._pine ? r._pine.plots.map((p) => [p.title, p.data, p.color]) : d.pl.map((p) => [p.n, r[p.k], (x.sty && x.sty[p.k] && x.sty[p.k].c) || p.c]); const vals = pl.filter(([, a]) => a && fin(a[i]));
-    if (vals.length) h += `<div class="gr-dsec">${E(indTitle(x))}</div>` + vals.map(([n, a, col]) => `<div class="gr-dr"><span style="color:${col}">${E(n)}</span><b>${Math.abs(a[i]) >= 1e5 ? fmtVol(a[i]) : fmtPx(a[i], sp)}</b></div>`).join(""); });
+    if (vals.length) h += `<div class="gr-dsec">${E(indTitle(x))}</div>` + vals.map(([n, a, col]) => `<div class="gr-dr"><span style="color:${col}">${E(n)}</span><b>${x.t === "cvddiv" ? fmtSV(a[i]) : Math.abs(a[i]) >= 1e5 ? fmtVol(a[i]) : fmtPx(a[i], sp)}</b></div>`).join(""); });
   P.innerHTML = objTabs() + `<div class="gr-det"><div class="gr-dmh"><b>${E(symCode(c.st.sym))}</b><span>${E(ivLabel(c.st.iv, true))}</span></div>${h}</div>`; }
 
 /* ---------- barre du bas : plages, aller à, heure, séance, échelle ---------- */
@@ -18857,7 +19006,7 @@ function tvSync() { cancelAnimationFrame(tvRaf); tvRaf = requestAnimationFrame((
   if (r.width < 20 || r.height < 20 || document.querySelector(".gr-ov, .ov.show, .modal.show")) { D.tvHide(); return; } D.tvShow({ x, y: r.top, w: r.right - x, h: r.height }); }); }
 function tvOpen() { const h = $r("#grTvHost"); h.hidden = false; renderTvSrc(); if (TV_SITE()) { h.innerHTML = `<div class="gr-tvph"><div class="gr-spin"></div><span>Ouverture de TradingView… (première fois : connecte-toi à ton compte, la connexion est gardée)</span></div>`; tvSync(); } else tvWidget(); }
 function tvClose() { if (D && D.tvHide) D.tvHide(); }
-function tvWidget() { const h = $r("#grTvHost"), c = activeCell(), sp = SYM(c ? c.st.sym : "NQ"), sym = sp.tv || "CME_MINI:NQ1!", iv0 = c ? c.st.iv : "5", p = ivParse(iv0), iv = p.u === "S" ? "1" : p.u === "m" ? String(p.n) : p.u === "D" ? "D" : p.u === "W" ? "W" : "M";
+function tvWidget() { const h = $r("#grTvHost"), c = activeCell(), sp = SYM(c ? c.st.sym : "NQ"), sym = sp.tv || "CME_MINI:NQ1!", iv0 = c ? c.st.iv : "5", p = ivParse(iv0), iv = p.u === "S" || p.u === "T" ? "1" : p.u === "m" ? String(p.n) : p.u === "D" ? "D" : p.u === "W" ? "W" : "M";
   const key = sym + iv + PR.theme + dispTZ(); if (h.dataset.key === key && h.querySelector("iframe")) return; h.dataset.key = key;
   h.innerHTML = `<div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>`;
   const s = document.createElement("script"); s.type = "text/javascript"; s.async = true; s.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";

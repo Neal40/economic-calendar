@@ -75,4 +75,5 @@ Règles :
 - **Secrets** chiffrés par `desktop/secret.js`, jamais renvoyés à la page au-delà de ce que fait `preload.js`, jamais écrits dans les journaux.
 - **`desktop/copier.js` passe de vrais ordres** : garder la simulation par défaut, ne jamais tester en réel.
 - **Bougies TopstepX** : demander un contrat précis (`desktop/contracts.js`), pas le produit en continu, qui mélange deux contrats pendant les rollovers. Le calendrier des bascules de `contracts.js` et celui de `frontInfo` dans `index.html` doivent rester identiques.
+- **Bougies en ticks** (`100T`…) : plusieurs bougies peuvent commencer dans la même seconde. Ne jamais les passer par `cleanBars` / `mergeBars` (qui gardent une bougie par heure) : elles ont leur propre chemin (`Feed.tickLoad` / `tickMore` / `tickPoll`, `tickBuild`), avec une heure d'affichage décalée de 1 ms pour rester unique et l'heure réelle en `b[6]`.
 - Pas de conseil d'investissement : le code calcule et affiche, il ne décide pas de trades.

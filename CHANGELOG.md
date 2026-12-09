@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.151.0] — 2026-12-09
+### Ajouté
+- **Graphiques en ticks (page Graphique)**, comme sur TopstepX : une bougie toutes les 100, 500, 1 000, 2 000 ou 5 000 transactions, dans la nouvelle section **Ticks** en haut du menu des unités (étoile pour les mettre dans la barre du haut).
+  - Nombre personnalisé : tape par exemple `600T` (ou `600 ticks`) dans le champ « Personnalisé » du menu. Si TopstepX ne sert pas ce nombre tel quel, l'app regroupe des bougies qu'il sert (600 = 6 × 100 ticks), en recomptant depuis le début de chaque séance.
+  - En direct, relu chaque seconde comme les autres unités ; plusieurs bougies qui commencent dans la même seconde gardent l'ordre des transactions. Environ un mois d'historique (ce que TopstepX garde en ticks).
+  - Contrats TopstepX seulement, dans l'app Windows / Mac. Pas de compte à rebours ni de replay en ticks.
+- **Indicateur Bandes VWAP** : VWAP blanc et trois bandes d'écart-type de chaque côté (violettes, la 3e en rose pointillé), fonds violets de plus en plus marqués vers l'extérieur. Ancrage à la séance (18:00 New York), au RTH (9:30), à la semaine ou au mois ; écarts réglables (1, 2 et 3 par défaut).
+- **Indicateur CVD Div** : le delta cumulé (CVD) en bougies dans un volet, et ses divergences avec le prix, tracées dans le volet et sur le prix.
+  - **DE** (épuisement, trait plein) : le prix fait un nouveau plus bas (plus haut), pas le CVD. **DA** (absorption, pointillés) : le CVD fait un nouveau plus bas (plus haut), pas le prix. ▲ pour les haussières, ▼ pour les baissières.
+  - Réglages : DE / DA, taille des pivots (5 bougies de chaque côté), écart entre deux pivots (5 à 60 bougies), remise à zéro du CVD (séance, semaine, jamais), traits sur le prix, couleurs.
+  - TopstepX ne dit pas si chaque transaction a été faite à l'achat ou à la vente : le delta est estimé à partir de chaque bougie (son parcours et son volume). Plus les bougies sont petites (ticks, secondes), plus l'estimation est fine.
+- Documentation : graphiques en ticks, Bandes VWAP et CVD Div dans la page Graphique et les questions fréquentes.
+### Corrigé
+- Réglages d'un indicateur › Visibilité : la case **Ticks** est maintenant appliquée.
+
 ## [1.150.0] — 2026-12-09
 ### Corrigé
 - **Graphique pendant le rollover : plus de bougies de deux contrats mêlées.** L'app demandait à TopstepX le produit en continu (« /ES », « /NQ »…). Pendant la semaine du rollover, il mélange par moments des bougies du contrat en cours et du suivant : sur l'ES, une deuxième série de bougies apparaissait environ 65 points au-dessus de la vraie. L'app demande maintenant les bougies d'**un seul contrat à la fois**, comme le graphique de TopstepX : ESZ26 jusqu'à la bascule, puis ESH27. Pour tous les contrats TopstepX, pas seulement l'ES.

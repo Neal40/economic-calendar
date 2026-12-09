@@ -303,7 +303,7 @@ app.on("before-quit", () => { try { tradingview.stopAll(); } catch (e) { /* */ }
 app.whenReady().then(() => tradingview.preload());
 
 /* ---------- Graphique (page façon TradingView) : bougies de tout contrat TopstepX (chartapi, résolution au choix) + vrai site tradingview.com intégré ---------- */
-const GR_RES = /^\d{1,4}[SDWM]?$/; // résolutions TradingView : 1S, 5S, 1, 5, 60, 240, 1D, 1W, 1M…
+const GR_RES = /^(\d{1,4}[SDWM]?|\d{1,5}T)$/; // résolutions TradingView : 1S, 5S, 1, 5, 60, 240, 1D, 1W, 1M… ; v1.151.0 : ticks (100T, 500T, 1000T…)
 ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback) => {
   try {
     sym = String(sym || "").toUpperCase(); res = String(res || "1");

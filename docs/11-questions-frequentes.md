@@ -11,6 +11,15 @@ C'est la bascule vers le contrat suivant, qui ne cote pas au même prix. Le pann
 **« Connexion TopstepX nécessaire » ou graphique vide sur un contrat TopstepX.**
 Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (ou reconnecte-toi depuis Chrome avec le favori « Synchro App & TopstepX »).
 
+**Un graphique en ticks reste vide (« Aucune bougie » ou « Données indisponibles »).**
+- Les ticks viennent de TopstepX : seulement pour ses contrats (NQ, ES, MNQ…), dans l'app Windows / Mac, connectée à TopstepX.
+- TopstepX garde environ un mois de ticks : on ne remonte pas plus loin.
+- Un nombre personnalisé (ex. 250 ticks) que TopstepX ne sert pas et qui n'est pas un multiple de 100 ne peut pas être construit : prends 100, 500, 1 000, 2 000, 5 000 ou un multiple de 100 (600, 1 200…).
+- Le message affiché sous « Données indisponibles » dit ce que TopstepX a répondu : copie-le si tu signales le problème.
+
+**Le CVD de l'app n'est pas exactement celui d'une autre plateforme.**
+TopstepX ne dit pas si chaque transaction a été faite à l'achat ou à la vente : le delta de l'indicateur **CVD Div** est estimé à partir de chaque bougie (voir [Graphique](03-graphique.md#cvd-div)). La forme générale suit, le détail peut différer, surtout sur de grandes unités de temps.
+
 **Il manque des bougies dans le Backtesteur ou le replay.**
 - Vérifie que la synchro du soir a tourné (l'app doit être ouverte à 23:01, sinon lance-la à la main depuis le Backtesteur).
 - **Réparer** retélécharge tout l'historique de la synchro.

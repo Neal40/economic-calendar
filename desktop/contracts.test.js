@@ -176,3 +176,22 @@ test("createListCache : liste lente = pas d'attente au-delà de waitMs, réponse
   await bad("tok"); assert.strictEqual(calls, c0); // pas de nouvel essai tout de suite
   now += 600e3; await bad("tok"); assert.strictEqual(calls, c0 + 1); // 10 min après un échec
 });
+
+test("ticks (100T) : nombre demandé non borné par la durée de la fenêtre, plusieurs bougies par seconde gardées dans l'ordre de TopstepX", async () => {
+  assert.strictEqual(C.resSec("100T"), 0); assert.strictEqual(C.resSec("5"), 300); assert.strictEqual(C.resSec("1S"), 1);
+  const now = ny("2026-12-09 07:46"), from = now - 60, cnts = [];
+  const api = fakeApi((sym, a, b, n) => { cnts.push(n); const out = []; for (let t = a; t <= b && out.length < n; t++) for (let k = 0; k < 3; k++) out.push([t, 26700 + k]); return out; });
+  const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
+  const all = await bars("tok", "NQ", "100T", from, now, 5000);
+  assert.deepStrictEqual(api.calls, ["CON.F.US.ENQ.Z26"]);
+  assert.deepStrictEqual(cnts, [5000]); // pas 65 (= durée de la fenêtre en secondes)
+  assert.strictEqual(all.length, 61 * 3);
+  assert.deepStrictEqual(all.slice(0, 6).map((b) => b[1]), [26700, 26701, 26702, 26700, 26701, 26702]);
+});
+
+test("udfBars en ticks : heure précise tickTime (ms) gardée si plausible, ignorée sinon ou hors ticks", () => {
+  const t0 = 1765300000, j = { s: "ok", t: [t0, t0, t0 + 1], tickTime: [t0 * 1000 + 250, t0 * 1000 + 900, t0 * 1000 + 1100], o: [1, 2, 3], h: [1, 2, 3], l: [1, 2, 3], c: [1, 2, 3], v: [1, 1, 1] };
+  assert.deepStrictEqual(C.udfBars(j, true, true).map((b) => b[0]), [t0 + 0.25, t0 + 0.9, t0 + 1.1]);
+  assert.deepStrictEqual(C.udfBars(j, true, false).map((b) => b[0]), [t0, t0, t0 + 1]); // bougies en temps : jamais
+  assert.deepStrictEqual(C.udfBars({ ...j, tickTime: [0, 1, 2] }, true, true).map((b) => b[0]), [t0, t0, t0 + 1]); // pas une heure : ignorée
+});

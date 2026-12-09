@@ -127,10 +127,12 @@ function plan(root, from, to, now, info = {}) {
 /** Réponse de chartapi /History (tableaux t, o, h, l, c, v) -> [[t, o, h, l, c, v]] triées.
  *  strict (demande d'un contrat) : une réponse « error » est une erreur (on reprendra le produit en continu) ;
  *  sinon (produit en continu) : aucune bougie, comme avant la v1.150.0. */
-function udfBars(j, strict = true) {
+function udfBars(j, strict = true, tick = false) {
   if (!j || j.s === "error") { if (!strict) return []; const e = new Error("History : " + ((j && (j.errmsg || j.message)) || "réponse invalide")); e.code = "bad"; throw e; }
-  const T = j.t || [];
-  return T.map((x, i) => [+x, +j.o[i], +j.h[i], +j.l[i], +j.c[i], j.v ? +j.v[i] || 0 : 0]).filter((b) => isFinite(b[0]) && isFinite(b[4])).sort((a, b) => a[0] - b[0]);
+  const T = j.t || [], TT = tick && Array.isArray(j.tickTime) && j.tickTime.length === T.length ? j.tickTime : null;
+  // v1.151.0 : bougies en ticks — heure précise de la 1re transaction (tickTime, s ou ms) si TopstepX la donne et qu'elle tombe dans la même journée que t
+  const tm = (x, i) => { if (!TT) return +x; let p = +TT[i]; if (p > 1e11) p /= 1000; return isFinite(p) && Math.abs(p - x) < 86400 ? p : +x; };
+  return T.map((x, i) => [tm(+x, i), +j.o[i], +j.h[i], +j.l[i], +j.c[i], j.v ? +j.v[i] || 0 : 0]).filter((b) => isFinite(b[0]) && isFinite(b[4])).sort((a, b) => a[0] - b[0]); // tri stable : ordre de TopstepX gardé dans une même seconde
 }
 
 /** Lecture des bougies TopstepX d'un symbole « racine » (ES, NQ…) période par période.
@@ -143,14 +145,14 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
     const r = await fetchFn(u, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
     if (r.status === 401 || r.status === 403) { const e = new Error("login"); e.code = "login"; throw e; }
     if (!r.ok) { const e = new Error("HTTP " + r.status); e.code = "http"; throw e; }
-    return udfBars(await r.json(), sym.startsWith("CON.")).filter((x) => x[0] >= a && x[0] <= b);
+    return udfBars(await r.json(), sym.startsWith("CON."), /T$/.test(res)).filter((x) => x[0] >= a && x[0] < b + 1); // < b + 1 : toute la seconde b (heures précises des ticks)
   }
   return async function bars(token, root, res, from, to, countback) {
     let info = null; try { info = await list(token); } catch (e) { info = null; }
     const segs = plan(root, from, to, now(), info || {}), out = [], sec = resSec(res);
     let left = Math.max(1, countback | 0);
     for (let i = segs.length - 1; i >= 0 && left > 0; i--) { // du plus récent au plus ancien, jusqu'au nombre demandé
-      const s = segs[i], cnt = Math.min(25000, left, Math.ceil((s.to - s.from) / sec) + 5);
+      const s = segs[i], cnt = Math.min(25000, left, sec > 0 ? Math.ceil((s.to - s.from) / sec) + 5 : Infinity); // ticks (sec = 0) : nombre demandé tel quel
       let got = null;
       if (s.contract && !(bad.get(s.sym) > Date.now())) {
         try { got = await hist(token, s.sym, res, s.from, s.to, cnt); }
@@ -186,7 +188,7 @@ function createListCache({ fetchFn, url = "https://userapi.topstepx.com/UserCont
     return Promise.race([pending.then(() => data), new Promise((res) => setTimeout(() => res(data), waitMs))]);
   };
 }
-/** durée d'une résolution TradingView (1S, 5, 60, 1D, 1W, 1M…) en secondes */
-function resSec(r) { const m = /^(\d*)([SDWM]?)$/.exec(String(r)); if (!m) return 60; const n = +(m[1] || 1); return m[2] === "S" ? n : m[2] === "D" ? n * DAY : m[2] === "W" ? n * 7 * DAY : m[2] === "M" ? n * 30 * DAY : n * 60; }
+/** durée d'une résolution TradingView (1S, 5, 60, 1D, 1W, 1M…) en secondes ; v1.151.0 : ticks (100T…) = 0 (pas de durée fixe : le nombre demandé n'est pas borné par la durée de la fenêtre) */
+function resSec(r) { const m = /^(\d*)([SDWMT]?)$/.exec(String(r)); if (!m) return 60; const n = +(m[1] || 1); return m[2] === "T" ? 0 : m[2] === "S" ? n : m[2] === "D" ? n * DAY : m[2] === "W" ? n * 7 * DAY : m[2] === "M" ? n * 30 * DAY : n * 60; }
 
 module.exports = { MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };
