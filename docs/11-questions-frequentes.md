@@ -23,6 +23,12 @@ Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (
 **Le CVD de l'app n'est pas exactement celui d'une autre plateforme.**
 TopstepX ne dit pas si chaque transaction a été faite à l'achat ou à la vente : le delta de l'indicateur **CVD Div** est estimé à partir de chaque bougie (voir [Graphique](03-graphique.md#cvd-div)). La forme générale suit, le détail peut différer, surtout sur de grandes unités de temps.
 
+**Après un zoom sur l'échelle de prix, le graphique revient en « auto » quand je le déplace.**
+C'était le cas avec un indicateur posé sur les prix (Bandes VWAP, moyennes…), corrigé en v1.153.0 : mets l'app à jour. Depuis, le zoom tient quand tu glisses le graphique ; un double-clic sur l'échelle (ou le bouton **auto** en bas à droite) la remet en automatique.
+
+**Comment retirer une unité de temps personnalisée (ex. 600T) ?**
+Ouvre le menu des unités : elle est dans son groupe. L'**étoile** la retire de la barre du haut ; la **poubelle** (deux clics) la supprime du menu. Voir [Unités personnalisées](03-graphique.md#unités-personnalisées).
+
 **Il manque des bougies dans le Backtesteur ou le replay.**
 - Vérifie que la synchro du soir a tourné (l'app doit être ouverte à 23:01, sinon lance-la à la main depuis le Backtesteur).
 - **Réparer** retélécharge tout l'historique de la synchro.
@@ -32,7 +38,7 @@ TopstepX ne dit pas si chaque transaction a été faite à l'achat ou à la vent
 Ouvre l'aide de l'éditeur Pine : elle liste ce qui est pris en charge. Pour un SMT, écris l'autre actif comme `ES`, `ESZ26` ou `CME_MINI:ES1!` ; la légende de l'indicateur indique s'il est en cours de chargement ou inconnu.
 
 **Les news n'apparaissent pas sur le graphique.**
-Paramètres du graphique › **Événements** : coche « Trait à l'heure de chaque news » et vérifie sa visibilité par unité de temps (bouton Visibilité…).
+Panneau **Actualités** (ou Réglages › **Événements**) : choisis **Traits**, **Bulles** ou **Les deux** (pas **Rien**), et vérifie la visibilité des traits par unité de temps (bouton Visibilité…). Les pastilles des prochaines news (« mer. 14:00 › ») ont leur propre case dans Réglages › Événements, décochée par défaut.
 
 ## Application
 

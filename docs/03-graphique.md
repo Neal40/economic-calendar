@@ -19,6 +19,15 @@ Pour NQ, ES, MNQ et MES, l'historique ancien vient aussi de tes fichiers de boug
 
 De **1 seconde à 12 mois**, avec tes favorites dans la barre du haut. Une unité absente chez TopstepX est recalculée à partir d'une plus fine. Les bougies sont alignées sur l'heure de New York (séance de 18:00 à 17:00).
 
+### Unités personnalisées
+
+Tape une unité dans le champ **Personnalisé** en bas du menu des unités (`7`, `90`, `4h`, `2D`, `600T`…) puis **Ajouter** : le graphique passe dessus et elle s'ajoute à tes favorites.
+
+- Elle apparaît ensuite dans le menu, dans son groupe (Ticks, Secondes, Minutes, Heures ou Jours), à sa place.
+- **Étoile** : la mettre dans la barre du haut ou l'en retirer. Elle reste dans le menu.
+- **Poubelle** (à gauche de l'étoile) : la supprimer du menu et de la barre. Premier clic : la poubelle devient rouge ; second clic : supprimée.
+- Les unités proposées d'office (1 minute, 5 minutes, 1 heure…) n'ont pas de poubelle : elles restent toujours dans le menu.
+
 ### Graphiques en ticks
 
 Une bougie en ticks se ferme après un **nombre de transactions**, pas après une durée : 100 ticks = une bougie toutes les 100 transactions. Quand le marché accélère, les bougies se resserrent ; quand il est calme, elles s'espacent.
@@ -46,11 +55,23 @@ Si un graphique en ticks affiche « Données indisponibles » ou « Aucune bougi
 
 ### Bandes VWAP
 
-Le VWAP (prix moyen pondéré par le volume) avec **trois bandes d'écart-type** de chaque côté : VWAP en blanc, bandes 1 et 2 en violet, bande 3 en rose pointillé, fonds violets de plus en plus marqués vers l'extérieur.
+Le VWAP (prix moyen pondéré par le volume) avec **jusqu'à 5 bandes** autour. Réglages par défaut repris du graphique de Dunk, mesurés sur sa capture :
+
+| Côté | Bandes (écarts-types) | Style |
+|---|---|---|
+| Au-dessus du VWAP | 1 et 2 | jaune en pointillés, puis rose clair |
+| En dessous du VWAP | 1, 1,5, 2,2 et 2,9 | gris, violet, puis deux lignes lavande en pointillés |
+| Fond | de 1,5 à 2,9 en dessous | violet léger de 1,5 à 2,2, plus marqué de 2,2 à 2,9 |
+
+Le VWAP lui-même est une ligne fine rose pâle.
 
 - **Période d'ancrage** : Séance (depuis 18:00 New York, comme le CME), **RTH** (depuis 9:30 New York), Semaine ou Mois.
-- **Écarts** : 1, 2 et 3 écarts-types par défaut, chacun réglable ; la bande 3 se coupe.
-- Couleurs, épaisseurs et styles de trait dans l'onglet Style des réglages.
+- **Source** : prix typique (hlc3, comme TradingView) par défaut, ou clôture, hl2, ohlc4…
+- **Calcul des bandes** : en **écarts-types** (pondérés par le volume, depuis l'ancrage) ou en **pourcentage** du VWAP.
+- **Bandes 1 à 5** : chacune s'active, avec son multiplicateur et son **côté** (les deux, au-dessus seulement ou en dessous seulement).
+- **Style › Remplissages** : un fond par bande, entre cette bande et la ligne juste avant elle du même côté (le VWAP pour la plus proche), avec sa couleur et sa transparence.
+- **Style › Tracés** : couleur, épaisseur et trait (plein, pointillés, tirets) de chaque ligne, côté haut et côté bas séparément. Masquer une ligne ici décale le fond suivant sur la ligne visible d'avant.
+- La légende affiche l'ancrage et les multiplicateurs utilisés (ex. « Bandes VWAP Séance 1 1.5 2 2.2 2.9 »).
 
 ### CVD Div
 

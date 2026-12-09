@@ -2,6 +2,20 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.154.0] — 2026-12-09
+### Corrigé
+- **Échelle de prix : le zoom tient quand tu déplaces le graphique.** Avec un indicateur posé sur les prix (Bandes VWAP, moyennes…), un zoom sur l'échelle de prix revenait en « auto » dès qu'on glissait le graphique au clic gauche, et la molette sur l'échelle ne zoomait presque plus : l'échelle se recalculait pour englober toutes les lignes de l'indicateur. Les lignes des indicateurs, des symboles comparés et des zones HLC suivent maintenant l'échelle réglée à la main. Double-clic sur l'échelle (ou bouton « auto ») pour revenir en automatique.
+### Ajouté
+- **Unités de temps personnalisées dans le menu.** Une unité ajoutée avec « Personnalisé » (ex. `600T`, `7`, `90`) apparaît dans son groupe du menu des unités (Ticks, Secondes, Minutes, Heures, Jours), à sa place. **Étoile** pour la mettre dans la barre du haut ou l'en retirer, **poubelle** (deux clics) pour la supprimer. Les unités proposées d'office ne se suppriment pas. Les favorites personnalisées déjà ajoutées y sont reprises.
+- **Bandes VWAP : plus de réglages, style de Dunk par défaut.**
+  - Jusqu'à **5 bandes**, chacune avec son multiplicateur et son côté (les deux, au-dessus, en dessous) ; calcul en écarts-types ou en pourcentage du VWAP ; source réglable (hlc3 par défaut).
+  - **Fonds** réglables bande par bande (Style › Remplissages) : couleur et transparence du fond entre une bande et la ligne juste avant elle.
+  - Réglages par défaut mesurés sur le graphique de Dunk : 1 et 2 écarts-types au-dessus du VWAP (jaune pointillé, rose clair), 1 / 1,5 / 2,2 / 2,9 en dessous (gris, violet, lavande pointillé), fond violet de 1,5 à 2,9 plus marqué de 2,2 à 2,9, VWAP en ligne fine rose pâle. L'indicateur déjà sur ton graphique passe à ces réglages (couleur du VWAP gardée si tu l'avais changée).
+  - La légende affiche l'ancrage et les multiplicateurs (« Bandes VWAP Séance 1 1.5 2 2.2 2.9 »).
+### Modifié
+- **News sur le graphique : plus de pastilles « mer. 14:00 › » par défaut.** Les bulles « US » restent au pied de chaque trait (choix Bulles / Les deux), news à venir comprises, avec l'heure et le nom des news au survol ; la bulle d'info s'affiche maintenant en entier, sans être coupée au bord droit. Les pastilles des prochaines news en bas à droite deviennent une case à part, décochée : Réglages › Événements › « Pastilles des prochaines news ».
+- Documentation : unités personnalisées, Bandes VWAP, news sur le graphique (bulles, traits, pastilles), questions fréquentes.
+
 ## [1.153.0] — 2026-12-09
 ### Ajouté
 - **News sur le graphique : bulles, traits, les deux ou rien (page Graphique).** Un seul choix en quatre boutons :

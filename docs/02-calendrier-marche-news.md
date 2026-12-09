@@ -52,11 +52,12 @@ Le fil de news en direct de FinancialJuice, dans l'app. Sur Android, c'est l'ong
 
 ## Les news sur le graphique
 
-Sur la page **Graphique** :
+Sur la page **Graphique**, un choix en quatre boutons : **Bulles**, **Traits**, **Les deux** ou **Rien**. Il se fait dans le panneau **Actualités** (barre de droite), dans **Réglages › Événements**, ou au clic droit sur le graphique › **News sur le graphique**, et vaut pour tous les graphiques.
 
-- un **trait vertical** à l'heure de chaque news (rouge ou orange selon l'impact), réglable par unité de temps : **Paramètres du graphique › Événements** ;
-- les **bulles** des news en bas du graphique (le rond « US » et les pastilles des prochaines news) sont coupées par défaut ; la case **Bulles des news en bas du graphique** les remet ;
-- le panneau **Actualités** (barre de droite) liste les news du calendrier ; un clic sur une news amène le graphique à son heure.
+- **Traits** : une ligne verticale pointillée à l'heure de chaque news (rouge ou orange selon l'impact). Bouton **Visibilité des traits…** pour ne les garder que sur certaines unités de temps (ex. seulement en 1 minute).
+- **Bulles** : un rond « US » en bas du graphique, au pied du trait, news à venir comprises (rouge = impact fort, un chiffre quand plusieurs news tombent à la même heure). Passe la souris dessus pour voir l'heure et le nom des news.
+- **Pastilles des prochaines news** (« mer. 14:00 › » en bas à droite, une par jour, pour les news hors de l'écran) : coupées par défaut, case dans **Réglages › Événements**. Un clic sur une pastille amène le graphique jusqu'aux traits.
+- Le panneau **Actualités** liste les news du calendrier ; un clic sur une news amène le graphique à son heure.
 
 ## Alertes de news sur le téléphone
 
