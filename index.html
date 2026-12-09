@@ -1036,6 +1036,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-dms{font-size:12px;color:var(--gm)}.gr-open{color:var(--gup);font-style:normal}.gr-closed{color:var(--gm);font-style:normal}
 .gr-rng{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-top:10px}.gr-rng div{flex:1;height:4px;border-radius:2px;background:var(--gl);position:relative}.gr-rng i{position:absolute;top:-3px;width:2px;height:10px;background:var(--gt);transform:translateX(-1px)}
 .gr-dsec{margin:14px 0 6px;font-size:11px;color:var(--gm);text-transform:uppercase;letter-spacing:.06em;font-weight:600}.gr-tree .gr-dsec{margin:10px 12px 4px}
+.gr-dnote{font-size:11.5px;line-height:1.4;color:var(--gm);margin:2px 0 6px}.gr-dnote.warn{color:#e8a33d}.gr-rsd p{margin:0 0 10px;line-height:1.45}.gr-rsd .gr-fr{display:flex;align-items:center;gap:8px;margin:4px 0 12px;flex-wrap:wrap}.gr-rsd .gr-chk{display:flex;gap:8px;align-items:flex-start;margin:6px 0}.gr-rsd small{color:var(--gm)}
 .gr-dr{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12.5px}.gr-dr span{color:var(--gm)}.gr-dr b{font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
 .gr-perf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gr-perf div{border-radius:6px;padding:8px 4px;text-align:center;background:rgba(8,153,129,.12)}.gr-perf div.dn{background:rgba(242,54,69,.12)}.gr-perf b{display:block;font-size:13px}.gr-perf span{font-size:11px;color:var(--gm)}
 .gr-pfoot{padding:10px 12px;font-size:12px;border-top:1px solid var(--gl)}.gr-pfoot a{color:var(--ga);text-decoration:none}
@@ -14983,7 +14984,17 @@ const errLogin = () => { const e = new Error("login"); e.code = "login"; return 
 async function tsxFetch(sym, res, from, to, countback) {
   const r = await D.grBars(sym, res, Math.max(0, Math.floor(from)), Math.floor(to), Math.max(1, Math.min(25000, Math.ceil(countback))));
   if (!r || !r.ok) { if (r && r.reason === "login") throw errLogin(); const e = new Error((r && r.reason) || "TopstepX injoignable"); e.res = res; throw e; }
+  if (r.src) tsxSrcSet(sym, r.src); // v1.152.0
   return cleanBars(r.data || []);
+}
+/* v1.152.0 : ce que TopstepX a servi pour chaque contrat (desktop/contracts.js bars.status : [{ c: "ESZ26", sym, ok, why }]) : panneau Détails,
+   et un avertissement (une fois par contrat et par lancement) si le produit en continu remplace le contrat en cours */
+const TSX_SRC = new Map(), TSX_SRC_WARN = new Set();
+function tsxSrcSet(sym, src) {
+  if (!Array.isArray(src)) return; const k = JSON.stringify(src.map((q) => [q.c, q.ok, q.why])), old = TSX_SRC.get(sym); src.k = k; TSX_SRC.set(sym, src); if (old && old.k === k) return;
+  const sp = SYM(sym), fc = sp.q ? frontInfo(sp).code : null, x = fc && src.find((q) => q.c === fc);
+  if (x && !x.ok && !TSX_SRC_WARN.has(fc)) { TSX_SRC_WARN.add(fc); toast(`${fc} : TopstepX a refusé ce contrat (${x.why || "refusé"}) — bougies du produit en continu /${sp.s}, voir le panneau Détails`, true); }
+  if (STATE.panel === "det") { const c = activeCell(); if (c && c.st.sym === sym) renderDet(); }
 }
 async function tsxRes(sym, res, from, to, countback) { // essaie une résolution « à tester » une fois ; refusée -> mémorisée et recalculée depuis une plus fine
   try { const b = await tsxFetch(sym, res, from, to, countback); if (TSX_TRY.includes(res) && !b.length && to - from > ivSec(res) * 50) throw new Error("vide"); return b; }
@@ -15150,6 +15161,7 @@ const tickBad = new Set(LS.get("gr-tickbad", []));
 async function tickFetch(sym, res, from, to, cnt) {
   const r = await D.grBars(sym, res, Math.max(0, Math.floor(from)), Math.floor(to), Math.max(1, Math.min(25000, Math.ceil(cnt))));
   if (!r || !r.ok) { if (r && r.reason === "login") throw errLogin(); throw new Error((r && r.reason) || "TopstepX injoignable"); }
+  if (r.src) tsxSrcSet(sym, r.src); // v1.152.0
   const out = []; for (const b of r.data || []) { if (!b || !fin(+b[0]) || !fin(+b[4])) continue; out.push([+b[0], +b[1], +b[2], +b[3], +b[4], +b[5] || 0]); }
   return out; // pas de cleanBars : plusieurs bougies par seconde, ordre de TopstepX
 }
@@ -15295,6 +15307,7 @@ function liveLoop() { // direct : chaque flux affiché est relu à son rythme (1
     for (const f of FEEDS.values()) { if (f.subs.size || !f.ready || f.loading || f.polling || f.spec.src === "csv" || f.err === "login" || !keep.has(f.key) || bigFeed(f)) continue; const d = Date.now() - (f.lastPoll || 0) - idleMs(f) * (covered(f) ? 4 : 1); if (d >= 0 && d >= late) { pick = f; late = d; } }
     if (pick) { idleBusy = true; pick.poll().finally(() => { idleBusy = false; }); } }
   if (!RP.on && (on || ALERTS_ON())) watchTick();
+  if (on && !RP.on && Date.now() - (liveLoop.rc || 0) > 30000) { liveLoop.rc = Date.now(); CELLS.forEach((c) => { try { rollCheck(c); } catch (e) { /* */ } }); } // v1.152.0
   liveTimer = setTimeout(liveLoop, 500);
 }
 
@@ -16624,7 +16637,7 @@ class Cell {
     if (type === "loading") { if (!this.feed.bars.length) this.msg("loading"); return; }
     if (type === "error") { this.msg(info === "login" ? "login" : "err:" + info); return; }
     if (type === "ok") { this.msg(""); return; }
-    if (type === "reset") { this.msg(this.feed.bars.length ? "" : "empty"); this.dispT = undefined; this.full(true); return; } // v1.143.0 : bougies remplacées -> fenêtre d'affichage redécidée
+    if (type === "reset") { this.msg(this.feed.bars.length ? "" : "empty"); this.dispT = undefined; this.full(true); rollCheck(this); return; } // v1.152.0 : bascule -> dessins // v1.143.0 : bougies remplacées -> fenêtre d'affichage redécidée
     if (type === "prepend") { const r = this.main.chart.timeScale().getVisibleLogicalRange(), n0 = this.DB.length, pend = this.pendT != null || this.pendGo; this.full(false); const k = this.DB.length - n0; if (r && k > 0 && !pend) this.setRange({ from: r.from + k, to: r.to + k }); return; }
     if (type === "tick") this.tick(info);
   }
@@ -18526,19 +18539,94 @@ function renderNews() { const P = $r("#grRPanel"), today = nyDate(NOW()), hiOnly
 let detFeed = null, detUnsub = null;
 function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) return; const s = c.st.sym, sp = SYM(s), f = getFeed(s, "1D");
   if (detFeed !== f) { if (detUnsub) detUnsub(); detFeed = f; const fn = () => { if (STATE.panel === "det") renderDet(); }; f.subs.add(fn); detUnsub = () => f.subs.delete(fn); if (!f.ready) f.load(); }
-  const B = f.bars, n = B.length, last = c.DB.length && c.feed && c.feed.spec.src !== "csv" && !rthOn(c) ? c.feed.bars[c.feed.bars.length - 1][4] : n ? B[n - 1][4] : NaN, prev = n > 1 ? B[n - 2][4] : NaN, ch = last - prev;
+  const B = f.bars, n = B.length, last = c.DB.length && c.feed && c.feed.bars.length && c.feed.spec.src !== "csv" && !rthOn(c) ? c.feed.bars[c.feed.bars.length - 1][4] : n ? B[n - 1][4] : NaN, prev = n > 1 ? B[n - 2][4] : NaN, ch = last - prev;
   const perf = (k) => n > k ? (last / B[n - 1 - k][4] - 1) * 100 : NaN, y0 = n ? B.findIndex((b) => sessDate(b[0]).slice(0, 4) === sessDate(B[n - 1][0]).slice(0, 4)) : -1, ytd = y0 > 0 ? (last / B[y0 - 1][4] - 1) * 100 : NaN;
   const yr = B.slice(-252), hi52 = yr.length ? Math.max(...yr.map((b) => b[2])) : NaN, lo52 = yr.length ? Math.min(...yr.map((b) => b[3])) : NaN, fi = frontInfo(sp);
   const pc = (v) => fin(v) ? `<em class="${v >= 0 ? "up" : "dn"}">${v >= 0 ? "+" : ""}${v.toFixed(2)} %</em>` : "—", row = (k, v) => `<div class="gr-dr"><span>${k}</span><b>${v}</b></div>`;
+  // v1.152.0 : contrat réellement servi par TopstepX (ou produit en continu, et pourquoi) ; dessins au rollover
+  const srcRows = () => { const x = (TSX_SRC.get(s) || []).find((q) => q.c === fi.code), why = `<a href="#" data-rollhelp="1">Pourquoi ?</a>`;
+    if (!x) return row("Bougies", `un contrat à la fois ${why}`);
+    if (x.ok) return row("Bougies", `<span title="${E(x.sym)}">${E(fi.code)} seulement ✓</span> ${why}`);
+    return row("Bougies", `<span style="color:#e8a33d">⚠ produit en continu /${E(sp.s)}</span>`) + `<div class="gr-dnote warn">TopstepX a refusé ${E(fi.code)} (${E(x.why || "refusé")}) : pendant un rollover, des bougies de deux contrats peuvent se mêler. ${why}</div>`; };
+  const rollRows = () => { if (sp.src !== "tsx" || !sp.q) return ""; const lr = lastRoll(sp), und = undOf(s), rs = (LS.get("gr-rollshift", {}) || {})[und];
+    if (!lr || NOW() - lr.t > 21 * 86400 || !(DRAW[und] || []).length) return "";
+    return rs && rs.t === lr.t ? row("Dessins", `décalés de ${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))} <a href="#" data-rollundo="1">Annuler</a>`) : row("Dessins", `<a href="#" data-rollshift="1">Décaler de l'écart ${E(lr.from)} → ${E(lr.to)}…</a>`); };
   P.innerHTML = ph("Détails", "") + `<div class="gr-det"><div class="gr-dmh"><b>${E(symCode(s))}</b><span>${E(sp.n)}</span></div><div class="gr-dmp big">${fin(last) ? fmtPx(last, sp) : "—"} <em class="${ch >= 0 ? "up" : "dn"}">${fin(ch) ? `${ch >= 0 ? "+" : ""}${fmtPx(ch, sp)} (${(ch / prev * 100).toFixed(2)} %)` : ""}</em></div>
     <div class="gr-dms">${E(sp.x)} · ${E(sp.cat)} · ${marketOpen(sp) ? `<i class="gr-open">● Marché ouvert</i>` : `<i class="gr-closed">● Marché fermé</i>`}</div>
     ${n ? `<div class="gr-dsec">Séance</div>${row("Ouverture", fmtPx(B[n - 1][1], sp))}${row("Plus haut / bas", fmtPx(B[n - 1][2], sp) + " / " + fmtPx(B[n - 1][3], sp))}${row("Clôture précédente", fmtPx(prev, sp))}${B[n - 1][5] ? row("Volume", fmtVol(B[n - 1][5])) : ""}
     <div class="gr-dsec">Plage 52 semaines</div><div class="gr-rng"><span>${fmtPx(lo52, sp)}</span><div><i style="left:${clamp((last - lo52) / ((hi52 - lo52) || 1) * 100, 0, 100)}%"></i></div><span>${fmtPx(hi52, sp)}</span></div>
     <div class="gr-dsec">Performance</div><div class="gr-perf">${[["1S", perf(5)], ["1M", perf(21)], ["3M", perf(63)], ["6M", perf(126)], ["YTD", ytd], ["1A", perf(252)]].map(([k, v]) => `<div class="${v >= 0 ? "up" : "dn"}"><b>${fin(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + " %" : "—"}</b><span>${k}</span></div>`).join("")}</div>` : `<div class="gr-empty">${f.err ? E(f.err === "login" ? "Connexion TopstepX requise" : f.err) : "Chargement des bougies journalières…"}</div>`}
-    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : "") + row("Bougies", `un contrat à la fois <a href="#" data-rollhelp="1">Pourquoi ?</a>`) + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00") : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : "Fichier CSV importé")}
+    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : "") + srcRows() + rollRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00") : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : "Fichier CSV importé")}
     ${sp.tv ? `<div class="gr-pfoot"><a href="#" data-tvopen="1">Voir ${E(sp.tv)} sur TradingView</a></div>` : ""}</div>`;
   const a = P.querySelector("[data-tvopen]"); if (a) a.onclick = (e) => { e.preventDefault(); setMode("tv"); };
-  const rh = P.querySelector("[data-rollhelp]"); if (rh) rh.onclick = (e) => { e.preventDefault(); rollHelp(sp, fi); }; }
+  const rh = P.querySelector("[data-rollhelp]"); if (rh) rh.onclick = (e) => { e.preventDefault(); rollHelp(sp, fi); };
+  const rsb = P.querySelector("[data-rollshift]"); if (rsb) rsb.onclick = (e) => { e.preventDefault(); rollDlg(c, false); };
+  const rub = P.querySelector("[data-rollundo]"); if (rub) rub.onclick = (e) => { e.preventDefault(); const n = rollUndo(undOf(s)); toast(n ? `${n} dessin${n > 1 ? "s" : ""} remis aux prix d'avant le décalage` : "Rien à annuler"); renderDet(); }; }
+/* ---------- v1.152.0 : dessins au rollover ----------
+   Les dessins sont rangés par actif (DRAW[undOf(sym)] : NQ, MNQ et NQ1! de TradingView ensemble), jamais par contrat : la bascule NQZ26 -> NQH27 n'en efface aucun.
+   Mais le nouveau contrat ne cote pas au même prix : un niveau tracé sur l'ancien n'est plus au même endroit du marché sur le nouveau. À la 1re vue d'un actif après
+   une bascule (gr-rollseen = dernier contrat vu par actif), si des dessins datent d'avant, rollDlg propose de les décaler de l'écart nouveau − ancien, mesuré par
+   rollSpread sur les minutes où les deux contrats s'échangeaient avant la bascule (bougies 1 min de chaque contrat, desktop.grBars(…, cc), médiane, arrondie au tick ;
+   cache gr-rollsp). rollApply = une étape d'annulation (snap) + gr-rollshift[actif] = { t, from, to, S, ids } pour rollUndo (panneau Détails › Dessins › Annuler). */
+function lastRoll(sp, t = NOW()) { // dernière bascule avant t : { from: "NQZ26", to: "NQH27", t }
+  if (!sp || !sp.q) return null; const cur = frontInfo(sp, t);
+  for (let k = 1; k <= 20; k++) { const p = frontInfo(sp, t - k * 7 * 86400); if (p.code !== cur.code) return p.roll ? { from: p.code, to: cur.code, t: p.roll } : null; }
+  return null;
+}
+const rollLevel = (d) => ["hline", "hray", "xline", "ray", "ext"].includes(d.tool) || !!(d.s && d.s.er); // niveau encore en cours : horizontal ou prolongé vers la droite
+const undName = (und) => { const m = Object.keys(UND).filter((k) => UND[k] === und); return m.length ? `${und} et ${m.join(", ")}` : und; };
+async function rollSpread(sp, r) {
+  const key = undOf(sp.s) + "|" + r.t, C = LS.get("gr-rollsp", {}) || {}; if (C[key] && fin(C[key].v)) return C[key];
+  if (!HAS_TSX) return null; const cf = r.from.slice(sp.s.length), ct = r.to.slice(sp.s.length);
+  const get = async (cc, a, b) => { const x = await D.grBars(sp.s, "1", a, b, 2000, cc).catch(() => null); return x && x.ok ? cleanBars(x.data || []) : []; };
+  for (const [a, b] of [[r.t - 3 * 3600, r.t - 1], [r.t - 27 * 3600, r.t - 1]]) { // les 2 heures avant la pause de 17:00, sinon la séance entière
+    const [A, B] = await Promise.all([get(cf, a, b), get(ct, a, b)]), m = new Map(A.map((x) => [x[0], x[4]])), d = [];
+    B.forEach((x) => { const o = m.get(x[0]); if (fin(o)) d.push(x[4] - o); });
+    if (d.length >= 10) { d.sort((p, q) => p - q); const med = d.length % 2 ? d[d.length >> 1] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2, tk = sp.tick || 0.25;
+      const o = { v: Math.round(med / tk) * tk, n: d.length, a, b, at: NOW() }; C[key] = o; LS.set("gr-rollsp", C); return o; } }
+  return null;
+}
+function rollApply(und, S, ids, r) { snap(); const set = new Set(ids); let n = 0;
+  (DRAW[und] || []).forEach((d) => { if (!set.has(d.id)) return; (d.p || []).forEach((q) => { if (q && fin(q.p)) q.p += S; }); n++; });
+  const R = LS.get("gr-rollshift", {}) || {}; R[und] = { t: r.t, from: r.from, to: r.to, S, ids: [...set], at: Date.now() }; LS.set("gr-rollshift", R);
+  saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); return n; }
+function rollUndo(und) { const R = LS.get("gr-rollshift", {}) || {}, x = R[und]; if (!x) return 0; snap(); const set = new Set(x.ids); let n = 0;
+  (DRAW[und] || []).forEach((d) => { if (!set.has(d.id)) return; (d.p || []).forEach((q) => { if (q && fin(q.p)) q.p -= x.S; }); n++; });
+  delete R[und]; LS.set("gr-rollshift", R); saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); return n; }
+function rollDlg(c, auto, done) {
+  const sp = c && c.spec, r = sp && sp.src === "tsx" ? lastRoll(sp) : null; if (!r) { if (done) done(); return; }
+  const und = undOf(c.st.sym), L = DRAW[und] || [], lev = L.filter(rollLevel), nm = undName(und), tk = sp.tick || 0.25, rs = (LS.get("gr-rollshift", {}) || {})[und];
+  const day = new Date((r.t + 86400) * 1000).toLocaleDateString("fr-FR", { timeZone: "America/New_York", weekday: "long", day: "numeric", month: "long" });
+  const body = `<div class="gr-rsd"><p>${auto ? `Depuis l'ouverture de la séance du ${E(day)} (la veille à 18:00, heure de New York), ${E(sp.s)} est sur <b>${E(r.to)}</b>.` : `Dernière bascule : <b>${E(r.from)} → ${E(r.to)}</b>, à l'ouverture de la séance du ${E(day)} (la veille à 18:00, heure de New York).`}
+    Tes dessins de ${E(nm)} sont tous gardés : l'app les range par actif, pas par contrat.</p>
+    <p>Mais ${E(r.to)} ne cote pas au même prix que ${E(r.from)}. Un niveau tracé sur ${E(r.from)} n'est plus au même endroit du marché sur ${E(r.to)} : décale-le de l'écart entre les deux contrats.</p>
+    ${rs && rs.t === r.t ? `<p class="gr-dnote warn">Déjà décalés de ${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))} pour cette bascule. Annule d'abord ce décalage (panneau Détails) pour en refaire un.</p>` : ""}
+    <div class="gr-fr"><span>Écart ${E(r.to)} − ${E(r.from)}</span><input class="gr-in sm" type="number" step="${tk}" data-rs="1" style="width:110px" placeholder="points"><small data-rsm="1">${HAS_TSX ? "mesure en cours chez TopstepX…" : "entre l'écart à la main"}</small></div>
+    <label class="gr-chk"><input type="radio" name="grRsc" value="lev" checked><span>Niveaux encore en cours : lignes et rayons horizontaux, dessins prolongés vers la droite (<b>${lev.length}</b>)</span></label>
+    <label class="gr-chk"><input type="radio" name="grRsc" value="all"><span>Tous les dessins de ${E(nm)} (<b>${L.length}</b>)</span></label>
+    <p class="gr-dnote">Les bougies d'avant la bascule restent aux prix de ${E(r.from)} : un dessin ancien décalé ne colle plus à ses bougies. Ctrl+Z, ou « Annuler » dans le panneau Détails, remet les dessins à leurs prix d'avant.</p></div>`;
+  const d = dlg(auto ? `${sp.s} est passé sur ${r.to}` : `Dessins de ${nm} au rollover`, body, { w: 520, ok: "Décaler", cancelTxt: "Plus tard", cls: "gr-dset", onCancel: () => { if (done) done(); },
+    onOk: (x) => { const fin2 = () => { if (done) setTimeout(done, 0); }; if (rs && rs.t === r.t) { toast("Déjà décalés pour cette bascule : annule d'abord le décalage (panneau Détails)", true); return false; }
+      const S = Math.round(+x.querySelector("[data-rs]").value / tk) * tk; if (!fin(S) || !S) { x.querySelector("[data-rs]").classList.add("bad"); return false; }
+      const all = (x.querySelector('input[name="grRsc"]:checked') || {}).value === "all", ids = (all ? L : lev).map((q) => q.id); if (!ids.length) { toast("Aucun dessin à décaler"); fin2(); return; }
+      const n = rollApply(und, S, ids, r); toast(`${n} dessin${n > 1 ? "s" : ""} de ${nm} décalé${n > 1 ? "s" : ""} de ${S > 0 ? "+" : ""}${fmtPx(S, sp)} (Ctrl+Z pour annuler)`); if (STATE.panel === "det") renderDet(); fin2(); } });
+  const inp = d.el.querySelector("[data-rs]"), msg = d.el.querySelector("[data-rsm]");
+  if (HAS_TSX) rollSpread(sp, r).then((o) => { if (!inp.isConnected) return; if (o) { if (!inp.value) inp.value = o.v; msg.textContent = `mesuré chez TopstepX sur ${o.n} minutes où les deux contrats s'échangeaient`; } else msg.textContent = `pas mesurable : entre l'écart à la main (prix de ${r.to} − prix de ${r.from} au même moment)`; })
+    .catch(() => { if (inp.isConnected) msg.textContent = "pas mesurable : entre l'écart à la main"; });
+}
+/** à la 1re vue d'un actif après une bascule : proposer de décaler ses dessins (une fois par bascule et par actif) */
+let ROLLSEEN = null;
+function rollCheck(c) {
+  const sp = c && c.spec; if (!sp || sp.src !== "tsx" || !sp.q || !c.DB || !c.DB.length) return;
+  const und = undOf(c.st.sym), cur = frontInfo(sp).code.slice(sp.s.length); if (!ROLLSEEN) ROLLSEEN = LS.get("gr-rollseen", {}) || {};
+  const prev = ROLLSEEN[und]; if (prev === cur) return; ROLLSEEN[und] = cur; LS.set("gr-rollseen", ROLLSEEN);
+  const r = lastRoll(sp); if (!r || NOW() - r.t > 14 * 86400 || (prev == null && NOW() - r.t > 3 * 86400)) return; // bascule récente seulement (app mise à jour après la bascule : 3 jours)
+  if (!(DRAW[und] || []).some((d) => !d.at || d.at < r.t * 1000)) return; // aucun dessin d'avant la bascule
+  const rs = (LS.get("gr-rollshift", {}) || {})[und]; if (rs && rs.t === r.t) return;
+  ROLLQ.push(c); setTimeout(rollNext, 600);
+}
+const ROLLQ = []; let ROLLON = false; // plusieurs actifs à la même bascule (NQ, ES…) : une fenêtre à la fois
+function rollNext() { if (ROLLON) return; const c = ROLLQ.shift(); if (!c) return; if (c.dead) { rollNext(); return; } ROLLON = true; rollDlg(c, true, () => { ROLLON = false; setTimeout(rollNext, 300); }); }
 // v1.150.0 : jour de séance d'une heure (une séance commence la veille à 18:00, heure de New York)
 const sessDay = (t) => new Date(sessDate(t) + "T12:00:00Z").toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
 /* v1.150.0 : explication des contrats et du rollover (panneau Détails, lien « Pourquoi ? ») */
@@ -20017,7 +20105,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

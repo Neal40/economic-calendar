@@ -195,3 +195,28 @@ test("udfBars en ticks : heure précise tickTime (ms) gardée si plausible, igno
   assert.deepStrictEqual(C.udfBars(j, true, false).map((b) => b[0]), [t0, t0, t0 + 1]); // bougies en temps : jamais
   assert.deepStrictEqual(C.udfBars({ ...j, tickTime: [0, 1, 2] }, true, true).map((b) => b[0]), [t0, t0, t0 + 1]); // pas une heure : ignorée
 });
+
+test("status : ce que TopstepX a servi pour chaque contrat (contrat, ou produit en continu et pourquoi)", async () => {
+  const now = ny("2026-12-09 07:46"), from = now - 3600;
+  let refuse = true;
+  const api = fakeApi((sym, a, b) => sym.startsWith("CON.") ? (refuse ? 400 : series(a, b, 7230)) : series(a, b, 7290));
+  const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
+  await bars("tok", "ES", "1", from, now, 500);
+  assert.deepStrictEqual(bars.status("es").map((x) => [x.c, x.sym, x.ok, x.why]), [["ESZ26", "CON.F.US.EP.Z26", false, "HTTP 400"]]);
+  const b2 = C.createFetcher({ fetchFn: fakeApi((sym, a, b) => series(a, b, sym.startsWith("CON.") ? 7230 : 7290)).fetchFn, now: () => now });
+  assert.ok((await b2("tok", "ES", "1", from, now, 500)).every((x) => x[4] === 7230));
+  assert.deepStrictEqual(b2.status("ES").map((x) => [x.c, x.ok, x.why]), [["ESZ26", true, null]]);
+  assert.deepStrictEqual(b2.status("NQ"), []);
+});
+
+test("force : un contrat précis sur toute la plage (écart au rollover), sans repli", async () => {
+  const now = ny("2026-12-09 19:00"), r = ny("2026-12-09 18:00");
+  const api = fakeApi((sym, a, b) => sym === "CON.F.US.ENQ.Z26" ? series(a, b, 26600) : sym === "CON.F.US.ENQ.H27" ? series(a, b, 26785) : 500);
+  const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
+  const z = await bars("tok", "NQ", "1", r - 3 * 3600, r - 3600, 500, "Z26"), h = await bars("tok", "NQ", "1", r - 3 * 3600, r - 3600, 500, "H27");
+  assert.deepStrictEqual(api.calls, ["CON.F.US.ENQ.Z26", "CON.F.US.ENQ.H27"]); // le calendrier aurait pris Z26 pour les deux
+  assert.strictEqual(z.length, 121); assert.ok(z.every((x) => x[4] === 26600) && h.every((x) => x[4] === 26785));
+  const refused = C.createFetcher({ fetchFn: fakeApi(() => 400).fetchFn, now: () => now });
+  await assert.rejects(() => refused("tok", "NQ", "1", r - 3600, r, 50, "H27"), /HTTP 400/); // pas de repli sur /NQ
+  await assert.rejects(() => bars("tok", "NQ", "1", r - 3600, r, 50, "Q2"), /contrat inconnu/);
+});

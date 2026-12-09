@@ -137,9 +137,12 @@ function udfBars(j, strict = true, tick = false) {
 
 /** Lecture des bougies TopstepX d'un symbole « racine » (ES, NQ…) période par période.
  *  fetchFn(url, opts) = fetch de la session TopstepX ; list(token) -> liste parsée (parseList) ou null.
- *  bars(token, root, res, from, to, countback) -> [[t, o, h, l, c, v]] : les `countback` plus récentes de [from, to], comme une seule demande avant. */
+ *  bars(token, root, res, from, to, countback, force) -> [[t, o, h, l, c, v]] : les `countback` plus récentes de [from, to], comme une seule demande avant.
+ *  force (v1.152.0) = code d'un contrat (« H27 ») demandé tel quel sur toute la plage, sans repli (écart entre deux contrats au rollover).
+ *  bars.status(root) (v1.152.0) = ce que TopstepX a servi pour chaque contrat demandé : [{ c: "ESZ26", sym, ok, why, at }] (panneau Détails). */
 function createFetcher({ fetchFn, list = async () => null, now = () => Math.floor(Date.now() / 1000), log = () => {} }) {
-  const bad = new Map(), good = new Set(); // contrat refusé (jusqu'à quand, ms) / contrat qui a déjà renvoyé des bougies
+  const bad = new Map(), good = new Set(), why = new Map(), stat = new Map(); // contrat refusé (jusqu'à quand, ms) / déjà servi / raison du dernier refus / état par racine
+  const note = (root, s, ok) => { let m = stat.get(root); if (!m) stat.set(root, (m = new Map())); m.set(s.contract, { sym: s.sym, ok, why: ok ? null : why.get(s.sym) || "refusé", at: Date.now() }); };
   async function hist(token, sym, res, a, b, cnt) {
     const u = `https://chartapi.topstepx.com/History?Symbol=${encodeURIComponent(sym)}&Resolution=${encodeURIComponent(res)}&Countback=${cnt}&From=${a}&To=${b}`;
     const r = await fetchFn(u, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
@@ -147,8 +150,13 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
     if (!r.ok) { const e = new Error("HTTP " + r.status); e.code = "http"; throw e; }
     return udfBars(await r.json(), sym.startsWith("CON."), /T$/.test(res)).filter((x) => x[0] >= a && x[0] < b + 1); // < b + 1 : toute la seconde b (heures précises des ticks)
   }
-  return async function bars(token, root, res, from, to, countback) {
+  async function bars(token, root, res, from, to, countback, force) {
     let info = null; try { info = await list(token); } catch (e) { info = null; }
+    if (force) { // v1.152.0 : contrat imposé, pas de repli sur le produit en continu
+      const R = String(root || "").toUpperCase(), code = (info && info.codes && info.codes[R]) || PX[R];
+      if (!code || !/^[FGHJKMNQUVXZ]\d{2}$/.test(force)) { const e = new Error("contrat inconnu"); e.code = "bad"; throw e; }
+      const n = Math.max(1, countback | 0); return (await hist(token, `CON.F.US.${code}.${force}`, res, from, to, Math.min(25000, n))).slice(-n);
+    }
     const segs = plan(root, from, to, now(), info || {}), out = [], sec = resSec(res);
     let left = Math.max(1, countback | 0);
     for (let i = segs.length - 1; i >= 0 && left > 0; i--) { // du plus récent au plus ancien, jusqu'au nombre demandé
@@ -156,19 +164,22 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
       let got = null;
       if (s.contract && !(bad.get(s.sym) > Date.now())) {
         try { got = await hist(token, s.sym, res, s.from, s.to, cnt); }
-        catch (e) { if (e.code === "login") throw e; bad.set(s.sym, Date.now() + 10 * 60e3); log(`contrat ${s.sym} refusé (${e.message}) : produit en continu`); got = null; }
+        catch (e) { if (e.code === "login") throw e; bad.set(s.sym, Date.now() + 10 * 60e3); why.set(s.sym, e.message); log(`contrat ${s.sym} refusé (${e.message}) : produit en continu`); got = null; }
         if (got && !got.length && !good.has(s.sym)) got = null; // jamais servi : on vérifie avec le produit en continu
-        if (got && got.length) good.add(s.sym);
+        if (got && got.length) { good.add(s.sym); why.delete(s.sym); }
       }
       if (!got) {
         const c = await hist(token, "/" + root, res, s.from, s.to, cnt);
-        if (s.contract && c.length && !good.has(s.sym) && !bad.has(s.sym)) { bad.set(s.sym, Date.now() + 10 * 60e3); log(`contrat ${s.sym} sans bougies : produit en continu`); }
+        if (s.contract && c.length && !good.has(s.sym) && !bad.has(s.sym)) { bad.set(s.sym, Date.now() + 10 * 60e3); why.set(s.sym, "aucune bougie pour ce contrat"); log(`contrat ${s.sym} sans bougies : produit en continu`); }
+        if (s.contract && (c.length || bad.has(s.sym))) note(root, s, false);
         got = c;
-      }
+      } else if (s.contract) note(root, s, true);
       const g = got.slice(-left); out.unshift(g); left -= g.length;
     }
     return [].concat(...out);
-  };
+  }
+  bars.status = (root) => [...(stat.get(String(root || "").toUpperCase()) || new Map()).entries()].map(([c, v]) => ({ c, ...v }));
+  return bars;
 }
 /** Liste des contrats de TopstepX gardée en cache : relue au plus toutes les `ttlOk` ms (`ttlBad` après un échec).
  *  Une lecture lente ne bloque jamais les bougies : on attend au plus `waitMs`, puis on continue sans la liste (table + calendrier) ;

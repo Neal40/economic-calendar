@@ -81,6 +81,7 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 - **Arborescence des objets** : groupes, renommer, masquer, verrouiller, glisser-déposer, sélection multiple.
 - **Synchro** de chaque dessin : ce graphique seulement, la mise en page, plusieurs mises en page, ou partout.
 - **Visibilité par unité de temps**, modèles de style, copier / coller entre graphiques et actifs.
+- Rangés **par actif** (NQ et MNQ ensemble), pas par contrat : un rollover n'en efface aucun, et l'app propose de les décaler de l'écart entre les deux contrats (voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover)).
 - **Raccourcis** de TradingView (personnalisables), clic molette réglable.
 
 ## Alertes

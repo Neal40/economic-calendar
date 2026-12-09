@@ -304,14 +304,16 @@ app.whenReady().then(() => tradingview.preload());
 
 /* ---------- Graphique (page façon TradingView) : bougies de tout contrat TopstepX (chartapi, résolution au choix) + vrai site tradingview.com intégré ---------- */
 const GR_RES = /^(\d{1,4}[SDWM]?|\d{1,5}T)$/; // résolutions TradingView : 1S, 5S, 1, 5, 60, 240, 1D, 1W, 1M… ; v1.151.0 : ticks (100T, 500T, 1000T…)
-ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback) => {
+ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback, cc) => {
   try {
-    sym = String(sym || "").toUpperCase(); res = String(res || "1");
-    if (!/^[A-Z0-9]{1,6}$/.test(sym) || !GR_RES.test(res)) return { ok: false, reason: "paramètres invalides" };
+    sym = String(sym || "").toUpperCase(); res = String(res || "1"); cc = cc == null || cc === "" ? null : String(cc).toUpperCase();
+    if (!/^[A-Z0-9]{1,6}$/.test(sym) || !GR_RES.test(res) || (cc && !/^[FGHJKMNQUVXZ]\d{2}$/.test(cc))) return { ok: false, reason: "paramètres invalides" };
     const t = await getToken(false); if (!t) return { ok: false, reason: "login" };
     const n = Math.max(1, Math.min(25000, Math.floor(+countback) || 500)), f = Math.max(0, Math.floor(+from) || 0), tt = Math.floor(+to) || Math.floor(Date.now() / 1000);
     // v1.150.0 : contrat par contrat (ESZ26, puis ESH27 après la bascule…) comme le graphique de TopstepX, produit en continu (/ES) en repli
-    return { ok: true, data: await tsxBars(t, sym, res, f, tt, n) };
+    // v1.152.0 : cc = un contrat précis (écart entre deux contrats au rollover) ; src = ce que TopstepX a servi pour chaque contrat (panneau Détails)
+    const data = await tsxBars(t, sym, res, f, tt, n, cc);
+    return { ok: true, data, src: cc ? null : tsxBars.status(sym) };
   } catch (err) { return { ok: false, reason: err.code === "login" ? "login" : String(err.message || err) }; }
 });
 // TradingView.com dans une vue de la fenêtre (session « persist:tradingview » : la connexion reste), placée par la page Graphique sur sa zone

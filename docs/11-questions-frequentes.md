@@ -8,6 +8,9 @@ C'était le mélange de deux contrats pendant le rollover, corrigé en v1.150.0 
 **Le prix saute d'un coup un jeudi de mars, juin, septembre ou décembre.**
 C'est la bascule vers le contrat suivant, qui ne cote pas au même prix. Le panneau **Détails** donne la date de la prochaine bascule.
 
+**Est-ce que je perds mes dessins au rollover ?**
+Non : ils sont rangés par actif (NQ et MNQ ensemble), pas par contrat. À la bascule, l'app propose de les décaler de l'écart entre l'ancien et le nouveau contrat. Voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover).
+
 **« Connexion TopstepX nécessaire » ou graphique vide sur un contrat TopstepX.**
 Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (ou reconnecte-toi depuis Chrome avec le favori « Synchro App & TopstepX »).
 

@@ -32,6 +32,7 @@ timeline
 
 - Le nom affiché sur le graphique (`ESZ26`, puis `ESH27`) change au même moment que les bougies.
 - Le panneau **Détails** du symbole (barre de droite de la page Graphique) donne la date de la prochaine bascule. Son lien **« Pourquoi ? »** résume cette page.
+- Depuis la v1.152.0, la ligne **Bougies** du panneau Détails dit ce que TopstepX a vraiment servi : « ESZ26 seulement ✓ », ou **« ⚠ produit en continu /ES »** si TopstepX a refusé le contrat (avec la raison). Dans ce cas, un message s'affiche aussi une fois, au moment où ça arrive : les bougies peuvent alors mêler deux contrats pendant le rollover, comme avant la v1.150.0.
 
 ### Pourquoi ce changement
 
@@ -68,6 +69,19 @@ Le Backtesteur et le replay lisent aussi des bougies enregistrées sur ton PC (N
 - **Filtre « Écarter les données douteuses »** (activé par défaut) : il retire les bougies d'un autre contrat qui se seraient glissées dans des fichiers plus anciens. Ses seuils sont maintenant propres à chaque produit : ceux du NQ (120 points) laissaient passer l'écart de l'ES.
 - **Historique Databento** (`ES.v.0`, `NQ.v.0`) : Databento passe au contrat suivant selon le volume, parfois un jour avant ou après le jour de roll du CME.
 
+## Tes dessins au rollover
+
+Les dessins sont rangés **par actif**, jamais par contrat : NQ, MNQ et `NQ1!` de TradingView partagent les mêmes dessins, ES et MES aussi. Le passage de NQZ26 à NQH27 n'en efface donc **aucun**. L'app Windows / Mac garde en plus une sauvegarde de tes données chaque jour (dossier `backups` du dossier Inner Circle Trader, 14 jours).
+
+Mais le nouveau contrat ne cote pas au même prix que l'ancien : sur le NQ, le contrat de mars vaut souvent 150 à 250 points de plus que celui de décembre. Un niveau tracé sur NQZ26 n'est donc plus au même endroit du marché sur NQH27.
+
+- **À la bascule**, la première fois que tu ouvres l'actif, l'app propose de **décaler tes dessins de l'écart** entre les deux contrats. L'écart est mesuré chez TopstepX sur les minutes où les deux contrats s'échangeaient juste avant la bascule ; tu peux le changer.
+- **Quels dessins** : par défaut les **niveaux encore en cours** (lignes et rayons horizontaux, dessins prolongés vers la droite) ; ou **tous** les dessins de l'actif.
+- **Annuler** : Ctrl+Z, ou panneau Détails › Dessins › **Annuler** (proposé pendant 3 semaines après la bascule). « Plus tard » : le panneau Détails garde le lien **Décaler de l'écart…**
+- Les bougies d'avant la bascule restent aux prix de l'ancien contrat (prix bruts). Un dessin ancien décalé ne colle donc plus à ses bougies, et les indicateurs qui regardent les jours d'avant la bascule (NWOG, NDOG, plus haut / plus bas de la veille…) les calculent avec ces prix pendant les premiers jours : compare-les au graphique du nouveau contrat sur TopstepX avant de t'en servir.
+
+Pas besoin de recopier tes dessins sur un contrat TradingView (`NQZ2026`) pour les garder : ils restent sur l'actif.
+
 ## Questions fréquentes
 
 **Pourquoi le graphique fait un saut le jour de la bascule ?**
@@ -80,4 +94,7 @@ Normal : en août, le contrat en cours était ESU26. L'app montre le contrat qui
 Avec les contrats TopstepX, l'app suit toujours le contrat en cours. Pour regarder un contrat précis, ouvre-le sur TopstepX (par exemple `ESH27`).
 
 **Mes niveaux tracés sur l'ancien contrat ne collent plus après la bascule.**
-Les dessins restent aux mêmes prix. Après une bascule, décale-les de l'écart entre les contrats, ou retrace-les sur le nouveau contrat.
+Les dessins restent aux mêmes prix : décale-les de l'écart entre les deux contrats. L'app le propose à la bascule, voir [Tes dessins au rollover](#tes-dessins-au-rollover).
+
+**Je vois encore des bougies de deux contrats mêlées (ou des trous) sur l'ES.**
+Vérifie la version (Paramètres › Profil › Application : 1.150.0 ou plus), puis regarde la ligne **Bougies** du panneau Détails. « ⚠ produit en continu » veut dire que TopstepX a refusé le contrat : envoie une capture de ce panneau.

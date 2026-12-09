@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.152.0] — 2026-12-09
+### Ajouté
+- **Tes dessins au rollover (page Graphique).** Les dessins sont rangés par actif (NQ et MNQ ensemble, ES et MES ensemble), pas par contrat : le passage de NQZ26 à NQH27 n'en efface aucun. Mais le nouveau contrat ne cote pas au même prix (souvent 150 à 250 points de plus sur le NQ, 40 à 60 sur l'ES) : un niveau tracé sur l'ancien contrat n'est plus au même endroit du marché.
+  - À la bascule, la première fois que tu ouvres l'actif, l'app propose de **décaler tes dessins de l'écart** entre les deux contrats, mesuré chez TopstepX sur les minutes où les deux s'échangeaient juste avant la bascule (tu peux le changer).
+  - Par défaut, seulement les **niveaux encore en cours** : lignes et rayons horizontaux, dessins prolongés vers la droite. Ou tous les dessins de l'actif.
+  - Annuler : Ctrl+Z, ou panneau Détails › Dessins › Annuler. « Plus tard » : le lien « Décaler de l'écart… » reste dans le panneau Détails pendant 3 semaines.
+- **Panneau Détails : contrat vraiment servi par TopstepX.** La ligne « Bougies » affiche « ESZ26 seulement ✓ », ou « ⚠ produit en continu /ES » avec la raison si TopstepX a refusé le contrat ; dans ce cas un message s'affiche aussi une fois. Ça dit tout de suite si des bougies de deux contrats peuvent encore se mêler.
+### Corrigé
+- Panneau Détails : il ne se mettait plus à jour quand on changeait de symbole pendant le chargement des bougies.
+
 ## [1.151.0] — 2026-12-09
 ### Ajouté
 - **Graphiques en ticks (page Graphique)**, comme sur TopstepX : une bougie toutes les 100, 500, 1 000, 2 000 ou 5 000 transactions, dans la nouvelle section **Ticks** en haut du menu des unités (étoile pour les mettre dans la barre du haut).
