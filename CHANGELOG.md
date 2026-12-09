@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.153.0] — 2026-12-09
+### Ajouté
+- **News sur le graphique : bulles, traits, les deux ou rien (page Graphique).** Un seul choix en quatre boutons :
+  - **Bulles** : un rond « US » en bas du graphique à l'heure de chaque news, comme sur TradingView (rouge = impact fort, orange = moyen, le nombre de news si plusieurs à la même heure) ; détails au survol, et une pastille par jour pour les news à venir.
+  - **Traits** : la ligne verticale pointillée à l'heure de la news (réglage « Visibilité des traits… » par unité de temps, comme avant).
+  - **Les deux**, ou **Rien** pour enlever toutes les news du graphique.
+  - Le choix se fait dans le panneau Actualités (à droite), dans Réglages › Événements, ou au clic droit sur le graphique › News sur le graphique. Il vaut pour tous les graphiques.
+
 ## [1.152.0] — 2026-12-09
 ### Ajouté
 - **Tes dessins au rollover (page Graphique).** Les dessins sont rangés par actif (NQ et MNQ ensemble, ES et MES ensemble), pas par contrat : le passage de NQZ26 à NQH27 n'en efface aucun. Mais le nouveau contrat ne cote pas au même prix (souvent 150 à 250 points de plus sur le NQ, 40 à 60 sur l'ES) : un niveau tracé sur l'ancien contrat n'est plus au même endroit du marché.
