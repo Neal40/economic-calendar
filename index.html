@@ -1226,8 +1226,8 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-ssin{display:flex;align-items:center;gap:6px;border:1px solid var(--gl);border-radius:6px;padding:0 8px;height:40px;background:var(--gb)}.gr-ssin input{flex:1;border:0;outline:0;background:none;font-size:15px;min-width:0}.gr-ssin svg{width:22px;color:var(--gm)}
 .gr-sscats{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.gr-chip{height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--gl)!important;font-size:12px}.gr-chip.on{background:var(--ga);border-color:var(--ga)!important;color:#fff}
 .gr-sslist{height:min(52vh,420px);overflow:auto;border-top:1px solid var(--gl)}
-.gr-ssr{display:grid;grid-template-columns:90px 1fr auto auto;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 8px;border-bottom:1px solid var(--gl);font-size:13px}.gr-ssr:hover,.gr-ssr.on{background:var(--gh)}
-.gr-ssr b{font-weight:600}.gr-ssr span{color:var(--gt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-ssr em{color:var(--gm);font-style:normal;font-size:11.5px}
+.gr-ssr{display:grid;grid-template-columns:112px 1fr auto auto;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 8px;border-bottom:1px solid var(--gl);font-size:13px}.gr-ssr:hover,.gr-ssr.on{background:var(--gh)}
+.gr-ssr b{font-weight:600;white-space:nowrap}.gr-ssr span{color:var(--gt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-ssr em{color:var(--gm);font-style:normal;font-size:11.5px}
 .gr-src{font-style:normal;font-size:10.5px;padding:2px 6px;border-radius:3px;background:rgba(41,98,255,.15);color:#5b8cff}.gr-src.gr-s-ff{background:rgba(255,152,0,.15);color:#ffa726}.gr-src.gr-s-csv{background:rgba(156,39,176,.15);color:#ce93d8}.gr-src.gr-off{opacity:.55}.gr-src.gr-s-tv{background:rgba(19,23,34,.12);color:var(--gt)}.gr-dot.gr-s-tv{background:#131722}
 .gr-ssft{display:flex;align-items:center;gap:12px;margin-top:10px}.gr-ssft .gr-mut{flex:1}
 .gr-dind .gr-db{padding:0;display:flex}.gr-indd{display:flex;flex:1;min-height:0;height:100%}
@@ -14858,12 +14858,29 @@ const TVBASE = new Map(); SY_T.forEach(([s, , , , , , , , tv]) => TVBASE.set(tv,
 const TVCAT = { futures: "Futures", stock: "Actions", index: "Indices", forex: "Forex", crypto: "Crypto", cfd: "Indices CFD", fund: "Fonds", dr: "Actions", bond: "Taux", economic: "Économie", structured: "Fonds" };
 const CAT_TV = { Actions: "stock", Futures: "futures", Forex: "forex", Crypto: "crypto", Indices: "index", "Indices CFD": "cfd", Fonds: "fund", Taux: "bond", "Économie": "economic" }; // v1.119.0 : catégorie de la recherche → type de recherche TradingView
 const TVSYMS = LS.get("gr-tvsyms", {}); // descriptions des symboles trouvés par la recherche TradingView
-function tvSpec(s) { const tv = s.slice(3), b = TVBASE.has(tv) ? SYMS.get(TVBASE.get(tv)) : null, k = TVSYMS[tv] || {};
+function tvSpec(s) { const tv = s.slice(3), b = TVBASE.has(tv) ? SYMS.get(TVBASE.get(tv)) : null, k = TVSYMS[tv] || {}, ct = b ? null : tvContract(tv), cb = ct && SYMS.get(ct.root);
+  if (cb) return { s, n: `${cb.n} · ${MOIS[ct.m]} ${ct.y}`, x: "TradingView", cat: "Contrats", tick: cb.tick, pv: cb.pv, q: false, csv: false, tv, src: "tv", base: ct.root, ct }; // v1.155.0 : contrat (NQZ2026…)
   return { s, n: b ? b.n : k.n || tv, x: "TradingView", cat: b ? b.cat : k.cat || "TradingView", tick: b ? b.tick : k.tick || 0.01, pv: b && b.src === "tsx" ? b.pv : 1, q: false, csv: false, tv, src: "tv", base: b ? b.s : null }; }
-const undOf = (s) => { if (String(s).startsWith("TV:")) { const b = TVBASE.get(String(s).slice(3)); if (b) return UND[b] || b; } return UND[s] || s; }; // TV:CME_MINI:NQ1! = mêmes dessins que NQ
+const undOf = (s) => { const z = String(s); if (z.startsWith("TV:")) { const b = TVBASE.get(z.slice(3)); if (b) return UND[b] || b; const ct = tvContract(z.slice(3)); if (ct && UND[ct.root]) return ctSym(UND[ct.root], ct.m, ct.y) || s; } return UND[s] || s; }; // TV:CME_MINI:NQ1! = mêmes dessins que NQ ; v1.155.0 : contrat = ses propres dessins (MNQZ2026 avec NQZ2026)
 function SYM(s) { if (String(s).startsWith("TV:")) return tvSpec(String(s)); return SYMS.get(s) || (String(s).startsWith("CSV:") ? { s, n: "CSV importé · " + s.slice(4), x: "Fichier", cat: "CSV", tick: 0.01, pv: 1, q: false, csv: false, src: "csv" } : { s, n: s, x: "TopstepX", cat: "Autres", tick: 0.01, pv: 1, q: false, csv: false, src: "tsx" }); }
 const decOf = (tick) => { if (!fin(tick) || tick <= 0) return 2; let d = 0; while (d < 8 && Math.abs(Math.round(tick * 10 ** d) - tick * 10 ** d) > 1e-9) d++; return Math.min(d, 6); };
 const MCODE = "FGHJKMNQUVXZ";
+/* v1.155.0 : contrats non continus au format TradingView (NQZ2026, ESH2027, MNQZ2026…) = symboles « TV:<bourse>:<contrat> » de l'app. Tick, valeur du point et nom
+   repris du contrat TopstepX ; dessins rangés par contrat (copie de secours au rollover : ctBackup), un micro avec son mini (MNQZ2026 = NQZ2026) ;
+   bougies TradingView, sinon TopstepX (contrat imposé, desktop.grBars(…, cc) : environ un an d'historique, utile après l'échéance). */
+const TVCT = new Map();
+function tvContract(tv) { tv = String(tv || "").toUpperCase(); if (TVCT.has(tv)) return TVCT.get(tv); let r = null;
+  const [ex, sy] = tv.split(":"), m = sy && /^([A-Z0-9]+)([FGHJKMNQUVXZ])(20\d\d)$/.exec(sy), b = m && SYMS.get(m[1]);
+  if (b && b.src === "tsx" && b.tv && b.tv.split(":")[0] === ex) r = { root: m[1], m: MCODE.indexOf(m[2]), y: +m[3], cc: m[2] + m[3].slice(2), tsx: m[1] + m[2] + m[3].slice(2) };
+  TVCT.set(tv, r); return r; }
+const ctSym = (root, m, y) => { const b = SYMS.get(root); return b && b.tv ? `TV:${b.tv.split(":")[0]}:${root}${MCODE[m]}${y}` : null; };
+const ctOfCode = (root, code) => { const m = /^([FGHJKMNQUVXZ])(\d\d)$/.exec(code || ""); return m ? ctSym(root, MCODE.indexOf(m[1]), 2000 + +m[2]) : null; }; // ("NQ", "Z26") -> TV:CME_MINI:NQZ2026
+/** contrats proposés dans la recherche : précédent, en cours et suivant de chaque contrat trimestriel TopstepX, et ceux qui ont des dessins */
+function ctList() { const out = new Set(), t = NOW();
+  SY_T.forEach(([s0, , , , , , q]) => { if (!q) return; const m = /([FGHJKMNQUVXZ])(\d\d)$/.exec(frontInfo(SYMS.get(s0), t).code); if (!m) return; const mi = MCODE.indexOf(m[1]), y = 2000 + +m[2];
+    [-3, 0, 3].forEach((dm) => { const k = mi + dm, sy = ctSym(s0, ((k % 12) + 12) % 12, y + Math.floor(k / 12)); if (sy) out.add(sy); }); });
+  Object.keys(DRAW).forEach((k) => { if (k.startsWith("TV:") && tvContract(k.slice(3)) && (DRAW[k] || []).length) out.add(k); });
+  return [...out]; }
 function thirdFriday(y, m) { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return Date.UTC(y, m, 1 + ((5 - wd + 7) % 7) + 14) / 1000; }
 /* v1.150.0 : bascule = ouverture de la séance du jour de roll (18:00 New York la veille), même calendrier que desktop/contracts.js
    (qui choisit le contrat des bougies demandées à TopstepX) : indices et devises = jeudi 8 jours avant le 3e vendredi ; taux = 7 jours avant le mois du contrat */
@@ -15068,14 +15085,28 @@ async function histCsv(f, before, n) {
   let b = Math.abs(ivSec(f.iv) - r) < 1 ? all : aggregate(all, f.iv); if (before) b = b.filter((x) => x[0] < before); return b.slice(-n);
 }
 async function histTv(f, before, n) { // v1.109
+  if (f.spec.ct) return histCt(f, before, n); // v1.155.0 : contrat non continu
   if (!HAS_TV) throw new Error("données TradingView disponibles dans l'app Windows");
-  const o = f.opt || TV_DEF, r = await D.tvdCandles({ symbol: f.spec.tv, iv: f.iv, count: Math.min(20000, n), to: before ? before - 1 : 0, set: o.set, badj: o.badj });
-  if (!r || !r.ok) throw new Error("TradingView : " + ((r && r.reason) || "injoignable")); return normDaily(cleanBars(r.data || []), f.iv);
+  return tvCandles(f, before, n);
 }
+async function tvCandles(f, before, n) { const o = f.opt || TV_DEF, r = await D.tvdCandles({ symbol: f.spec.tv, iv: f.iv, count: Math.min(20000, n), to: before ? before - 1 : 0, set: o.set, badj: o.badj });
+  if (!r || !r.ok) throw new Error("TradingView : " + ((r && r.reason) || "injoignable")); return normDaily(cleanBars(r.data || []), f.iv); }
+/* v1.155.0 : contrat non continu (NQZ2026…) : TradingView d'abord ; sans réponse ou sans bougie (contrat échu, TradingView non connecté), TopstepX avec le contrat imposé.
+   f.ctSrc = source retenue au 1er chargement, gardée pour l'historique plus ancien et le direct */
+async function histCt(f, before, n) { let err = null;
+  if (HAS_TV && f.ctSrc !== "tsx") { try { const b = await tvCandles(f, before, n); if (b.length || (before && f.ctSrc === "tv")) { f.ctSrc = "tv"; return b; } } catch (e) { err = e; } }
+  if (HAS_TSX) { try { const b = await ctTsx(f, before, n); if (b.length || before) { f.ctSrc = "tsx"; return b; } } catch (e) { if (!err || e.code === "login") err = e; } }
+  if (err) throw err; throw new Error(HAS_TV || HAS_TSX ? `aucune bougie pour ${symCode(f.sym)}, ni chez TradingView ni chez TopstepX` : "contrats disponibles dans l'app Windows");
+}
+async function ctTsx(f, before, n) { const ct = f.spec.ct, iv = f.iv, res = baseOf("tsx", iv); if (!res) throw new Error("unité indisponible chez TopstepX pour ce contrat");
+  const end = Math.floor(before ? before - 1 : NOW() + 60), rs = ivSec(res), want = Math.min(25000, n * Math.max(1, Math.round(ivSec(iv) / rs)) + 5), from = Math.max(0, Math.floor(end - want * rs * calF("tsx", iv)));
+  const r = await D.grBars(ct.root, res, from, end, want, ct.cc);
+  if (!r || !r.ok) { if (r && r.reason === "login") throw errLogin(); throw new Error("TopstepX : " + ((r && r.reason) || "injoignable")); }
+  const b = cleanBars(r.data || []); return (res !== iv ? aggregate(b, iv) : normDaily(b, iv)).slice(-n); }
 const histOf = (f, before, n) => f.spec.src === "ff" ? histFf(f, before, n) : f.spec.src === "csv" ? histCsv(f, before, n) : f.spec.src === "tv" ? histTv(f, before, n) : histTsx(f, before, n);
 async function pollOf(f) { // dernières bougies (direct)
   const iv = f.iv, last = f.bars[f.bars.length - 1];
-  if (f.spec.src === "tv") { if (!HAS_TV) return []; const o = f.opt || TV_DEF, r = await D.tvdLive({ symbol: f.spec.tv, iv, set: o.set, badj: o.badj }); if (!r || !r.ok) throw new Error((r && r.reason) || "TradingView"); return normDaily(cleanBars(r.data || []), iv); }
+  if (f.spec.src === "tv") { if (f.spec.ct && f.ctSrc === "tsx") return HAS_TSX ? ctTsx(f, 0, 3) : []; if (!HAS_TV) return []; const o = f.opt || TV_DEF, r = await D.tvdLive({ symbol: f.spec.tv, iv, set: o.set, badj: o.badj }); if (!r || !r.ok) throw new Error((r && r.reason) || "TradingView"); return normDaily(cleanBars(r.data || []), iv); }
   if (f.spec.src === "tsx") {
     if (!HAS_TSX) return []; const res = baseOf("tsx", iv); if (!res) return [];
     const kf = keyFn(iv), from = last ? (res === iv ? last[0] - 1 : ivIntra(iv) ? last[0] : last[0] - 3 * 86400) : NOW() - 3600;
@@ -15315,7 +15346,8 @@ function liveLoop() { // direct : chaque flux affiché est relu à son rythme (1
     for (const f of FEEDS.values()) { if (f.subs.size || !f.ready || f.loading || f.polling || f.spec.src === "csv" || f.err === "login" || !keep.has(f.key) || bigFeed(f)) continue; const d = Date.now() - (f.lastPoll || 0) - idleMs(f) * (covered(f) ? 4 : 1); if (d >= 0 && d >= late) { pick = f; late = d; } }
     if (pick) { idleBusy = true; pick.poll().finally(() => { idleBusy = false; }); } }
   if (!RP.on && (on || ALERTS_ON())) watchTick();
-  if (on && !RP.on && Date.now() - (liveLoop.rc || 0) > 30000) { liveLoop.rc = Date.now(); CELLS.forEach((c) => { try { rollCheck(c); } catch (e) { /* */ } }); } // v1.152.0
+  if (on && !RP.on && Date.now() - (liveLoop.rc || 0) > 30000) { liveLoop.rc = Date.now(); CELLS.forEach((c) => { try { rollCheck(c); } catch (e) { /* */ } });
+    Object.keys(DRAW).forEach((u) => { const sp = SYMS.get(u); if (sp && sp.src === "tsx" && sp.q) try { ctAutoBackup(sp, u); } catch (e) { /* */ } }); } // v1.152.0 ; v1.155.0 : copie de secours aussi pour les actifs qui ne sont pas à l'écran
   liveTimer = setTimeout(liveLoop, 500);
 }
 
@@ -16439,16 +16471,22 @@ function posDraw(pen, P, d, G, dir) { // position longue / courte façon Trading
   plan.forEach((l, k) => { const y = G.y(l.p), done = sim.hits.some((h) => h.k === k); pen.st(alpha(s.tp, done ? 1 : 0.9), done ? 1.5 : 1, done ? 0 : 2).seg(x0, y, x1, y); }); // v1.121.0 : paliers (pointillés, pleins une fois atteints)
   const show = s.always || DS.sel === d.id || (DS.hover && DS.hover.id === d.id) || (DS.drag && DS.drag.d === d) || (DS.creating && DS.creating.d === d); if (!show) return;
   const fs = +s.tfs || 12, col = s.txc || "#ffffff", xc = (x0 + x1) / 2, st = s.stats || "all", qtxt = qtyTxt(qty);
+  /* v1.155.0 : avec des sorties partielles, R:R du milieu au choix (s.rrMode) : celui de l'objectif (toute la position, par défaut), le R:R moyen des paliers, ou les deux ;
+     le montant de l'objectif suit (toute la position à l'objectif, ou avec les paliers) */
+  const rrMode = plan.length ? s.rrMode || "tp" : "tp", rewShow = rrMode === "tp" ? rew : rewE, rrShow = rrMode === "avg" ? nf(rrE, 2) : rrMode === "both" ? `${nf(rr, 2)} · moy. ${nf(rrE, 2)}` : nf(rr, 2);
   const part = (off, pc, tk, amt) => st === "amt" ? amt : st === "op" ? `${off} (${pc}%)` : st === "ot" ? `${off} ${tk}` : `${off} (${pc}%) ${tk} ${amt}`;
   const solid = (c) => alpha(c, 1);
-  const tTxt = s.compact !== false ? part(nf(rew, 2), nf(rew / e * 100, 3), nf(rew / tick, 0), nf(acc + rewE * qty * pv, 2)) : `Objectif : ${G.fp(tp)} (${nf(rew, 2)}) ${nf(rew / e * 100, 3)} %, ${nf(rew / tick, 0)} ticks, Montant : ${nf(rewE * qty * pv, 2)}`;
+  const tTxt = s.compact !== false ? part(nf(rew, 2), nf(rew / e * 100, 3), nf(rew / tick, 0), nf(acc + rewShow * qty * pv, 2)) : `Objectif : ${G.fp(tp)} (${nf(rew, 2)}) ${nf(rew / e * 100, 3)} %, ${nf(rew / tick, 0)} ticks, Montant : ${nf(rewShow * qty * pv, 2)}`;
   const sTxt = s.compact !== false ? part(nf(risk, 2), nf(risk / e * 100, 3), nf(risk / tick, 0), nf(acc - risk * qty * pv, 2)) : `Stop : ${G.fp(sl)} (${nf(risk, 2)}) ${nf(risk / e * 100, 3)} %, ${nf(risk / tick, 0)} ticks, Montant : ${nf(risk * qty * pv, 2)}`;
   const stTxt = hit ? { tp: "Objectif atteint", sl: "Stop touché", be: "Stop à l'entrée touché", pt: "Position soldée aux paliers" }[hit.kind] : "Résultat ouvert";
-  const cTxt = s.compact !== false ? `${pts > 0 ? "" : pts < 0 ? "−" : ""}${nf(Math.abs(pts), 2)} ~ ${qtxt}\n${nf(rrE, 2)}` : `${stTxt}${plan.length ? ` (paliers ${sim.hits.length}/${plan.length})` : ""} : ${nf(pnl, 2)}, Qté : ${qtxt}\nRatio R:R : ${nf(rrE, 2)}`;
+  const cTxt = s.compact !== false ? `${pts > 0 ? "" : pts < 0 ? "−" : ""}${nf(Math.abs(pts), 2)} ~ ${qtxt}\n${rrShow}` : `${stTxt}${plan.length ? ` (paliers ${sim.hits.length}/${plan.length})` : ""} : ${nf(pnl, 2)}, Qté : ${qtxt}\nRatio R:R : ${rrShow}`;
   pen.text(xc, yT + (yT < yE ? -6 : 6), tTxt, { col, bg: solid(s.tp), fs, al: "center", bl: yT < yE ? "bottom" : "top" });
   pen.text(xc, yS + (yS > yE ? 6 : -6), sTxt, { col, bg: "#131722", fs, al: "center", bl: yS > yE ? "top" : "bottom" });
   pen.text(xc, yE, cTxt, { col, bg: "#131722", fs, al: "center", bl: "middle" });
-  plan.forEach((l) => pen.text(x0 + 4, G.y(l.p), `${qtyTxt(l.r)}R · −${qtyTxt(l.q)} (${nf(l.q / qty * 100, 2)} %)`, { col, bg: "#131722", fs: Math.max(10, fs - 2), al: "left", bl: "middle" })); // v1.121.0
+  { /* v1.155.0 : étiquettes des paliers (s.ptLbl) : à droite contre le bord (défaut), à droite à l'extérieur, à gauche ou masquées ; gain du palier en $ (s.ptUsd) ; ✓ une fois atteint */
+    const ptPos = s.ptLbl || "r", xl = Math.min(x0, x1), xr = Math.max(x0, x1), o = ptPos === "l" ? [xl + 4, "left"] : ptPos === "ro" ? [xr + 4, "left"] : [xr - 4, "right"];
+    if (ptPos !== "h") plan.forEach((l, k) => { const g = (l.p - e) * dir * l.q * pv, ok = sim.hits.some((h) => h.k === k);
+      pen.text(o[0], G.y(l.p), `${ok ? "✓ " : ""}${qtyTxt(l.r)}R · −${qtyTxt(l.q)} (${nf(l.q / qty * 100, 2)} %)${s.ptUsd !== false ? ` · +${money(g)}` : ""}`, { col, bg: "#131722", fs: Math.max(10, fs - 2), al: o[1], bl: "middle" }); }); }
   if (s.plbl !== false && G.W) { const tag = (y, p, bg) => pen.text(G.W - 2, y, G.fp(p), { col: "#fff", bg, fs: 11, al: "right", bl: "middle" }); tag(yT, tp, solid(s.tp)); tag(yE, e, "#131722"); tag(yS, sl, solid(s.sl)); }
 }
 /** v1.95 : champs « Paramètres en entrée » de la position : prix d'entrée, TP / SL en ticks ou en prix (liés) */
@@ -16547,6 +16585,7 @@ class Layer {
 let DRAW = LS.get("gr-draw", {});
 const drawsOf = (sym) => (DRAW[undOf(sym)] = DRAW[undOf(sym)] || []);
 const saveDraw = debounce(() => LS.set("gr-draw", DRAW), 150);
+{ let mv = 0; Object.keys(DRAW).forEach((k) => { if (!k.startsWith("TV:") || !Array.isArray(DRAW[k])) return; const u = undOf(k); if (u !== k) { DRAW[u] = (DRAW[u] || []).concat(DRAW[k]); delete DRAW[k]; mv++; } }); if (mv) LS.set("gr-draw", DRAW); } // v1.155.0 : contrat micro (MNQZ2026) rangé avec son mini (NQZ2026)
 // v1.95 : deux fenêtres de l'app (même mise en page / onglet détaché) : les dessins se mettent à jour en direct dans l'autre fenêtre
 addEventListener("storage", (e) => { if (e.key !== "gr-draw" || !e.newValue) return; const go = () => { if (DS.creating || DS.drag) return setTimeout(go, 300); try { DRAW = JSON.parse(e.newValue) || {}; } catch (x) { return; } CELLS.forEach((c) => c.redraw()); refreshTree(); if (DS.sel && !selD()) DS.sel = null; }; go(); });
 const HIST = { u: [], r: [] };
@@ -16887,7 +16926,7 @@ class Cell {
     let h = "";
     if (P.legLogo) h += symLogo(this.st.sym, "gr-slogo gr-llg") || `<span class="gr-llogo" title="${E(sp.n || symCode(this.st.sym))}">${E(String(undOf(this.st.sym)).replace(/^M(?=NQ|ES|YM|RTY|GC|CL)/, "").slice(0, 2))}</span>`;
     const ttl = P.legTitle === "name" ? sp.n || symCode(this.st.sym) : P.legTitle === "symname" ? symCode(this.st.sym) + " · " + (sp.n || "") : symCode(this.st.sym);
-    if (P.legSym !== false) h += `<span class="gr-ls"><b>${E(ttl)}</b><i>·</i>${E(ivLabel(this.st.iv))}<i>·</i>${E(sp.src === "ff" ? "Forex Factory" : sp.src === "csv" ? "CSV" : sp.src === "tsx" ? "TopstepX" : sp.x)}${this.feed && this.feed.spec.src !== "csv" && (HAS_TSX || sp.src === "ff") ? `<em class="gr-live" title="Données en direct">●</em>` : ""}</span>`;
+    if (P.legSym !== false) h += `<span class="gr-ls"><b>${E(ttl)}</b><i>·</i>${E(ivLabel(this.st.iv))}<i>·</i>${E(sp.src === "ff" ? "Forex Factory" : sp.src === "csv" ? "CSV" : sp.src === "tsx" || (sp.ct && this.feed && this.feed.ctSrc === "tsx") ? "TopstepX" : sp.x)}${this.feed && this.feed.spec.src !== "csv" && (HAS_TSX || sp.src === "ff") ? `<em class="gr-live" title="Données en direct">●</em>` : ""}</span>`;
     if (this.st.div) h += `<span class="gr-ldv" title="Dessins affichés comme sur un graphique ${E(ivLabel(this.st.div, true))} (bougies en ${E(ivLabel(this.st.iv, true))}). Cliquer pour changer.">Dessins ${E(ivLabel(this.st.div))}</span>`; // v1.117.1
     if (b) { const prev = i > 0 ? B[i - 1][4] : b[1], ch = b[4] - prev, cls = b[4] >= b[1] ? "up" : "dn";
       if (P.legOhlc !== false) h += `<span class="gr-lo ${cls}">O<b>${f(b[1])}</b> H<b>${f(b[2])}</b> B<b>${f(b[3])}</b> C<b>${f(b[4])}</b></span>`;
@@ -17830,15 +17869,17 @@ $r("#grMode").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) 
 function undoRedo(redo) { const from = redo ? HIST.r : HIST.u, to = redo ? HIST.u : HIST.r; if (!from.length) return; to.push(JSON.stringify(DRAW)); DRAW = JSON.parse(from.pop()); if (!selD()) { DS.sel = null; hideFloat(); } saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); refreshHeader(); }
 
 /* ---------- recherche de symbole (changer, comparer, watchlist) ---------- */
-function symRows() { const rows = [...SYMS.values()]; CSVLIST.forEach((k) => rows.push(SYM(k))); if (HAS_TV) { TVBASE.forEach((b, tv) => rows.push(SYM("TV:" + tv))); Object.keys(TVSYMS).forEach((tv) => { if (!TVBASE.has(tv)) rows.push(SYM("TV:" + tv)); }); } return rows; } // v1.109 : + TradingView
+function symRows() { const rows = [...SYMS.values()], seen = new Set(rows.map((r) => r.s)), add = (k) => { if (seen.has(k)) return; seen.add(k); rows.push(SYM(k)); };
+  CSVLIST.forEach(add); if (HAS_TV) TVBASE.forEach((b, tv) => add("TV:" + tv)); if (HAS_TV || HAS_TSX) ctList().forEach(add); // v1.155.0 : contrats NQZ2026, NQH2027…
+  if (HAS_TV) Object.keys(TVSYMS).forEach((tv) => { if (!TVBASE.has(tv)) add("TV:" + tv); }); return rows; } // v1.109 : + TradingView
 function openSymbolSearch(mode, init) {
-  const cats = ["Tout", "Indices", "Métaux", "Énergie", "Devises", "Taux", "Agricole", "Crypto", "Forex", "Indices CFD", "Matières premières", "CSV"].concat(HAS_TV ? ["Actions", "Futures", "Fonds", "Économie", "TradingView"] : []); let cat = "Tout", sel = 0;
+  const cats = ["Tout", "Indices", "Métaux", "Énergie", "Devises", "Taux", "Agricole", "Crypto", "Forex", "Indices CFD", "Matières premières", "CSV"].concat(HAS_TV || HAS_TSX ? ["Contrats"] : [], HAS_TV ? ["Actions", "Futures", "Fonds", "Économie", "TradingView"] : []); let cat = "Tout", sel = 0;
   const d = dlg(mode === "cmp" ? "Comparer un symbole" : mode === "wl" ? "Ajouter à la liste de surveillance" : mode === "alert" ? "Symbole de l'alerte" : "Recherche de symbole",
     `<div class="gr-ss"><label class="gr-ssin">${ICO.search}<input id="grSsQ" autocomplete="off" spellcheck="false" placeholder="NQ, ES, GC, CL, 6E, EUR/USD, BTC, AAPL, BINANCE:BTCUSDT… (ou une unité : 5, 1h, D)"></label>
     <div class="gr-sscats">${cats.map((c) => `<button class="gr-chip${c === cat ? " on" : ""}" data-c="${c}">${c}</button>`).join("")}</div><div class="gr-sslist" id="grSsL"></div>
-    <div class="gr-ssft"><button class="gr-btn" id="grSsCsv">${ICO.csv}Importer un CSV…</button><span class="gr-mut">${HAS_TSX ? "Contrats TopstepX en direct (historique des CSV data_csv pour NQ, ES, MNQ, MES) · Forex Factory pour le forex, les indices CFD, l'or et la crypto · TradingView : continus NQ1!, ES1!… (boutons set / B-ADJ en bas)." : "Sur le web : Forex Factory, CSV importés, ou le mode TradingView. Les contrats TopstepX sont dans l'app Windows."}</span></div></div>`, { w: 680, foot: false });
+    <div class="gr-ssft"><button class="gr-btn" id="grSsCsv">${ICO.csv}Importer un CSV…</button><span class="gr-mut">${HAS_TSX ? "Contrats TopstepX en direct (historique des CSV data_csv pour NQ, ES, MNQ, MES) · Forex Factory pour le forex, les indices CFD, l'or et la crypto · TradingView : continus NQ1!, ES1!… (boutons set / B-ADJ en bas) · Contrats NQZ2026, NQH2027… : la copie de secours de tes dessins au rollover." : "Sur le web : Forex Factory, CSV importés, ou le mode TradingView. Les contrats TopstepX sont dans l'app Windows."}</span></div></div>`, { w: 680, foot: false });
   const q = d.el.querySelector("#grSsQ"), L = d.el.querySelector("#grSsL"); q.value = init || "";
-  const list = () => { const s = q.value.trim().toLowerCase(); return symRows().filter((r) => (cat === "Tout" || r.cat === cat || (cat === "TradingView" && r.src === "tv")) && (!s || (r.src === "tv" ? r.tv.toLowerCase().split(":").pop() : r.s.toLowerCase()).includes(s) || r.n.toLowerCase().includes(s) || symCode(r.s).toLowerCase().includes(s))).sort((a, b) => { const ea = symCode(a.s).toLowerCase().startsWith(s) || a.s.toLowerCase().startsWith(s) ? 0 : 1, eb = symCode(b.s).toLowerCase().startsWith(s) || b.s.toLowerCase().startsWith(s) ? 0 : 1; return ea - eb; }); };
+  const list = () => { const s = q.value.trim().toLowerCase(); return symRows().filter((r) => (cat === "Tout" || r.cat === cat || (cat === "TradingView" && r.src === "tv")) && (!s || (r.src === "tv" ? r.tv.toLowerCase().split(":").pop() : r.s.toLowerCase()).includes(s) || r.n.toLowerCase().includes(s) || symCode(r.s).toLowerCase().includes(s) || (r.ct && r.ct.tsx.toLowerCase().includes(s)))).sort((a, b) => { const ea = symCode(a.s).toLowerCase().startsWith(s) || a.s.toLowerCase().startsWith(s) ? 0 : 1, eb = symCode(b.s).toLowerCase().startsWith(s) || b.s.toLowerCase().startsWith(s) ? 0 : 1; return ea - eb; }); };
   const draw = () => { const R = list(); sel = clamp(sel, 0, Math.max(0, R.length - 1));
     L.innerHTML = R.length ? R.map((r, i) => `<button class="gr-ssr${i === sel ? " on" : ""}" data-s="${E(r.s)}"><b>${symLogo(r.s)}${E(symCode(r.s))}</b><span>${E(r.n)}</span><em>${E(r.cat)}</em><i class="gr-src gr-s-${r.src}${r.src === "tsx" && !HAS_TSX ? " gr-off" : ""}">${r.src === "tsx" ? (HAS_TSX ? "TopstepX" : "app Windows") : r.src === "ff" ? "Forex Factory" : r.src === "tv" ? "TradingView" : "CSV"}</i></button>`).join("")
       : `<div class="gr-empty">${ivFromText(q.value) ? `Entrée = passer en <b>${E(ivLabel(ivFromText(q.value), true))}</b>` : "Aucun symbole"}</div>`; const on = L.querySelector(".gr-ssr.on"); if (on) on.scrollIntoView({ block: "nearest" }); };
@@ -18074,7 +18115,7 @@ function toolBtn(id, title, extra = "") { return `<button class="gr-lt${extra}" 
   }); }
 /* v1.80 : logos des contrats comme sur TradingView (NQ / MNQ = Nasdaq 100, ES / MES = S&P 500 ; icônes TradingView s3-symbol-logo) */
 const SYM_LOGO = { NQ: "data:image/svg+xml;charset=utf-8,%3Csvg%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cpath%20fill%3D%22%230091BA%22%20d%3D%22M0%200h18v18H0z%22/%3E%3Cpath%20d%3D%22M3.5%2011.9h1.2V6.1H3.5L2%207.14v1.08l1.47-1h.03v4.68ZM8.27%2012c1.460%200%202.35-1.15%202.35-3s-.89-3-2.35-3-2.35%201.15-2.35%203%20.89%203%202.35%203Zm0-.97c-.72%200-1.130-.75-1.130-2.030%200-1.28.41-2.03%201.13-2.03S9.4%207.72%209.4%209V9c0%201.28-.41%202.03-1.13%202.03ZM13.65%2012C15.1%2012%2016%2010.85%2016%209s-.89-3-2.35-3c-1.47%200-2.36%201.15-2.36%203s.9%203%202.36%203Zm0-.97c-.72%200-1.13-.75-1.13-2.03%200-1.28.4-2.03%201.13-2.03.72%200%201.13.75%201.13%202.02V9c0%201.28-.41%202.03-1.13%202.03Z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E", ES: "data:image/svg+xml;charset=utf-8,%3Csvg%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%20fill%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cpath%20fill%3D%22%23C4162E%22%20d%3D%22M0%200h18v18H0z%22/%3E%3Cpath%20d%3D%22M4.147%2012c1.308%200%202.215-.824%202.215-2.038v-.008c0-1.093-.788-1.884-1.88-1.884-.579%200-1.052.237-1.292.627h-.024l.142-1.632h2.707V6.1H2.362l-.264%203.404h1.033c.07-.12.165-.233.276-.321.197-.157.449-.245.748-.245.623%200%201.068.43%201.072%201.04v.009c0%20.618-.445%201.053-1.076%201.053-.555%200-.961-.338-1.048-.776l-.004-.028H2l.004.06C2.07%2011.265%202.898%2012%204.147%2012ZM8.886%2012c1.426%200%202.293-1.153%202.293-2.998v-.008C11.179%207.149%2010.312%206%208.886%206c-1.43%200-2.297%201.15-2.297%202.994v.008c0%201.845.866%202.998%202.297%202.998Zm0-.973c-.698%200-1.092-.751-1.092-2.025v-.008c0-1.274.394-2.021%201.092-2.021.693%200%201.091.747%201.091%202.021v.008c0%201.274-.398%202.025-1.091%202.025ZM13.707%2012C15.133%2012%2016%2010.847%2016%209.002v-.008C16%207.149%2015.133%206%2013.707%206c-1.43%200-2.297%201.15-2.297%202.994v.008c0%201.845.867%202.998%202.297%202.998Zm0-.973c-.698%200-1.092-.751-1.092-2.025v-.008c0-1.274.394-2.021%201.092-2.021.693%200%201.091.747%201.091%202.021v.008c0%201.274-.398%202.025-1.091%202.025Z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E" };
-const symLogo = (s, cls = "gr-slogo") => { const u = String(undOf(s) || "").toUpperCase().replace(/^M(?=NQ|ES)/, ""), src = SYM_LOGO[u]; return src ? `<img class="${cls}" src="${src}" alt="${u}" draggable="false">` : ""; };
+const symLogo = (s, cls = "gr-slogo") => { const ct = String(s || "").startsWith("TV:") ? tvContract(String(s).slice(3)) : null, u = String(ct ? UND[ct.root] || ct.root : undOf(s) || "").toUpperCase().replace(/^M(?=NQ|ES)/, ""), src = SYM_LOGO[u]; return src ? `<img class="${cls}" src="${src}" alt="${u}" draggable="false">` : ""; };
 function buildLeft() {
   const L = $r("#grLeft"), groups = TOOL_GROUPS.map(([g, n, list]) => { const cur = (g === "cur" ? DS.cursor : DS.last[g]) || list[0]; return `<div class="gr-lg" data-g="${g}"><button class="gr-lt" data-tool="${list.includes(cur) ? cur : list[0]}" title="${E((T[cur] || T[list[0]]).n)}">${ICO[list.includes(cur) ? cur : list[0]]}</button><button class="gr-lx" data-fly="${g}" title="${E(n)}">${ICO.chev}</button></div>`; }).join("");
   L.innerHTML = groups + `<i class="gr-lsep"></i>` + toolBtn("measure", "Règle (Maj + clic)") + toolBtn("zoom", "Zoom avant (rectangle)") +
@@ -18348,7 +18389,11 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
       <div class="gr-fr"><span>Texte</span>${colorInput("txc", s.txc || "#ffffff")}<select class="gr-in sm" data-n="tfs">${[10, 11, 12, 13, 14, 16, 18, 20].map((v) => `<option ${(s.tfs || 12) == v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       <div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-b="plbl" ${s.plbl !== false ? "checked" : ""}><span>Étiquettes de prix sur le graphique</span></label></div><div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-b="ax" ${s.ax ? "checked" : ""}><span>Étiquettes sur l'échelle de prix (toujours, à leurs couleurs)</span></label></div><div class="gr-sec">Info</div>
       <div class="gr-fr"><span>Stats</span><select class="gr-in" data-n="stats">${[["all", "Décalage du prix TP, %, ticks, montant"], ["op", "Décalage du prix, %"], ["ot", "Décalage du prix, ticks"], ["amt", "Montant"]].map(([v, n]) => `<option value="${v}" ${(s.stats || "all") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-      <div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-b="compact" ${s.compact !== false ? "checked" : ""}><span>Mode statistiques compact</span></label></div><div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-b="always" ${s.always ? "checked" : ""}><span>Toujours afficher les statistiques</span></label></div>` : "",
+      <div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-b="compact" ${s.compact !== false ? "checked" : ""}><span>Mode statistiques compact</span></label></div><div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-b="always" ${s.always ? "checked" : ""}><span>Toujours afficher les statistiques</span></label></div>
+      <div class="gr-sec">Sorties partielles</div>
+      <div class="gr-fr"><span>R:R au milieu</span><select class="gr-in" data-n="rrMode" title="Avec des sorties partielles : R:R de toute la position à l'objectif, R:R moyen une fois tous les paliers et l'objectif atteints, ou les deux">${[["tp", "Objectif"], ["avg", "Moyen des paliers"], ["both", "Les deux"]].map(([v, n]) => `<option value="${v}" ${(s.rrMode || "tp") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div class="gr-fr"><span>Étiquettes des paliers</span><select class="gr-in" data-n="ptLbl" title="À droite : contre le bord droit, dans la position ; dehors : juste à droite de la position">${[["r", "À droite"], ["ro", "À droite, dehors"], ["l", "À gauche"], ["h", "Masquées"]].map(([v, n]) => `<option value="${v}" ${(s.ptLbl || "r") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-b="ptUsd" ${s.ptUsd !== false ? "checked" : ""}><span>Gain de chaque palier en $</span></label></div>` : "",
     ["trend", "ray", "ext"].includes(d.tool) || d.tool === "trend" ? `<div class="gr-fr">${ck("el", "Prolonger à gauche")}${ck("er", "Prolonger à droite")}${d.tool === "trend" ? ck("stats", "Statistiques") + ck("al", "Flèche") : ""}</div>` : "",
     d.tool === "rect" ? `<div class="gr-fr">${ck("el", "Prolonger à gauche")}${ck("er", "Prolonger à droite")}${ck("mid", "Ligne médiane")}</div>` : "",
     ["channel", "regr", "flat"].includes(d.tool) ? `<div class="gr-fr">${d.tool === "channel" ? ck("el", "Prolonger à gauche") + ck("mid", "Ligne médiane") : ""}${ck("er", "Prolonger à droite")}${d.tool === "regr" ? `<span>Écart-type</span><input class="gr-in sm" type="number" step="0.1" data-n="dev" value="${E(s.dev ?? 2)}">` : ""}</div>` : "",
@@ -18592,6 +18637,13 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
     if (!x) return row("Bougies", `un contrat à la fois ${why}`);
     if (x.ok) return row("Bougies", `<span title="${E(x.sym)}">${E(fi.code)} seulement ✓</span> ${why}`);
     return row("Bougies", `<span style="color:#e8a33d">⚠ produit en continu /${E(sp.s)}</span>`) + `<div class="gr-dnote warn">TopstepX a refusé ${E(fi.code)} (${E(x.why || "refusé")}) : pendant un rollover, des bougies de deux contrats peuvent se mêler. ${why}</div>`; };
+  // v1.155.0 : copie de secours des dessins sur le contrat au format TradingView (NQZ2026…)
+  const when = (t) => new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), bkOne = (b) => `<a href="#" data-ctopen="${E(b.key)}" title="Ouvrir ${E(symCode(b.key))}">${E(symCode(b.key))}</a> · ${b.n} dessin${b.n > 1 ? "s" : ""} · ${E(when(b.at))}`;
+  const bkRows = () => { if (sp.src !== "tsx" || !sp.q) return ""; const und = undOf(s), key = ctOfCode(und, fi.code.slice(sp.s.length)); if (!key) return ""; const L = ctBackups(und), cur = L.find((b) => b.key === key);
+    const mine = (DRAW[und] || []).some((d) => !d.bk), head = cur ? `${bkOne(cur)} · <a href="#" data-ctbk="1">Mettre à jour</a>` : mine ? `<a href="#" data-ctbk="1">Copier mes dessins sur ${E(symCode(key))}</a>` : "";
+    const more = L.filter((b) => b.key !== key).slice(0, 3).map(bkOne); return head || more.length ? row("Copie de secours", [head].concat(more).filter(Boolean).join("<br>")) : ""; };
+  const ctRows = () => { const L = (DRAW[undOf(s)] || []).filter((d) => d.bk), by = new Map(); L.forEach((d) => { const x = by.get(d.bk.u) || { n: 0, at: 0 }; x.n++; x.at = Math.max(x.at, d.bk.at || 0); by.set(d.bk.u, x); });
+    return [...by].map(([u, x]) => row("Copie de secours", `${x.n} dessin${x.n > 1 ? "s" : ""} de ${E(undName(u))} · ${E(when(x.at))}`)).join(""); };
   const rollRows = () => { if (sp.src !== "tsx" || !sp.q) return ""; const lr = lastRoll(sp), und = undOf(s), rs = (LS.get("gr-rollshift", {}) || {})[und];
     if (!lr || NOW() - lr.t > 21 * 86400 || !(DRAW[und] || []).length) return "";
     return rs && rs.t === lr.t ? row("Dessins", `décalés de ${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))} <a href="#" data-rollundo="1">Annuler</a>`) : row("Dessins", `<a href="#" data-rollshift="1">Décaler de l'écart ${E(lr.from)} → ${E(lr.to)}…</a>`); };
@@ -18600,11 +18652,15 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
     ${n ? `<div class="gr-dsec">Séance</div>${row("Ouverture", fmtPx(B[n - 1][1], sp))}${row("Plus haut / bas", fmtPx(B[n - 1][2], sp) + " / " + fmtPx(B[n - 1][3], sp))}${row("Clôture précédente", fmtPx(prev, sp))}${B[n - 1][5] ? row("Volume", fmtVol(B[n - 1][5])) : ""}
     <div class="gr-dsec">Plage 52 semaines</div><div class="gr-rng"><span>${fmtPx(lo52, sp)}</span><div><i style="left:${clamp((last - lo52) / ((hi52 - lo52) || 1) * 100, 0, 100)}%"></i></div><span>${fmtPx(hi52, sp)}</span></div>
     <div class="gr-dsec">Performance</div><div class="gr-perf">${[["1S", perf(5)], ["1M", perf(21)], ["3M", perf(63)], ["6M", perf(126)], ["YTD", ytd], ["1A", perf(252)]].map(([k, v]) => `<div class="${v >= 0 ? "up" : "dn"}"><b>${fin(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + " %" : "—"}</b><span>${k}</span></div>`).join("")}</div>` : `<div class="gr-empty">${f.err ? E(f.err === "login" ? "Connexion TopstepX requise" : f.err) : "Chargement des bougies journalières…"}</div>`}
-    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : "") + srcRows() + rollRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00") : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : "Fichier CSV importé")}
+    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : "") + srcRows() + rollRows() + bkRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00")
+      : sp.ct ? row("Contrat", `${E(symCode(s))} · ${E(MOIS[sp.ct.m])} ${sp.ct.y} <small>(${E(sp.ct.tsx)} chez TopstepX)</small>`) + row("Bougies", c.feed && c.feed.ctSrc === "tsx" ? "TopstepX (ce contrat seulement)" : "TradingView") + ctRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv))
+      : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : sp.src === "tv" ? "TradingView" : "Fichier CSV importé")}
     ${sp.tv ? `<div class="gr-pfoot"><a href="#" data-tvopen="1">Voir ${E(sp.tv)} sur TradingView</a></div>` : ""}</div>`;
   const a = P.querySelector("[data-tvopen]"); if (a) a.onclick = (e) => { e.preventDefault(); setMode("tv"); };
   const rh = P.querySelector("[data-rollhelp]"); if (rh) rh.onclick = (e) => { e.preventDefault(); rollHelp(sp, fi); };
   const rsb = P.querySelector("[data-rollshift]"); if (rsb) rsb.onclick = (e) => { e.preventDefault(); rollDlg(c, false); };
+  const cbk = P.querySelector("[data-ctbk]"); if (cbk) cbk.onclick = (e) => { e.preventDefault(); const x = ctBackup(undOf(s), fi.code.slice(sp.s.length)); if (x) toast(`${x.n} dessin${x.n > 1 ? "s" : ""} de ${undName(undOf(s))} copié${x.n > 1 ? "s" : ""} sur ${symCode(x.key)} (copie de secours)`); renderDet(); };
+  P.querySelectorAll("[data-ctopen]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); applySym(a.dataset.ctopen); })); // v1.155.0
   const rub = P.querySelector("[data-rollundo]"); if (rub) rub.onclick = (e) => { e.preventDefault(); const n = rollUndo(undOf(s)); toast(n ? `${n} dessin${n > 1 ? "s" : ""} remis aux prix d'avant le décalage` : "Rien à annuler"); renderDet(); }; }
 /* ---------- v1.152.0 : dessins au rollover ----------
    Les dessins sont rangés par actif (DRAW[undOf(sym)] : NQ, MNQ et NQ1! de TradingView ensemble), jamais par contrat : la bascule NQZ26 -> NQH27 n'en efface aucun.
@@ -18637,9 +18693,39 @@ function rollApply(und, S, ids, r) { snap(); const set = new Set(ids); let n = 0
 function rollUndo(und) { const R = LS.get("gr-rollshift", {}) || {}, x = R[und]; if (!x) return 0; snap(); const set = new Set(x.ids); let n = 0;
   (DRAW[und] || []).forEach((d) => { if (!set.has(d.id)) return; (d.p || []).forEach((q) => { if (q && fin(q.p)) q.p -= x.S; }); n++; });
   delete R[und]; LS.set("gr-rollshift", R); saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); return n; }
+/* ---------- v1.155.0 : copie de secours des dessins sur le contrat (NQZ2026…) ----------
+   Les dessins d'un actif (DRAW["NQ"] : NQ, MNQ et NQ1! de TradingView) sont copiés tels quels, aux prix du contrat, sur le symbole du contrat au format TradingView
+   (« TV:CME_MINI:NQZ2026 », le micro avec) : l'analyse reste consultable après le rollover, sans le décalage de l'écart. Copies marquées bk = { u, c, id, at } :
+   une nouvelle copie remplace la précédente, les dessins tracés directement sur le contrat ne sont pas touchés ; synchro globale (visibles dans tous les onglets),
+   groupes de l'arborescence copiés aussi. Faite toute seule à la 1re vue de l'actif après une bascule, avant tout décalage (dessins d'avant la bascule seulement ;
+   ceux déjà décalés par la v1.152 sont remis aux prix de l'ancien contrat) ; à la main dans le panneau Détails. */
+function ctBackup(und, code, o = {}) {
+  const key = ctOfCode(und, code); if (!key) return null;
+  const sh = o.unshift && Array.isArray(o.unshift.ids) ? new Set(o.unshift.ids) : null, at = Date.now(), lim = o.before ? o.before * 1000 : Infinity, G = dGroups(und), gmap = new Map();
+  const copies = (DRAW[und] || []).filter((d) => !d.bk && (!d.at || d.at < lim || (sh && sh.has(d.id)))).map((d) => {
+    const c2 = JSON.parse(JSON.stringify(d)); c2.id = uid(); c2.sym = key; c2.bk = { u: und, c: code, id: d.id, at }; c2.sync = "global"; delete c2.lays; if (c2.s) { c2.s._sync = "global"; delete c2.s._lays; }
+    if (sh && sh.has(d.id)) (c2.p || []).forEach((q) => { if (q && fin(q.p)) q.p = +(q.p - o.unshift.S).toFixed(8); });
+    if (d.grp) { if (!gmap.has(d.grp)) { const g = G.find((x) => x.id === d.grp); gmap.set(d.grp, g ? Object.assign(JSON.parse(JSON.stringify(g)), { id: uid(), sync: "global", bk: und }) : null); }
+      const g2 = gmap.get(d.grp); if (g2) c2.grp = g2.id; else delete c2.grp; }
+    return c2; });
+  snap(); DRAW[key] = (DRAW[key] || []).filter((d) => !(d.bk && d.bk.u === und)).concat(copies);
+  dGroupsSet(key, dGroups(key).filter((g) => g.bk !== und).concat([...gmap.values()].filter(Boolean).map((g) => { delete g.lays; return g; })));
+  saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); return { key, n: copies.length };
+}
+/** copies de secours d'un actif : [{ key, code, n, at }], la plus récente d'abord */
+function ctBackups(und) { const out = []; Object.keys(DRAW).forEach((k) => { if (!k.startsWith("TV:")) return; const L = (DRAW[k] || []).filter((d) => d.bk && d.bk.u === und); if (L.length) out.push({ key: k, code: L[0].bk.c, n: L.length, at: Math.max(...L.map((d) => d.bk.at || 0)) }); });
+  return out.sort((a, b) => b.at - a.at); }
+/** 1re vue de l'actif après une bascule récente : copie des dessins d'avant la bascule sur l'ancien contrat (une fois par bascule et par actif) */
+function ctAutoBackup(sp, und) {
+  const r = lastRoll(sp); if (!r || NOW() - r.t > 14 * 86400) return null; const K = LS.get("gr-ctbkroll", {}) || {}; if (K[und] === r.t) return null;
+  K[und] = r.t; LS.set("gr-ctbkroll", K); if (!(DRAW[und] || []).some((d) => !d.bk)) return null;
+  const rs = (LS.get("gr-rollshift", {}) || {})[und], x = ctBackup(und, r.from.slice(sp.s.length), { before: r.t, unshift: rs && rs.t === r.t ? rs : null });
+  if (x && x.n) toast(`Copie de secours : ${x.n > 1 ? `tes ${x.n} dessins` : "ton dessin"} de ${undName(und)} aux prix de ${r.from} ${x.n > 1 ? "sont gardés" : "est gardé"} sur ${symCode(x.key)} (recherche de symbole › Contrats)`);
+  return x;
+}
 function rollDlg(c, auto, done) {
   const sp = c && c.spec, r = sp && sp.src === "tsx" ? lastRoll(sp) : null; if (!r) { if (done) done(); return; }
-  const und = undOf(c.st.sym), L = DRAW[und] || [], lev = L.filter(rollLevel), nm = undName(und), tk = sp.tick || 0.25, rs = (LS.get("gr-rollshift", {}) || {})[und];
+  const und = undOf(c.st.sym), L = (DRAW[und] || []).filter((d) => !d.at || d.at < r.t * 1000), lev = L.filter(rollLevel), nm = undName(und), tk = sp.tick || 0.25, rs = (LS.get("gr-rollshift", {}) || {})[und]; // v1.155.0 : dessins d'avant la bascule seulement (ceux tracés après sont déjà aux prix du nouveau contrat)
   const day = new Date((r.t + 86400) * 1000).toLocaleDateString("fr-FR", { timeZone: "America/New_York", weekday: "long", day: "numeric", month: "long" });
   const body = `<div class="gr-rsd"><p>${auto ? `Depuis l'ouverture de la séance du ${E(day)} (la veille à 18:00, heure de New York), ${E(sp.s)} est sur <b>${E(r.to)}</b>.` : `Dernière bascule : <b>${E(r.from)} → ${E(r.to)}</b>, à l'ouverture de la séance du ${E(day)} (la veille à 18:00, heure de New York).`}
     Tes dessins de ${E(nm)} sont tous gardés : l'app les range par actif, pas par contrat.</p>
@@ -18648,10 +18734,12 @@ function rollDlg(c, auto, done) {
     <div class="gr-fr"><span>Écart ${E(r.to)} − ${E(r.from)}</span><input class="gr-in sm" type="number" step="${tk}" data-rs="1" style="width:110px" placeholder="points"><small data-rsm="1">${HAS_TSX ? "mesure en cours chez TopstepX…" : "entre l'écart à la main"}</small></div>
     <label class="gr-chk"><input type="radio" name="grRsc" value="lev" checked><span>Niveaux encore en cours : lignes et rayons horizontaux, dessins prolongés vers la droite (<b>${lev.length}</b>)</span></label>
     <label class="gr-chk"><input type="radio" name="grRsc" value="all"><span>Tous les dessins de ${E(nm)} (<b>${L.length}</b>)</span></label>
-    <p class="gr-dnote">Les bougies d'avant la bascule restent aux prix de ${E(r.from)} : un dessin ancien décalé ne colle plus à ses bougies. Ctrl+Z, ou « Annuler » dans le panneau Détails, remet les dessins à leurs prix d'avant.</p></div>`;
+    <p class="gr-dnote">Les bougies d'avant la bascule restent aux prix de ${E(r.from)} : un dessin ancien décalé ne colle plus à ses bougies. Ctrl+Z, ou « Annuler » dans le panneau Détails, remet les dessins à leurs prix d'avant.</p>
+    ${(() => { const b = ctBackups(und).find((q) => q.code === r.from.slice(sp.s.length)); return b ? `<p class="gr-dnote">Copie de secours : ${b.n > 1 ? `tes ${b.n} dessins` : "ton dessin"} aux prix de ${E(r.from)} ${b.n > 1 ? "restent tels quels" : "reste tel quel"} sur <b>${E(symCode(b.key))}</b> (recherche de symbole › Contrats), même après le décalage.</p>` : ""; })()}</div>`;
   const d = dlg(auto ? `${sp.s} est passé sur ${r.to}` : `Dessins de ${nm} au rollover`, body, { w: 520, ok: "Décaler", cancelTxt: "Plus tard", cls: "gr-dset", onCancel: () => { if (done) done(); },
     onOk: (x) => { const fin2 = () => { if (done) setTimeout(done, 0); }; if (rs && rs.t === r.t) { toast("Déjà décalés pour cette bascule : annule d'abord le décalage (panneau Détails)", true); return false; }
       const S = Math.round(+x.querySelector("[data-rs]").value / tk) * tk; if (!fin(S) || !S) { x.querySelector("[data-rs]").classList.add("bad"); return false; }
+      ctAutoBackup(sp, und); // v1.155.0 : copie de secours avant tout décalage (déjà faite d'ordinaire par rollCheck)
       const all = (x.querySelector('input[name="grRsc"]:checked') || {}).value === "all", ids = (all ? L : lev).map((q) => q.id); if (!ids.length) { toast("Aucun dessin à décaler"); fin2(); return; }
       const n = rollApply(und, S, ids, r); toast(`${n} dessin${n > 1 ? "s" : ""} de ${nm} décalé${n > 1 ? "s" : ""} de ${S > 0 ? "+" : ""}${fmtPx(S, sp)} (Ctrl+Z pour annuler)`); if (STATE.panel === "det") renderDet(); fin2(); } });
   const inp = d.el.querySelector("[data-rs]"), msg = d.el.querySelector("[data-rsm]");
@@ -18663,6 +18751,7 @@ let ROLLSEEN = null;
 function rollCheck(c) {
   const sp = c && c.spec; if (!sp || sp.src !== "tsx" || !sp.q || !c.DB || !c.DB.length) return;
   const und = undOf(c.st.sym), cur = frontInfo(sp).code.slice(sp.s.length); if (!ROLLSEEN) ROLLSEEN = LS.get("gr-rollseen", {}) || {};
+  ctAutoBackup(sp, und); // v1.155.0 : copie de secours sur l'ancien contrat, avant la fenêtre de décalage (aussi si la v1.152 a déjà montré la fenêtre)
   const prev = ROLLSEEN[und]; if (prev === cur) return; ROLLSEEN[und] = cur; LS.set("gr-rollseen", ROLLSEEN);
   const r = lastRoll(sp); if (!r || NOW() - r.t > 14 * 86400 || (prev == null && NOW() - r.t > 3 * 86400)) return; // bascule récente seulement (app mise à jour après la bascule : 3 jours)
   if (!(DRAW[und] || []).some((d) => !d.at || d.at < r.t * 1000)) return; // aucun dessin d'avant la bascule
@@ -18803,7 +18892,7 @@ function refreshDataWin(i, c) { if (STATE.panel !== "dw" || !c) return; const P 
 const RANGES = [["1J", "1", 86400], ["5J", "5", 5 * 86400], ["1M", "30", 31 * 86400], ["3M", "60", 92 * 86400], ["6M", "120", 183 * 86400], ["YTD", "1D", "ytd"], ["1A", "1D", 365 * 86400], ["5A", "1W", 5 * 365 * 86400], ["Tout", "1M", "all"]];
 function refreshBottom() { const b = $r("#grBot"), c = activeCell(); if (!b) return; const m = (c && c.st.scale) || {};
   b.innerHTML = `<div class="gr-ranges">${RANGES.map(([n]) => `<button class="gr-bb" data-rg="${n}">${n}</button>`).join("")}<button class="gr-bb gr-ic" data-b="goto" title="Aller à… (Alt+G)">${ICO.drange.replace('width="28" height="28"', 'width="20" height="20"')}</button><i class="gr-bsep"></i><button class="gr-bb gr-pp${STATE.ppanel ? " on" : ""}" data-b="paper" title="Paper Trading (compte démo, aucun vrai ordre)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14l4-4 3 3 6-6"/><path d="M12 7h4v4"/></svg><span>Paper Trading</span></button><button class="gr-bb gr-pp${SHARE.on ? " on" : ""}" data-b="share" title="Partage d'écran : masque le solde, le P&amp;L, les positions et les ordres (Alt+Maj+H)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 13.5V17"/>${SHARE.on ? '<path d="M3 2l14 14"/>' : ""}</svg><span>Partage d'écran</span></button></div><span class="gr-fill"></span>
-    <button class="gr-bb" data-b="tz" id="grClock" title="Fuseau horaire"></button><i class="gr-bsep"></i><button class="gr-bb${rthOn() ? " on" : ""}" data-b="rth" title="Séance (Alt+Maj+E)">${rthOn() ? "RTH" : "ETH"}</button>${c && SYM(c.st.sym).src === "tv" ? `<button class="gr-bb${c.st.tvSet !== false ? " on" : ""}" data-b="tvset" title="Settlement comme clôture (daily et +) — TradingView">SET</button><button class="gr-bb${c.st.tvAdj ? " on" : ""}" data-b="tvadj" title="Ajuster les changements de contrat (back-adjustment) — TradingView">B-ADJ</button>` : ""}<i class="gr-bsep"></i>
+    <button class="gr-bb" data-b="tz" id="grClock" title="Fuseau horaire"></button><i class="gr-bsep"></i><button class="gr-bb${rthOn() ? " on" : ""}" data-b="rth" title="Séance (Alt+Maj+E)">${rthOn() ? "RTH" : "ETH"}</button>${c && SYM(c.st.sym).src === "tv" ? `<button class="gr-bb${c.st.tvSet !== false ? " on" : ""}" data-b="tvset" title="Settlement comme clôture (daily et +) — TradingView">SET</button>${SYM(c.st.sym).ct ? "" : `<button class="gr-bb${c.st.tvAdj ? " on" : ""}" data-b="tvadj" title="Ajuster les changements de contrat (back-adjustment) — TradingView">B-ADJ</button>`}` : ""}<i class="gr-bsep"></i>
     <button class="gr-bb${m.mode === 2 ? " on" : ""}" data-b="pct" title="Échelle en % (Alt+P)">%</button><button class="gr-bb${m.mode === 1 ? " on" : ""}" data-b="log" title="Échelle logarithmique (Alt+A)">log</button><button class="gr-bb${m.auto !== false ? " on" : ""}" data-b="auto" title="Échelle automatique">auto</button>`;
   clockTick(); }
 function clockTick() { const k = $r("#grClock"); if (!k) return; const t = RP.on ? RP.t : NOW(), /* v1.137 : en replay, heure du replay */ d = new Date((t + tzOff(dispTZ(), t)) * 1000); k.textContent = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} (${tzAbbr(t)}) ${(TZS.find((z) => z[0] === dispTZ()) || [, dispTZ()])[1]}`; CELLS.forEach((c) => { if (PR.countdown && c.feed && ivIntra(c.st.iv)) c.lay && c.lay.update(); }); }
@@ -20150,7 +20239,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

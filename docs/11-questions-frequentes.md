@@ -11,6 +11,12 @@ C'est la bascule vers le contrat suivant, qui ne cote pas au même prix. Le pann
 **Est-ce que je perds mes dessins au rollover ?**
 Non : ils sont rangés par actif (NQ et MNQ ensemble), pas par contrat. À la bascule, l'app propose de les décaler de l'écart entre l'ancien et le nouveau contrat. Voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover).
 
+**Où retrouver mes analyses de l'ancien contrat, à leurs prix d'origine ?**
+Sur le contrat lui-même, avec son ticker TradingView : recherche de symbole › **Contrats** › `NQZ2026` (ou `ESZ2026`…). L'app y copie tes dessins toute seule à la bascule, avant le décalage ; panneau Détails › **Copie de secours** pour la faire ou la mettre à jour à la main. Voir [Copie de secours sur le contrat](04-contrats-et-rollover.md#copie-de-secours-sur-le-contrat-nqz2026).
+
+**La position longue / courte affiche un R:R plus petit que celui de l'objectif.**
+Avec des sorties partielles, c'était le R:R moyen des paliers. Depuis la v1.155.0, le milieu de la position montre le R:R de l'objectif par défaut ; Style › Sorties partielles › **R:R au milieu** pour choisir le moyen, ou les deux.
+
 **« Connexion TopstepX nécessaire » ou graphique vide sur un contrat TopstepX.**
 Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (ou reconnecte-toi depuis Chrome avec le favori « Synchro App & TopstepX »).
 

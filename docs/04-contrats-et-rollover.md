@@ -80,7 +80,16 @@ Mais le nouveau contrat ne cote pas au même prix que l'ancien : sur le NQ, le c
 - **Annuler** : Ctrl+Z, ou panneau Détails › Dessins › **Annuler** (proposé pendant 3 semaines après la bascule). « Plus tard » : le panneau Détails garde le lien **Décaler de l'écart…**
 - Les bougies d'avant la bascule restent aux prix de l'ancien contrat (prix bruts). Un dessin ancien décalé ne colle donc plus à ses bougies, et les indicateurs qui regardent les jours d'avant la bascule (NWOG, NDOG, plus haut / plus bas de la veille…) les calculent avec ces prix pendant les premiers jours : compare-les au graphique du nouveau contrat sur TopstepX avant de t'en servir.
 
-Pas besoin de recopier tes dessins sur un contrat TradingView (`NQZ2026`) pour les garder : ils restent sur l'actif.
+### Copie de secours sur le contrat (NQZ2026…)
+
+En plus, l'app garde une **copie de secours** de tes dessins sur le contrat lui-même, avec le ticker de TradingView : `NQZ2026`, `ESZ2026`, `NQH2027`… Tes analyses y restent **aux prix de ce contrat**, telles que tu les as tracées, même après le décalage.
+
+- **Toute seule à la bascule** : la première fois que tu ouvres l'actif après la bascule, avant toute proposition de décalage, tes dessins d'avant la bascule sont copiés sur l'ancien contrat (ex. NQ → `NQZ2026`). Un message le confirme. Si tu avais déjà décalé tes dessins avec une version plus ancienne de l'app, la copie les remet aux prix de l'ancien contrat.
+- **À la main** : panneau **Détails** › Contrat › **Copie de secours** › **Copier mes dessins sur NQZ2026**, puis **Mettre à jour** pour remplacer la copie par tes dessins du moment.
+- **Pour la retrouver** : recherche de symbole › catégorie **Contrats** (ou tape `NQZ2026`), ou le lien de la ligne **Copie de secours** du panneau Détails. Les copies sont visibles dans tous les onglets.
+- **Les contrats dans l'app** : pour chaque contrat trimestriel (NQ, ES, YM, RTY, leurs micros, devises, taux), le précédent, celui en cours et le suivant, plus tous ceux qui ont des dessins. Tick, valeur du point et nom repris de TopstepX ; `MNQZ2026` montre les mêmes dessins que `NQZ2026`.
+- **Bougies** : celles de TradingView ; si TradingView ne les donne pas (contrat échu, TradingView non connecté), celles de TopstepX pour ce contrat seulement, gardées environ un an. La ligne **Bougies** du panneau Détails dit laquelle est utilisée.
+- Tu peux aussi dessiner directement sur un contrat : ces dessins-là ne sont jamais touchés par une nouvelle copie.
 
 ## Questions fréquentes
 
@@ -91,7 +100,7 @@ Le contrat suivant ne cote pas au même prix (sur l'ES, souvent 50 à 80 points 
 Normal : en août, le contrat en cours était ESU26. L'app montre le contrat qui était en cours à chaque date, comme un graphique `ES1!`.
 
 **Je veux voir un contrat précis pendant toute sa vie.**
-Avec les contrats TopstepX, l'app suit toujours le contrat en cours. Pour regarder un contrat précis, ouvre-le sur TopstepX (par exemple `ESH27`).
+Ouvre-le dans l'app avec son ticker TradingView : recherche de symbole › **Contrats** (par exemple `ESH2027`). Le symbole `ES` suit toujours le contrat en cours.
 
 **Mes niveaux tracés sur l'ancien contrat ne collent plus après la bascule.**
 Les dessins restent aux mêmes prix : décale-les de l'écart entre les deux contrats. L'app le propose à la bascule, voir [Tes dessins au rollover](#tes-dessins-au-rollover).

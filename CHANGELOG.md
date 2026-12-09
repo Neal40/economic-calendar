@@ -2,6 +2,23 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.155.0] — 2026-12-09
+### Ajouté
+- **Contrats au format TradingView dans l'app** : `NQZ2026`, `NQH2027`, `ESZ2026`, `MNQZ2026`… (recherche de symbole › nouvelle catégorie **Contrats**, ou tape le ticker, ou le code TopstepX `NQH27`). Pour chaque contrat trimestriel (NQ, ES, YM, RTY, leurs micros, devises, taux) : le précédent, celui en cours et le suivant, plus tous ceux qui ont des dessins. Tick, valeur du point et nom repris de TopstepX ; dessins propres à chaque contrat (le micro avec son mini). Bougies TradingView, ou TopstepX pour ce contrat seulement si TradingView ne les donne pas (contrat échu, TradingView non connecté).
+- **Copie de secours des dessins sur le contrat.** Tes dessins de NQ (et MNQ) sont copiés tels quels, aux prix du contrat, sur `NQZ2026` : ton analyse reste consultable à ses prix d'origine après le rollover, même une fois les dessins de NQ décalés.
+  - **Toute seule à la bascule**, à la première ouverture de l'actif après celle-ci et avant la proposition de décalage : seulement les dessins d'avant la bascule ; s'ils avaient déjà été décalés par la v1.152, la copie les remet aux prix de l'ancien contrat. Un message le confirme, et la fenêtre de décalage le rappelle.
+  - **À la main** : panneau Détails › Contrat › **Copie de secours** › « Copier mes dessins sur NQZ2026 », puis « Mettre à jour ». Les dessins tracés directement sur le contrat ne sont jamais remplacés.
+  - Copies visibles dans tous les onglets, groupes de l'arborescence compris.
+- **Positions longue / courte : choix d'affichage avec des sorties partielles** (Style › Sorties partielles).
+  - **R:R au milieu** : celui de l'objectif pour toute la position (par défaut : 4,05 au lieu du R:R moyen 2,35 de l'exemple), le R:R moyen des paliers, ou les deux. Le montant au-dessus de l'objectif suit le même choix.
+  - **Étiquettes des paliers** à droite, contre le bord de la position (par défaut), à droite dehors, à gauche ou masquées ; avec le **gain du palier en $** (« 2R · −0,1 (33,33 %) · +164,00 $ ») et une coche ✓ quand il est atteint.
+### Modifié
+- Fenêtre de décalage au rollover : seuls les dessins d'avant la bascule sont proposés (ceux tracés après sont déjà aux prix du nouveau contrat).
+- Documentation : contrats et copie de secours (Contrats et rollover, Graphique), positions longue / courte, questions fréquentes.
+### Corrigé
+- Panneau Détails d'un symbole TradingView : la ligne Source indiquait « Fichier CSV importé ».
+- Recherche de symbole : les codes longs (ex. `MNQZ2026`) ne passent plus à la ligne.
+
 ## [1.154.0] — 2026-12-09
 ### Corrigé
 - **Échelle de prix : le zoom tient quand tu déplaces le graphique.** Avec un indicateur posé sur les prix (Bandes VWAP, moyennes…), un zoom sur l'échelle de prix revenait en « auto » dès qu'on glissait le graphique au clic gauche, et la molette sur l'échelle ne zoomait presque plus : l'échelle se recalculait pour englober toutes les lignes de l'indicateur. Les lignes des indicateurs, des symboles comparés et des zones HLC suivent maintenant l'échelle réglée à la main. Double-clic sur l'échelle (ou bouton « auto ») pour revenir en automatique.

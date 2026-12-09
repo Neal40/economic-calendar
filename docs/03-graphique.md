@@ -9,6 +9,7 @@ Une page façon **TradingView** : plusieurs graphiques, indicateurs, scripts Pin
 | **TopstepX** | NQ, ES, YM, RTY et leurs micros, or, pétrole, devises, taux, agricoles, crypto… | En direct (relu chaque seconde), contrat par contrat : voir [Contrats et rollover](04-contrats-et-rollover.md). Aussi en ticks. Demande la connexion TopstepX. |
 | **Forex Factory** | EUR/USD, GBP/USD, USD/JPY…, S&P 500, Nikkei, DXY, VIX, or et pétrole spot, Bitcoin, Ether | Prix indicatifs, sans volume. |
 | **TradingView** (app Windows / Mac) | n'importe quel symbole de TradingView, dont les continus `NQ1!`, `ES1!` | Options SET (règlement comme clôture) et B-ADJ (ajustement au rollover) dans la barre du bas. Un compte TradingView facultatif donne plus d'historique. |
+| **Contrats** (app Windows / Mac) | un contrat précis au format TradingView : `NQZ2026`, `ESH2027`, `MNQZ2026`… | Bougies TradingView, ou TopstepX pour ce contrat si TradingView ne les donne pas. Sert de copie de secours de tes dessins au rollover : voir [Copie de secours sur le contrat](04-contrats-et-rollover.md#copie-de-secours-sur-le-contrat-nqz2026). |
 | **Fichiers CSV** | tes propres bougies, importées | Gardées dans l'app. |
 
 Pour NQ, ES, MNQ et MES, l'historique ancien vient aussi de tes fichiers de bougies (dossier `data_csv`, synchro du soir, historique Databento) ; les 21 derniers jours viennent toujours de TopstepX.
@@ -102,7 +103,16 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 - **Arborescence des objets** : groupes, renommer, masquer, verrouiller, glisser-déposer, sélection multiple.
 - **Synchro** de chaque dessin : ce graphique seulement, la mise en page, plusieurs mises en page, ou partout.
 - **Visibilité par unité de temps**, modèles de style, copier / coller entre graphiques et actifs.
-- Rangés **par actif** (NQ et MNQ ensemble), pas par contrat : un rollover n'en efface aucun, et l'app propose de les décaler de l'écart entre les deux contrats (voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover)).
+- Rangés **par actif** (NQ et MNQ ensemble), pas par contrat : un rollover n'en efface aucun, et l'app propose de les décaler de l'écart entre les deux contrats (voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover)). Une copie de secours aux prix de l'ancien contrat est gardée sur son ticker TradingView (`NQZ2026`…).
+
+### Positions longue / courte
+
+- **Paramètres en entrée** : taille du compte, risque (en $, en % ou en contrats), entrée, objectif et stop en prix ou en ticks.
+- **Sorties partielles** : clôturer une partie de la position à des paliers de R:R (1R, 2R…), avec en option le stop au prix d'entrée après le 1er palier. Le détail des gains (chaque palier, le reste à l'objectif, le total et son R:R) s'affiche sous les paliers.
+- **Style › Sorties partielles** :
+  - **R:R au milieu** : **Objectif**, le R:R de toute la position (par défaut, ex. 4,05), **Moyen des paliers**, une fois tous les paliers et l'objectif atteints (ex. 2,35), ou **Les deux** (« 4,05 · moy. 2,35 »). Le montant affiché au-dessus de l'objectif suit le même choix.
+  - **Étiquettes des paliers** : **À droite**, contre le bord droit de la position (par défaut), **À droite, dehors**, **À gauche** ou **Masquées**. Une coche ✓ apparaît quand le palier est atteint.
+  - **Gain de chaque palier en $** sur son étiquette (ex. « 1R · −0,1 (33,33 %) · +82,00 $ »).
 - **Raccourcis** de TradingView (personnalisables), clic molette réglable.
 
 ## Alertes
