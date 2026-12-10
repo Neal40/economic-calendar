@@ -25,40 +25,79 @@ const PX = { ES: "EP", NQ: "ENQ", MES: "MES", MNQ: "MNQ", RTY: "RTY", M2K: "M2K"
   "6C": "CA6", "6S": "SF6", "6N": "NE6", "6M": "MX6", M6E: "M6E", MGC: "MGC", HE: "HE", LE: "GLE", MBT: "MBT", MET: "GMET" };
 
 /* Calendrier des contrats trimestriels (mars, juin, septembre, décembre) :
- *  "idx" : indices et devises, bascule le jeudi 8 jours avant le 3e vendredi du mois du contrat (date de roll du CME) ;
+ *  "idx" : indices américains (ES, NQ, YM, RTY et leurs micros). v1.157.0 : bascule le LUNDI avant le 3e vendredi du mois du contrat :
+ *          « Equity products roll date is the Monday prior to the third Friday of the expiration month » (cmegroup.com, Equity Index Roll Dates,
+ *          relu le 10/12/2026 : décembre 2026 = lundi 14). Avant : le jeudi 8 jours avant, une ancienne règle du CME, 4 jours trop tôt ;
+ *  "nk"  : Nikkei (NKD) : lundi avant le 2e vendredi (même page du CME) ;
+ *  "fx"  : devises : jeudi 8 jours avant le 3e vendredi (règle d'avant, inchangée) ;
  *  "tsy" : taux (T-Notes, T-Bonds), bascule 7 jours avant le 1er jour du mois du contrat (avis de livraison fin du mois précédent).
- * La bascule se fait à l'ouverture de la séance du jour de bascule (18:00, heure de New York, la veille). */
-const CAL = { ES: "idx", NQ: "idx", MES: "idx", MNQ: "idx", YM: "idx", MYM: "idx", RTY: "idx", M2K: "idx", NKD: "idx",
-  "6E": "idx", M6E: "idx", "6B": "idx", "6J": "idx", "6A": "idx", "6C": "idx", "6S": "idx", "6N": "idx", "6M": "idx",
+ * La bascule se fait à l'ouverture de la séance du jour de bascule (18:00, heure de New York, la veille : dimanche 18:00 pour un lundi).
+ * v1.157.0 : TopstepX, lui, bascule avec son propre algorithme pendant la pause de 17:00 (help.topstepx.com › Contract Rollover). Quand l'app a sa
+ * liste des contrats (un seul contrat actif par produit), elle suit le contrat actif de TopstepX : voir exitOf (fin réelle d'un contrat) et trackActive.
+ * Même logique dans index.html (bloc rollCal), comparée par tools/check.js. */
+const CAL = { ES: "idx", NQ: "idx", MES: "idx", MNQ: "idx", YM: "idx", MYM: "idx", RTY: "idx", M2K: "idx", NKD: "nk",
+  "6E": "fx", M6E: "fx", "6B": "fx", "6J": "fx", "6A": "fx", "6C": "fx", "6S": "fx", "6N": "fx", "6M": "fx",
   ZB: "tsy", UB: "tsy", ZN: "tsy", ZF: "tsy", ZT: "tsy" };
 
 const nyFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" });
+const nyYmdFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 /** heure de New York (y, m 0-11, d, hh) -> secondes UTC (heure d'hiver UTC-5, d'été UTC-4) */
 function nyUtc(y, m, d, hh) {
   const est = Date.UTC(y, m, d, hh + 5) / 1000;
   return +nyFmt.format(new Date(est * 1000)) === hh ? est : est - 3600;
 }
-/** 3e vendredi du mois (y, m 0-11), en jour du mois */
-function thirdFridayDay(y, m) { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return 1 + ((5 - wd + 7) % 7) + 14; }
+/** n-ième vendredi du mois (y, m 0-11), en jour du mois */
+function nthFridayDay(y, m, n) { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return 1 + ((5 - wd + 7) % 7) + 7 * (n - 1); }
 /** jour de bascule (y, m, d) du contrat trimestriel (y, qm) */
 function rollDay(cal, y, qm) {
-  const d = cal === "tsy" ? new Date(Date.UTC(y, qm, 1) - 7 * DAY * 1000) : new Date(Date.UTC(y, qm, thirdFridayDay(y, qm) - 8));
+  const day = cal === "nk" ? nthFridayDay(y, qm, 2) - 4 : cal === "fx" ? nthFridayDay(y, qm, 3) - 8 : nthFridayDay(y, qm, 3) - 4;
+  const d = cal === "tsy" ? new Date(Date.UTC(y, qm, 1) - 7 * DAY * 1000) : new Date(Date.UTC(y, qm, day));
   return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
 }
 /** début de la séance du jour de bascule : 18:00 New York la veille (secondes UTC) */
 function rollTime(cal, y, qm) { const [a, b, c] = rollDay(cal, y, qm), p = new Date(Date.UTC(a, b, c) - DAY * 1000); return nyUtc(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate(), 18); }
 const yy = (y) => String(y).slice(-2).padStart(2, "0");
+/** v1.157.0 : ouvertures de séance du CME (18:00 New York, du dimanche au jeudi) : la dernière <= t, la première > t */
+function openNear(t, dir) {
+  const [y, m, d] = nyYmdFmt.format(new Date(t * 1000)).split("-").map(Number);
+  for (let k = 0; k < 9; k++) {
+    const dt = new Date(Date.UTC(y, m - 1, d + (dir > 0 ? k : -k))), wd = dt.getUTCDay(); if (wd === 5 || wd === 6) continue; // vendredi, samedi : pas d'ouverture
+    const o = nyUtc(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), 18); if (dir > 0 ? o > t : o <= t) return o;
+  }
+  return t;
+}
+const lastOpen = (t) => openNear(t, -1), nextOpen = (t) => openNear(t, 1);
+/* contrats trimestriels numérotés : y * 4 + trimestre (H = 0, M = 1, U = 2, Z = 3) */
+const qYm = (q) => [Math.floor(q / 4), (((q % 4) + 4) % 4) * 3 + 2];
+const qCode = (q) => { const [y, qm] = qYm(q); return MCODE[qm] + yy(y); };
+const qOfCode = (c) => { const m = /^([HMUZ])(\d{2})$/.exec(String(c || "")); return m ? (2000 + +m[2]) * 4 + (MCODE.indexOf(m[1]) - 2) / 3 : null; };
+/** contrat du calendrier seul à l'instant t (numéro) */
+function calQ(cal, t) {
+  const d = new Date(t * 1000); let q = d.getUTCFullYear() * 4 + Math.floor(d.getUTCMonth() / 3) - 1;
+  for (let k = 0; k < 8; k++, q++) { const [y, qm] = qYm(q); if (t < rollTime(cal, y, qm)) return q; }
+  return null;
+}
+/** v1.157.0 : fin réelle du contrat q (bascule vers le suivant), en secondes. ov = ce que la liste de TopstepX dit de ce produit :
+ *  { code: contrat actif (« Z26 »), at: heure de la lecture, n: nombre de contrats actifs du produit (fiable si 1), sw: dernière bascule vue { from, to, t } }.
+ *   - entrée dans le contrat actif : l'heure vue par l'app (sw), sinon le calendrier, ou la dernière ouverture si TopstepX a basculé avant le calendrier ;
+ *   - contrat actif encore là après la date du calendrier : pas de bascule avant la première ouverture qui suit cette lecture (TopstepX bascule
+ *     pendant la pause de 17:00, juste avant une ouverture). Liste absente, ambiguë ou incohérente : le calendrier. */
+function exitOf(cal, q, ov) {
+  const [y, qm] = qYm(q), base = rollTime(cal, y, qm);
+  if (!ov || (ov.n || 1) !== 1 || !(ov.at > 0)) return base;
+  const A = qOfCode(ov.code), c0 = calQ(cal, ov.at); if (A == null || c0 == null || Math.abs(A - c0) > 1) return base;
+  if (q === A - 1) return ov.sw && ov.sw.to === ov.code && ov.sw.t > 0 ? ov.sw.t : Math.min(base, lastOpen(ov.at));
+  if (q === A && base <= ov.at) return Math.max(base, nextOpen(ov.at));
+  return base;
+}
 
-/** contrat trimestriel en cours à l'instant t : { code: "Z26", y, m, start, end } (start = bascule depuis le précédent, end = bascule vers le suivant) */
-function contractAt(cal, t) {
-  const d = new Date(t * 1000); let y = d.getUTCFullYear(), qm = Math.floor(d.getUTCMonth() / 3) * 3 + 2;
-  for (let k = 0; k < 3; k++) { qm -= 3; if (qm < 0) { qm += 12; y--; } } // on part de trois trimestres plus tôt
-  let prevEnd = rollTime(cal, y, qm);
-  for (let k = 0; k < 12; k++) {
-    qm += 3; if (qm > 11) { qm -= 12; y++; }
-    const end = rollTime(cal, y, qm);
-    if (t < end) return { code: MCODE[qm] + yy(y), y, m: qm, start: prevEnd, end };
-    prevEnd = end;
+/** contrat trimestriel en cours à l'instant t : { code: "Z26", y, m, start, end } (start = bascule depuis le précédent, end = bascule vers le suivant).
+ *  v1.157.0 : ov (facultatif) = contrat actif de TopstepX (voir exitOf) ; sans ov, le calendrier seul. */
+function contractAt(cal, t, ov) {
+  const c = calQ(cal, t); if (c == null) return null;
+  for (let q = c - 1; q <= c + 2; q++) {
+    const start = exitOf(cal, q - 1, ov), end = exitOf(cal, q, ov);
+    if (t >= start && t < end) { const [y, m] = qYm(q); return { code: qCode(q), y, m, start, end }; }
   }
   return null;
 }
@@ -72,9 +111,10 @@ function rootOf(product, name) {
 }
 
 /** Liste des contrats de TopstepX (réponse de /UserContract/all, forme tolérée : tableau, ou objet qui en contient un)
- *  -> { codes: { ES: "EP", … }, active: { ES: "Z26", … } } (contrat actif = le plus proche de l'échéance parmi ceux marqués actifs) */
+ *  -> { codes: { ES: "EP", … }, active: { ES: "Z26", … }, n: { ES: 1, … } } (contrat actif = le plus proche de l'échéance parmi ceux marqués actifs ;
+ *  v1.157.0 : n = nombre de contrats actifs différents du produit : la bascule de TopstepX n'est suivie que s'il n'y en a qu'un) */
 function parseList(json) {
-  const codes = {}, act = {}, seen = new Set();
+  const codes = {}, act = {}, cnt = {}, seen = new Set();
   const walk = (x, depth) => {
     if (!x || depth > 5 || typeof x !== "object" || seen.has(x)) return; seen.add(x);
     if (Array.isArray(x)) { x.forEach((y) => walk(y, depth + 1)); return; }
@@ -84,7 +124,7 @@ function parseList(json) {
       if (root) {
         if (!codes[root]) codes[root] = m[1];
         if (x.active === true || x.isActive === true || x.activeContract === true) {
-          const k = +m[3] * 12 + MCODE.indexOf(m[2]), cur = act[root];
+          const k = +m[3] * 12 + MCODE.indexOf(m[2]), cur = act[root]; (cnt[root] = cnt[root] || new Set()).add(m[2] + m[3]);
           if (!cur || k < cur.k) act[root] = { k, code: m[2] + m[3] };
         }
       }
@@ -93,8 +133,28 @@ function parseList(json) {
     Object.values(x).forEach((y) => walk(y, depth + 1));
   };
   walk(json, 0);
-  const active = {}; Object.entries(act).forEach(([r, v]) => (active[r] = v.code));
-  return { codes, active };
+  const active = {}, n = {}; Object.entries(act).forEach(([r, v]) => { active[r] = v.code; n[r] = cnt[r].size; });
+  return { codes, active, n };
+}
+
+/** v1.157.0 : suivi du contrat actif de TopstepX d'une lecture de la liste à l'autre -> { [racine]: { code, at, n, sw: { from, to, t } | null } }.
+ *  Quand le contrat actif passe au trimestre suivant (un seul contrat actif avant et après), la bascule est datée à la première ouverture de séance
+ *  (18:00 New York) après la dernière lecture qui montrait l'ancien, au plus tard la dernière ouverture : TopstepX bascule pendant la pause de 17:00. */
+function trackActive(prev, list, now) {
+  const out = Object.assign({}, prev && typeof prev === "object" ? prev : {}), act = (list && list.active) || {}, nn = (list && list.n) || {};
+  Object.keys(act).forEach((r) => {
+    const code = act[r], n = nn[r] || 1, p = out[r];
+    if (p && p.code === code) { out[r] = { code, at: now, n, sw: (p.n || 1) === 1 && n === 1 ? p.sw || null : null }; return; }
+    const a = qOfCode(code), b = p ? qOfCode(p.code) : null, step = a != null && b != null && a === b + 1 && (p.n || 1) === 1 && n === 1 && p.at > 0;
+    out[r] = { code, at: now, n, sw: step ? { from: p.code, to: code, t: Math.min(nextOpen(p.at), lastOpen(now)) } : null };
+  });
+  return out;
+}
+/** v1.157.0 : ce que la liste de TopstepX dit d'une racine pour exitOf (suivi de createListCache, sinon contrat actif lu maintenant) */
+function ovOf(root, info, now) {
+  const tr = info && info.track && info.track[root]; if (tr && tr.code) return tr;
+  const a = info && info.active && info.active[root]; if (!a) return null;
+  return { code: a, at: now, n: (info.n && info.n[root]) || 1, sw: null };
 }
 
 /** Périodes à demander pour [from, to] : [{ sym: "CON.F.US.EP.Z26" | "/ES", from, to, contract }], de la plus ancienne à la plus récente.
@@ -106,10 +166,10 @@ function plan(root, from, to, now, info = {}) {
   const cont = (a, b) => { if (b >= a) out.push({ sym: R, from: a, to: b, contract: null }); };
   if (!code) { cont(from, to); return out; }
   if (cal) {
-    const t0 = Math.max(from, now - YEAR_BACK); cont(from, Math.min(to, t0 - 1));
+    const t0 = Math.max(from, now - YEAR_BACK), ov = ovOf(root, info, now); cont(from, Math.min(to, t0 - 1)); // v1.157.0 : bascule réelle de TopstepX
     let t = t0;
     for (let k = 0; t <= to && k < 12; k++) {
-      const c = contractAt(cal, t); if (!c) { cont(t, to); return out; }
+      const c = contractAt(cal, t, ov); if (!c) { cont(t, to); return out; }
       const b = Math.min(to, c.end - 1);
       out.push({ sym: `CON.F.US.${code}.${c.code}`, from: t, to: b, contract: root + c.code });
       t = c.end;
@@ -183,15 +243,20 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
 }
 /** Liste des contrats de TopstepX gardée en cache : relue au plus toutes les `ttlOk` ms (`ttlBad` après un échec).
  *  Une lecture lente ne bloque jamais les bougies : on attend au plus `waitMs`, puis on continue sans la liste (table + calendrier) ;
- *  la réponse, arrivée plus tard, sert aux demandes suivantes. Demande coupée après `timeoutMs`. */
-function createListCache({ fetchFn, url = "https://userapi.topstepx.com/UserContract/all", ttlOk = 6 * 3600e3, ttlBad = 600e3, waitMs = 4000, timeoutMs = 15000, clock = () => Date.now() }) {
+ *  la réponse, arrivée plus tard, sert aux demandes suivantes. Demande coupée après `timeoutMs`.
+ *  v1.157.0 : relue aussi dès qu'une séance a ouvert depuis la dernière lecture (TopstepX bascule pendant la pause de 17:00) ; data.track = trackActive,
+ *  gardé par `store` ({ get, set }, fichier de userData) d'un lancement à l'autre. */
+function createListCache({ fetchFn, url = "https://userapi.topstepx.com/UserContract/all", ttlOk = 2 * 3600e3, ttlBad = 600e3, waitMs = 4000, timeoutMs = 15000, clock = () => Date.now(), store = null }) {
   let at = -Infinity, data = null, pending = null;
   return function list(token) {
-    if (clock() - at >= (data ? ttlOk : ttlBad) && !pending) {
+    const due = clock() - at >= (data ? ttlOk : ttlBad) || (data && lastOpen(Math.floor(clock() / 1000)) * 1000 > at);
+    if (due && !pending) {
       at = clock();
       const ac = typeof AbortController === "function" ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), timeoutMs) : null;
       pending = Promise.resolve().then(() => fetchFn(url, Object.assign({ headers: { Authorization: "Bearer " + token, Accept: "application/json" } }, ac ? { signal: ac.signal } : {})))
-        .then(async (r) => { if (r && r.ok) { const d = parseList(await r.json()); if (Object.keys(d.codes).length) data = d; } })
+        .then(async (r) => { if (r && r.ok) { const d = parseList(await r.json()); if (Object.keys(d.codes).length) {
+          let prev = data && data.track; if (!prev && store) { try { prev = store.get(); } catch (e) { prev = null; } }
+          d.track = trackActive(prev, d, Math.floor(clock() / 1000)); data = d; if (store) { try { store.set(d.track); } catch (e) { /* fichier en lecture seule : suivi en mémoire */ } } } } })
         .catch(() => { /* liste indisponible : table et calendrier */ })
         .finally(() => { if (tm) clearTimeout(tm); pending = null; });
     }
@@ -202,4 +267,4 @@ function createListCache({ fetchFn, url = "https://userapi.topstepx.com/UserCont
 /** durée d'une résolution TradingView (1S, 5, 60, 1D, 1W, 1M…) en secondes ; v1.151.0 : ticks (100T…) = 0 (pas de durée fixe : le nombre demandé n'est pas borné par la durée de la fenêtre) */
 function resSec(r) { const m = /^(\d*)([SDWMT]?)$/.exec(String(r)); if (!m) return 60; const n = +(m[1] || 1); return m[2] === "T" ? 0 : m[2] === "S" ? n : m[2] === "D" ? n * DAY : m[2] === "W" ? n * 7 * DAY : m[2] === "M" ? n * 30 * DAY : n * 60; }
 
-module.exports = { MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };
+module.exports = { MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, exitOf, calQ, qCode, qOfCode, lastOpen, nextOpen, trackActive, ovOf, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };

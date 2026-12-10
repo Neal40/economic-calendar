@@ -5,8 +5,11 @@
 **Mon ES (ou un autre contrat) affiche une deuxième série de bougies au-dessus ou en dessous.**
 C'était le mélange de deux contrats pendant le rollover, corrigé en v1.150.0 : mets l'app à jour. Explication complète dans [Contrats et rollover](04-contrats-et-rollover.md).
 
-**Le prix saute d'un coup un jeudi de mars, juin, septembre ou décembre.**
-C'est la bascule vers le contrat suivant, qui ne cote pas au même prix. Le panneau **Détails** donne la date de la prochaine bascule.
+**Le prix saute d'un coup un soir de mars, juin, septembre ou décembre.**
+C'est la bascule vers le contrat suivant, qui ne cote pas au même prix : à l'ouverture d'une séance (18:00, heure de New York), en même temps que TopstepX. Le panneau **Détails** donne la date de la prochaine bascule.
+
+**L'app affiche NQH27 / ESH27 alors que TopstepX est encore sur NQZ26 / ESZ26.**
+Corrigé en v1.157.0 : mets l'app à jour. Avant, l'app basculait le jeudi 8 jours avant l'échéance (une ancienne règle du CME), le mercredi 9 décembre 2026 à 18:00. Le CME dit maintenant le lundi de la semaine d'échéance, et TopstepX bascule, lui, avec son propre algorithme. L'app suit donc la liste des contrats de TopstepX et passe au contrat suivant en même temps que lui. Si tes dessins avaient été décalés vers NQH27, elle propose de les remettre aux prix de NQZ26. Voir [Quand l'app passe au contrat suivant](04-contrats-et-rollover.md#quand-lapp-passe-au-contrat-suivant).
 
 **Est-ce que je perds mes dessins au rollover ?**
 Non : ils sont rangés par actif (NQ et MNQ ensemble), pas par contrat. À la bascule, l'app propose de les décaler de l'écart entre l'ancien et le nouveau contrat. Voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover).

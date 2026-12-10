@@ -12,16 +12,61 @@ test("nyUtc : heure d'hiver (UTC-5) et d'été (UTC-4)", () => {
   assert.strictEqual(C.nyUtc(2026, 8, 9, 18), Date.parse("2026-09-09T22:00:00Z") / 1000);
 });
 
-test("contractAt (indices) : ESZ26 jusqu'au mercredi 9 décembre 18:00 New York, puis ESH27", () => {
-  assert.strictEqual(C.contractAt("idx", ny("2026-12-09 07:46")).code, "Z26");
-  assert.strictEqual(C.contractAt("idx", ny("2026-12-09 17:59")).code, "Z26");
-  assert.strictEqual(C.contractAt("idx", ny("2026-12-09 18:00")).code, "H27"); // séance du jeudi 10 = jour de roll du CME
+test("contractAt (indices) : ESZ26 jusqu'au dimanche 13 décembre 18:00 New York (roll du CME le lundi 14), puis ESH27", () => {
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-09 18:00")).code, "Z26"); // l'ancienne règle (jeudi 8 jours avant) basculait ici, 4 jours trop tôt
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-10 06:14")).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-13 17:59")).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-13 18:00")).code, "H27"); // séance du lundi 14 = jour de roll du CME
   const z = C.contractAt("idx", ny("2026-11-02 10:00"));
   assert.strictEqual(z.code, "Z26");
-  assert.strictEqual(z.start, ny("2026-09-09 18:00")); // 3e vendredi de septembre = 18, roll le jeudi 10
-  assert.strictEqual(z.end, ny("2026-12-09 18:00"));
-  assert.strictEqual(C.contractAt("idx", ny("2027-03-10 18:00")).code, "M27"); // 3e vendredi de mars 2027 = 19, roll le jeudi 11
-  assert.strictEqual(C.contractAt("idx", ny("2027-03-10 17:00")).code, "H27");
+  assert.strictEqual(z.start, ny("2026-09-13 18:00")); // 3e vendredi de septembre = 18, roll le lundi 14
+  assert.strictEqual(z.end, ny("2026-12-13 18:00"));
+  assert.strictEqual(C.contractAt("idx", ny("2027-03-14 18:00")).code, "M27"); // 3e vendredi de mars 2027 = 19, roll le lundi 15
+  assert.strictEqual(C.contractAt("idx", ny("2027-03-14 17:00")).code, "H27");
+  // dates du tableau du CME (Customary Roll Dates, U.S. Indexes) : roll = lundi de la semaine d'échéance
+  for (const [y, m, d] of [[2026, 6, 15], [2026, 9, 14], [2027, 6, 14], [2027, 9, 13], [2027, 12, 13], [2028, 3, 13], [2028, 12, 11]]) {
+    const r = C.nyUtc(y, m - 1, d - 1, 18); assert.strictEqual(C.contractAt("idx", r - 60).end, r, `${y}-${m}-${d}`); }
+});
+
+test("contractAt (Nikkei, devises) : NKD le lundi avant le 2e vendredi ; devises : règle d'avant (jeudi 8 jours avant le 3e vendredi)", () => {
+  assert.strictEqual(C.contractAt("nk", ny("2026-12-06 17:59")).code, "Z26"); assert.strictEqual(C.contractAt("nk", ny("2026-12-06 18:00")).code, "H27"); // CME : 7 déc.
+  assert.strictEqual(C.contractAt("fx", ny("2026-12-09 17:59")).code, "Z26"); assert.strictEqual(C.contractAt("fx", ny("2026-12-09 18:00")).code, "H27");
+  assert.strictEqual(C.CAL.NQ, "idx"); assert.strictEqual(C.CAL.NKD, "nk"); assert.strictEqual(C.CAL["6E"], "fx");
+});
+
+test("ouvertures de séance : 18:00 New York du dimanche au jeudi", () => {
+  assert.strictEqual(C.lastOpen(ny("2026-12-12 12:00")), ny("2026-12-10 18:00")); // samedi -> jeudi soir
+  assert.strictEqual(C.nextOpen(ny("2026-12-11 12:00")), ny("2026-12-13 18:00")); // vendredi -> dimanche soir
+  assert.strictEqual(C.nextOpen(ny("2026-12-14 18:00")), ny("2026-12-15 18:00")); // strictement après
+  assert.strictEqual(C.lastOpen(ny("2026-12-14 18:00")), ny("2026-12-14 18:00"));
+});
+
+test("v1.157.0 : bascule réelle de TopstepX (liste des contrats) avant le calendrier", () => {
+  // TopstepX encore sur Z26 le lundi 14 à 10:00, après la date du CME : Z26 jusqu'à la prochaine ouverture au moins
+  const ov = { code: "Z26", at: ny("2026-12-14 10:00"), n: 1, sw: null };
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 10:00"), ov).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 17:59"), ov).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 18:00"), ov).code, "H27"); // pas relue depuis : basculée au plus tôt à l'ouverture suivante
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-10 06:14"), ov).start, ny("2026-09-13 18:00")); // l'entrée dans Z26 reste celle du calendrier
+  // bascule vue par l'app : Z26 lu lundi 12:00, H27 lu lundi 19:00 -> bascule à l'ouverture de lundi 18:00
+  let tr = C.trackActive(null, { active: { NQ: "Z26" }, n: { NQ: 1 } }, ny("2026-12-14 12:00"));
+  tr = C.trackActive(tr, { active: { NQ: "H27" }, n: { NQ: 1 } }, ny("2026-12-14 19:00"));
+  assert.deepStrictEqual(tr.NQ.sw, { from: "Z26", to: "H27", t: ny("2026-12-14 18:00") });
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 17:59"), tr.NQ).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 18:00"), tr.NQ).code, "H27");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 17:59"), tr.NQ).end, ny("2026-12-14 18:00"));
+  tr = C.trackActive(tr, { active: { NQ: "H27" }, n: { NQ: 1 } }, ny("2026-12-15 09:00")); assert.deepStrictEqual(tr.NQ.sw, { from: "Z26", to: "H27", t: ny("2026-12-14 18:00") }); // gardée
+  // TopstepX passé sur H27 avant le calendrier (vu jeudi 12:00 sur Z26, vendredi 10:00 sur H27) : bascule le jeudi 18:00
+  let t2 = C.trackActive({}, { active: { ES: "Z26" }, n: { ES: 1 } }, ny("2026-12-10 12:00"));
+  t2 = C.trackActive(t2, { active: { ES: "H27" }, n: { ES: 1 } }, ny("2026-12-11 10:00"));
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-10 17:59"), t2.ES).code, "Z26"); assert.strictEqual(C.contractAt("idx", ny("2026-12-10 18:00"), t2.ES).code, "H27");
+  // jamais vu l'ancien : dernière ouverture si TopstepX est en avance sur le calendrier, sinon le calendrier
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-11 09:00"), { code: "H27", at: ny("2026-12-11 10:00"), n: 1 }).start, ny("2026-12-10 18:00"));
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-15 09:00"), { code: "H27", at: ny("2026-12-15 10:00"), n: 1 }).start, ny("2026-12-13 18:00"));
+  // liste ambiguë (deux contrats actifs) ou incohérente : calendrier
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 10:00"), { code: "Z26", at: ny("2026-12-14 10:00"), n: 2 }).code, "H27");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-14 10:00"), { code: "U26", at: ny("2026-12-14 10:00"), n: 1 }).code, "H27");
+  assert.strictEqual(C.trackActive({ NQ: { code: "Z26", at: 1, n: 1 } }, { active: { NQ: "H27" }, n: { NQ: 2 } }, ny("2026-12-14 19:00")).NQ.sw, null);
 });
 
 test("contractAt (taux) : bascule 7 jours avant le mois du contrat", () => {
@@ -50,7 +95,8 @@ test("parseList : codes des produits et contrat actif, forme tolérée", () => {
   ] });
   assert.deepStrictEqual(L.codes, { ES: "EP", GC: "GCE", CL: "CLE", MGC: "MGC" });
   assert.deepStrictEqual(L.active, { ES: "Z26", GC: "G27", MGC: "G27" }); // deux contrats actifs : le plus proche de l'échéance
-  assert.deepStrictEqual(C.parseList(null), { codes: {}, active: {} });
+  assert.deepStrictEqual(L.n, { ES: 2, GC: 1, MGC: 1 }); // v1.157.0 : deux contrats actifs = bascule de TopstepX non suivie (calendrier)
+  assert.deepStrictEqual(C.parseList(null), { codes: {}, active: {}, n: {} });
   assert.deepStrictEqual(C.parseList([{ contractId: "CON.F.US.ENQ.Z26", productName: "/NQ", active: true }]).active, { NQ: "Z26" });
 });
 
@@ -60,8 +106,20 @@ test("plan : ES sur une semaine = un seul contrat", () => {
 });
 
 test("plan : à cheval sur le rollover = deux contrats, sans recouvrement", () => {
-  const now = ny("2026-12-11 12:00"), a = ny("2026-12-07 18:00"), r = ny("2026-12-09 18:00");
+  const now = ny("2026-12-15 12:00"), a = ny("2026-12-10 18:00"), r = ny("2026-12-13 18:00");
   assert.deepStrictEqual(C.plan("NQ", a, now, now).map((s) => [s.sym, s.from, s.to]), [["CON.F.US.ENQ.Z26", a, r - 1], ["CON.F.US.ENQ.H27", r, now]]);
+});
+
+test("v1.157.0 : plan suit le contrat actif de TopstepX (encore Z26 après la date du CME, puis bascule vue à l'ouverture de lundi)", () => {
+  const a = ny("2026-12-10 18:00"), mon = ny("2026-12-14 10:00");
+  const still = { codes: { NQ: "ENQ" }, active: { NQ: "Z26" }, n: { NQ: 1 } };
+  assert.deepStrictEqual(C.plan("NQ", a, mon, mon, still).map((s) => [s.sym, s.from, s.to]), [["CON.F.US.ENQ.Z26", a, mon]]); // pas de H27 tant que TopstepX est sur Z26
+  let tr = C.trackActive(null, still, ny("2026-12-14 12:00")); tr = C.trackActive(tr, { active: { NQ: "H27" }, n: { NQ: 1 } }, ny("2026-12-14 19:00"));
+  const now = ny("2026-12-15 09:00"), sw = ny("2026-12-14 18:00");
+  assert.deepStrictEqual(C.plan("NQ", a, now, now, { codes: { NQ: "ENQ" }, active: { NQ: "H27" }, n: { NQ: 1 }, track: tr }).map((s) => [s.sym, s.from, s.to]),
+    [["CON.F.US.ENQ.Z26", a, sw - 1], ["CON.F.US.ENQ.H27", sw, now]]);
+  const two = { codes: { NQ: "ENQ" }, active: { NQ: "Z26" }, n: { NQ: 2 } }; // liste ambiguë : calendrier
+  assert.deepStrictEqual(C.plan("NQ", a, mon, mon, two).map((s) => s.sym), ["CON.F.US.ENQ.Z26", "CON.F.US.ENQ.H27"]);
 });
 
 test("plan : au-delà d'un an, le produit en continu", () => {
@@ -112,7 +170,7 @@ test("createFetcher : ES pendant le rollover = bougies de ESZ26 seulement (plus 
 });
 
 test("createFetcher : deux contrats autour de la bascule, les plus récentes d'abord dans la limite demandée", async () => {
-  const now = ny("2026-12-10 10:00"), r = ny("2026-12-09 18:00"), from = ny("2026-12-08 18:00");
+  const now = ny("2026-12-14 10:00"), r = ny("2026-12-13 18:00"), from = ny("2026-12-11 12:00");
   const api = fakeApi((sym, a, b) => sym === "CON.F.US.EP.Z26" ? series(a, b, 7230) : sym === "CON.F.US.EP.H27" ? series(a, b, 7297) : 500);
   const bars = C.createFetcher({ fetchFn: api.fetchFn, now: () => now });
   const all = await bars("tok", "ES", "1", from, now, 25000);
@@ -169,8 +227,9 @@ test("createListCache : liste lente = pas d'attente au-delà de waitMs, réponse
   const t0 = Date.now(); assert.strictEqual(await list("tok"), null); assert.ok(Date.now() - t0 < 500); // la liste n'est pas arrivée : on continue sans
   assert.strictEqual(await list("tok"), null); assert.strictEqual(calls, 1); // une seule demande en cours
   release(); await new Promise((r) => setTimeout(r, 10));
-  assert.deepStrictEqual(await list("tok"), { codes: { GC: "GCE" }, active: { GC: "G27" } });
-  now += 3600e3; await list("tok"); assert.strictEqual(calls, 1); // gardée 6 h
+  const got = await list("tok"); assert.deepStrictEqual([got.codes, got.active, got.n], [{ GC: "GCE" }, { GC: "G27" }, { GC: 1 }]);
+  assert.deepStrictEqual(got.track.GC, { code: "G27", at: 0, n: 1, sw: null }); // v1.157.0 : suivi du contrat actif
+  now += 3600e3; await list("tok"); assert.strictEqual(calls, 1); // gardée 2 h
   const bad = C.createListCache({ fetchFn: async () => { calls++; throw new Error("réseau"); }, waitMs: 20, clock: () => now });
   assert.strictEqual(await bad("tok"), null); const c0 = calls;
   await bad("tok"); assert.strictEqual(calls, c0); // pas de nouvel essai tout de suite
@@ -219,4 +278,18 @@ test("force : un contrat précis sur toute la plage (écart au rollover), sans r
   const refused = C.createFetcher({ fetchFn: fakeApi(() => 400).fetchFn, now: () => now });
   await assert.rejects(() => refused("tok", "NQ", "1", r - 3600, r, 50, "H27"), /HTTP 400/); // pas de repli sur /NQ
   await assert.rejects(() => bars("tok", "NQ", "1", r - 3600, r, 50, "Q2"), /contrat inconnu/);
+});
+
+test("v1.157.0 : createListCache relue à chaque nouvelle séance, suivi gardé dans le fichier (store) d'un lancement à l'autre", async () => {
+  let now = ny("2026-12-14 12:00") * 1000, code = "Z26", calls = 0, saved = null;
+  const fetchFn = async () => { calls++; return { ok: true, json: async () => [{ contractId: `CON.F.US.ENQ.${code}`, productName: "/NQ", active: true }] }; };
+  const store = { get: () => saved, set: (o) => { saved = JSON.parse(JSON.stringify(o)); } };
+  const list = C.createListCache({ fetchFn, waitMs: 50, clock: () => now, store });
+  await list("tok"); await new Promise((r) => setTimeout(r, 5)); assert.strictEqual((await list("tok")).track.NQ.code, "Z26"); assert.strictEqual(calls, 1);
+  now = ny("2026-12-14 13:30") * 1000; await list("tok"); assert.strictEqual(calls, 1); // même séance, moins de 2 h
+  code = "H27"; now = ny("2026-12-14 18:01") * 1000; await list("tok"); await new Promise((r) => setTimeout(r, 5)); // nouvelle séance : relue tout de suite
+  const d = await list("tok"); assert.strictEqual(calls, 2); assert.deepStrictEqual(d.track.NQ.sw, { from: "Z26", to: "H27", t: ny("2026-12-14 18:00") });
+  assert.deepStrictEqual(saved.NQ.sw, d.track.NQ.sw); // écrit dans le fichier
+  const again = C.createListCache({ fetchFn, waitMs: 50, clock: () => now, store }); await again("tok"); await new Promise((r) => setTimeout(r, 5));
+  assert.deepStrictEqual((await again("tok")).track.NQ.sw, { from: "Z26", to: "H27", t: ny("2026-12-14 18:00") }); // relancée : bascule retrouvée
 });

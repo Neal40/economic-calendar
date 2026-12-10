@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld("desktop", {
   storeGet: () => ipcRenderer.invoke("store:get"),
   storeSet: (d) => ipcRenderer.invoke("store:set", d),
   grBars: (sym, res, from, to, countback, cc) => ipcRenderer.invoke("gr:bars", sym, res, from, to, countback, cc),
+  grTsxAct: () => ipcRenderer.invoke("gr:tsxact"),
   tvdSearch: (q) => ipcRenderer.invoke("tvd:search", q), // v1.109 : données TradingView (recherche, historique, direct)
   tvdCandles: (o) => ipcRenderer.invoke("tvd:candles", o),
   tvdLive: (o) => ipcRenderer.invoke("tvd:live", o),

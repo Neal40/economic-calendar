@@ -14885,17 +14885,82 @@ function ctList() { const out = new Set(), t = NOW();
     [-3, 0, 3].forEach((dm) => { const k = mi + dm, sy = ctSym(s0, ((k % 12) + 12) % 12, y + Math.floor(k / 12)); if (sy) out.add(sy); }); });
   Object.keys(DRAW).forEach((k) => { if (k.startsWith("TV:") && tvContract(k.slice(3)) && (DRAW[k] || []).length) out.add(k); });
   return [...out]; }
-function thirdFriday(y, m) { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return Date.UTC(y, m, 1 + ((5 - wd + 7) % 7) + 14) / 1000; }
-/* v1.150.0 : bascule = ouverture de la séance du jour de roll (18:00 New York la veille), même calendrier que desktop/contracts.js
-   (qui choisit le contrat des bougies demandées à TopstepX) : indices et devises = jeudi 8 jours avant le 3e vendredi ; taux = 7 jours avant le mois du contrat */
-const TSY = new Set(["ZB", "UB", "ZN", "ZF", "ZT"]);
-const rollAt = (tsy, yy, mm) => { const d = tsy ? Date.UTC(yy, mm, 1) / 1000 - 7 * 86400 : thirdFriday(yy, mm) - 8 * 86400; return nyTime(new Date((d - 86400) * 1000).toISOString().slice(0, 10), 18, 0); };
-function frontInfo(spec, t = NOW()) { // contrat en cours (trimestriel : mars / juin / sept. / déc.)
+/* rollCal:start — v1.157.0 : calendrier des contrats trimestriels et bascule réelle de TopstepX. Même logique que desktop/contracts.js
+   (CAL, rollTime, exitOf, contractAt), comparée par tools/check.js. Indices américains : roll du CME le LUNDI avant le 3e vendredi (cmegroup.com,
+   Equity Index Roll Dates ; avant : jeudi 8 jours avant, 4 jours trop tôt) ; Nikkei : lundi avant le 2e vendredi ; devises : jeudi 8 jours avant le
+   3e vendredi (inchangé) ; taux : 7 jours avant le mois du contrat. Bascule à l'ouverture de la séance (18:00 New York la veille). TopstepX bascule avec
+   son propre algorithme pendant la pause de 17:00 : ov = ce que dit sa liste des contrats ({ code, at, n, sw }, voir exitOf). */
+const rollCal = (() => {
+  const MC = "FGHJKMNQUVXZ", DAY = 86400;
+  const CAL = { ES: "idx", NQ: "idx", MES: "idx", MNQ: "idx", YM: "idx", MYM: "idx", RTY: "idx", M2K: "idx", NKD: "nk",
+    "6E": "fx", M6E: "fx", "6B": "fx", "6J": "fx", "6A": "fx", "6C": "fx", "6S": "fx", "6N": "fx", "6M": "fx", ZB: "tsy", UB: "tsy", ZN: "tsy", ZF: "tsy", ZT: "tsy" };
+  const calOf = (root) => CAL[root] || "fx"; // autre trimestriel : règle d'avant
+  const hFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" });
+  const dFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  const nyUtc = (y, m, d, hh) => { const est = Date.UTC(y, m, d, hh + 5) / 1000; return +hFmt.format(new Date(est * 1000)) === hh ? est : est - 3600; };
+  const nthFri = (y, m, n) => { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return 1 + ((5 - wd + 7) % 7) + 7 * (n - 1); };
+  function rollDay(cal, y, qm) {
+    const day = cal === "nk" ? nthFri(y, qm, 2) - 4 : cal === "fx" ? nthFri(y, qm, 3) - 8 : nthFri(y, qm, 3) - 4;
+    const d = cal === "tsy" ? new Date(Date.UTC(y, qm, 1) - 7 * DAY * 1000) : new Date(Date.UTC(y, qm, day)); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
+  }
+  function rollTime(cal, y, qm) { const [a, b, c] = rollDay(cal, y, qm), p = new Date(Date.UTC(a, b, c) - DAY * 1000); return nyUtc(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate(), 18); }
+  function openNear(t, dir) { // ouvertures du CME : 18:00 New York, du dimanche au jeudi
+    const [y, m, d] = dFmt.format(new Date(t * 1000)).split("-").map(Number);
+    for (let k = 0; k < 9; k++) { const dt = new Date(Date.UTC(y, m - 1, d + (dir > 0 ? k : -k))), wd = dt.getUTCDay(); if (wd === 5 || wd === 6) continue;
+      const o = nyUtc(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), 18); if (dir > 0 ? o > t : o <= t) return o; }
+    return t;
+  }
+  const lastOpen = (t) => openNear(t, -1), nextOpen = (t) => openNear(t, 1);
+  const qYm = (q) => [Math.floor(q / 4), (((q % 4) + 4) % 4) * 3 + 2], qCode = (q) => { const [y, qm] = qYm(q); return MC[qm] + String(y).slice(-2); };
+  const qOfCode = (c) => { const m = /^([HMUZ])(\d{2})$/.exec(String(c || "")); return m ? (2000 + +m[2]) * 4 + (MC.indexOf(m[1]) - 2) / 3 : null; };
+  function calQ(cal, t) { const d = new Date(t * 1000); let q = d.getUTCFullYear() * 4 + Math.floor(d.getUTCMonth() / 3) - 1;
+    for (let k = 0; k < 8; k++, q++) { const [y, qm] = qYm(q); if (t < rollTime(cal, y, qm)) return q; } return null; }
+  function exitOf(cal, q, ov) {
+    const [y, qm] = qYm(q), base = rollTime(cal, y, qm);
+    if (!ov || (ov.n || 1) !== 1 || !(ov.at > 0)) return base;
+    const A = qOfCode(ov.code), c0 = calQ(cal, ov.at); if (A == null || c0 == null || Math.abs(A - c0) > 1) return base;
+    if (q === A - 1) return ov.sw && ov.sw.to === ov.code && ov.sw.t > 0 ? ov.sw.t : Math.min(base, lastOpen(ov.at));
+    if (q === A && base <= ov.at) return Math.max(base, nextOpen(ov.at));
+    return base;
+  }
+  /** contrat en cours à t pour une racine : { code: "Z26", q, start, end, calEnd (date du calendrier), late (TopstepX encore dessus après le calendrier), exp } */
+  function frontAt(root, t, ov) {
+    const cal = calOf(root), c = calQ(cal, t); if (c == null) return null;
+    for (let q = c - 1; q <= c + 2; q++) { const start = exitOf(cal, q - 1, ov), end = exitOf(cal, q, ov);
+      if (t >= start && t < end) { const [y, qm] = qYm(q), calEnd = rollTime(cal, y, qm);
+        return { code: qCode(q), q, start, end, calEnd, late: end > calEnd && !!ov && ov.code === qCode(q), exp: Date.UTC(y, qm, nthFri(y, qm, cal === "nk" ? 2 : 3)) / 1000 }; } }
+    return null;
+  }
+  return { CAL, calOf, rollTime, calQ, exitOf, frontAt, lastOpen, nextOpen, qCode, qOfCode };
+})();
+/* rollCal:end */
+/* v1.157.0 : contrat actif de chaque produit chez TopstepX (gr:tsxact = liste des contrats suivie par desktop/contracts.js), gardé dans gr-tsxact
+   pour le lancement suivant : { at (ms), track: { NQ: { code: "Z26", at, n, sw } } } ; relu à chaque nouvelle séance et toutes les 15 min */
+let TSXACT = LS.get("gr-tsxact", null), tsxActBusy = false, tsxActTry = 0;
+const tsxOv = (root) => { const T = (TSXACT && TSXACT.track) || {}; return T[root] || T[UND[root]] || null; };
+function frontInfo(spec, t = NOW()) { // contrat en cours (trimestriel : mars / juin / sept. / déc.) ; v1.157.0 : suit la bascule réelle de TopstepX quand sa liste est connue
   if (!spec.q) return { code: spec.s + "1!", roll: null };
-  const tsy = TSY.has(spec.s), d = new Date(t * 1000); let y = d.getUTCFullYear(), m = d.getUTCMonth();
-  for (let k = 0; k < 6; k++) { const qm = Math.floor(m / 3) * 3 + 2, yy = y + Math.floor(qm / 12), mm = qm % 12, roll = rollAt(tsy, yy, mm);
-    if (t < roll) return { code: spec.s + MCODE[mm] + String(yy).slice(-2), roll, exp: thirdFriday(yy, mm) }; m = qm + 1; if (m > 11) { m -= 12; y++; } }
-  return { code: spec.s + "1!", roll: null };
+  const ov = tsxOv(spec.s), f = rollCal.frontAt(spec.s, t, ov); if (!f) return { code: spec.s + "1!", roll: null };
+  return { code: spec.s + f.code, roll: isFinite(f.end) ? f.end : null, calRoll: f.calEnd, late: f.late, tsx: !!ov, exp: f.exp };
+}
+/** v1.157.0 : relit le contrat actif de TopstepX (une demande à la fois, au plus une par minute) : à chaque nouvelle séance (TopstepX bascule pendant
+ *  la pause de 17:00) et toutes les 15 min. Un changement met à jour les libellés (NQZ26 / NQH27), le panneau Détails et le contrôle du rollover. */
+function tsxActLoad(force) {
+  if (!HAS_TSX || !D.grTsxAct || tsxActBusy) return; const now = Date.now();
+  const stale = !TSXACT || now - (TSXACT.at || 0) > 15 * 60e3 || rollCal.lastOpen(NOW()) > (TSXACT.list || 0);
+  if (!stale && !force) return; if (now - tsxActTry < 60e3 && !force) return;
+  tsxActBusy = true; tsxActTry = now;
+  const sig = (T) => JSON.stringify(Object.keys(T || {}).sort().map((k) => [k, T[k].code, T[k].n, T[k].sw && T[k].sw.t]));
+  Promise.resolve().then(() => D.grTsxAct()).then((r) => {
+    if (!r || !r.ok || !r.track) return; const before = sig(TSXACT && TSXACT.track);
+    TSXACT = { at: Date.now(), list: Math.max(0, ...Object.values(r.track).map((v) => +v.at || 0)), track: r.track }; LS.set("gr-tsxact", TSXACT);
+    if (sig(r.track) !== before) tsxActChanged();
+  }).catch(() => { /* hors ligne : calendrier */ }).finally(() => { tsxActBusy = false; });
+}
+function tsxActChanged() {
+  try { refreshHeader(); } catch (e) { /* */ }
+  CELLS.forEach((c) => { try { c.legend(); rollCheck(c); } catch (e) { /* */ } });
+  if (STATE.panel === "det") try { renderDet(); } catch (e) { /* */ }
 }
 const symCode = (s) => { const sp = SYM(s); return sp.src === "tsx" ? frontInfo(sp).code : sp.src === "csv" ? s.slice(4) : sp.src === "tv" ? sp.tv.split(":").pop() : s; };
 
@@ -15346,7 +15411,7 @@ let idleBusy = false;
 const liveMs = (f) => { const s = ivSec(f.iv), base = +(PREF().poll || 1000), back = f.fails ? Math.min(60000, 2000 * 2 ** (f.fails - 1)) : 0; return back + (f.spec.src === "ff" ? Math.max(5000, base) : f.spec.src === "tv" ? Math.max(1500, base) : s >= 86400 ? Math.max(3000, base) : base); };
 let liveTimer = null;
 function liveLoop() { // direct : chaque flux affiché est relu à son rythme (1 s par défaut pour TopstepX)
-  clearTimeout(liveTimer);
+  clearTimeout(liveTimer); tsxActLoad(false); // v1.157.0 : contrat actif de TopstepX (bascule réelle au rollover)
   const vis = document.getElementById("v-graphique"), on = vis && vis.classList.contains("on") && !document.hidden && STATE.mode !== "tv";
   const L = on && !RP.on ? leads() : null, covered = (f) => shareOk(L && L.get(f.sym), f); // v1.141.0 : grandes unités suivies par la plus petite affichée
   if (on && !RP.on) for (const f of FEEDS.values()) if (f.subs.size && f.spec.src !== "csv" && f.err !== "login" && Date.now() - f.lastPoll >= (covered(f) ? Math.max(5000, liveMs(f)) : liveMs(f))) f.poll();
@@ -18667,15 +18732,23 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
   const ctRows = () => { const L = (DRAW[undOf(s)] || []).filter((d) => d.bk), by = new Map(); L.forEach((d) => { const x = by.get(d.bk.u) || { n: 0, at: 0, v: 0 }; x.n++; if (c.syncOk(d)) x.v++; x.at = Math.max(x.at, d.bk.at || 0); by.set(d.bk.u, x); });
     // v1.156.2 : les copies suivent les mises en page de leurs dessins : combien sont dans celle-ci
     return [...by].map(([u, x]) => row("Copie de secours", `${x.n} dessin${x.n > 1 ? "s" : ""} de ${E(undName(u))} · ${E(when(x.at))}<br><small>${x.v} dans cette mise en page</small>`)).join(""); };
+  // v1.157.0 : prochaine bascule (date du CME, ou en attente de TopstepX) et contrat actif lu dans la liste de TopstepX
+  const rollWhenRow = () => { if (!sp.q) return ""; if (fi.late) return row("Bascule (roll)", `en attente de TopstepX <small>(date du CME : ${E(sessDay(fi.calRoll))})</small>`);
+    return fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : ""; };
+  const tsxActRow = () => { if (!sp.q || !HAS_TSX) return ""; const o = tsxOv(sp.s);
+    if (!o) return row("TopstepX", `<small>liste des contrats pas encore lue : calendrier du CME</small>`);
+    const at = new Date((o.at || 0) * 1000).toLocaleString("fr-FR", { timeZone: "America/New_York", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return row("TopstepX", (o.n || 1) > 1 ? `<small>plusieurs contrats actifs dans sa liste : calendrier du CME</small>` : `${E(sp.s + o.code)} <small>(liste lue ${E(at)})</small>`); };
   const rollRows = () => { if (sp.src !== "tsx" || !sp.q) return ""; const lr = lastRoll(sp), und = undOf(s), rs = (LS.get("gr-rollshift", {}) || {})[und];
+    if (rs && rs.from === fi.code && rs.to !== fi.code) return row("Dessins", `décalés vers ${E(rs.to)} trop tôt (${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))}) <a href="#" data-rollundo="1">Remettre aux prix de ${E(fi.code)}</a>`); // v1.157.0 : bascule faite avant TopstepX
     if (!lr || NOW() - lr.t > 21 * 86400 || !(DRAW[und] || []).length) return "";
-    return rs && rs.t === lr.t ? row("Dessins", `décalés de ${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))} <a href="#" data-rollundo="1">Annuler</a>`) : row("Dessins", `<a href="#" data-rollshift="1">Décaler de l'écart ${E(lr.from)} → ${E(lr.to)}…</a>`); };
+    return rs && (rs.t === lr.t || rs.to === lr.to) ? row("Dessins", `décalés de ${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))} <a href="#" data-rollundo="1">Annuler</a>`) : row("Dessins", `<a href="#" data-rollshift="1">Décaler de l'écart ${E(lr.from)} → ${E(lr.to)}…</a>`); };
   P.innerHTML = ph("Détails", "") + `<div class="gr-det"><div class="gr-dmh"><b>${E(symCode(s))}</b><span>${E(sp.n)}</span></div><div class="gr-dmp big">${fin(last) ? fmtPx(last, sp) : "—"} <em class="${ch >= 0 ? "up" : "dn"}">${fin(ch) ? `${ch >= 0 ? "+" : ""}${fmtPx(ch, sp)} (${(ch / prev * 100).toFixed(2)} %)` : ""}</em></div>
     <div class="gr-dms">${E(sp.x)} · ${E(sp.cat)} · ${marketOpen(sp) ? `<i class="gr-open">● Marché ouvert</i>` : `<i class="gr-closed">● Marché fermé</i>`}</div>
     ${n ? `<div class="gr-dsec">Séance</div>${row("Ouverture", fmtPx(B[n - 1][1], sp))}${row("Plus haut / bas", fmtPx(B[n - 1][2], sp) + " / " + fmtPx(B[n - 1][3], sp))}${row("Clôture précédente", fmtPx(prev, sp))}${B[n - 1][5] ? row("Volume", fmtVol(B[n - 1][5])) : ""}
     <div class="gr-dsec">Plage 52 semaines</div><div class="gr-rng"><span>${fmtPx(lo52, sp)}</span><div><i style="left:${clamp((last - lo52) / ((hi52 - lo52) || 1) * 100, 0, 100)}%"></i></div><span>${fmtPx(hi52, sp)}</span></div>
     <div class="gr-dsec">Performance</div><div class="gr-perf">${[["1S", perf(5)], ["1M", perf(21)], ["3M", perf(63)], ["6M", perf(126)], ["YTD", ytd], ["1A", perf(252)]].map(([k, v]) => `<div class="${v >= 0 ? "up" : "dn"}"><b>${fin(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + " %" : "—"}</b><span>${k}</span></div>`).join("")}</div>` : `<div class="gr-empty">${f.err ? E(f.err === "login" ? "Connexion TopstepX requise" : f.err) : "Chargement des bougies journalières…"}</div>`}
-    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + (fi.roll ? row("Bascule (roll)", sessDay(fi.roll) + " <small>(séance ouverte la veille à 18:00)</small>") : "") + srcRows() + rollRows() + bkRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00")
+    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + rollWhenRow() + tsxActRow() + srcRows() + rollRows() + bkRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00")
       : sp.ct ? row("Contrat", `${E(symCode(s))} · ${E(MOIS[sp.ct.m])} ${sp.ct.y} <small>(${E(sp.ct.tsx)} chez TopstepX)</small>`) + row("Bougies", c.feed && c.feed.ctSrc === "tsx" ? "TopstepX (ce contrat seulement)" : "TradingView") + ctRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv))
       : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : sp.src === "tv" ? "TradingView" : "Fichier CSV importé") + bkRows()}
     ${sp.tv ? `<div class="gr-pfoot"><a href="#" data-tvopen="1">Voir ${E(sp.tv)} sur TradingView</a></div>` : ""}</div>`;
@@ -18701,12 +18774,13 @@ const undName = (und) => { const m = Object.keys(UND).filter((k) => UND[k] === u
 async function rollSpread(sp, r) {
   const key = undOf(sp.s) + "|" + r.t, C = LS.get("gr-rollsp", {}) || {}; if (C[key] && fin(C[key].v)) return C[key];
   if (!HAS_TSX) return null; const cf = r.from.slice(sp.s.length), ct = r.to.slice(sp.s.length);
-  const get = async (cc, a, b) => { const x = await D.grBars(sp.s, "1", a, b, 2000, cc).catch(() => null); return x && x.ok ? cleanBars(x.data || []) : []; };
-  for (const [a, b] of [[r.t - 3 * 3600, r.t - 1], [r.t - 27 * 3600, r.t - 1]]) { // les 2 heures avant la pause de 17:00, sinon la séance entière
-    const [A, B] = await Promise.all([get(cf, a, b), get(ct, a, b)]), m = new Map(A.map((x) => [x[0], x[4]])), d = [];
-    B.forEach((x) => { const o = m.get(x[0]); if (fin(o)) d.push(x[4] - o); });
-    if (d.length >= 10) { d.sort((p, q) => p - q); const med = d.length % 2 ? d[d.length >> 1] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2, tk = sp.tick || 0.25;
-      const o = { v: Math.round(med / tk) * tk, n: d.length, a, b, at: NOW() }; C[key] = o; LS.set("gr-rollsp", C); return o; } }
+  // v1.157.0 : les dernières minutes où les deux contrats s'échangeaient avant la bascule, même s'il y a un week-end entre les deux (bascule du dimanche 18:00)
+  const get = async (cc) => { const x = await D.grBars(sp.s, "1", r.t - 4 * 86400, r.t - 1, 1500, cc).catch(() => null); return x && x.ok ? cleanBars(x.data || []) : []; };
+  const [A, B] = await Promise.all([get(cf), get(ct)]), m = new Map(A.map((x) => [x[0], x[4]])), all = [];
+  B.forEach((x) => { const o = m.get(x[0]); if (fin(o)) all.push([x[0], x[4] - o]); });
+  const w = all.slice(-180); // 3 heures d'échanges au plus
+  if (w.length >= 10) { const d = w.map((x) => x[1]).sort((p, q) => p - q), med = d.length % 2 ? d[d.length >> 1] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2, tk = sp.tick || 0.25;
+    const o = { v: Math.round(med / tk) * tk, n: d.length, a: w[0][0], b: w[w.length - 1][0], at: NOW() }; C[key] = o; LS.set("gr-rollsp", C); return o; }
   return null;
 }
 function rollApply(und, S, ids, r) { snap(); const set = new Set(ids); let n = 0;
@@ -18766,13 +18840,13 @@ function ctBackups(und) { const out = []; Object.keys(DRAW).forEach((k) => { if 
 function ctAutoBackup(sp, und) {
   const r = lastRoll(sp); if (!r || NOW() - r.t > 14 * 86400) return null; const K = LS.get("gr-ctbkroll", {}) || {}; if (K[und] === r.t) return null;
   K[und] = r.t; LS.set("gr-ctbkroll", K); if (!(DRAW[und] || []).some((d) => !d.bk)) return null;
-  const rs = (LS.get("gr-rollshift", {}) || {})[und], x = ctBackup(und, r.from.slice(sp.s.length), { before: r.t, unshift: rs && rs.t === r.t ? rs : null });
+  const rs = (LS.get("gr-rollshift", {}) || {})[und], x = ctBackup(und, r.from.slice(sp.s.length), { before: r.t, unshift: rs && (rs.t === r.t || (rs.to === r.to && rs.from === r.from)) ? rs : null });
   if (x && x.n) toast(`Copie de secours : ${x.n > 1 ? `tes ${x.n} dessins` : "ton dessin"} de ${undName(und)} aux prix de ${r.from} ${x.n > 1 ? "sont gardés" : "est gardé"} sur ${symCode(x.key)} (recherche de symbole › Contrats)`);
   return x;
 }
 function rollDlg(c, auto, done) {
   const sp = c && c.spec, r = sp && sp.src === "tsx" ? lastRoll(sp) : null; if (!r) { if (done) done(); return; }
-  const und = undOf(c.st.sym), L = (DRAW[und] || []).filter((d) => !d.at || d.at < r.t * 1000), lev = L.filter(rollLevel), nm = undName(und), tk = sp.tick || 0.25, rs = (LS.get("gr-rollshift", {}) || {})[und]; // v1.155.0 : dessins d'avant la bascule seulement (ceux tracés après sont déjà aux prix du nouveau contrat)
+  const und = undOf(c.st.sym), L = (DRAW[und] || []).filter((d) => !d.at || d.at < r.t * 1000), lev = L.filter(rollLevel), nm = undName(und), tk = sp.tick || 0.25, rs0 = (LS.get("gr-rollshift", {}) || {})[und], rs = rs0 && (rs0.t === r.t || (rs0.to === r.to && rs0.from === r.from)) ? Object.assign({}, rs0, { t: r.t }) : rs0; // v1.157.0 : déjà décalés vers ce contrat (bascule datée autrement) = déjà faits // v1.155.0 : dessins d'avant la bascule seulement (ceux tracés après sont déjà aux prix du nouveau contrat)
   const day = new Date((r.t + 86400) * 1000).toLocaleDateString("fr-FR", { timeZone: "America/New_York", weekday: "long", day: "numeric", month: "long" });
   const body = `<div class="gr-rsd"><p>${auto ? `Depuis l'ouverture de la séance du ${E(day)} (la veille à 18:00, heure de New York), ${E(sp.s)} est sur <b>${E(r.to)}</b>.` : `Dernière bascule : <b>${E(r.from)} → ${E(r.to)}</b>, à l'ouverture de la séance du ${E(day)} (la veille à 18:00, heure de New York).`}
     Tes dessins de ${E(nm)} sont tous gardés : l'app les range par actif, pas par contrat.</p>
@@ -18798,25 +18872,42 @@ let ROLLSEEN = null;
 function rollCheck(c) {
   const sp = c && c.spec; if (!sp || sp.src !== "tsx" || !sp.q || !c.DB || !c.DB.length) return;
   const und = undOf(c.st.sym), cur = frontInfo(sp).code.slice(sp.s.length); if (!ROLLSEEN) ROLLSEEN = LS.get("gr-rollseen", {}) || {};
+  if (!ROLLON && rollEarly(sp, und)) return; // v1.157.0 : dessins décalés vers un contrat qui n'est pas encore celui de TopstepX
   ctAutoBackup(sp, und); // v1.155.0 : copie de secours sur l'ancien contrat, avant la fenêtre de décalage (aussi si la v1.152 a déjà montré la fenêtre)
   const prev = ROLLSEEN[und]; if (prev === cur) return; ROLLSEEN[und] = cur; LS.set("gr-rollseen", ROLLSEEN);
   const r = lastRoll(sp); if (!r || NOW() - r.t > 14 * 86400 || (prev == null && NOW() - r.t > 3 * 86400)) return; // bascule récente seulement (app mise à jour après la bascule : 3 jours)
   if (!(DRAW[und] || []).some((d) => !d.at || d.at < r.t * 1000)) return; // aucun dessin d'avant la bascule
-  const rs = (LS.get("gr-rollshift", {}) || {})[und]; if (rs && rs.t === r.t) return;
+  const rs = (LS.get("gr-rollshift", {}) || {})[und]; if (rs && (rs.t === r.t || (rs.to === r.to && rs.from === r.from))) return; // v1.157.0 : déjà décalés vers ce contrat
   ROLLQ.push(c); setTimeout(rollNext, 600);
+}
+/** v1.157.0 : bascule faite trop tôt (ancienne règle du jeudi 8 jours avant l'échéance, ou avant TopstepX) : dessins décalés vers un contrat qui n'est pas
+ *  encore le contrat en cours -> proposer de les remettre aux prix du contrat en cours, une fois par décalage (gr-rollearly) */
+function rollEarly(sp, und) {
+  const rs = (LS.get("gr-rollshift", {}) || {})[und], cur = frontInfo(sp).code; if (!rs || rs.from !== cur || rs.to === cur) return false;
+  const A = LS.get("gr-rollearly", {}) || {}; if (A[und] === rs.t) return false; A[und] = rs.t; LS.set("gr-rollearly", A);
+  const nm = undName(und), n = (rs.ids || []).length, day = new Date((rs.t + 86400) * 1000).toLocaleDateString("fr-FR", { timeZone: "America/New_York", weekday: "long", day: "numeric", month: "long" });
+  ROLLON = true;
+  dlg(`${sp.s} est encore sur ${cur}`, `<div class="gr-rsd"><p>Pour la séance du ${E(day)}, l'app est passée sur <b>${E(rs.to)}</b> trop tôt (ancienne date de roll du CME) et ${n > 1 ? `${n} dessins` : "un dessin"} de ${E(nm)} ${n > 1 ? "ont été décalés" : "a été décalé"} de ${rs.S > 0 ? "+" : ""}${E(fmtPx(rs.S, sp))}.</p>
+    <p>TopstepX est encore sur <b>${E(cur)}</b> : ${n > 1 ? "ces dessins ne collent plus" : "ce dessin ne colle plus"} aux bougies. L'app te proposera de nouveau le décalage le jour de la vraie bascule.</p></div>`,
+    { w: 500, ok: `Remettre aux prix de ${cur}`, cancelTxt: "Laisser décalés", cls: "gr-dset", onCancel: () => { ROLLON = false; setTimeout(rollNext, 300); },
+      onOk: () => { const k = rollUndo(und); toast(`${k} dessin${k > 1 ? "s" : ""} de ${nm} remis aux prix de ${cur} (Ctrl+Z pour annuler)`); if (STATE.panel === "det") renderDet(); ROLLON = false; setTimeout(rollNext, 300); } });
+  return true;
 }
 const ROLLQ = []; let ROLLON = false; // plusieurs actifs à la même bascule (NQ, ES…) : une fenêtre à la fois
 function rollNext() { if (ROLLON) return; const c = ROLLQ.shift(); if (!c) return; if (c.dead) { rollNext(); return; } ROLLON = true; rollDlg(c, true, () => { ROLLON = false; setTimeout(rollNext, 300); }); }
 // v1.150.0 : jour de séance d'une heure (une séance commence la veille à 18:00, heure de New York)
 const sessDay = (t) => new Date(sessDate(t) + "T12:00:00Z").toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
 /* v1.150.0 : explication des contrats et du rollover (panneau Détails, lien « Pourquoi ? ») */
+const rollRule = (root) => { const cal = rollCal.calOf(root); // v1.157.0 : règle du calendrier par produit
+  return cal === "tsy" ? "Taux : une semaine avant le mois du contrat" : cal === "nk" ? "Nikkei : le lundi avant le 2e vendredi du mois du contrat (date de roll du CME)"
+    : cal === "fx" ? "Devises : le jeudi 8 jours avant le 3e vendredi du mois du contrat" : "Indices : le lundi de la semaine d'échéance (3e vendredi de mars, juin, septembre et décembre), la date de roll du CME"; };
 function rollHelp(sp, fi) {
   const q = sp.q, ex = q ? fi.code : sp.s + "Z26", nx = q && fi.roll ? frontInfo(sp, fi.roll + 60).code : null;
   const MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   dlg("Contrats et rollover", `<div class="pe-help gr-rollhelp">
   <p>Un contrat à terme a une échéance : <b>${E(ex)}</b> = ${E(sp.n)}, ${q ? `contrat de ${E(MONTHS_FR[MCODE.indexOf(fi.code.slice(-3, -2))] || "")} 20${E(fi.code.slice(-2))}` : "contrat d'un mois donné"}. Avant l'échéance, le marché passe au contrat suivant : c'est le <b>rollover</b>.</p>
   <p><b>Ce que fait l'app.</b> Comme le graphique de TopstepX, elle demande les bougies d'<b>un seul contrat à la fois</b>${nx ? ` : ${E(fi.code)} jusqu'à la bascule, puis ${E(nx)}` : ""}. Avant, elle demandait le produit en continu (« /${E(sp.s)} »). Pendant la semaine du rollover, TopstepX y mélange par moments des bougies des deux contrats : une deuxième série de bougies apparaissait alors à côté de la vraie (sur l'ES, environ 65 points au-dessus).</p>
-  <p><b>Bascule.</b> ${q ? (TSY.has(sp.s) ? "Taux : une semaine avant le mois du contrat" : "Jour de roll du CME : le jeudi 8 jours avant l'échéance (3e vendredi de mars, juin, septembre et décembre)") + ", à l'ouverture de la séance (la veille à 18:00, heure de New York)." + (fi.roll ? ` Prochaine bascule : ${E(sessDay(fi.roll))}.` : "") : "Pour ce produit, l'app suit le contrat actif de TopstepX sur les 7 derniers jours."}</p>
+  <p><b>Bascule.</b> ${q ? rollRule(sp.s) + ", à l'ouverture de la séance (la veille à 18:00, heure de New York). TopstepX bascule, lui, quand son algorithme le décide (volume, intérêt ouvert, échéance), pendant la pause de 17:00 : l'app lit sa liste des contrats et passe au nouveau contrat en même temps que lui." + (fi.late ? ` TopstepX est encore sur ${E(fi.code)} : la bascule se fera à une prochaine ouverture.` : fi.roll ? ` Prochaine bascule : ${E(sessDay(fi.roll))}.` : "") : "Pour ce produit, l'app suit le contrat actif de TopstepX sur les 7 derniers jours."}</p>
   <p><b>Historique.</b> Un contrat par période sur environ un an (ce que TopstepX garde) ; au-delà, le produit en continu. À la bascule, le prix saute de l'écart entre les deux contrats : ce sont des prix bruts, non ajustés, comme sur TopstepX ou ${E(sp.tv || sp.s + "1!")} sur TradingView.</p>
   <p><b>Bougies enregistrées</b> (NQ, ES et leurs micros, Backtesteur) : à la prochaine synchro des données, les 21 derniers jours sont retéléchargés contrat par contrat. En attendant, l'option « Écarter les données douteuses » retire les bougies mêlées.</p>
   <p><a href="https://github.com/Neal40/economic-calendar/blob/main/docs/04-contrats-et-rollover.md" target="_blank" rel="noopener">Documentation complète : contrats et rollover</a></p></div>`, { w: 560, cancel: false });

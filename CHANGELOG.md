@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.157.0] — 2026-12-10
+### Corrigé
+- **Rollover : l'app suit TopstepX.** L'app est passée sur `NQH27` et `ESH27` dès le mercredi 9 décembre à 18:00, alors que TopstepX est encore sur `NQZ26` et `ESZ26`. Elle suivait une ancienne règle du CME (le jeudi 8 jours avant l'échéance). Résultat : des bougies de mars encore peu échangées, avec des trous, et des micros `MNQH27` / `MESH27` refusés par TopstepX qui montraient en fait les prix de décembre.
+  - L'app lit maintenant la **liste des contrats de TopstepX** à chaque nouvelle séance et passe au contrat suivant en même temps que lui : tant que TopstepX est sur `NQZ26`, elle reste sur `NQZ26`.
+  - Sans cette liste (web, TopstepX pas connecté), le calendrier prend la date du CME d'aujourd'hui : le **lundi** de la semaine d'échéance (lundi 14 décembre 2026, séance ouverte le dimanche 13 à 18:00). Nikkei : le lundi avant le 2e vendredi.
+  - Panneau Détails : la ligne **TopstepX** dit le contrat actif lu dans sa liste ; la bascule affiche « en attente de TopstepX » si la date du CME est passée et que TopstepX n'a pas encore basculé.
+- **Dessins décalés trop tôt** : si tes dessins ont été décalés vers `NQH27` le 9 décembre, l'app propose une fois de les remettre aux prix de `NQZ26` (aussi dans le panneau Détails › Dessins). Le jour de la vraie bascule, elle repropose le décalage, sans jamais décaler deux fois.
+- **Écart entre les deux contrats** mesuré sur les dernières minutes où ils s'échangeaient avant la bascule, même avec un week-end entre les deux (bascule du dimanche soir).
+
 ## [1.156.2] — 2026-12-09
 ### Modifié
 - **Copie de secours : chaque dessin reste dans sa mise en page.** Les copies sur `NQZ2026` gardent la synchronisation de leur dessin de NQ (ce graphique, la mise en page, des mises en page choisies ou partout). Tes tracés faits dans la mise en page « Prévisions » n'apparaissent sur `NQZ2026` que dans « Prévisions », plus dans « QMS NQ HTF » ni ailleurs. Avant, toutes les copies apparaissaient dans toutes les mises en page.

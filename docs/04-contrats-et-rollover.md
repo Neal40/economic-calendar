@@ -25,13 +25,13 @@ L'app demande à TopstepX les bougies d'**un seul contrat à la fois**, comme le
 ```mermaid
 timeline
     title ES autour du rollover de décembre 2026 (heure de New York)
-    Jusqu'au mercredi 9 décembre 17h59 : bougies de ESZ26
-    Mercredi 9 décembre 18h00 : bascule (ouverture de la séance du jeudi 10)
+    Jusqu'au dimanche 13 décembre 17h59 : bougies de ESZ26
+    Dimanche 13 décembre 18h00 : bascule du calendrier (ouverture de la séance du lundi 14), ou plus tard si TopstepX est encore sur ESZ26
     Ensuite : bougies de ESH27
 ```
 
 - Le nom affiché sur le graphique (`ESZ26`, puis `ESH27`) change au même moment que les bougies.
-- Le panneau **Détails** du symbole (barre de droite de la page Graphique) donne la date de la prochaine bascule. Son lien **« Pourquoi ? »** résume cette page.
+- Le panneau **Détails** du symbole (barre de droite de la page Graphique) donne la date de la prochaine bascule, ou « en attente de TopstepX », et la ligne **TopstepX** le contrat actif lu dans sa liste. Son lien **« Pourquoi ? »** résume cette page.
 - Depuis la v1.152.0, la ligne **Bougies** du panneau Détails dit ce que TopstepX a vraiment servi : « ESZ26 seulement ✓ », ou **« ⚠ produit en continu /ES »** si TopstepX a refusé le contrat (avec la raison). Dans ce cas, un message s'affiche aussi une fois, au moment où ça arrive : les bougies peuvent alors mêler deux contrats pendant le rollover, comme avant la v1.150.0.
 
 ### Pourquoi ce changement
@@ -42,16 +42,26 @@ Sur l'ES, le contrat de mars cote environ 65 points au-dessus de celui de décem
 
 ## Quand l'app passe au contrat suivant
 
-| Produits | Bascule |
+**Depuis la v1.157.0, l'app suit TopstepX.** TopstepX passe au contrat suivant quand son propre algorithme le décide (volume, intérêt ouvert, échéance), pendant la pause de 17:00 à 18:00, heure de New York, juste avant l'ouverture d'une séance ([aide de TopstepX](https://help.topstepx.com/getting-started/contract-rollover)). L'app lit la liste des contrats de TopstepX à chaque nouvelle séance et passe au contrat suivant en même temps que lui :
+
+- tant que TopstepX est encore sur `NQZ26`, l'app reste sur `NQZ26`, même après la date du CME (le panneau Détails dit alors « en attente de TopstepX ») ;
+- quand la liste montre `NQH27`, la bascule est datée à l'ouverture de séance qui suit la dernière lecture où TopstepX était encore sur `NQZ26`.
+
+Sans la liste de TopstepX (version web, TopstepX pas connecté, liste illisible), l'app suit le calendrier ci-dessous :
+
+| Produits | Bascule du calendrier |
 |---|---|
-| Indices : ES, NQ, YM, RTY, NKD, MES, MNQ, MYM, M2K | jour de roll du CME : le jeudi 8 jours avant l'échéance (3e vendredi de mars, juin, septembre, décembre) |
-| Devises : 6E, 6B, 6J, 6A, 6C, 6S, 6N, 6M, M6E | même règle que les indices |
+| Indices : ES, NQ, YM, RTY, MES, MNQ, MYM, M2K | jour de roll du CME : le **lundi** de la semaine d'échéance, avant le 3e vendredi de mars, juin, septembre et décembre ([CME, Equity Index Roll Dates](https://www.cmegroup.com/trading/equity-index/rolldates.html)) |
+| Nikkei : NKD | lundi avant le 2e vendredi du mois du contrat (même page du CME) |
+| Devises : 6E, 6B, 6J, 6A, 6C, 6S, 6N, 6M, M6E | jeudi 8 jours avant le 3e vendredi du mois du contrat |
 | Taux : ZN, ZB, UB, ZF, ZT | une semaine avant le 1er jour du mois du contrat (l'avis de livraison tombe à la fin du mois précédent) |
 | Or, argent, cuivre, platine, pétrole, gaz, agricoles, viande, crypto | contrat actif de TopstepX, sur les 7 derniers jours |
 
 La bascule se fait **à l'ouverture de la séance** du jour de bascule, c'est-à-dire la veille à 18:00, heure de New York. Une séance n'est donc jamais coupée en deux.
 
-> Exemple : pour l'ES de décembre 2026, l'échéance est le vendredi 18 décembre et le jour de roll le jeudi 10. La séance du jeudi 10 ouvre le mercredi 9 à 18:00 : c'est l'heure de la bascule vers ESH27.
+> Exemple : pour l'ES de décembre 2026, l'échéance est le vendredi 18 décembre et le jour de roll du CME le lundi 14. La séance du lundi 14 ouvre le dimanche 13 à 18:00 : c'est l'heure de la bascule du calendrier vers ESH27. Si TopstepX est encore sur ESZ26 à ce moment-là, l'app attend qu'il bascule.
+
+> Avant la v1.157.0, le calendrier des indices suivait une ancienne règle du CME, le jeudi 8 jours avant l'échéance : l'app est passée sur `NQH27` et `ESH27` dès le mercredi 9 décembre 2026 à 18:00, alors que TopstepX restait sur `NQZ26` et `ESZ26`. Les bougies de mars, encore peu échangées, avaient des trous ; les micros `MNQH27` et `MESH27`, refusés par TopstepX, montraient en fait les prix de décembre. Si tes dessins ont été décalés ce jour-là, l'app propose de les remettre aux prix de `NQZ26` (voir plus bas).
 
 ## L'historique
 
@@ -75,9 +85,11 @@ Les dessins sont rangés **par actif**, jamais par contrat : NQ, MNQ et `NQ1!` d
 
 Mais le nouveau contrat ne cote pas au même prix que l'ancien : sur le NQ, le contrat de mars vaut souvent 150 à 250 points de plus que celui de décembre. Un niveau tracé sur NQZ26 n'est donc plus au même endroit du marché sur NQH27.
 
-- **À la bascule**, la première fois que tu ouvres l'actif, l'app propose de **décaler tes dessins de l'écart** entre les deux contrats. L'écart est mesuré chez TopstepX sur les minutes où les deux contrats s'échangeaient juste avant la bascule ; tu peux le changer.
+- **À la bascule**, la première fois que tu ouvres l'actif, l'app propose de **décaler tes dessins de l'écart** entre les deux contrats. L'écart est mesuré chez TopstepX sur les dernières minutes où les deux contrats s'échangeaient avant la bascule ; tu peux le changer.
 - **Quels dessins** : par défaut les **niveaux encore en cours** (lignes et rayons horizontaux, dessins prolongés vers la droite) ; ou **tous** les dessins de l'actif.
 - **Annuler** : Ctrl+Z, ou panneau Détails › Dessins › **Annuler** (proposé pendant 3 semaines après la bascule). « Plus tard » : le panneau Détails garde le lien **Décaler de l'écart…**
+- **Décalage fait trop tôt** (v1.157.0) : si tes dessins ont été décalés vers `NQH27` alors que TopstepX est encore sur `NQZ26` (cas du 9 décembre 2026, ancienne date du CME), l'app propose une fois de les **remettre aux prix de NQZ26** ; le panneau Détails › Dessins garde le lien. Le jour de la vraie bascule, elle propose de nouveau le décalage. Si tu les laisses décalés, elle ne les décale pas une deuxième fois.
+- **Écart mesuré** : sur les dernières minutes où les deux contrats s'échangeaient avant la bascule (3 heures au plus), même s'il y a un week-end entre les deux (bascule du dimanche soir).
 - Les bougies d'avant la bascule restent aux prix de l'ancien contrat (prix bruts). Un dessin ancien décalé ne colle donc plus à ses bougies, et les indicateurs qui regardent les jours d'avant la bascule (NWOG, NDOG, plus haut / plus bas de la veille…) les calculent avec ces prix pendant les premiers jours : compare-les au graphique du nouveau contrat sur TopstepX avant de t'en servir.
 
 ### Copie de secours sur le contrat (NQZ2026…)
@@ -96,6 +108,9 @@ En plus, l'app garde une **copie de secours** de tes dessins sur le contrat lui-
 - Tu peux aussi dessiner directement sur un contrat : ces dessins-là ne sont jamais touchés par une nouvelle copie.
 
 ## Questions fréquentes
+
+**L'app est passée sur NQH27 alors que TopstepX est encore sur NQZ26.**
+Corrigé en v1.157.0 : mets l'app à jour. L'app suit maintenant la liste des contrats de TopstepX, et son calendrier de secours prend le lundi du CME au lieu du jeudi. Si tes dessins avaient été décalés trop tôt, elle propose de les remettre aux prix de `NQZ26`.
 
 **Pourquoi le graphique fait un saut le jour de la bascule ?**
 Le contrat suivant ne cote pas au même prix (sur l'ES, souvent 50 à 80 points d'écart). L'app montre les vrais prix de chaque contrat, sans ajustement, comme TopstepX.

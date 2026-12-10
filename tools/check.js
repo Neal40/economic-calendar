@@ -783,6 +783,25 @@ try {
 
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
+// v1.157.0 : calendrier des contrats et bascule réelle de TopstepX : index.html (rollCal) = desktop/contracts.js (contractAt), mêmes dates
+try {
+  const RC = new Function(grab("rollCal") + "; return rollCal;")(), CT = require("../desktop/contracts");
+  const nyc = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(s); return CT.nyUtc(+m[1], +m[2] - 1, +m[3], +m[4]) + +m[5] * 60; };
+  const OVS = [null, { code: "Z26", at: nyc("2026-12-14 10:00"), n: 1 }, { code: "H27", at: nyc("2026-12-11 10:00"), n: 1 },
+    { code: "H27", at: nyc("2026-12-15 09:00"), n: 1, sw: { from: "Z26", to: "H27", t: nyc("2026-12-14 18:00") } }, { code: "Z26", at: nyc("2026-12-14 10:00"), n: 2 }];
+  const same = (r, t, ov) => { const a = RC.frontAt(r, t, ov), b = CT.contractAt(CT.CAL[r], t, ov);
+    if (!a || !b || a.code !== b.code || a.start !== b.start || a.end !== b.end) throw new Error(`${r} ${new Date(t * 1000).toISOString()} (${ov ? ov.code + " lu " + new Date(ov.at * 1000).toISOString() : "calendrier"}) : index.html ${a && a.code} ≠ contracts.js ${b && b.code}`); };
+  for (const r of ["NQ", "NKD", "6E", "ZN"]) for (const ov of OVS) for (let t = nyc("2026-01-01 00:00"); t < nyc("2027-12-31 00:00"); t += 11 * 3600 + 13 * 60) same(r, t, ov);
+  for (const ov of OVS) for (let t = nyc("2026-12-04 00:00"); t < nyc("2026-12-21 00:00"); t += 1800) same("NQ", t, ov); // autour de la bascule de décembre 2026
+  const eqc = (label, got, want) => { if (got !== want) throw new Error(`${label} : ${got} au lieu de ${want}`); };
+  eqc("NQ jeudi 10/12/2026 06:14", RC.frontAt("NQ", nyc("2026-12-10 06:14")).code, "Z26");
+  eqc("NQ dimanche 13/12 17:59", RC.frontAt("NQ", nyc("2026-12-13 17:59")).code, "Z26");
+  eqc("NQ dimanche 13/12 18:00 (roll du CME lundi 14)", RC.frontAt("NQ", nyc("2026-12-13 18:00")).code, "H27");
+  eqc("TopstepX encore sur Z26 lundi 12:00", RC.frontAt("NQ", nyc("2026-12-14 12:00"), OVS[1]).code, "Z26");
+  eqc("en attente de TopstepX", RC.frontAt("NQ", nyc("2026-12-14 12:00"), OVS[1]).late, true);
+  eqc("bascule vue lundi 18:00", RC.frontAt("NQ", nyc("2026-12-14 17:59"), OVS[3]).code + RC.frontAt("NQ", nyc("2026-12-14 18:00"), OVS[3]).code, "Z26H27");
+} catch (e) { errors.push("rollCal : " + e.message); }
+
 for (const c of invoked) if (!handled.has(c)) errors.push(`IPC : preload appelle "${c}" sans ipcMain.handle dans main.js`);
 for (const c of handled) if (!invoked.has(c)) errors.push(`IPC : main.js gère "${c}" mais preload.js ne l'expose pas`);
 

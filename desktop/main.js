@@ -113,8 +113,14 @@ async function getToken(interactive) {
 }
 const sfetch = (url, opts) => session.fromPartition(PART).fetch(url, opts);
 /* v1.150.0 : contrats de TopstepX (liste de la plateforme : code du produit dans l'identifiant du contrat, contrat actif),
-   relue au plus toutes les 6 h (10 min après un échec : on garde alors la table et le calendrier de contracts.js) */
-const tsxContractList = contracts.createListCache({ fetchFn: sfetch }); // jamais plus de 4 s d'attente pour les bougies
+   relue au plus toutes les 2 h et à chaque nouvelle séance (10 min après un échec : on garde alors la table et le calendrier de contracts.js).
+   v1.157.0 : suivi du contrat actif (bascule réelle de TopstepX) gardé dans userData/tsx-contracts.json d'un lancement à l'autre */
+const tsxActFile = () => path.join(app.getPath("userData"), "tsx-contracts.json");
+const tsxActStore = {
+  get: () => { try { return JSON.parse(fs.readFileSync(tsxActFile(), "utf8")); } catch (e) { return null; } },
+  set: (o) => { const f = tsxActFile(); fs.writeFileSync(f + ".tmp", JSON.stringify(o)); fs.renameSync(f + ".tmp", f); },
+};
+const tsxContractList = contracts.createListCache({ fetchFn: sfetch, store: tsxActStore }); // jamais plus de 4 s d'attente pour les bougies
 const tsxBars = contracts.createFetcher({ fetchFn: sfetch, list: tsxContractList, log: (m) => console.log("[contrats] " + m) });
 
 async function doSync(interactive) {
@@ -315,6 +321,13 @@ ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback, cc) => {
     const data = await tsxBars(t, sym, res, f, tt, n, cc);
     return { ok: true, data, src: cc ? null : tsxBars.status(sym) };
   } catch (err) { return { ok: false, reason: err.code === "login" ? "login" : String(err.message || err) }; }
+});
+// v1.157.0 : contrat actif de chaque produit chez TopstepX (sa bascule réelle au rollover) pour le libellé et les dessins de la page Graphique
+ipcMain.handle("gr:tsxact", async () => {
+  try {
+    const t = await getToken(false); if (!t) return { ok: false, reason: "login" };
+    const d = await tsxContractList(t); return d && d.track ? { ok: true, track: d.track, at: Date.now() } : { ok: false, reason: "liste des contrats indisponible" };
+  } catch (err) { return { ok: false, reason: String(err.message || err) }; }
 });
 // TradingView.com dans une vue de la fenêtre (session « persist:tradingview » : la connexion reste), placée par la page Graphique sur sa zone
 let tvView = null, tvHost = null;
