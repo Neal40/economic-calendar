@@ -15,6 +15,7 @@ Les news économiques **USD**, en **heure de New York**, pour préparer ta semai
 
 - Les **jours fériés** de la bourse de New York sont calculés et marqués.
 - **Roll et échéance des contrats d'indices** (point violet, toujours affichés) : le « Roll ES / NQ » le lundi de la semaine d'échéance (date du CME), et l'« Échéance ES / NQ » le 3e vendredi de mars, juin, septembre et décembre à 9:30, heure de New York (quadruple witching ; la veille si ce vendredi est férié). Sur les graphiques d'indices, un trait violet marque l'échéance et l'heure réelle du roll (celle de TopstepX).
+- **Clic sur une news rouge ou orange** : son détail (date, heure de New York, prévision, précédent, réel quand le calendrier les a) et la **réaction du NQ** aux 12 dernières publications de la même news : amplitude haut - bas et sens de la clôture 5, 15 et 30 minutes après l'heure de la news, en points, avec les bougies 1 min de TopstepX (app Windows / Mac, connectée à TopstepX). « **Compléter l'historique** » lit 6 mois de news passées sur Forex Factory, une seule fois. **Modifier la journée** ouvre l'édition du jour comme avant. C'est le passé, pas une prévision.
 - Chaque semaine reçoit un **libellé** automatique (« NFP week », « Fed decision Wed · CPI Thu »…), modifiable.
 - Les filtres **High / Medium / Low / Earnings** sont gardés d'une ouverture à l'autre.
 

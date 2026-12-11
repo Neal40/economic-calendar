@@ -10,6 +10,7 @@ Tes trades **TopstepX**, relus au lancement puis toutes les 5 minutes (app Windo
 - **Comptes** : chaque compte TopstepX, son solde et ses chiffres.
 - Graphiques (dont la courbe de capital) et **calendrier P&L**.
 - **Tableau des trades**, avec tags et images (la fiche **Tags** de chaque trade : note de setup de S à C, raison de sortie, erreurs…).
+- **MAE / MFE** : deux colonnes du tableau des trades, en points : jusqu'où le prix est allé contre toi (MAE) et en ta faveur (MFE) pendant le trade, avec les bougies de TopstepX (5 s, ou 1 min pour un trade de plus de 20 min) du contrat du trade. Au survol, le montant en dollars. Au-dessus du tableau, les moyennes des gagnants et des perdants, et la part du MFE que tu as gardée sur les gagnants. Calculés dans l'app Windows / Mac, une seule fois par trade.
 - **Relire un trade** : bouton **Voir** au bout de la ligne du trade. La page Graphique s'ouvre sur l'actif du trade, à son heure, en 1 min (5 min si le trade a duré plus de 2 h), avec les marques d'entrée / sortie et les traits des news. Le TP et le SL ne sont pas dans les données de TopstepX, donc ils ne s'affichent pas.
 
 ### Discipline
@@ -21,7 +22,7 @@ Tes règles, vérifiées sur tes positions réelles : check-in du matin fait, st
 
 ### Performance
 
-Équité nette et brute, drawdown (max, le plus long, actuel), espérance en dollars et en R, profit factor, distribution des R, séries, résultats après une perte, par jour × killzone, par heure d'entrée, par contexte (avis du matin, jours de news), par compte, par tag. Deux périodes peuvent être comparées côte à côte.
+Équité nette et brute, drawdown (max, le plus long, actuel), espérance en dollars et en R, profit factor, distribution des R, séries, résultats après une perte, par jour × killzone, par heure d'entrée, par contexte (avis du matin, jours de news, entrée à 15 min ou moins d'une news rouge), par compte, par tag. Deux périodes peuvent être comparées côte à côte.
 
 ### Autres onglets
 

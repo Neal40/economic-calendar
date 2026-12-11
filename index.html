@@ -110,7 +110,13 @@ h1{font-size:62px;line-height:1;margin:14px 0 8px;font-weight:700;letter-spacing
 .wrow .wn .ev.lowi .t{font-size:11.5px}
 .wrow .wn .none{font-size:14.5px}
 .dot.hol{background:#8f949f}
-.dot.fut{background:#7e57c2} /* v1.158.0 : roll / échéance des contrats d'indices */
+.dot.fut{background:#7e57c2}
+.ev[data-nw]{cursor:pointer}.ev[data-nw]:hover .n{text-decoration:underline}
+.nw-sub{color:var(--muted);font-size:13px;margin:-6px 0 12px}.nw-h{font-weight:600;margin:6px 0 8px}
+.nw-t{width:100%;border-collapse:collapse;font-size:13px}.nw-t th,.nw-t td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(128,128,128,.2);white-space:nowrap}
+.nw-t th:first-child,.nw-t td:first-child{text-align:left}.nw-t .up{color:#26a69a}.nw-t .dn{color:#ef5350}.nw-t .nw-avg td{font-weight:600}
+.nw-note{font-size:12.5px;color:var(--muted);margin:8px 0}.nw-fill{margin-top:4px;background:transparent;border:1px solid rgba(128,128,128,.45);border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}.nw-fill:disabled{opacity:.6;cursor:default}
+.tsx-mae{font-size:12.5px;opacity:.8;margin:-4px 0 10px;line-height:1.45} /* v1.158.0 : roll / échéance des contrats d'indices */
 .wrow .wp{border-left:1px solid var(--card-b);display:flex;flex-direction:column;justify-content:center;gap:3px}
 .wrow .wp .note{font-size:25px;line-height:1.05}
 .wrow .wp .plan{font-family:'Caveat',cursive;font-size:20px;line-height:1.12;color:#22242a;font-weight:500;white-space:pre-line}
@@ -3039,9 +3045,9 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
     <div class="tsx-cgrid" style="border-top:none" data-draw="cal"></div>
   </div>
 
-  <div class="tsx-card"><div class="tsx-h">Trades</div>
+  <div class="tsx-card"><div class="tsx-h">Trades</div><div class="tsx-mae" data-mae-note></div>
     <div class="tsx-tw"><table class="tsx-t">
-      <thead><tr><th>ID</th><th>Contract</th><th>Size</th><th>Entry Time</th><th>Exit Time</th><th>Duration</th><th>Entry Price</th><th>Exit Price</th><th>P&amp;L</th><th>Commissions</th><th>Fees</th><th>Direction</th><th></th></tr></thead>
+      <thead><tr><th>ID</th><th>Contract</th><th>Size</th><th>Entry Time</th><th>Exit Time</th><th>Duration</th><th>Entry Price</th><th>Exit Price</th><th>P&amp;L</th><th>Commissions</th><th>Fees</th><th>Direction</th><th title="Contre toi au pire pendant le trade (points)">MAE</th><th title="En ta faveur au mieux pendant le trade (points)">MFE</th><th></th></tr></thead>
       <tbody data-draw="rows"></tbody>
       <tfoot data-draw="tfoot"></tfoot>
     </table></div>
@@ -3258,6 +3264,11 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <label>TITRE</label><input id="wLabel" placeholder="Auto si vide">
   <label>SOUS-TITRE</label><input id="wSub" placeholder="Auto si vide">
   <div class="actions"><button class="ghost" id="wCancel">Annuler</button><button class="primary" id="wSave">Enregistrer</button></div>
+</div></div>
+<div class="ov" id="ovNews"><div class="modal">
+  <h2 id="nwT"></h2><div class="nw-sub" id="nwS"></div>
+  <div id="nwB"></div>
+  <div class="actions"><button class="ghost" id="nwDay">Modifier la journée</button><button class="primary" id="nwOk">Fermer</button></div>
 </div></div>
 
 
@@ -3541,7 +3552,8 @@ const earnIc=k=>k==="after"?"☾":k==="pre"?"✳":"◌";
 function evHTML(e){
   if(e.k==="ev"){
     const show=e.i==="fut"||filt[e.i==="high"?"high":e.i==="low"?"low":"med"]; // v1.158.0 : roll / échéance toujours affichés
-    return `<div class="ev${e.i==="low"?" lowi":""}${show?"":" hidden-ev"}"><span class="dot ${e.i||"low"}"></span><span class="t">${esc(e.t)}</span><span class="n">${esc(e.n)}</span></div>`;
+    const nw=e.i==="high"||e.i==="med"; // v1.161.0 : clic sur une news rouge / orange = son détail (réaction du NQ)
+    return `<div class="ev${e.i==="low"?" lowi":""}${show?"":" hidden-ev"}"${nw?` data-nw="1" data-t="${esc(e.t)}" data-n="${esc(e.n)}" title="Détail et réaction du NQ"`:""}><span class="dot ${e.i||"low"}"></span><span class="t">${esc(e.t)}</span><span class="n">${esc(e.n)}</span></div>`;
   }
   return `<div class="ev earn${filt.earn?"":" hidden-ev"}"><span class="ic">${earnIc(e.k)}</span><span>${esc(e.n)}</span></div>`;
 }
@@ -3776,15 +3788,102 @@ $("grid").addEventListener("click",e=>{
   if(w){editWeek=w.dataset.w;weekSnap={w:editWeek,v:S.weeks[editWeek]};const o=S.weeks[editWeek]||{};$("wLabel").value=o.l||"";$("wSub").value=o.s||"";open("ovWeek");return}
   const fc=e.target.closest(".fc[data-f]");
   if(fc&&fc.dataset.f!==focusK){ focusK=fc.dataset.f; render(); return; } // carte grisée → la mettre en focus ; carte en focus → éditer
+  const nwE=e.target.closest(".ev[data-nw]"), nwD=nwE&&e.target.closest(".day[data-d],.wrow[data-d],.fc[data-f]");
+  if(nwE&&nwD){ nwOpen(nwD.dataset.d||nwD.dataset.f, nwE.dataset.t, nwE.dataset.n); return; } // v1.161.0
   const d=e.target.closest(".day[data-d],.wrow[data-d],.fc[data-f]"); if(!d) return;
-  editDay=d.dataset.d||d.dataset.f; const [Y,M,Dd]=editDay.split("-").map(Number); const dt=D(Y,M-1,Dd);
+  dayEdit(d.dataset.d||d.dataset.f);
+});
+function dayEdit(k){
+  editDay=k; const [Y,M,Dd]=editDay.split("-").map(Number); const dt=D(Y,M-1,Dd);
   $("dTitle").textContent=`${DOW[dt.getDay()]} ${Dd} ${MONTHS[M-1]} ${Y}`;
   $("rows").innerHTML=(S.events[editDay]||[]).map(rowHTML).join(""); $("rows").querySelectorAll(".row").forEach(paintImp);
   const o=S.days[editDay]||{}; $("dStatus").value=o.st===undefined?"auto":o.st; $("dNote").value=o.note||""; $("dPlan").value=o.plan||""; $("dAcc").value=o.acc||"";
   daySnap={d:editDay, ev:S.events[editDay], day:S.days[editDay]};
   open("ovDay");
-});
+}
 let daySnap=null, dayTimer=null;
+
+/* v1.161.0 : détail d'une news (clic sur une news rouge ou orange) : réaction du NQ aux dernières publications du même type,
+   5 / 15 / 30 min après l'heure de la news (bougies 1 min de TopstepX, app Windows / Mac ; résultats gardés dans econcal-react).
+   Publications passées = calendrier de l'app + semaines passées de Forex Factory lues à la demande (econcal-hist : news rouges et orange).
+   window.calRedNear(ms, min) : une news rouge à ±min minutes de ms ? (null = semaine hors calendrier) — Journal › Performance. */
+const NWKR=[[/minutes/,"fomc-min"],[/press conference/,"fomc-pc"],[/fomc|federal funds|fed funds|rate decision|monetary policy/,"fomc"],[/powell|fed chair/,"powell"],[/non-?farm|\bnfp\b/,"nfp"],[/\bpce\b/,"pce"],[/\bgdp\b/,"gdp"],[/\bcpi\b/,"cpi"],[/\bppi\b/,"ppi"],[/retail sales/,"retail"],[/ism (services|non-manufacturing)/,"ism-s"],[/ism manufacturing/,"ism-m"],[/jolts/,"jolts"],[/(unemployment|jobless) claims/,"claims"],[/\badp\b/,"adp"],[/consumer confidence/,"cbcc"],[/\buom\b|michigan/,"uom"],[/empire state/,"empire"],[/philly fed/,"philly"],[/durable goods/,"durable"],[/new home sales/,"nhs"],[/pending home/,"phs"],[/existing home/,"ehs"],[/crude oil inventories/,"crude"]];
+const nwKind=n=>{ const s=String(n||"").toLowerCase(); for(const [re,k] of NWKR) if(re.test(s)) return k; return s.replace(/\(.*?\)/g," ").replace(/\b(m\/m|y\/y|q\/q|prelim|final|revised|flash|advance|core)\b/g," ").replace(/[^a-z0-9]+/g," ").trim(); };
+const NYP=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+const nyMs=(ymd,t)=>{ const m=/^(\d{1,2}):(\d{2})\s*([AP])M$/i.exec(String(t||"").trim()); if(!m||!/^\d{4}-\d{2}-\d{2}$/.test(ymd||"")) return NaN;
+  const [y,mo,d]=ymd.split("-").map(Number), w=Date.UTC(y,mo-1,d,(+m[1]%12)+(/p/i.test(m[3])?12:0),+m[2]); let g=w;
+  for(let i=0;i<3;i++){ const p={}; NYP.formatToParts(new Date(g)).forEach(x=>{ p[x.type]=x.value; }); g+=w-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute); } return g; };
+const nyYmd=ms=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date(ms));
+const NWH_K="econcal-hist", NWR_K="econcal-react"; let NWH=null, NWR=null, nwTok=0, nwCur=null, nwFilling=false;
+const nwLoad=k=>{ try{ return JSON.parse(localStorage.getItem(k)||"null")||{}; }catch(e){ return {}; } };
+const nwSave=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ /* stockage plein */ } };
+const nwHist=()=>{ if(!NWH){ NWH=nwLoad(NWH_K); NWH.weeks=NWH.weeks||{}; NWH.days=NWH.days||{}; } return NWH; };
+const nwSun=ymd=>{ const [y,m,d]=ymd.split("-").map(Number); return ffAddK(ymd,-new Date(Date.UTC(y,m-1,d)).getUTCDay()); };
+const nwWeekKnown=sun=>{ if(nwHist().weeks[sun]) return true; let n=0; for(let k=0;k<7;k++) n+=(S.events[ffAddK(sun,k)]||[]).filter(e=>e&&(!e.k||e.k==="ev")).length; return n>=5; };
+const nwWant=()=>{ const s0=nwSun(nyToday()), L=[]; for(let i=1;i<=26;i++){ const sn=ffAddK(s0,-7*i); if(!nwWeekKnown(sn)) L.push(sn); } return L; };
+/** publications passées du même type (avant `before`, ms), la plus récente d'abord ; une par jour (la plus tôt) */
+function nwReleases(kind,before){
+  const out=new Map(), H=nwHist();
+  const add=(k,L)=>(L||[]).forEach(e=>{ if(!e||!e.n||(e.k&&e.k!=="ev")||nwKind(e.n)!==kind) return; const ms=nyMs(k,e.t); if(!(ms<before)) return; const o=out.get(k); if(!o||ms<o.ms) out.set(k,{k,ms}); });
+  Object.keys(S.events).forEach(k=>add(k,S.events[k])); Object.keys(H.days).forEach(k=>add(k,H.days[k]));
+  return [...out.values()].sort((a,b)=>b.ms-a.ms);
+}
+/** { a5, n5, a15, n15, a30, n30 } : haut - bas et clôture - prix de la news, en points ; null = pas de bougie à l'heure de la news ; "login" ; undefined = erreur */
+async function nwReact(ms){
+  const RC=NWR||(NWR=nwLoad(NWR_K)), key="NQ@"+Math.round(ms/1e3); if(key in RC) return RC[key];
+  const T=Math.round(ms/1e3); let x=null; try{ x=await DS.grBars("NQ","1",T-180,T+31*60,40); }catch(e){ return undefined; }
+  if(!x||!x.ok) return x&&x.reason==="login"?"login":undefined;
+  const B=(x.data||[]).filter(b=>b&&isFinite(b[0])&&isFinite(b[4])).sort((a,b)=>a[0]-b[0]); if(!B.length) return null;
+  const pre=B.filter(b=>b[0]<T&&b[0]>=T-180), W=B.filter(b=>b[0]>=T&&b[0]<T+30*60); let o=null;
+  if(W.length&&W[0][0]<=T+120){ const ref=pre.length?pre[pre.length-1][4]:W[0][1]; o={};
+    for(const h of [5,15,30]){ const L=W.filter(b=>b[0]<T+h*60); let hi=-Infinity, lo=Infinity; L.forEach(b=>{ hi=Math.max(hi,b[2]); lo=Math.min(lo,b[3]); }); o["a"+h]=+(hi-lo).toFixed(2); o["n"+h]=+(L[L.length-1][4]-ref).toFixed(2); } }
+  RC[key]=o; nwSave(NWR_K,RC); return o;
+}
+async function nwFill(onProg){
+  if(nwFilling||!DS||!DS.ffWeeks) return null; nwFilling=true; const H=nwHist(), want=nwWant(); let done=0, bad=0;
+  try{ for(let i=0;i<want.length;i+=4){ const part=want.slice(i,i+4); let r=null; try{ r=await DS.ffWeeks(part); }catch(e){ /* app fermée */ }
+      if(r&&r.ok&&r.weeks){ for(const sn of Object.keys(r.weeks)){ H.weeks[sn]=1; for(let k=0;k<7;k++){ const dk=ffAddK(sn,k), L=(((r.days||{})[dk])||[]).filter(e=>e&&(e.i==="high"||e.i==="med")).map(e=>({t:e.t,n:e.n,i:e.i})); if(L.length) H.days[dk]=L; else delete H.days[dk]; } } }
+      else bad++;
+      done+=part.length; nwSave(NWH_K,H); if(onProg) onProg(done,want.length); if(bad>=2) break; } }
+  finally{ nwFilling=false; } return {n:want.length,bad};
+}
+function nwOpen(k,t,n){
+  const tok=++nwTok, ev=(evsOf(k)||[]).find(e=>e&&e.n===n&&e.t===t)||{}, fx=[ev.f?"prévision "+ev.f:"",ev.p?"précédent "+ev.p:"",ev.a?"réel "+ev.a:""].filter(Boolean).join(" · ");
+  nwCur={k,t,n}; $("nwT").textContent=n;
+  $("nwS").textContent=new Date(k+"T12:00:00Z").toLocaleDateString("fr-FR",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · "+t+" (heure de New York)"+(ev.i==="high"?" · impact fort":ev.i==="med"?" · impact moyen":"")+(fx?" · "+fx:"");
+  open("ovNews"); nwRender(tok,nwKind(n),nyMs(k,t));
+}
+async function nwRender(tok,kind,ms){
+  const B=$("nwB"), live=()=>tok===nwTok&&$("ovNews").classList.contains("show");
+  const fill=DS&&DS.ffWeeks&&nwWant().length?`<button class="ghost nw-fill" id="nwFill">Compléter l'historique : 6 mois de news Forex Factory</button>`:"";
+  if(!DS||!DS.grBars){ B.innerHTML=`<p class="nw-note">La réaction du NQ à cette news se lit dans l'app Windows / Mac, avec les bougies 1 min de TopstepX.</p>`; return; }
+  const L=nwReleases(kind,Math.min(Date.now()-31*60e3,isFinite(ms)?ms+1:Infinity)).slice(0,12);
+  if(!L.length){ B.innerHTML=`<p class="nw-note">Pas encore de publication passée de cette news dans le calendrier.</p>${fill}`; nwFillBind(tok,kind,ms); return; }
+  B.innerHTML=`<p class="nw-note">Lecture des bougies du NQ… 0 / ${L.length}</p>`;
+  const rows=[]; let login=false;
+  for(let i=0;i<L.length;i++){ const r=await nwReact(L[i].ms); if(r==="login"){ login=true; break; } rows.push(Object.assign({r},L[i])); if(!live()) return; const p=B.querySelector(".nw-note"); if(p) p.textContent=`Lecture des bougies du NQ… ${i+1} / ${L.length}`; }
+  if(!live()) return;
+  if(login){ B.innerHTML=`<p class="nw-note">Connecte-toi à TopstepX dans l'app (Graphique ou Journal) pour lire les bougies du NQ.</p>`; return; }
+  const ok=rows.filter(x=>x.r), f=v=>v==null?"—":Math.abs(v).toLocaleString("fr-FR",{maximumFractionDigits:2}), sg=v=>(v>0?"+":"")+v.toLocaleString("fr-FR",{maximumFractionDigits:2});
+  const avg=(h,k)=>{ const v=ok.map(x=>x.r[k+h]).filter(v=>v!=null); return v.length?v.reduce((s2,v2)=>s2+Math.abs(v2),0)/v.length:null; };
+  const up=ok.filter(x=>x.r.n15>0).length, dn=ok.filter(x=>x.r.n15<0).length;
+  const cell=(r,h)=>{ if(!r||r["a"+h]==null) return "<td>—</td>"; const n=r["n"+h]; return `<td class="${n>0?"up":n<0?"dn":""}" title="Clôture ${sg(n)} pts · haut - bas ${f(r["a"+h])} pts">${n>0?"▲":n<0?"▼":"="} ${f(r["a"+h])}</td>`; };
+  B.innerHTML=`<div class="nw-h">Réaction du NQ aux ${rows.length} dernières publications</div>${ok.length?`<table class="nw-t"><thead><tr><th></th><th>5 min</th><th>15 min</th><th>30 min</th></tr></thead><tbody>
+    <tr class="nw-avg"><td>Amplitude moyenne (haut - bas)</td>${[5,15,30].map(h=>`<td>${f(avg(h,"a"))} pts</td>`).join("")}</tr>
+    <tr class="nw-avg"><td>Variation moyenne (clôture)</td>${[5,15,30].map(h=>`<td>± ${f(avg(h,"n"))} pts</td>`).join("")}</tr>
+    ${rows.map(x=>`<tr><td>${new Date(x.k+"T12:00:00Z").toLocaleDateString("fr-FR",{timeZone:"UTC",day:"numeric",month:"short",year:"numeric"})}</td>${[5,15,30].map(h=>cell(x.r,h)).join("")}</tr>`).join("")}</tbody></table>
+    <p class="nw-note">Le nombre = haut - bas en points (NQ, bougies 1 min de TopstepX) ; ▲ / ▼ = la clôture au-dessus ou sous le prix de la news. Sens à 15 min : ▲ ${up} · ▼ ${dn}. C'est le passé, pas une prévision.</p>`
+    :`<p class="nw-note">TopstepX n'a pas de bougies du NQ à ces dates.</p>`}${fill}`;
+  nwFillBind(tok,kind,ms);
+}
+function nwFillBind(tok,kind,ms){ const b=$("nwFill"); if(!b) return; b.onclick=async()=>{ b.disabled=true; b.textContent="Lecture de Forex Factory…";
+  await nwFill((d,n)=>{ if(tok===nwTok) b.textContent=`Lecture de Forex Factory… ${d} / ${n} semaines`; }); if(tok===nwTok) nwRender(tok,kind,ms); }; }
+$("nwOk").onclick=()=>{ nwTok++; close("ovNews"); };
+$("nwDay").onclick=()=>{ nwTok++; close("ovNews"); if(nwCur) dayEdit(nwCur.k); };
+window.calRedNear=(ms,min)=>{ if(!isFinite(ms)) return null; min=min||15; const k=nyYmd(ms); if(!nwWeekKnown(nwSun(k))) return null; const H=nwHist();
+  for(const dk of [ffAddK(k,-1),k,ffAddK(k,1)]) for(const e of [...evsOf(dk),...(H.days[dk]||[])]){ if(!e||e.i!=="high"||(e.k&&e.k!=="ev")) continue; const t=nyMs(dk,e.t); if(isFinite(t)&&Math.abs(t-ms)<=min*60e3) return true; }
+  return false; };
+window.calNews={ kind:nwKind, releases:nwReleases, react:nwReact, open:nwOpen, nyMs }; // tests
 $("dCancel").onclick=()=>{ clearTimeout(dayTimer); if(daySnap){ const {d,ev,day}=daySnap; if(ev) S.events[d]=ev; else delete S.events[d]; if(day) S.days[d]=day; else delete S.days[d]; save(); render(); } daySnap=null; close("ovDay"); };
 function commitDay(){
   const evs=[...$("rows").querySelectorAll(".row")].map(r=>({t:r.querySelector(".rt").value.trim(),n:(r.querySelector(".rn").value||"").replace("__custom","").trim(),
@@ -4893,16 +4992,58 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     return `${p.month} ${p.day} ${p.year} @ ${p.hour}:${p.minute}:${p.second} ${String(p.dayPeriod || "").toLowerCase()}`; };
   const m2 = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const px2 = (v) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  /* v1.161.0 : MAE / MFE de chaque trade, en points : bougies 5 s de TopstepX (1 min au-delà de 20 min, ou sans bougies 5 s), contrat exact du trade ;
+     app Windows / Mac. Gardés dans localStorage jr-mae { ID: [MAE, MFE] }. Sur la minute d'entrée et de sortie, le résultat est approché. */
+  const MAEK = "jr-mae", maeTried = new Set(); let MAE = null, maeBusy = false;
+  const maeAll = () => MAE || (MAE = (() => { try { return JSON.parse(localStorage.getItem(MAEK) || "{}") || {}; } catch (e) { return {}; } })());
+  const MPV = { NQ: 20, MNQ: 2, ES: 50, MES: 5, YM: 5, MYM: 0.5, RTY: 50, M2K: 5, GC: 100, MGC: 10, CL: 1000, MCL: 100 }, PXR = { EP: "ES", ENQ: "NQ", EU6: "6E", BP6: "6B", JY6: "6J", DA6: "6A", CA6: "6C", SF6: "6S", NE6: "6N", MX6: "6M", GLE: "LE", GMET: "MET" };
+  const maeRoot = (t) => { const m = /^\/?([A-Z0-9]+?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(String(t.Contract || "").toUpperCase().trim()); if (m) return PXR[m[1]] || m[1]; const s = String(t.Symbol || "").toUpperCase(); return /^[A-Z0-9]{1,5}$/.test(s) ? PXR[s] || s : null; };
+  const maeCc = (t) => { const m = /([FGHJKMNQUVXZ])(\d{1,2})$/.exec(String(t.Contract || "").toUpperCase().trim()); if (!m) return null; if (m[2].length === 2) return m[1] + m[2];
+    const y = new Date(t.Entry).getUTCFullYear(); let yy = y - (y % 10) + +m[2]; if (yy < y - 1) yy += 10; return m[1] + String(yy % 100).padStart(2, "0"); };
+  const maePv = (t) => { const d = Math.abs(t["Exit Price"] - t["Entry Price"]) * t.Size; return d > 0 && t["P&L"] ? Math.abs(t["P&L"]) / d : MPV[maeRoot(t)] || null; };
+  async function maeOne(t) {
+    const D = window.desktop, root = maeRoot(t), t0 = Math.floor(Date.parse(t.Entry) / 1000), t1 = Math.ceil(Date.parse(t.Exit) / 1000); if (!D || !D.grBars || !root || !(t1 >= t0)) return null;
+    const cc = maeCc(t), get = async (res, st) => { const x = await D.grBars(root, res, Math.floor(t0 / st) * st, t1, Math.min(25000, Math.ceil((t1 - t0) / st) + 3), cc).catch(() => null);
+      return x && x.ok ? (x.data || []).filter((b) => b && b[0] + st > t0 && b[0] <= t1) : x && x.reason === "login" ? "login" : null; };
+    let B = t1 - t0 <= 1200 ? await get("5S", 5) : null; if (B === "login") return "login";
+    if (!B || !B.length) { B = await get("1", 60); if (B === "login") return "login"; } if (!B || !B.length) return null;
+    let hi = -Infinity, lo = Infinity; B.forEach((b) => { hi = Math.max(hi, b[2]); lo = Math.min(lo, b[3]); });
+    const e = +t["Entry Price"], x = +t["Exit Price"], L = t.Direction === "Long", real = L ? x - e : e - x;
+    return [+Math.max(0, L ? e - lo : hi - e, -real).toFixed(2), +Math.max(0, L ? hi - e : e - lo, real).toFixed(2)];
+  }
+  const maeFmt = (v) => v == null ? "…" : v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  function maeCells(tr, t) { const r = maeAll()[t.ID], pv = maePv(t);
+    [0, 1].forEach((i) => { const td = document.createElement("td"); td.dataset[i ? "mfe" : "mae"] = t.ID; td.className = i ? "up" : "dn"; td.textContent = r ? (i ? "+" : "-") + maeFmt(r[i]) : window.desktop && window.desktop.grBars ? "…" : "—";
+      if (r && pv) td.title = maeFmt(Math.round(r[i] * pv * t.Size * 100) / 100) + " $"; tr.append(td); }); }
+  function maePaint(t) { const r = maeAll()[t.ID]; if (!r) return; const pv = maePv(t);
+    document.querySelectorAll(`[data-mae="${CSS.escape(t.ID)}"],[data-mfe="${CSS.escape(t.ID)}"]`).forEach((td) => { const i = td.dataset.mfe != null ? 1 : 0; td.textContent = (i ? "+" : "-") + maeFmt(r[i]); if (pv) td.title = maeFmt(Math.round(r[i] * pv * t.Size * 100) / 100) + " $"; }); }
+  function maeNote() {
+    const el = document.querySelector("[data-mae-note]"), T = fills(); if (!el) return; if (!T || !T.length) { el.textContent = ""; return; }
+    const M = maeAll(), H = T.filter((t) => M[t.ID]), W = H.filter((t) => t["P&L"] > 0), L = H.filter((t) => t["P&L"] < 0), av = (A, f) => A.length ? A.reduce((s2, t) => s2 + f(t), 0) / A.length : null;
+    if (!H.length) { el.textContent = window.desktop && window.desktop.grBars ? "MAE / MFE : lecture des bougies TopstepX…" : "MAE / MFE : dans l'app Windows / Mac (bougies TopstepX)."; return; }
+    const kept = av(W.filter((t) => M[t.ID][1] > 0), (t) => Math.min(1, Math.abs(t["Exit Price"] - t["Entry Price"]) / M[t.ID][1]));
+    el.textContent = `MAE / MFE (points) sur ${H.length} trade${H.length > 1 ? "s" : ""} sur ${T.length}` + (W.length ? ` · gagnants : ${maeFmt(Math.round(av(W, (t) => M[t.ID][0]) * 100) / 100)} contre toi au pire, ${maeFmt(Math.round(av(W, (t) => M[t.ID][1]) * 100) / 100)} en ta faveur au mieux${kept != null ? `, dont tu as gardé ${Math.round(kept * 100)} %` : ""}` : "") + (L.length ? ` · perdants : ${maeFmt(Math.round(av(L, (t) => M[t.ID][0]) * 100) / 100)} contre toi au pire, ${maeFmt(Math.round(av(L, (t) => M[t.ID][1]) * 100) / 100)} en ta faveur au mieux` : "") + ".";
+  }
+  async function maeRun(L) {
+    if (maeBusy || !window.desktop || !window.desktop.grBars) return; maeBusy = true; const M = maeAll(); let n = 0;
+    try { for (const t of L) { if (M[t.ID] || maeTried.has(t.ID)) continue; maeTried.add(t.ID); const r = await maeOne(t).catch(() => null); if (r === "login") break;
+        if (r) { M[t.ID] = r; n++; try { localStorage.setItem(MAEK, JSON.stringify(M)); } catch (e) { /* stockage plein */ } maePaint(t); if (n % 10 === 0) maeNote(); }
+        await new Promise((ok) => setTimeout(ok, 250)); } }
+    finally { maeBusy = false; } maeNote();
+  }
+  window.jrMae = { root: maeRoot, cc: maeCc, one: maeOne, all: maeAll }; // tests
   const page = (n) => { const rpp = Number(dash.params().rpp) || 100; const pages = Math.max(1, Math.ceil(n / rpp)); return { rpp, pg: Math.min(pages - 1, Math.max(0, Number(dash.params().page) || 0)) }; };
   dash.draw("rows", (tb) => {
     tb.replaceChildren(); const T = fills(); if (!T) return; const { rpp, pg } = page(T.length);
-    for (const t of [...T].sort((a, b) => String(b.Entry).localeCompare(String(a.Entry))).slice(pg * rpp, pg * rpp + rpp)) {
+    const PG = [...T].sort((a, b) => String(b.Entry).localeCompare(String(a.Entry))).slice(pg * rpp, pg * rpp + rpp);
+    for (const t of PG) {
       const tr = document.createElement("tr"); const cell = (txt, cls) => { const td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; tr.append(td); };
       cell(t.ID); cell(t.Contract); cell(String(t.Size)); cell(fts(t.Entry)); cell(fts(t.Exit)); cell(fdur(t["Duration (s)"])); cell(px2(t["Entry Price"])); cell(px2(t["Exit Price"]));
       cell(m2(t["P&L"]), t["P&L"] > 0 ? "up" : t["P&L"] < 0 ? "dn" : ""); cell(m2(-t.Commissions), "dn"); cell(m2(-t.Fees), "dn"); cell(t.Direction);
       { const td = document.createElement("td"), b = document.createElement("button"); b.className = "jt-go"; b.textContent = "Voir"; b.title = "Relire ce trade sur la page Graphique"; // v1.159.0
-        b.onclick = () => window.grOpenTrade && window.grOpenTrade({ sym: t.Symbol || t.Contract, t0: Date.parse(t.Entry) / 1000, t1: Date.parse(t.Exit) / 1000 }); td.append(b); tr.append(td); }
+        b.onclick = () => window.grOpenTrade && window.grOpenTrade({ sym: t.Contract, alt: t.Symbol, t0: Date.parse(t.Entry) / 1000, t1: Date.parse(t.Exit) / 1000 }); maeCells(tr, t); td.append(b); tr.append(td); }
       tb.append(tr); }
+    maeNote(); maeRun(PG);
   });
   dash.draw("tfoot", (tf) => {
     tf.replaceChildren(); const T = fills(); if (!T || !T.length) return;
@@ -5541,6 +5682,50 @@ function payoutCalc(a, fk, pays) {
   const gauge = (label, val, sub, color) => `<div class="kpi" style="text-align:center"><small>${label}</small><b style="color:${color || "#fff"}">${val}</b><i>${sub || ""}</i></div>`;
   const buyRows = (a) => (a.purchases || []).length ? `<div class="panel"><div class="ptitle">Achats liés à ce compte · ${usd(a.paid)}</div><table class="tbl"><thead><tr><th>Date</th><th>Type</th><th class="num">Montant</th><th>Référence</th></tr></thead><tbody>${a.purchases.map((p) => `<tr><td>${esc(String(p.date).replace("T", " ").slice(0, 16))}</td><td>${esc(p.type || "")}</td><td class="num">${amtTxt(p)}</td><td>${esc(p.ref || "")}</td></tr>`).join("")}</tbody></table></div>` : "";
 
+  /* v1.161.0 : payout d'un compte financé Topstep, selon la politique de payout de Topstep (help.topstep.com, lue le 11/12/2026) :
+     XFA Standard = 5 jours gagnants de 150 $ ou plus et un profit depuis le dernier payout (pas pour le 1er) ; XFA Consistance = 3 jours tradés et meilleur jour
+     au plus 40 % du profit ; Live = 5 jours gagnants de 150 $ ou plus par cycle (payouts quotidiens après 30 jours gagnants en Live). Le jour de la demande
+     ne compte pas pour le cycle suivant. Montant : 50 % du solde, plafonné en XFA (50K 2 000 / 3 000 $, 100K 3 000 / 4 000 $, 150K 5 000 / 6 000 $), 125 $ au moins. */
+  const TSP = { cap: { std: { 50: 2000, 100: 3000, 150: 5000 }, cons: { 50: 3000, 100: 4000, 150: 6000 } }, win: 150, min: 125 };
+  const tsPaths = () => { try { return JSON.parse(localStorage.getItem("cp-tspath") || "{}") || {}; } catch (e) { return {}; } };
+  const tsPath = (a) => tsPaths()[a.id] || (a.consistency || /consist/i.test(`${a.accountType || ""} ${a.type || ""} ${a.name || ""}`) ? "cons" : "std");
+  const tsSize = (a) => { const n = +String(a.type || "").replace(/[^0-9.]/g, ""), k = n >= 1000 ? n / 1000 : n; return [50, 100, 150].includes(k) ? k : { 2000: 50, 3000: 100, 4500: 150 }[Math.round(a.mll || 0)] || null; };
+  function tsPay(a) {
+    const live = /live/i.test(a.stage || ""), path = live ? "live" : tsPath(a), P = (firmOf("topstep").payouts || []).filter((p) => p.account === a.name && p.requested).sort((x, y) => String(x.requested).localeCompare(String(y.requested)));
+    const last = P.length ? String(P[P.length - 1].requested).slice(0, 10) : null, D = (a.days || []).filter((d) => d && d.d && (!last || d.d > last));
+    const wins = D.filter((d) => +d.pnl >= TSP.win).length, traded = D.filter((d) => (+d.n || 0) > 0).length, tot = Math.round(D.reduce((s2, d) => s2 + (+d.pnl || 0), 0) * 100) / 100, best = D.length ? Math.max(...D.map((d) => +d.pnl || 0)) : 0;
+    const since = last ? "depuis le dernier payout" : "depuis le début du compte", rules = [];
+    if (path === "cons") {
+      rules.push({ ok: traded >= 3, t: "3 jours tradés " + since, d: `${traded} / 3${traded < 3 ? ` : il en manque ${3 - traded}` : ""}` });
+      const ok = tot > 0 && best <= 0.4 * tot + 0.005;
+      rules.push({ ok, t: "Consistance : meilleur jour au plus 40 % du profit", d: tot > 0 ? `meilleur jour ${usd(best)} = ${(best / tot * 100).toFixed(1).replace(".", ",")} % de ${usd(tot)}${ok ? "" : ` : encore ${usd(best / 0.4 - tot)} de profit sans dépasser ce meilleur jour`}` : "profit du cycle : " + sgn(tot) });
+    } else {
+      rules.push({ ok: wins >= 5, t: "5 jours gagnants de 150 $ ou plus " + since, d: `${wins} / 5${wins < 5 ? ` : il en manque ${5 - wins}` : ""}` });
+      if (!live) rules.push({ ok: !last || tot > 0, t: "Profit depuis le dernier payout", d: last ? sgn(tot) : "1er payout : pas de condition" });
+    }
+    const bal = a.balance != null ? +a.balance : null, sz = tsSize(a), cap = live ? null : sz ? TSP.cap[path === "cons" ? "cons" : "std"][sz] : null;
+    const max = bal == null ? null : Math.max(0, Math.round((cap != null ? Math.min(bal * 0.5, cap) : bal * 0.5) * 100) / 100);
+    rules.push({ ok: max != null && max >= TSP.min, t: "Au moins 125 $ à demander", d: max == null ? "solde inconnu" : `jusqu'à ${usd(max)} (50 % du solde${cap != null ? `, plafond ${usd(cap)}` : ""})` });
+    return { path, last, rules, eligible: rules.every((r) => r.ok), max, lfaWins: live ? (a.days || []).filter((d) => +d.pnl >= TSP.win).length : null };
+  }
+  const tsPayPanel = (a, Y) => `<div class="panel" style="border-color:${Y.eligible ? "rgba(47,211,124,.4)" : "rgba(255,92,101,.4)"}"><div class="ptitle" style="color:${Y.eligible ? "#2fd37c" : "#ff5c65"}">${Y.eligible ? "✓ Payout possible" : "✗ Pas encore de payout"} · ${Y.path === "live" ? "Live Funded" : "Express Funded " + (Y.path === "cons" ? "Consistance" : "Standard")}</div>
+      ${Y.path === "live" ? "" : `<p class="hintd" style="margin:0 0 8px">Parcours de payout : <select data-tspath="${esc(a.id)}"><option value="std"${Y.path === "std" ? " selected" : ""}>Standard (5 jours gagnants)</option><option value="cons"${Y.path === "cons" ? " selected" : ""}>Consistance (40 %)</option></select></p>`}
+      ${Y.rules.map((r) => `<div class="cp-rule ${r.ok ? "ok" : "ko"}"><b>${r.ok ? "✓" : "✗"} ${esc(r.t)}</b><span>${esc(r.d)}</span></div>`).join("")}
+      ${Y.lfaWins != null ? `<p class="hintd">Payouts quotidiens après 30 jours gagnants en Live : ${Y.lfaWins} / 30.</p>` : ""}
+      <p class="hintd" style="margin-bottom:0">${Y.last ? `Dernier payout demandé le ${fdate(Y.last)} : ce jour-là ne compte pas.` : "Aucun payout demandé sur ce compte."} Calcul de l'app avec les règles de Topstep lues le 11/12/2026 (help.topstep.com) ; partage 90/10 ; en Express Funded, plafond doublé si tu as ajouté la DLL à l'achat du Combine (offre limitée). Vérifie sur ton dashboard Topstep avant de demander.</p></div>`;
+  /** v1.161.0 : où en est le payout de chaque compte financé encore ouvert (Topstep calculé par l'app ; Apex, MFFU, Tradeify lus sur leur tableau de bord) */
+  function payStatus() {
+    const R2 = [], open = (a) => STAT(a.status)[0] !== "Blown";
+    (firmOf("topstep").accounts || []).filter((a) => KIND(a) === "Funded" && open(a)).forEach((a) => { const Y = tsPay(a); R2.push({ f: "Topstep", k: "topstep", n: a.name, ok: Y.eligible, t: Y.eligible ? `jusqu'à ${usd(Y.max)}` : Y.rules.filter((r) => !r.ok).map((r) => `${r.t} (${r.d})`).join(" · ") }); });
+    (firmOf("apex").accounts || []).filter((a) => a.payout && open(a)).forEach((a) => { const P = a.payout; R2.push({ f: "Apex", k: "apex", n: a.name, ok: !!P.eligible, t: P.eligible ? "" : (P.rules || []).filter((r) => !r.passed).map((r) => r.rule + (r.detail ? ` (${r.detail})` : "")).join(" · ") }); });
+    ["mffu", "tradeify"].forEach((k) => (firmOf(k).accounts || []).filter((a) => a.checklist && KIND(a) === "Funded" && open(a)).forEach((a) => { const W = a.checklist; R2.push({ f: FNAME[k], k, n: a.name, ok: !!W.eligible, t: W.eligible ? "" : Object.values(W.groups || {}).flat().filter((r) => r && !r.passed).map((r) => r.name).join(" · ") }); }));
+    if (!R2.length) return "";
+    return `<div class="panel"><div class="ptitle">Où en sont tes comptes financés</div><table class="tbl"><thead><tr><th>Compte</th><th>Payout</th><th>Ce qu'il manque</th></tr></thead><tbody>${R2.map((x) => `<tr><td><small class="hintd" style="margin:0">${x.f}</small><br><a href="#${x.k}">${esc(x.n)}</a></td><td class="${x.ok ? "pos" : "neg"}" style="white-space:nowrap">${x.ok ? "✓ Possible" : "✗ Pas encore"}</td><td>${esc(x.t || "—")}</td></tr>`).join("")}</tbody></table>
+      <p class="hintd" style="margin-bottom:0">Topstep : calcul de l'app avec les règles de Topstep lues le 11/12/2026. Apex, MFFU et Tradeify : ce que leur tableau de bord indiquait à la dernière synchro.</p></div>`;
+  }
+  document.addEventListener("change", (e) => { const sl = e.target && e.target.closest ? e.target.closest("[data-tspath]") : null; if (!sl) return; const o = tsPaths(); o[sl.dataset.tspath] = sl.value;
+    try { localStorage.setItem("cp-tspath", JSON.stringify(o)); } catch (x) { /* stockage plein */ } render((location.hash || "").slice(1) || "topstep"); });
+  window.cpPay = { tsPay, payStatus }; // tests
   function tsDetail(a) { // Topstep : comme dashboard.topstep.com (accounts/<id> + default)
     const D = (a.days || []).slice().sort((x, y) => String(x.d).localeCompare(String(y.d)));
     let bal = a.startBalance || 0, peak = bal; const pts = [{ d: a.start ? String(a.start).slice(0, 10) : "Début", bal }], floor = [{ d: pts[0].d, v: bal - (a.mll || 2000) }];
@@ -5567,6 +5752,7 @@ function payoutCalc(a, fk, pays) {
           ["Plus haut solde", usd(Math.max(...pts.map((p) => p.bal)))], ["Plus bas solde", usd(Math.min(...pts.map((p) => p.bal)))],
           ["Meilleur jour", best == null ? "—" : usd(best)], ["Pire jour", worst == null ? "—" : usd(worst)], ["Série gagnante", streak + " jour" + (streak > 1 ? "s" : "")],
           a.maxPos ? ["Taille max.", a.maxPos + " contrats"] : null, (a.products || []).length ? ["Produits", esc(a.products.join(", "))] : null])}</div></div>
+      ${KIND(a) === "Funded" && STAT(a.status)[0] !== "Blown" ? tsPayPanel(a, tsPay(a)) : ""}
       <div class="kpis">${gauge("Win rate", pc0(tot ? winsN / tot * 100 : null), "Objectif 60 %")}${gauge("Trade gagnant moyen", `<span class="pos">${usd(avgW)}</span>`)}${gauge("Trade perdant moyen", `<span class="neg">${usd(avgL)}</span>`)}${gauge("Trades", tot, D.reduce((s, d) => s + (+d.c || 0), 0) + " contrats")}${gauge("Frais + commissions", `<span class="neg">${usd(D.reduce((s, d) => s + (+d.fees || 0), 0))}</span>`)}</div>
       <div class="panel"><div class="ptitle">Jours de trading</div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Jour</th><th class="num">P&amp;L net</th><th class="num">Trades</th><th class="num">Contrats</th><th class="num">Frais + comm.</th><th class="num">P&amp;L haut</th><th class="num">P&amp;L bas</th><th class="num">Gain moy.</th><th class="num">Perte moy.</th><th class="num">% gagnants</th><th class="num">Série G/P</th><th class="num">Durée moy. G / P</th></tr></thead><tbody>
         ${D.slice().reverse().map((d) => `<tr><td>${esc(d.d)}</td><td class="num ${+d.pnl >= 0 ? "pos" : "neg"}">${sgn(+d.pnl)}</td><td class="num">${d.n ?? "—"}</td><td class="num">${d.c ?? "—"}</td><td class="num">${usd(-(+d.fees || 0))}</td><td class="num">${d.hi != null ? usd(d.hi) : "—"}</td><td class="num">${d.lo != null ? usd(d.lo) : "—"}</td><td class="num">${d.avgW != null ? usd(d.avgW) : "—"}</td><td class="num">${d.avgL != null ? usd(d.avgL) : "—"}</td><td class="num">${d.win != null ? d.win + " %" : "—"}</td><td class="num">${d.cw != null ? d.cw + "/" + d.cl : "—"}</td><td class="num">${d.durW ? esc(d.durW) + " / " + esc(d.durL || "—") : "—"}</td></tr>`).join("") || '<tr><td colspan="12" class="hintd">—</td></tr>'}</tbody></table></div></div>
@@ -5674,7 +5860,7 @@ function payoutCalc(a, fk, pays) {
     L.sort((a, b) => String(b.requested).localeCompare(String(a.requested)));
     const tot = L.reduce((s, p) => s + (+p.paid || 0), 0);
     box.innerHTML = head("Payouts", "Tous tes payouts Topstep, Apex, My Funded Futures, Tradeify et Phidias") + `<div class="kpis"><div class="kpi"><small>Total reçu</small><b class="pos">${usd(tot)}</b><i>${L.length} payouts</i></div><div class="kpi"><small>Dernier payout</small><b>${L[0] ? usd(L[0].paid) : "—"}</b><i>${L[0] ? fdate(L[0].requested) : ""}</i></div></div>
-      <div class="panel"><table class="tbl"><thead><tr><th>ID / Compte</th><th class="num">Payout n°</th><th>Demandé le</th><th class="num">Montant demandé</th><th class="num">Jours de trading</th><th>Finalisé le</th><th>Statut du compte</th><th>Certificat</th></tr></thead><tbody>
+      ${payStatus()}<div class="panel"><table class="tbl"><thead><tr><th>ID / Compte</th><th class="num">Payout n°</th><th>Demandé le</th><th class="num">Montant demandé</th><th class="num">Jours de trading</th><th>Finalisé le</th><th>Statut du compte</th><th>Certificat</th></tr></thead><tbody>
       ${L.map((p) => `<tr><td><small class="hintd" style="margin:0">${p.firm}</small><br>${esc(p.account)}</td><td class="num">${p.num}</td><td>${fdate(p.requested)}</td><td class="num">${usd(p.amount)}${p.paid != null && +p.paid !== +p.amount ? `<br><small class="hintd" style="margin:0">reçu ${usd(p.paid)}</small>` : ""}</td><td class="num">${p.days ?? "—"}</td><td>${fdate(p.finalized)}</td><td><span class="cp-st ${p.st === "Blown" ? "dn" : "up"}">${p.st}</span></td><td>${p.proof ? (/^data:image\//.test(p.proof) ? `<button class="btn gray cpProof" data-firm="${esc(p.firmKey || "")}" data-pacc="${esc(p.account)}" data-req="${esc(p.requested || "")}" style="padding:3px 10px;font-size:12px">Certificat</button>` : /^https?:/.test(p.proof) ? `<a href="${esc(p.proof)}" target="_blank" rel="noopener">Certificat ↗</a>` : "Oui (dashboard)") : "—"}</td></tr>`).join("") || '<tr><td colspan="8" class="hintd">Aucun payout.</td></tr>'}</tbody></table></div>`;
   }
   /* taux USD→EUR (BCE via frankfurter) du jour de l'achat ; week-end / férié → dernier taux publié avant */
@@ -13747,9 +13933,20 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
     const freq = `<div class="bp-s3">${[["Trades / jour de trading", N.length / Math.max(1, D.size)], ["Trades / semaine", N.length / Math.max(1, wk.size)], ["Trades / mois", N.length / Math.max(1, mos.size)]].map(([l, v]) => `<div class="bp-dk"><small>${l}</small><b>${fr(v)}</b><em>moyenne sur les périodes tradées</em></div>`).join("")}</div>`;
     return `<div class="bp-dh"><b>Performance par mois</b><span class="bp-note" style="margin:0">en % du solde de départ (${usd(start)})</span></div>${monthTbl}<div class="bp-dh"><b>Calendrier de performance</b></div><div class="bp-dc">${cal}</div><div class="bp-dh"><b>Fréquence des trades</b></div>${freq}`;
   }
+  // v1.161.0 : résultats par setup (tags des trades) : un trade à plusieurs tags compte dans chacun ; win rate hors breakeven ; R = points / risque de départ
+  function anaSetups(N) {
+    const G = new Map(), add = (k, t) => { const x = G.get(k) || { n: 0, w: 0, l: 0, pnl: 0, rs: 0, rn: 0 }; x.n++; if (Math.abs(t.pnl) >= 1) { if (t.pnl > 0) x.w++; else x.l++; } x.pnl += +t.pnl || 0; if (t.R != null && isFinite(t.R)) { x.rs += t.R; x.rn++; } G.set(k, x); };
+    N.forEach((t) => { const L = [...new Set(t.tags || [])]; if (L.length) L.forEach((k) => add(k, t)); else add("\u0000", t); });
+    const h = `<div class="bp-h2">Par setup <i class="bp-i" title="Les tags de tes trades backtest, sur toutes les sessions (ou celles des filtres). Un trade à plusieurs tags compte dans chacun. Win rate hors breakeven ; R moyen sur les trades qui ont un stop de départ.">i</i></div>`;
+    if (![...G.keys()].some((k) => k !== "\u0000")) return h + '<div class="bp-empty">Ajoute des tags de setup à tes trades (fenêtre Note du trade) pour voir le win rate et le R moyen de chacun.</div>';
+    const rows = [...G.entries()].sort((a, b) => (a[0] === "\u0000") - (b[0] === "\u0000") || b[1].n - a[1].n), rr = (x) => x.rn ? `<span class="${sgn(x.rs)}">${x.rs > 0 ? "+" : ""}${(x.rs / x.rn).toFixed(2).replace(".", ",")} R</span>` : "—";
+    return h + `<div class="bp-twrap"><table class="bp-tbl bp-tbl2 bp-setups"><thead><tr><th>Setup</th><th class="bp-r">Trades</th><th class="bp-r">Win rate</th><th class="bp-r">R moyen</th><th class="bp-r">P&amp;L net</th></tr></thead><tbody>
+      ${rows.map(([k, x]) => `<tr><td>${k === "\u0000" ? "<i>Sans tag</i>" : esc(k)}</td><td class="bp-r">${x.n}</td><td class="bp-r">${pctTxt(x.w + x.l ? x.w / (x.w + x.l) : null)} <small>${x.w} G · ${x.l} P</small></td><td class="bp-r">${rr(x)}</td><td class="bp-r">${usdS(x.pnl)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  window.btAnaSetups = anaSetups; // tests
   function anaRes() {
     const box = $("bpRes"); if (!box) return; const { N, start } = anaPick();
-    box.innerHTML = N.length ? `<div class="bp-note">${N.length} trade(s) · courbe d'équité depuis ${usd(start)} · les trades recopiés (instantanés, sessions clôturées) ne comptent qu'une fois.</div><div class="bp-card bp-anacard">${anaView(N, start, false)}</div>${anaMore(N, start)}`
+    box.innerHTML = N.length ? `<div class="bp-note">${N.length} trade(s) · courbe d'équité depuis ${usd(start)} · les trades recopiés (instantanés, sessions clôturées) ne comptent qu'une fois.</div><div class="bp-card bp-anacard">${anaView(N, start, false)}</div>${anaSetups(N)}${anaMore(N, start)}`
       : `<div class="bp-empty">${pg.ana.src || pg.ana.strat || pg.ana.side || pg.ana.res || pg.ana.sess || pg.ana.tag ? "Aucun trade pour ces filtres." : "Aucun trade backtest pour l'instant."}<br><br><button class="bp-btn bp-blue" data-bpa="new" data-kind="bt">＋ Nouvelle session</button></div>`;
     box.querySelectorAll("[data-anacal]").forEach((b) => (b.onclick = () => { if (!b.dataset.anacal) return; pg.anaCal = b.dataset.anacal; anaRes(); }));
   }
@@ -19089,8 +19286,9 @@ function resetChart(c) { if (!c) return; setScale(c, { auto: true }); const n = 
 /* v1.159.0 : « Relire un trade » (Journal › trades, bouton Voir) : page Graphique, graphique actif sur l'actif du trade (TopstepX), à l'heure du trade,
    en 1 min (5 min au-delà de 2 h) ; marques d'exécution et traits des news du graphique */
 window.grOpenTrade = (o) => {
-  if (!o || !fin(o.t0)) return; const raw = String(o.sym || "").toUpperCase().trim().replace(/^\//, "");
-  const root = [raw, (/^(?:CON\.)?F\.US\.([A-Z0-9]+)/.exec(raw) || [])[1], (/^([A-Z0-9]+?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(raw) || [])[1]].find((c) => c && SYMS.has(c) && SYMS.get(c).src === "tsx");
+  if (!o || !fin(o.t0)) return; const PXR = { EP: "ES", ENQ: "NQ", EU6: "6E", BP6: "6B", JY6: "6J", DA6: "6A", CA6: "6C", SF6: "6S", NE6: "6N", MX6: "6M", GLE: "LE", GMET: "MET" }, cand = []; // v1.161.0 : codes ProjectX (Symbol du trade)
+  [o.sym, o.alt].forEach((v) => { const raw = String(v || "").toUpperCase().trim().replace(/^\//, ""); if (raw) cand.push(raw, (/^(?:CON\.)?F\.US\.([A-Z0-9]+)/.exec(raw) || [])[1], (/^([A-Z0-9]+?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(raw) || [])[1]); });
+  const root = cand.map((c) => PXR[c] || c).find((c) => c && SYMS.has(c) && SYMS.get(c).src === "tsx");
   if (!root) { if (typeof go === "function") go("graphique"); return toast("Actif du trade non reconnu : " + (o.sym || "?"), true); }
   const t1 = fin(o.t1) && o.t1 > o.t0 ? o.t1 : o.t0, iv = t1 - o.t0 > 7200 ? "5" : "1", mid = Math.round((o.t0 + t1) / 2);
   if (typeof go === "function") go("graphique"); let n = 0;
@@ -21929,7 +22127,7 @@ function perfCalc(P, o) {
   o = o || {};
   const rOf = o.rOf || ((g) => (g.r == null ? null : g.r));
   const KZ = (Array.isArray(o.kz) ? o.kz : []).filter((z) => z && isFinite(z.a) && isFinite(z.b) && z.b > z.a);
-  const verdictOf = o.verdict || (() => null), newsOf = o.news || (() => null), dimOf = typeof o.dim === "function" ? o.dim : null;
+  const verdictOf = o.verdict || (() => null), newsOf = o.news || (() => null), nearOf = o.near || (() => null), dimOf = typeof o.dim === "function" ? o.dim : null;
   const step = [15, 30, 60].includes(+o.bucket) ? +o.bucket : 30;
   const r2 = (x) => Math.round(x * 100) / 100, fin = (x) => typeof x === "number" && isFinite(x);
   const grossOf = (g) => { if (!Array.isArray(g.f) || !g.f.length) return g.net; let s = 0, ok = false; for (const t of g.f) { const v = Number(t["P&L"]); if (isFinite(v)) { s += v; ok = true; } } return ok ? r2(s) : g.net; };
@@ -22002,6 +22200,7 @@ function perfCalc(P, o) {
   const ctx = {
     verdict: grp((g) => verdictOf(g.day), ["ready", "cond", "stop", "none"]),
     news: grp((g) => { const v = newsOf(g.day); return v == null ? null : v ? "yes" : "no"; }, ["yes", "no"]),
+    near: grp((g) => { const v = nearOf(g); return v == null ? null : v ? "yes" : "no"; }, ["yes", "no"]), // v1.161.0
     rules: grp((g) => (Array.isArray(g.applied) && g.applied.length ? (Array.isArray(g.broken) && g.broken.length ? "broken" : "ok") : null), ["ok", "broken"])
   };
   // par compte (avec le drawdown de chaque compte)
@@ -22070,7 +22269,8 @@ function perfCalc(P, o) {
       else { const n = (g.ids || [g.id]).map((id) => rr.get(String(id))).find((x) => typeof x === "number");
         if (n != null) v = [n, "notion"]; else { const p = days[g.day] && days[g.day].fin && days[g.day].plan, risk = p ? num(p.risk) : null; v = risk > 0 ? [Math.round((g.net / risk) * 100) / 100, "plan"] : [null, null]; } }
       memo.set(g, v); return v; };
-    return { kz, news, verdict, since, rOf: (g) => info(g)[0], rSrc: (g) => info(g)[1] };
+    const near = (g) => { try { return window.calRedNear ? window.calRedNear(g.ms, 15) : null; } catch (e) { return null; } }; // v1.161.0
+    return { kz, news, near, verdict, since, rOf: (g) => info(g)[0], rSrc: (g) => info(g)[1] };
   }
   function positions(acct) {
     const all = fillsAll(); if (!all) return null; const rows = all.filter((t) => acct === "all" || String(t["ID TopstepX"]) === acct);
@@ -22231,7 +22431,7 @@ function perfCalc(P, o) {
     };
     if (!all || !all.length) { box.innerHTML = head + `<div class="jempty"><b>Pas encore de trades TopstepX</b>Synchronise TopstepX (onglet Stats TopstepX) pour voir ta performance.</div>`; wire(); return; }
     const P = positions(ST.acct) || [], cx = context(), from = ST.per === "all" ? "" : addDay(todayNY(), -(+ST.per - 1));
-    const opt = { kz: cx.kz, verdict: cx.verdict, news: cx.news, rOf: cx.rOf, bucket: ST.bucket, dim: dimFn(ST.dim) };
+    const opt = { kz: cx.kz, verdict: cx.verdict, news: cx.news, near: cx.near, rOf: cx.rOf, bucket: ST.bucket, dim: dimFn(ST.dim) };
     const Pp = P.filter((g) => !from || g.day >= from), R = perfCalc(Pp, opt), s = R.sum;
     // comparaison
     let cmpH = "", AB = null;
@@ -22290,6 +22490,7 @@ function perfCalc(P, o) {
     const sub = (t) => ctxRows.push(`<tr class="pa-sub"><td colspan="6">${t}</td></tr>`);
     if (R.ctx.verdict.list.length) { sub("Avis du matin"); R.ctx.verdict.list.forEach((x) => ctxRows.push(statRow(`<span class="ds-pill ${x.k === "none" ? "" : x.k}">${LV[x.k]}</span>`, x))); }
     if (R.ctx.news.list.length) { sub("Journée"); R.ctx.news.list.forEach((x) => ctxRows.push(statRow(x.k === "yes" ? "Avec une news rouge (USD)" : "Sans news rouge", x))); }
+    if (R.ctx.near && R.ctx.near.list.length) { sub("Heure d'entrée"); R.ctx.near.list.forEach((x) => ctxRows.push(statRow(x.k === "yes" ? "À 15 min ou moins d'une news rouge" : "Plus loin des news rouges", x))); }
     if (R.ctx.rules.list.length) { sub("Règles du plan"); R.ctx.rules.list.forEach((x) => ctxRows.push(statRow(x.k === "ok" ? "Dans tes règles" : "Au moins une règle cassée", x))); }
     const notes = [R.ctx.verdict.skip && cx.since ? `${plural(R.ctx.verdict.skip, "position")} avant ton premier check-in (${esc(dShort(cx.since))}) ne comptent pas dans l'avis du matin.` : !cx.since ? "Fais ton check-in du matin (Checklist › Avant la session) pour voir tes résultats selon ton avis du matin." : "",
       R.ctx.news.skip ? `${plural(R.ctx.news.skip, "position")} hors du calendrier économique de l'app ne comptent pas dans les news.` : ""].filter(Boolean).join(" ");

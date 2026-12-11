@@ -2,6 +2,17 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.161.0] - 2026-12-11
+
+### Ajouté
+- Calendrier : clic sur une news rouge ou orange = son détail, avec la **réaction du NQ** aux 12 dernières publications (amplitude et sens 5 / 15 / 30 min après, bougies 1 min de TopstepX) ; « Compléter l'historique » lit 6 mois de news passées sur Forex Factory.
+- Journal : colonnes **MAE / MFE** (points, bougies TopstepX du contrat du trade) et leurs moyennes ; Performance › Contexte : entrée à 15 min ou moins d'une news rouge, ou plus loin.
+- Comptes : panneau **Payout** des comptes Topstep financés (règles de Topstep lues le 11/12/2026) et « Où en sont tes comptes financés » en haut de la page Payouts.
+- Backtesteur › Analytique : tableau **Par setup** (trades, win rate, R moyen, P&L de chaque tag).
+
+### Corrigé
+- Journal › Voir : les trades NQ / ES (Symbol ENQ / EP de TopstepX) ouvrent bien le graphique NQ / ES.
+
 ## [1.160.0] — 2026-12-11
 ### Corrigé
 - Graphique (app Windows / Mac) : pendant un rollover, quand TopstepX ne sert pas le contrat en cours et que l'app se rabat sur le produit en continu (/ES, /NQ), les bougies de **deux contrats mêlés** (deux séries entrelacées à ≈ 60 pts d'écart sur l'ES) sont maintenant séparées : l'app garde, séance par séance, le contrat le plus échangé. Un vrai saut de prix (news, réouverture) n'est jamais retiré. Relance l'app pour recharger les graphiques déjà ouverts.

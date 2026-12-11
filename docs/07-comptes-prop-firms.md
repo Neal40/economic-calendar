@@ -15,10 +15,22 @@ Le bouton **Synchroniser** (ou « Synchroniser toutes les prop firms ») ouvre l
 |---|---|
 | **Mes comptes** | vue d'ensemble : comptes actifs et inactifs, capital total, positions gagnantes / perdantes, profitabilité totale, positions en cours |
 | **Topstep, Apex, MFFU, Tradeify, Phidias** | KPI, courbe de capital par compte, jours de trading, tous les comptes de la firm |
-| **Payouts** | chaque demande : compte, montant, jours de trading, dates, statut, preuve |
+| **Payouts** | en haut, **Où en sont tes comptes financés** : payout possible ou pas, et ce qu'il manque, pour chaque compte financé encore ouvert ; puis chaque demande : compte, montant, jours de trading, dates, statut, preuve |
 | **Reçus** | tes achats (évaluations, activations, resets, abonnements), totaux par mois |
 | **Bilan** | frais payés contre payouts reçus |
 | **Simulateur** | tes chances de passer un challenge |
+
+## Payout des comptes Topstep
+
+Sur un compte Express Funded ou Live Funded, la page Topstep montre le panneau **Payout**, calculé par l'app avec la politique de payout de Topstep (help.topstep.com, lue le 11/12/2026) :
+
+- **Express Funded Standard** : 5 jours gagnants de 150 $ ou plus depuis le dernier payout, et un profit depuis ce payout (pas pour le premier).
+- **Express Funded Consistance** : 3 jours tradés, et ton meilleur jour au plus 40 % du profit du cycle. L'app dit combien de profit il manque.
+- **Live Funded** : 5 jours gagnants de 150 $ ou plus par cycle ; le compteur des 30 jours gagnants en Live (payouts quotidiens) est affiché.
+- **Montant** : 50 % du solde, plafonné en Express Funded (50K : 2 000 $ ou 3 000 $, 100K : 3 000 $ ou 4 000 $, 150K : 5 000 $ ou 6 000 $), 125 $ au moins. Le plafond est doublé si tu as ajouté la DLL à l'achat du Combine (offre limitée de Topstep) : l'app ne peut pas le savoir.
+- Le jour de la demande ne compte pas pour le cycle suivant. Le parcours (Standard ou Consistance) se change dans le panneau s'il est mal deviné.
+
+Apex, MFFU et Tradeify donnent eux-mêmes l'éligibilité sur leur tableau de bord : l'app reprend ce qu'ils indiquaient à la dernière synchro. Vérifie toujours sur le tableau de bord de la prop firm avant de demander un payout.
 
 ## Bilan
 

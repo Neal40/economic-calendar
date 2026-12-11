@@ -50,7 +50,7 @@ Au lancement du replay ou à la création d'une session, choisis un modèle : **
 | **Testing › Tableau de bord** | activité, série de jours, objectif de temps, taux de réussite, résultats par actif |
 | **Testing › Sessions** | tes sessions : reprendre, dupliquer, mettre à la corbeille |
 | **Testing › Trades** | tous les trades de backtest, filtrables, avec notes, tags et checklists |
-| **Testing › Analytique** | statistiques détaillées d'une session ou d'une sélection |
+| **Testing › Analytique** | statistiques détaillées d'une session ou d'une sélection, et **Par setup** : trades, win rate (hors breakeven), R moyen et P&L de chaque tag, sur toutes les sessions ou celles des filtres (un trade à plusieurs tags compte dans chacun) |
 | **Stratégies** | une fiche par stratégie : règles par catégorie, paramètres, documents avec images, trades liés, bouton « Tester », et **🧪 Backtest auto Pine** (un script Pine de stratégie rejoué bougie par bougie sur tes bougies 1 minute de NQ, MNQ, ES ou MES) |
 | **Paramètres** | préférences du backtest, spreads et commissions par actif, tags du journal, modèles de notes et de checklists, corbeille |
 
