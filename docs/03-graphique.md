@@ -129,6 +129,9 @@ Aucun vrai ordre n'est passé depuis cette page.
 - Boutons **Vendre / Acheter** sur le graphique, ordres au clic droit, TP / SL glissés sur le graphique, **breakeven au double-clic** sur le SL.
 - Plusieurs **comptes démo**, et le panneau **Paper Trading** en bas (positions et ordres).
 - La **Checklist** peut verrouiller les nouveaux ordres démo pour la journée (verrou volontaire).
+- **Micros (MNQ, MES…)** : quantités en contrats entiers, dans le ticket, la barre Acheter / Vendre et la position longue / courte (la virgule est refusée). Les minis (NQ, ES) gardent les dixièmes : 0,1 NQ = 1 MNQ.
+- **Réduire une position** : un ordre de sens inverse, pas plus gros que la position, la réduit (acheter 2 sur un short de 15 = short 13). Les TP / SL du ticket ne s'y appliquent pas ; ceux de la position passent à 13.
+- **Ajouter à une position** : les contrats ajoutés rejoignent le TP / SL de la position (short 15 + 2 = TP / SL à 17). Pour garder des TP / SL séparés à chaque ajout : roue dentée du compte démo › **Ajouts à une position**, décocher.
 
 ## Replay
 

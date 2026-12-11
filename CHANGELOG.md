@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.158.0] — 2026-12-11
+### Ajouté
+- **Roll et échéance des contrats d'indices dans le Calendrier éco** : « Roll ES / NQ → H27 (date du CME) » le lundi de la semaine d'échéance, et « Échéance ES / NQ Z26 · quadruple witching » le 3e vendredi à 9:30 New York (la veille si ce vendredi est férié, comme le 19 juin 2026). Point violet, toujours affiché, calculé pour chaque trimestre.
+- **Traits violets sur les graphiques d'indices** (NQ, ES, YM, RTY, leurs micros et contrats) : l'échéance, et le roll à l'heure réelle de la bascule (celle de TopstepX quand l'app la connaît).
+- **Compte démo › Ajouts à une position** (roue dentée du compte) : les contrats ajoutés à une position rejoignent son TP / SL (short 15 + 2 = TP / SL à 17), activé par défaut. Décoché, chaque ajout garde ses propres TP / SL, comme avant.
+### Corrigé
+- **Micros (MNQ, MES…) en contrats entiers** : 0,1 MNQ n'existe pas. Ticket du compte démo, barre Acheter / Vendre et position longue / courte (risque en contrats, paliers) n'acceptent plus de décimales : la virgule est refusée, une quantité calculée au risque est arrondie à l'entier inférieur (au moins 1). Les minis (NQ, ES) gardent les dixièmes (0,1 NQ = 1 MNQ).
+- **Réduire une position démo** : acheter 2 sur un short de 15 renvoyait « Le take profit d'un achat doit être au-dessus de l'entrée » (les TP / SL du ticket étaient ceux du short). Un ordre de sens inverse, pas plus gros que la position, la réduit maintenant sans TP / SL à lui, et les TP / SL de la position passent à la nouvelle taille (13) ; avec des TP / SL séparés, la dernière paire posée est réduite d'abord.
+
 ## [1.157.0] — 2026-12-10
 ### Corrigé
 - **Rollover : l'app suit TopstepX.** L'app est passée sur `NQH27` et `ESH27` dès le mercredi 9 décembre à 18:00, alors que TopstepX est encore sur `NQZ26` et `ESZ26`. Elle suivait une ancienne règle du CME (le jeudi 8 jours avant l'échéance). Résultat : des bougies de mars encore peu échangées, avec des trous, et des micros `MNQH27` / `MESH27` refusés par TopstepX qui montraient en fait les prix de décembre.

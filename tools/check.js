@@ -538,6 +538,19 @@ try {
   eq("paliers sans stop à l'entrée", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 2, exits: [{ qty: 1, tp: 101.25, sl: 99 }, { qty: 1, tp: 102.25, sl: 99 }] }, px, S, 1);
     G.tick(B, "MNQ", 100.5, 101.5, 0.25, 2, S); return G.live(B, "MNQ").filter((o) => o.kind === "sl").map((o) => o.stop); })(), [99]);
   eq("P&L latent", (() => { const B = G.fresh(1000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 1 }, px, S, 1); return G.upnl(B, "MNQ", { bid: 101.25, ask: 101.5 }, S); })(), 2);
+  // v1.158.0 : réduction (sorties de la position ramenées à la nouvelle taille, TP / SL du ticket ignorés) et ajouts fusionnés dans les TP / SL de la position
+  { const P2 = { bid: 26047.5, ask: 26047.75 }, L = (A) => G.live(A, "MNQ").map((o) => [o.kind, o.qty]).sort(), ex = [{ qty: 15, tp: 26001.75, sl: 26067.25 }];
+    let A2 = G.fresh(50000); G.place(A2, { sym: "MNQ", side: "sell", type: "market", qty: 15, exits: ex }, P2, S, 1);
+    let r2 = G.place(A2, { sym: "MNQ", side: "buy", type: "market", qty: 2, exits: ex }, P2, S, 2); // TP / SL du ticket faux pour un achat : ignorés, c'est une réduction
+    eq("réduction ok", [r2.ok, r2.reduce, A2.pos.MNQ.q], [true, true, -13]); eq("sorties ramenées à 13", L(A2), [["sl", 13], ["tp", 13]]);
+    G.place(A2, { sym: "MNQ", side: "sell", type: "market", qty: 2, exits: [{ qty: 2, tp: 26001.75, sl: 26063.25 }] }, P2, S, 3);
+    eq("ajout fusionné (par défaut)", [A2.pos.MNQ.q, L(A2)], [-15, [["sl", 15], ["tp", 15]]]);
+    let A3 = G.fresh(50000); A3.join = false; G.place(A3, { sym: "MNQ", side: "sell", type: "market", qty: 15, exits: ex }, P2, S, 1);
+    G.place(A3, { sym: "MNQ", side: "sell", type: "market", qty: 2, exits: [{ qty: 2, tp: 26001.75, sl: 26063.25 }] }, P2, S, 2);
+    eq("ajout séparé (option décochée)", L(A3), [["sl", 15], ["sl", 2], ["tp", 15], ["tp", 2]]);
+    G.place(A3, { sym: "MNQ", side: "buy", type: "market", qty: 2 }, P2, S, 3); eq("réduction : la dernière paire posée part d'abord", [A3.pos.MNQ.q, L(A3)], [-15, [["sl", 15], ["tp", 15]]]);
+    let A4 = G.fresh(50000); G.place(A4, { sym: "MNQ", side: "buy", type: "market", qty: 3 }, P2, S, 1); G.place(A4, { sym: "MNQ", side: "buy", type: "market", qty: 2, exits: [{ qty: 2, tp: 26100, sl: 26000 }] }, P2, S, 2);
+    eq("ajout sans sorties existantes : ses TP / SL", L(A4), [["sl", 2], ["tp", 2]]); }
 } catch (e) { errors.push("grPaper : " + e.message); }
 
 // v1.120.3 : quantité des dessins Position longue / courte (Graphique) : risque en USD, en % du compte ou en contrats

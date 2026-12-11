@@ -14,6 +14,7 @@ Les news économiques **USD**, en **heure de New York**, pour préparer ta semai
 | ◌ | heure pas encore connue |
 
 - Les **jours fériés** de la bourse de New York sont calculés et marqués.
+- **Roll et échéance des contrats d'indices** (point violet, toujours affichés) : le « Roll ES / NQ » le lundi de la semaine d'échéance (date du CME), et l'« Échéance ES / NQ » le 3e vendredi de mars, juin, septembre et décembre à 9:30, heure de New York (quadruple witching ; la veille si ce vendredi est férié). Sur les graphiques d'indices, un trait violet marque l'échéance et l'heure réelle du roll (celle de TopstepX).
 - Chaque semaine reçoit un **libellé** automatique (« NFP week », « Fed decision Wed · CPI Thu »…), modifiable.
 - Les filtres **High / Medium / Low / Earnings** sont gardés d'une ouverture à l'autre.
 

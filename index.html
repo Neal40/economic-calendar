@@ -110,6 +110,7 @@ h1{font-size:62px;line-height:1;margin:14px 0 8px;font-weight:700;letter-spacing
 .wrow .wn .ev.lowi .t{font-size:11.5px}
 .wrow .wn .none{font-size:14.5px}
 .dot.hol{background:#8f949f}
+.dot.fut{background:#7e57c2} /* v1.158.0 : roll / échéance des contrats d'indices */
 .wrow .wp{border-left:1px solid var(--card-b);display:flex;flex-direction:column;justify-content:center;gap:3px}
 .wrow .wp .note{font-size:25px;line-height:1.05}
 .wrow .wp .plan{font-family:'Caveat',cursive;font-size:20px;line-height:1.12;color:#22242a;font-weight:500;white-space:pre-line}
@@ -3347,7 +3348,7 @@ if((S.seedV||1)<5){ // v1.57 : semaine du 16 nov. (Warsh, Waller) + plans du jou
     if(!o.plan&&d.plan) o.plan=d.plan; if(!o.acc&&d.acc) o.acc=d.acc; if((o.st===undefined||o.st==="auto")&&d.st) o.st=d.st; S.days[k]=o; } }
 const tOrd=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t||"");if(!m)return /all day/i.test(t)?-1:9999;return (+m[1]%12+(m[3].toUpperCase()==="PM"?12:0))*60+ +m[2]};
 for(const k in S.events) S.events[k].sort((a,b)=>(a.k!=="ev")-(b.k!=="ev")||tOrd(a.t)-tOrd(b.t));
-window.calEvents=k=>(S.events[k]||[]); // utilisé par le backtesteur (news sous les bougies)
+window.calEvents=k=>evsOf(k); // utilisé par le backtesteur (news sous les bougies) ; v1.158.0 : avec roll / échéance des indices (i: "fut")
 window.calMonths=()=>new Set(Object.keys(S.events).filter(k=>(S.events[k]||[]).some(e=>e&&e.i==="high")).map(k=>k.slice(0,7))); // Journal › Performance : mois couverts par le calendrier
 S.seedV=5; SEED.seedV=5;
 if(S.brand&&S.brand.name===undefined){S.brand.name="Neal";} if(S.brand&&!S.brand.notion) S.brand.notion=SEED.brand.notion; S.subs=S.subs||[]; S.bills=S.bills||[]; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -3468,6 +3469,18 @@ function holidays(y){
   put(observed(D(y,11,25)),"closed","Christmas");
   return H;
 }
+/* v1.158.0 : roll et échéance des contrats trimestriels d'indices (ES, NQ, YM, RTY et micros), calculés comme les fériés : jamais enregistrés dans S.events.
+   Roll du CME = lundi avant le 3e vendredi de mars, juin, sept. et déc. (cmegroup.com, Equity Index Roll Dates) ; échéance = ce 3e vendredi à 9:30 New York
+   (fin des échanges du contrat, règlement à l'ouverture des actions : quadruple witching), la veille si ce vendredi est férié (19 juin 2026 → jeudi 18). */
+function futEvs(k){
+  const [y,m]=String(k).split("-").map(Number); if(!y||!m||m%3) return [];
+  const f3=nthDow(y,m-1,5,3), h=holidays(y)[iso(f3)], ex=h&&h.st==="closed"?addD(f3,-1):f3, MC="HMUZ", qi=m/3-1, yy=String(y).slice(-2);
+  const cur=MC[qi]+yy, nx=qi===3?"H"+String(y+1).slice(-2):MC[qi+1]+yy;
+  if(k===iso(addD(f3,-4))) return [{t:"All day",n:`Roll ES / NQ → ${nx} (date du CME)`,i:"fut",k:"ev",x:"roll"}];
+  if(k===iso(ex)) return [{t:"9:30 AM",n:`Échéance ES / NQ ${cur} · quadruple witching`,i:"fut",k:"ev",x:"exp"}];
+  return [];
+}
+const evsOf=k=>{ const f=futEvs(k), L=S.events[k]||[]; return f.length?L.concat(f).sort((a,b)=>(a.k!=="ev")-(b.k!=="ev")||tOrd(a.t)-tOrd(b.t)):L; }; // v1.158.0 : news + roll / échéance
 const autoNote=h=>h.st==="closed"?`${h.name}*. Bank holiday. NYSE closed.`:
   h.st==="early"?`Early close* at 1:00 PM ET.`:`${h.name}. Banks closed. NYSE open: lower volume and liquidity.`;
 
@@ -3524,7 +3537,7 @@ function autoWeek(days,m){
 const earnIc=k=>k==="after"?"☾":k==="pre"?"✳":"◌";
 function evHTML(e){
   if(e.k==="ev"){
-    const show=filt[e.i==="high"?"high":e.i==="low"?"low":"med"];
+    const show=e.i==="fut"||filt[e.i==="high"?"high":e.i==="low"?"low":"med"]; // v1.158.0 : roll / échéance toujours affichés
     return `<div class="ev${e.i==="low"?" lowi":""}${show?"":" hidden-ev"}"><span class="dot ${e.i||"low"}"></span><span class="t">${esc(e.t)}</span><span class="n">${esc(e.n)}</span></div>`;
   }
   return `<div class="ev earn${filt.earn?"":" hidden-ev"}"><span class="ic">${earnIc(e.k)}</span><span>${esc(e.n)}</span></div>`;
@@ -3564,7 +3577,7 @@ function renderWeek(){
   h+=`<div class="wcols"><span>DAY</span><span>NEWS (ET)</span><span>MY PLAN</span></div>`;
   const footNotes=[];
   days.forEach(d=>{
-    const info=dayInfo(d), evs=S.events[info.k]||[];
+    const info=dayInfo(d), evs=evsOf(info.k);
     let news=evs.map(evHTML).join("");
     if(HOLST(info.st)&&info.h&&!evs.some(e=>/holiday|closed|early close/i.test(e.n))){
       const lab=info.st==="bank"?`Bank Holiday (${info.h.name})`:info.st==="closed"?`NYSE closed (${info.h.name})`:`Early close (${info.h.name})`;
@@ -3584,7 +3597,7 @@ function renderWeek(){
 /* vue « Par semaine », style Focus : 5 cartes, la journée choisie en grand (news + My plan), les autres grisées */
 function holEv(info,evs){ if(!(HOLST(info.st)&&info.h)||evs.some(e=>/holiday|closed|early close/i.test(e.n))) return null;
   return {t:info.st==="early"?"1:00 PM":"All day",n:info.st==="bank"?`Bank Holiday (${info.h.name})`:info.st==="closed"?`NYSE closed (${info.h.name})`:`Early close (${info.h.name})`,i:"hol",k:"ev"}; }
-const evShow=e=>e.k==="ev"?(e.i==="hol"||filt[e.i==="high"?"high":e.i==="low"?"low":"med"]):filt.earn;
+const evShow=e=>e.k==="ev"?(e.i==="hol"||e.i==="fut"||filt[e.i==="high"?"high":e.i==="low"?"low":"med"]):filt.earn;
 function renderFocus(){
   const days=[0,1,2,3,4].map(i=>addD(wcur,i)), keys=days.map(iso), today=nyToday();
   if(!keys.includes(focusK)) focusK=keys.includes(today)?today:keys[0];
@@ -3596,7 +3609,7 @@ function renderFocus(){
   document.getElementById("mlabel").textContent=`${a.getDate()}${a.getMonth()===b.getMonth()?"":" "+mf(a)} – ${b.getDate()} ${mf(b)} ${b.getFullYear()}`;
   const footNotes=[]; let h="";
   days.forEach(d=>{
-    const info=dayInfo(d), raw=S.events[info.k]||[], he=holEv(info,raw), on=info.k===focusK;
+    const info=dayInfo(d), raw=evsOf(info.k), he=holEv(info,raw), on=info.k===focusK;
     const evs=(he?[he]:[]).concat(raw).filter(evShow);
     let body;
     if(on){
@@ -3635,7 +3648,7 @@ function renderM(){
   const strip=days.map(d=>{ const k=iso(d), hi=(S.events[k]||[]).filter(e=>e.k==="ev"&&e.i==="high").length, info=dayInfo(d);
     return `<button class="mc-d${k===today?" tdy":""}${k===mSel?" sel":""}${k<today?" past":""}${info.st==="closed"?" cl":""}" data-mk="${k}"><small>${MJ[d.getDay()]}</small><b>${d.getDate()}</b><i>${hi?"●".repeat(Math.min(3,hi)):""}</i></button>`; }).join("");
   let list="", wkSeen=null;
-  days.forEach(d=>{ const info=dayInfo(d), raw=S.events[info.k]||[], he=holEv(info,raw), evs=(he?[he]:[]).concat(raw).filter(evShow);
+  days.forEach(d=>{ const info=dayInfo(d), raw=evsOf(info.k), he=holEv(info,raw), evs=(he?[he]:[]).concat(raw).filter(evShow);
     const mon=addD(d,-((d.getDay()+6)%7)), mk=iso(mon);
     if(mk!==wkSeen){ wkSeen=mk; const wd=[0,1,2,3,4].map(i=>addD(mon,i)), wk=iso(wd[0])+(wd[0].getMonth()===m?"":"@"+m), ov=S.weeks[wk]||{}, au=autoWeek(wd,m);
       list+=`<div class="mc-wk"><b>${esc(ov.l||au.l)}</b><span>${esc(ov.s!==undefined&&ov.s!==""?ov.s:au.s)}</span></div>`; }
@@ -3696,7 +3709,7 @@ function render(){
     h+=`<div class="wk" data-w="${wk}" title="Modifier le libellé"><b>${esc(ov.l||au.l)}</b><small>${esc(ov.s!==undefined&&ov.s!==""?ov.s:au.s)}</small></div>`;
     days.forEach(d=>{
       if(d.getMonth()!==m){h+=`<div class="day out"><div class="num">${d.getDate()}</div></div>`;return}
-      const info=dayInfo(d), evs=S.events[info.k]||[];
+      const info=dayInfo(d), evs=evsOf(info.k);
       let cls="day"+(info.st==="closed"?" closed":info.st==="bank"?" bank":"")+(info.k===isoToday?" today":"");
       let badge = stBadge(info.st);
       let body=evs.map(evHTML).join("");
@@ -14857,6 +14870,9 @@ const SYMS = new Map();
 SY_T.forEach(([s, n, x, cat, tick, pv, q, csv, tv]) => SYMS.set(s, { s, n, x, cat, tick, pv, q: !!q, csv: !!csv, tv, src: "tsx" }));
 SY_F.forEach(([s, n, cat, tv]) => SYMS.set(s, { s, n, x: "Forex Factory", cat, tick: /JPY/.test(s) ? 0.001 : /Gold|Silver|WTI|SPX|Nikkei|FTSE|DXY|VIX|BTC|ETH/.test(s) ? 0.01 : 0.00001, pv: 1, q: false, csv: false, tv, src: "ff" }));
 const UND = { MNQ: "NQ", MES: "ES", MYM: "YM", M2K: "RTY", MGC: "GC", MCL: "CL", M6E: "6E" }; // micros : mêmes dessins que le contrat principal
+/** v1.158.0 : micro-contrat (MNQ, MES, MYM, M2K, MGC, MCL, M6E ; aussi MNQ1! / MNQZ2026 de TradingView) : quantités entières.
+ *  0,1 NQ = 1 MNQ se trade, mais 0,1 MNQ (un « nano ») n'existe pas. */
+const specMicro = (sp) => { const r = sp && (sp.src === "tsx" ? sp.s : sp.base); return !!(r && UND[r]); };
 /* v1.109 : source TradingView = symboles « TV:<EXCHANGE:SYMBOL> » (continus NQ1!, ES1!… avec SET / B-ADJ), via la copie figée de TradingView-API (desktop) */
 const TVBASE = new Map(); SY_T.forEach(([s, , , , , , , , tv]) => TVBASE.set(tv, s)); SY_F.forEach(([s, , , tv]) => TVBASE.set(tv, s));
 const TVCAT = { futures: "Futures", stock: "Actions", index: "Indices", forex: "Forex", crypto: "Crypto", cfd: "Indices CFD", fund: "Fonds", dr: "Actions", bond: "Taux", economic: "Économie", structured: "Fonds" };
@@ -16507,19 +16523,19 @@ function volProfile(pen, G, i0, i1, s, X0, X1) { // profil de volume (lignes de 
 }
 /** v1.95 : quantité d'une position (TradingView) : risque en $ ou en % du compte, taille du lot, précision */
 /* posQty:start — testé par tools/check.js */
-function posQty(s, risk, pv) { const lot = +s.lot || 1, rk = s.riskU !== "qty" && +s.risk > 0; let q = +s.qty || 1; // v1.120.3 : unité « Contrats » (riskU "qty") = quantité s.qty, comme un risque à 0
+function posQty(s, risk, pv, mic) { const lot = +s.lot || 1, rk = s.riskU !== "qty" && +s.risk > 0; let q = +s.qty || 1; // v1.120.3 : unité « Contrats » (riskU "qty") = quantité s.qty, comme un risque à 0
   if (rk && risk > 0) { const usd = s.riskU === "usd" ? +s.risk : (+s.acc || 50000) * +s.risk / 100; q = usd / (risk * pv * lot); }
-  const dec = rk && s.qp != null && s.qp !== "def" ? +s.qp : 3, f = Math.pow(10, dec); q = Math.floor(q * f + 1e-9) / f; if (q <= 0) q = 1 / f; return q; } // v1.120.6 : en contrats, quantité gardée telle que saisie (0,1 à 0,9…) ; la précision QTY ne s'applique qu'au calcul par le risque
+  const dec = rk && s.qp != null && s.qp !== "def" ? +s.qp : 3, f = Math.pow(10, dec); q = Math.floor(q * f + 1e-9) / f; if (q <= 0) q = 1 / f; if (mic) q = Math.max(1, Math.floor(q + 1e-9)); return q; } // v1.158.0 : micro = nombre entier de contrats // v1.120.6 : en contrats, quantité gardée telle que saisie (0,1 à 0,9…) ; la précision QTY ne s'applique qu'au calcul par le risque
 /* posQty:end */
 const qtyTxt = (q) => nf(q, [0, 1, 2, 3].find((k) => Math.abs(q * 10 ** k - Math.round(q * 10 ** k)) < 1e-9) ?? 3); // v1.120.6 : « 0,5 » et non « 0,500 »
 /* posPlan:start — sorties partielles des positions longues / courtes (testé par tools/check.js) */
 /** v1.121.0 : paliers « r:q » séparés par « ; » (r = multiple du risque, q = contrats ou % de la position de départ selon ptU), triés par R */
 function posLevels(str) { return String(str || "").split(";").map((x) => x.split(":").map(Number)).filter((a) => a.length === 2 && a[0] > 0 && a[1] > 0).map(([r, q]) => ({ r, q })).sort((a, b) => a.r - b.r); }
 /** v1.121.1 : quantité d'un palier en contrats, par pas de 0,1 (au moins 0,1) */
-function ptCt(x) { return Math.max(0.1, Math.round(x * 10 + 1e-9) / 10); }
+function ptCt(x, mic) { return mic ? Math.max(1, Math.round(x + 1e-9)) : Math.max(0.1, Math.round(x * 10 + 1e-9) / 10); } // v1.158.0 : micro = entier
 /** paliers atteignables avant l'objectif : prix et contrats clôturés (plafonnés à ce qui reste de la position) ; [] si désactivé. Anciens paliers en % (ptU "pct") convertis en contrats */
-function posPlan(s, qty, e, tp, sl, dir) { const risk = Math.abs(e - sl), out = []; if (!s || !s.pt || !(risk > 0) || !(qty > 0)) return out; const rr = Math.abs(tp - e) / risk; let left = qty;
-  for (const l of posLevels(s.ptL)) { if (l.r >= rr - 1e-9 || left <= 1e-9) break; const q = Math.min(left, ptCt(s.ptU === "pct" ? qty * l.q / 100 : l.q)); if (q <= 1e-9) continue;
+function posPlan(s, qty, e, tp, sl, dir, mic) { const risk = Math.abs(e - sl), out = []; if (!s || !s.pt || !(risk > 0) || !(qty > 0)) return out; const rr = Math.abs(tp - e) / risk; let left = qty;
+  for (const l of posLevels(s.ptL)) { if (l.r >= rr - 1e-9 || left <= 1e-9) break; const q = Math.min(left, ptCt(s.ptU === "pct" ? qty * l.q / 100 : l.q, mic)); if (q <= 1e-9) continue;
     out.push({ r: l.r, p: e + dir * l.r * risk, q }); left = Math.round((left - q) * 1e6) / 1e6; }
   return out; }
 /** résultat bougie par bougie (i0 à i1) : dans une même bougie, le stop passe d'abord (prudent), puis les paliers, puis l'objectif ; be = stop au prix d'entrée après le 1er palier.
@@ -16534,10 +16550,10 @@ function posSim(B, i0, i1, dir, e, tp, sl, qty, plan, be) { let left = qty, stop
 /* posPlan:end */
 function posDraw(pen, P, d, G, dir) { // position longue / courte façon TradingView : objectif, stop, résultat ; statistiques au survol / à la sélection (ou toujours)
   if (P.length < 3) return; const [x0, yE] = P[0], x1 = P[1][0], yT = P[1][1], yS = P[2][1], s = d.s, e = d.p[0].p, tp = d.p[1].p, sl = d.p[2].p, tick = G.spec.tick || 0.01, pv = (G.spec.pv || 1) * (+s.lot || 1);
-  const risk = Math.abs(e - sl), rew = Math.abs(tp - e), rr = risk ? rew / risk : 0, qty = posQty(s, risk, G.spec.pv || 1), acc = +s.acc || 50000;
+  const risk = Math.abs(e - sl), rew = Math.abs(tp - e), rr = risk ? rew / risk : 0, mic = specMicro(G.spec), qty = posQty(s, risk, G.spec.pv || 1, mic), acc = +s.acc || 50000;
   pen.fl(s.tp).rect(x0, yE, x1 - x0, yT - yE, true, false); pen.fl(s.sl).rect(x0, yE, x1 - x0, yS - yE, true, false); pen.st(s.c, +s.w || 1, 0).seg(x0, yE, x1, yE);
   // résultat : premier contact objectif / stop après l'entrée ; v1.121.0 : sorties partielles aux paliers de R:R (posPlan / posSim)
-  const B = G.bars, i0 = Math.ceil(G.li(d.p[0].t)), i1 = Math.floor(G.li(d.p[1].t)), plan = posPlan(s, qty, e, tp, sl, dir), sim = posSim(B, i0, i1, dir, e, tp, sl, qty, plan, !!s.ptBe), hit = sim.exit;
+  const B = G.bars, i0 = Math.ceil(G.li(d.p[0].t)), i1 = Math.floor(G.li(d.p[1].t)), plan = posPlan(s, qty, e, tp, sl, dir, mic), sim = posSim(B, i0, i1, dir, e, tp, sl, qty, plan, !!s.ptBe), hit = sim.exit;
   const lastI = Math.min(B.length - 1, i1), cur = hit ? hit.p : lastI >= i0 && B[lastI] ? B[lastI][4] : e, pts = qty ? (sim.real + (hit ? 0 : (cur - e) * dir * sim.left)) / qty : 0, pnl = pts * qty * pv;
   const qPt = plan.reduce((a, l) => a + l.q, 0), rewE = plan.length && qty ? (plan.reduce((a, l) => a + (l.p - e) * dir * l.q, 0) + rew * Math.max(0, qty - qPt)) / qty : rew, rrE = risk ? rewE / risk : 0; // gain moyen à l'objectif avec les paliers
   if (lastI >= i0) { const xe = G.lx(hit ? hit.i : lastI), ye = G.y(cur); const zc = pts >= 0 ? s.tp : s.sl; pen.fl(alpha(zc, Math.min(0.6, Math.max(0.12, alphaOf(zc) + 0.14)))).rect(x0, yE, xe - x0, ye - yE, true, false); pen.st(alpha("#787b86", 0.9), 1, 2).seg(x0, yE, xe, ye); } // v1.97 : partie parcourue = couleur de la zone plus foncée (comme TradingView), plus de voile gris
@@ -16986,8 +17002,12 @@ class Cell {
   /* ----- événements économiques et trades TopstepX sur le graphique ----- */
   loadEvents() { this.evs = []; if (!(PR.events || PR.evLine || PR.evPills) || !window.calEvents || !this.DB.length || !ivIntra(this.st.iv) && ivParse(this.st.iv).u !== "D") return;
     const B = this.DB, d1 = addDays(sessDate(B[B.length - 1][0]), 7); let d0 = sessDate(B[Math.max(0, B.length - 6000)][0]); const dm = addDays(d1, -599); if (d0 < dm) d0 = dm; // v1.141.1 : toujours jusqu'à la semaine qui vient
-    for (let d = d0, n = 0; d <= d1 && n < 600; d = addDays(d, 1), n++) (window.calEvents(d) || []).forEach((e) => { if (e.k && e.k !== "ev") return; if (e.i === "low" || (e.i === "med" && !PR.evMed)) return; const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(e.t || ""); if (!m) return;
-      this.evs.push({ t: nyTime(d, (+m[1] % 12) + (/pm/i.test(m[3]) ? 12 : 0), +m[2]), n: e.n, i: e.i, d }); }); }
+    const sp = this.spec || SYM(this.st.sym), fr = sp.src === "tsx" ? sp.s : sp.base, fut = rollCal.CAL[UND[fr] || fr] === "idx"; // v1.158.0 : roll / échéance sur les graphiques d'indices seulement
+    for (let d = d0, n = 0; d <= d1 && n < 600; d = addDays(d, 1), n++) (window.calEvents(d) || []).forEach((e) => { if (e.k && e.k !== "ev") return; if (e.i === "fut" && !fut) return; if (e.i === "low" || (e.i === "med" && !PR.evMed)) return; const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(e.t || ""); if (!m) return;
+      this.evs.push({ t: nyTime(d, (+m[1] % 12) + (/pm/i.test(m[3]) ? 12 : 0), +m[2]), n: e.n, i: e.i, d }); });
+    const b = fut && ctBaseOf(this.st.sym), tEnd = nyTime(d1, 23, 59); // v1.158.0 : trait du roll à l'heure réelle de la bascule (TopstepX, sinon calendrier du CME)
+    if (b) { let t = B[Math.max(0, B.length - 6000)][0]; for (let k = 0; k < 6; k++) { const fi = frontInfo(b, t); if (!fi.roll || fi.late || fi.roll > tEnd) break;
+      this.evs.push({ t: fi.roll, n: `Roll ${fi.code} → ${frontInfo(b, fi.roll + 60).code}`, i: "fut", d: sessDate(fi.roll) }); t = fi.roll + 60; } } }
   async loadTrades() { this.trades = []; if (!PR.trades || SHARE.on || !this.DB.length || !ivIntra(this.st.iv)) { this.markers(); return; } // v1.146.0 : exécutions masquées en partage d'écran
     const src = PR.execSrc || "both"; // v1.98 : marques d'exécution = TopstepX, compte de paper trading, ou les deux
     let rows = []; if (src !== "paper") try { const d = window.jdash && window.jdash.data("trades"); if (d && d.status === "ok") rows = d.data; else if (D && D.journalGet) { if (!Cell.jcache || Date.now() - Cell.jcache.at > 60000) Cell.jcache = { at: Date.now(), p: D.journalGet() }; const db = await Cell.jcache.p; rows = (db && db.trades) || []; } } catch (e) { rows = []; }
@@ -17061,7 +17081,7 @@ class Cell {
   hoverPanes(src, p) { const all = [this.main, ...this.panes]; all.forEach((q) => { if (q === src) return; try { if (p && p.time != null) { const s = q === this.main ? this.series : q.anchor; q.chart.setCrosshairPosition(NaN, p.time, s); } else q.chart.clearCrosshairPosition(); } catch (e) { /* */ } }); }
   newsTip(p) { const tip = this.tipEl; if (!p || !p.point || !this.evHit || !this.evHit.length) { tip.hidden = true; return; } const h = this.evHit.find((q) => Math.abs(q.x - p.point.x) < (q.w || 9) && Math.abs(q.y - p.point.y) < 11);
     if (!h) { tip.hidden = true; return; } tip.hidden = false; const dl = (d) => { const dd = new Date(d + "T12:00:00Z"); return `${JOURS[dd.getUTCDay()]} ${dd.getUTCDate()} ${MOIS[dd.getUTCMonth()]} · `; };
-    tip.innerHTML = h.ev.map((e) => `<div><i style="background:${e.i === "high" ? "#f23645" : "#ff9800"}"></i>${h.day ? E(dl(e.d)) : ""}${E(nyHMtxt(e.t))} · ${E(e.n)}</div>`).join(""); tip.style.bottom = "40px"; tip.style.left = "0px"; const tw = tip.offsetWidth || 300; tip.style.left = Math.max(4, Math.min(h.x - tw / 2, this.main.host.clientWidth - tw - 4)) + "px"; } // v1.154.0 : bulle centrée sur le trait, jamais coupée au bord droit (largeur réelle)
+    tip.innerHTML = h.ev.map((e) => `<div><i style="background:${e.i === "high" ? "#f23645" : e.i === "fut" ? "#7e57c2" : "#ff9800"}"></i>${h.day ? E(dl(e.d)) : ""}${E(nyHMtxt(e.t))} · ${E(e.n)}</div>`).join(""); tip.style.bottom = "40px"; tip.style.left = "0px"; const tw = tip.offsetWidth || 300; tip.style.left = Math.max(4, Math.min(h.x - tw / 2, this.main.host.clientWidth - tw - 4)) + "px"; } // v1.154.0 : bulle centrée sur le trait, jamais coupée au bord droit (largeur réelle)
   /* ----- géométrie ----- */
   geo() {
     const ch = this.main.chart, ts = ch.timeScale(), s = this.series, B = this.DB, iv = this.st.iv, sp = this.spec, sz = ch.paneSize ? ch.paneSize() : { width: this.main.host.clientWidth - PR.scaleW, height: this.main.host.clientHeight - 28 };
@@ -17117,7 +17137,7 @@ class Cell {
       if (r._vpvr) { const I = indInputs(x), i0 = Math.max(0, Math.floor(G.lOfX(0))), i1 = Math.min(this.DB.length - 1, Math.ceil(G.lOfX(G.W))); volProfile(pen, G, i0, i1, { rows: I.rows, va: I.va, cu: I.cu, cd: I.cd, poc: I.poc, right: true, width: G.W * I.w / 100 }, 0, G.W - 2); }
     }
     // événements économiques (bas du graphique)
-    if (P.evLine && this.evs && this.evs.length && visOk(P.evLineVis, this.st.iv)) { c.save(); c.setLineDash([4, 4]); c.lineWidth = 1; this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; c.strokeStyle = e.i === "high" ? "rgba(242,54,69,0.75)" : "rgba(255,152,0,0.75)"; c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.stroke(); }); c.restore(); }
+    if (P.evLine && this.evs && this.evs.length && visOk(P.evLineVis, this.st.iv)) { c.save(); c.setLineDash([4, 4]); c.lineWidth = 1; this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; c.strokeStyle = e.i === "high" ? "rgba(242,54,69,0.75)" : e.i === "fut" ? "rgba(126,87,194,0.85)" : "rgba(255,152,0,0.75)"; c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.stroke(); }); c.restore(); }
     this.evHit = []; if ((P.events || P.evPills) && this.evs && this.evs.length) { const groups = []; if (P.events) this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; const g = groups.find((q) => Math.abs(q.x - x) < 9); if (g) g.ev.push(e); else groups.push({ x, ev: [e] }); });
       /* v1.154.0 : bulles « US » (au pied de chaque trait, news à venir comprises ; P.events, sélecteur Bulles / Traits / Les deux / Rien) et pastilles des prochaines news (« mer. 14:00 › », P.evPills, coupées par défaut) réglées séparément */
       c.save(); c.font = "bold 9px -apple-system,Roboto,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; groups.forEach((g) => { const hi = g.ev.some((e) => e.i === "high"), y = G.H - 11; c.fillStyle = hi ? "#f23645" : "#ff9800"; c.beginPath(); c.arc(g.x, y, 7.5, 0, PI2); c.fill(); c.fillStyle = "#fff"; c.fillText(g.ev.length > 1 ? String(g.ev.length) : "US", g.x, y + 0.5); this.evHit.push({ x: g.x, y, ev: g.ev }); }); c.restore();
@@ -18508,7 +18528,7 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
         nT = (i) => (d.p[i] ? Math.round(Math.abs(d.p[i].p - pE) / tick0) : 0);
   const inT = isPos && d.p.length >= 3 ? `<div class="gr-fr"><span>Taille du compte</span><input class="gr-in" type="number" data-n="acc" value="${E(s.acc ?? 50000)}"><select class="gr-in sm" disabled><option>USD</option></select></div>
     <div class="gr-fr"><span>Taille du lot</span><input class="gr-in" type="number" step="any" data-n="lot" value="${E(s.lot ?? 1)}"></div>
-    <div class="gr-fr"><span>Risque</span><input class="gr-in" type="number" step="${qMode ? "0.1" : "any"}" min="${qMode ? "0.1" : "0"}" data-prk="1" data-n="${qMode ? "qty" : "risk"}" value="${E(qMode ? s.qty ?? 1 : s.risk)}"><select class="gr-in sm" data-prku="1" data-n="riskU" style="width:auto;min-width:118px"><option value="usd" ${!qMode && s.riskU === "usd" ? "selected" : ""}>USD</option><option value="pct" ${!qMode && s.riskU !== "usd" ? "selected" : ""}>%</option><option value="qty" ${qMode ? "selected" : ""}>Contrats</option></select></div>
+    <div class="gr-fr"><span>Risque</span><input class="gr-in" type="number" step="${qMode ? (specMicro(c && c.spec) ? "1" : "0.1") : "any"}" min="${qMode ? (specMicro(c && c.spec) ? "1" : "0.1") : "0"}" data-prk="1" data-n="${qMode ? "qty" : "risk"}" value="${E(qMode ? (specMicro(c && c.spec) ? Math.max(1, Math.floor(+(s.qty ?? 1) + 1e-9)) : s.qty ?? 1) : s.risk)}"><select class="gr-in sm" data-prku="1" data-n="riskU" style="width:auto;min-width:118px"><option value="usd" ${!qMode && s.riskU === "usd" ? "selected" : ""}>USD</option><option value="pct" ${!qMode && s.riskU !== "usd" ? "selected" : ""}>%</option><option value="qty" ${qMode ? "selected" : ""}>Contrats</option></select></div>
     <div class="gr-mut" data-prkinfo></div>
     <div class="gr-fr"><span>Prix d'entrée</span><input class="gr-in" type="number" step="${tick0}" data-pe="1" value="${pE}"></div>
     <div class="gr-fr"><span>Effet de levier</span><input class="gr-in" type="number" step="any" data-n="lev" value="${E(s.lev ?? 1)}"></div>
@@ -18563,14 +18583,14 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
   if (isPos && d.p.length >= 3) { /* v1.121.0 / v1.121.1 : sorties partielles aux paliers de R:R (s.pt, s.ptL « r:q;r:q » en contrats, s.ptBe) ; pourcentage de la position affiché à côté (2 décimales).
     Les lignes écrivent s.ptL avant apply() (écouteurs sous root). Anciens paliers en % : affichés en contrats (comme posPlan), enregistrés en contrats à la première modification */
     const box = root.querySelector("[data-ptbox]"), rowsEl = root.querySelector("[data-ptrows]"), info = root.querySelector("[data-ptinfo]"), on = root.querySelector('[data-b="pt"]');
-    const dir = d.tool === "long" ? 1 : -1, pvOf = () => (c && c.spec && c.spec.pv) || 1, pd = (String(tick0).split(".")[1] || "").length, q0f = () => posQty(s, Math.abs(d.p[0].p - d.p[2].p), pvOf()) || 1;
+    const dir = d.tool === "long" ? 1 : -1, pvOf = () => (c && c.spec && c.spec.pv) || 1, pd = (String(tick0).split(".")[1] || "").length, mic = specMicro(c && c.spec), q0f = () => posQty(s, Math.abs(d.p[0].p - d.p[2].p), pvOf(), mic) || 1;
     const pc = (q) => (q !== "" && fin(+q) ? `(${nf(q / q0f() * 100, 2)} %)` : ""), ct = (q) => `${qtyTxt(q)} contrat${q > 1 ? "s" : ""}`;
     let rows = String(s.ptL ?? "1:0.5").split(";").filter((x) => x.trim()).map((x) => { const [r, q] = x.split(":"); return { r: r !== "" && fin(+r) ? +r : "", q: q !== "" && fin(+q) ? +q : "" }; });
-    if (s.ptU === "pct") { const q0 = q0f(); rows = rows.map((l) => ({ r: l.r, q: l.q === "" ? "" : ptCt(q0 * l.q / 100) })); }
+    if (s.ptU === "pct") { const q0 = q0f(); rows = rows.map((l) => ({ r: l.r, q: l.q === "" ? "" : ptCt(q0 * l.q / 100, mic) })); }
     const write = () => { s.ptL = rows.map((l) => `${l.r}:${l.q}`).join(";"); s.ptU = "qty"; };
-    const render = () => { rowsEl.innerHTML = rows.map((l, i) => `<div class="gr-fr" data-pti="${i}" style="flex-wrap:nowrap;gap:8px"><span>Palier ${i + 1}</span><input class="gr-in sm" type="number" step="0.1" min="0.1" data-ptr="1" value="${E(l.r)}" style="width:70px" title="Palier en R (multiple du risque)"><span>R</span><input class="gr-in sm" type="number" step="0.1" min="0.1" data-ptq="1" value="${E(l.q)}" style="width:70px" title="Contrats clôturés à ce palier"><span>ct</span><span class="gr-mut" data-ptpc="${i}" style="min-width:72px">${pc(l.q)}</span><button class="gr-btn" type="button" data-ptdel="${i}" title="Retirer ce palier" style="padding:3px 10px">×</button></div>`).join(""); };
+    const render = () => { rowsEl.innerHTML = rows.map((l, i) => `<div class="gr-fr" data-pti="${i}" style="flex-wrap:nowrap;gap:8px"><span>Palier ${i + 1}</span><input class="gr-in sm" type="number" step="0.1" min="0.1" data-ptr="1" value="${E(l.r)}" style="width:70px" title="Palier en R (multiple du risque)"><span>R</span><input class="gr-in sm" type="number" step="${mic ? 1 : 0.1}" min="${mic ? 1 : 0.1}" data-ptq="1" value="${E(l.q)}" style="width:70px" title="Contrats clôturés à ce palier"><span>ct</span><span class="gr-mut" data-ptpc="${i}" style="min-width:72px">${pc(l.q)}</span><button class="gr-btn" type="button" data-ptdel="${i}" title="Retirer ce palier" style="padding:3px 10px">×</button></div>`).join(""); };
     const showPt = () => { if (!info) return; rows.forEach((l, i) => { const x = rowsEl && rowsEl.querySelector(`[data-ptpc="${i}"]`); if (x) x.textContent = pc(l.q); }); if (!s.pt) { info.textContent = ""; return; }
-      const e = d.p[0].p, tp = d.p[1].p, sl = d.p[2].p, risk = Math.abs(e - sl), pv = pvOf() * (+s.lot || 1), q0 = posQty(s, risk, pvOf()), plan = posPlan(s, q0, e, tp, sl, dir), rr = risk ? Math.abs(tp - e) / risk : 0, pcT = (q) => `(${nf(q / q0 * 100, 2)} %)`;
+      const e = d.p[0].p, tp = d.p[1].p, sl = d.p[2].p, risk = Math.abs(e - sl), pv = pvOf() * (+s.lot || 1), q0 = posQty(s, risk, pvOf(), mic), plan = posPlan(s, q0, e, tp, sl, dir, mic), rr = risk ? Math.abs(tp - e) / risk : 0, pcT = (q) => `(${nf(q / q0 * 100, 2)} %)`;
       const out = []; let left = q0, tot = 0;
       plan.forEach((l) => { const g = (l.p - e) * dir * l.q * pv; tot += g; left = Math.round((left - l.q) * 1e6) / 1e6; out.push(`${qtyTxt(l.r)}R à ${nf(l.p, pd)} : −${ct(l.q)} ${pcT(l.q)} → +${money(g)}`); });
       if (left > 1e-9) { const g = Math.abs(tp - e) * left * pv; tot += g; out.push(`Reste ${ct(left)} ${pcT(left)} à l'objectif (${nf(rr, 2)}R) → +${money(g)}`); } else if (plan.length) out.push("Toute la position est clôturée avant l'objectif.");
@@ -18584,12 +18604,17 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     root.addEventListener("input", showPt); root.addEventListener("change", showPt); showPt(); }
   if (isPos && d.p.length >= 3) { /* v1.120.3 : unité du risque USD / % / Contrats ; au changement d'unité, la valeur est convertie (même quantité) ; quantité et risque réel affichés dessous */
     const ri = root.querySelector("[data-prk]"), ru = root.querySelector("[data-prku]"), info = root.querySelector("[data-prkinfo]");
-    const pvOf = () => (c && c.spec && c.spec.pv) || 1, dist = () => Math.abs(d.p[0].p - d.p[2].p), usdOf = (q) => q * dist() * pvOf() * (+s.lot || 1);
-    const showInfo = () => { if (!info) return; const q = posQty(s, dist(), pvOf()); info.textContent = `Quantité : ${qtyTxt(q)} contrat${q > 1 ? "s" : ""} · risque ${money(usdOf(q))} (${nf(usdOf(q) / (+s.acc || 50000) * 100, 2)} % du compte)`; };
+    const pvOf = () => (c && c.spec && c.spec.pv) || 1, dist = () => Math.abs(d.p[0].p - d.p[2].p), usdOf = (q) => q * dist() * pvOf() * (+s.lot || 1), mic = specMicro(c && c.spec);
+    if (mic) { // v1.158.0 : micro = nombre entier de contrats : virgule et point refusés à la frappe, valeur arrondie à l'entier inférieur (au moins 1) si collée
+      const intF = (el) => el && (el.matches('[data-ptq]') || (el.matches('[data-prk]') && el.dataset.n === "qty"));
+      root.addEventListener("keydown", (e) => { if (intF(e.target) && (e.key === "," || e.key === "." || e.key === "Decimal")) e.preventDefault(); }, true);
+      const fix = (e) => { if (!intF(e.target) || e.target.value === "") return; const v = +String(e.target.value).replace(",", "."); if (fin(v) && v !== Math.floor(v)) e.target.value = String(Math.max(1, Math.floor(v + 1e-9))); };
+      root.addEventListener("input", fix, true); root.addEventListener("change", fix, true); }
+    const showInfo = () => { if (!info) return; const q = posQty(s, dist(), pvOf(), mic); info.textContent = `Quantité : ${qtyTxt(q)} contrat${q > 1 ? "s" : ""} · risque ${money(usdOf(q))} (${nf(usdOf(q) / (+s.acc || 50000) * 100, 2)} % du compte)`; };
     if (ri && ru) { ru.dataset.prev = ru.value;
-      const conv = () => { const to = ru.value; if (to === ru.dataset.prev) return; ru.dataset.prev = to; const q = posQty(s, dist(), pvOf()), usd = usdOf(q); // avant apply() : s est encore dans l'ancienne unité
-        ri.value = String(to === "qty" ? Math.max(0.1, Math.floor(q * 10 + 1e-9) / 10) : to === "usd" ? Math.round(usd * 100) / 100 : Math.round(usd / (+s.acc || 50000) * 100 * 1000) / 1000); ri.dataset.n = to === "qty" ? "qty" : "risk"; if (to === "qty") s.risk = 0;
-        ri.step = to === "qty" ? "0.1" : "any"; ri.min = to === "qty" ? "0.1" : "0"; }; // v1.120.6 : contrats par pas de 0,1 (flèches 1 → 0,9 → … → 0,1)
+      const conv = () => { const to = ru.value; if (to === ru.dataset.prev) return; ru.dataset.prev = to; const q = posQty(s, dist(), pvOf(), mic), usd = usdOf(q); // avant apply() : s est encore dans l'ancienne unité
+        ri.value = String(to === "qty" ? (mic ? Math.max(1, Math.floor(q + 1e-9)) : Math.max(0.1, Math.floor(q * 10 + 1e-9) / 10)) : to === "usd" ? Math.round(usd * 100) / 100 : Math.round(usd / (+s.acc || 50000) * 100 * 1000) / 1000); ri.dataset.n = to === "qty" ? "qty" : "risk"; if (to === "qty") s.risk = 0;
+        ri.step = to === "qty" ? (mic ? "1" : "0.1") : "any"; ri.min = to === "qty" ? (mic ? "1" : "0.1") : "0"; }; // v1.120.6 : contrats par pas de 0,1 (flèches 1 → 0,9 → … → 0,1)
       ru.addEventListener("input", conv); ru.addEventListener("change", conv); }
     root.addEventListener("input", showInfo); root.addEventListener("change", showInfo); showInfo(); }
   dd.el.querySelector("[data-tplb]").onclick = (e) => menuAt(e.currentTarget, tplItems(d, () => { dd.close(true); openDrawSettings(d, c); }));
@@ -19589,9 +19614,14 @@ const grPaper = (() => {
   }
   /** place un ordre (+ ses sorties) ; un ordre au marché est exécuté tout de suite au Ask (achat) / Bid (vente). Renvoie { ok, id, why } */
   function place(A, o, px, spec, t) {
+    /* v1.158.0 : ordre de sens inverse à la position, pas plus gros qu'elle = il la réduit (acheter 2 sur un short de 15) : pas de TP / SL à lui,
+       ce sont les sorties de la position qui passent à la nouvelle taille (voir fitExits) */
+    const P0 = A.pos[o.sym], red = !!(P0 && Math.sign(P0.q) === -dirOf(o.side) && fin(o.qty) && o.qty <= Math.abs(P0.q) + 1e-9);
+    if (red && (o.exits || []).length) o = Object.assign({}, o, { exits: [], be: false });
     const why = check(o, px); if (why) return { ok: false, why };
     const p = { id: nid(A), sym: o.sym, side: o.side, type: o.type, qty: o.qty, price: o.type === "limit" ? o.price : null, stop: o.type === "stop" ? o.stop : null, st: "working", t, exp: fin(o.exp) ? o.exp : null, par: null, oco: null, tif: o.tif || null };
     A.orders.push(p); if (o.be) p.be = true; // v1.121.0 : stop au prix d'entrée après la 1re sortie partielle
+    if (A.join !== false) p.join = true; // v1.158.0 : ajout à une position qui a déjà ses TP / SL = ajouté à ces sorties (réglage du compte, activé par défaut)
     const exit = o.side === "buy" ? "sell" : "buy";
     for (const x of o.exits || []) {
       const g = fin(x.tp) && fin(x.sl) ? "g" + nid(A) : null;
@@ -19600,11 +19630,12 @@ const grPaper = (() => {
     }
     const mk = o.type === "market" || (o.type === "limit" && (o.side === "buy" ? o.price >= px.ask : o.price <= px.bid));
     if (mk) fill(A, p, o.side === "buy" ? px.ask : px.bid, t, spec);
-    return { ok: true, id: p.id };
+    return { ok: true, id: p.id, reduce: red };
   }
   /** exécution : position nette (moyenne si même sens, P&L réalisé si sens inverse, retournement possible), frais par contrat, sorties activées, OCO */
   function fill(A, o, price, t, spec) {
     const pv = (spec && spec.pv) || 1, d = dirOf(o.side), P = A.pos[o.sym] || { q: 0, avg: 0, t };
+    const addTo = o.join && !o.kind && P.q !== 0 && Math.sign(P.q) === d ? exitGroups(A, o.sym, P.q > 0 ? "sell" : "buy") : null; // v1.158.0 : ajout à la position
     let n = q1(o.qty); A.bal = r6(A.bal - (A.fee || 0) * n);
     /* v1.114 : la position garde ses lots (P.lots = [{ q, px }], du plus ancien au plus récent). Sortie partielle en « dernier entré, premier sorti » (A.exit = "lifo", par défaut) :
        ajouter 20 puis sortir 20 ramène le prix moyen à l'entrée de départ ; A.exit = "avg" = ancienne règle (prix moyen inchangé à la sortie, P&L sur le prix moyen) */
@@ -19622,11 +19653,26 @@ const grPaper = (() => {
     }
     if (P.q === 0) delete A.pos[o.sym]; else A.pos[o.sym] = P;
     Object.assign(o, { st: "filled", fpx: price, ft: t });
+    if (addTo && addTo.length) { const g = addTo[0]; for (const c of g.g) c.qty = q1(c.qty + q1(o.qty)); // v1.158.0 : les TP / SL de la position grandissent de l'ajout (dernière paire posée)
+      for (const c of A.orders) if (c.par === o.id && c.st === "pending") Object.assign(c, { st: "canceled", why: "ajouté aux sorties de la position" }); }
     for (const c of A.orders) if (c.par === o.id && c.st === "pending") c.st = "working";
     if (o.oco) for (const c of A.orders) if (c.oco === o.oco && c.id !== o.id && LIVE(c)) Object.assign(c, { st: "canceled", why: "OCO" });
     if (o.kind === "tp" && o.par != null) { const par = A.orders.find((x) => x.id === o.par); if (par && par.be && fin(par.fpx)) for (const c of A.orders) if (c.par === par.id && c.kind === "sl" && LIVE(c)) c.stop = par.fpx; } // v1.121.0
-    if (!A.pos[o.sym]) for (const c of A.orders) if (c.sym === o.sym && c.par != null && LIVE(c) && c.id !== o.id) Object.assign(c, { st: "canceled", why: "position fermée" });
+    if (!A.pos[o.sym]) { for (const c of A.orders) if (c.sym === o.sym && c.par != null && LIVE(c) && c.id !== o.id) Object.assign(c, { st: "canceled", why: "position fermée" }); }
+    else fitExits(A, o.sym);
     return o;
+  }
+  /** v1.158.0 : sorties de la position (TP / SL actifs, paires OCO comptées une fois) jamais plus grosses que la position : après une réduction
+   *  (short 15, achat de 2 -> 13), les sorties sont ramenées à 13, en commençant par les dernières posées ; une sortie ramenée à 0 est annulée. */
+  /** sorties actives d'une position (TP / SL du côté qui la ferme), par paire OCO, la dernière posée d'abord */
+  function exitGroups(A, sym, side) { const G = new Map();
+    for (const c of A.orders) if (c.sym === sym && c.st === "working" && c.side === side && (c.kind === "tp" || c.kind === "sl")) { const k = c.oco || "o" + c.id; if (!G.has(k)) G.set(k, []); G.get(k).push(c); }
+    return [...G.values()].map((g) => ({ g, q: Math.max(...g.map((c) => c.qty)), id: Math.max(...g.map((c) => c.id)) })).sort((a, b) => b.id - a.id); }
+  function fitExits(A, sym) {
+    const P = A.pos[sym]; if (!P) return; const L = exitGroups(A, sym, P.q > 0 ? "sell" : "buy");
+    let over = q1(L.reduce((a, x) => a + x.q, 0) - Math.abs(P.q));
+    for (const x of L) { if (over <= 1e-9) break; const k = Math.min(x.q, over), nq = q1(x.q - k); over = q1(over - k);
+      for (const c of x.g) if (nq > 1e-9) c.qty = nq; else Object.assign(c, { st: "canceled", why: "position réduite" }); }
   }
   /** nouveau prix : lo / hi = plus bas / plus haut du Bid depuis le dernier passage, sp = écart Ask - Bid. Exécute les ordres touchés, expire les ordres périmés. Renvoie les ordres exécutés. */
   function tick(A, sym, lo, hi, sp, t, spec) {
@@ -19689,8 +19735,13 @@ const tpSave = () => LS.set("gr-trade", TPF);
 /** quantité du compte démo : au moins 0,1 contrat, arrondie au dixième (v1.101 : 0,1 à 0,9 NQ possibles) */
 /* v1.115 : pas des contrats du compte démo = 1 sur Mac (pas de décimale), 0,1 ailleurs (Windows / web) */
 const QSTEP = D && D.platform === "darwin" ? 1 : 0.1, QD = Math.round(1 / QSTEP);
-const qN = (v) => { const n = Math.round((+String(v ?? "").replace(",", ".") || 0) * QD) / QD; return n >= QSTEP ? n : 1; };
-const qF = (v) => Math.floor(v * QD + 1e-9) / QD;
+const qN = (v, st = QSTEP) => { const x = +String(v ?? "").replace(",", ".") || 0; if (st >= 1) return Math.max(1, Math.floor(x + 1e-9)); const d = Math.round(1 / st), n = Math.round(x * d) / d; return n >= st ? n : 1; }; // v1.158.0 : micro = entier inférieur
+const qF = (v, st = QSTEP) => { const d = Math.round(1 / st); return Math.floor(v * d + 1e-9) / d; };
+const qStep = (s) => { try { return s && specMicro(SYM(s)) ? 1 : QSTEP; } catch (e) { return QSTEP; } }; // v1.158.0 : micro = contrats entiers
+/* v1.158.0 : champs de quantité marqués data-int="1" (ticket du compte démo, barre Acheter / Vendre sur un micro) : virgule et point refusés à la frappe,
+   décimales collées ramenées à l'entier inférieur (au moins 1) */
+document.addEventListener("keydown", (e) => { const t = e.target; if (t && t.dataset && t.dataset.int === "1" && (e.key === "," || e.key === "." || e.key === "Decimal")) e.preventDefault(); }, true);
+document.addEventListener("input", (e) => { const t = e.target; if (!t || !t.dataset || t.dataset.int !== "1" || t.value === "") return; const v = +String(t.value).replace(",", "."); if (fin(v) && v !== Math.floor(v)) t.value = String(Math.max(1, Math.floor(v + 1e-9))); }, true);
 /* réglages Trading (Paramètres › Trading) : un clic = sans confirmation, notifications, son d'exécution, unités du P&L */
 const paOk = (txt) => PR.tr1Click !== false || window.confirm(txt);
 const paNote = (m) => { if (!PR.trRejOnly) toast(m); };
@@ -19743,11 +19794,11 @@ function tkEntry(s, px) {
 /** prix d'une sortie du ticket : en ticks depuis l'entrée, ou prix saisi */
 function tkExit(x, k, e, tick) { const on = x[k + "On"]; if (!on) return NaN; const v = +x[k]; if (!fin(v)) return NaN; if (x[k + "M"] === "price") return paRound(v, tick); const sg = (k === "tp" ? 1 : -1) * (TPF.side === "buy" ? 1 : -1); return paRound(e + sg * Math.abs(v) * tick, tick); }
 /** quantité totale : contrats, ou au risque $ avec le SL du 1er niveau */
-function tkQty(s, e) { const sp = paSpec(s); if (TPF.qMode !== "risk") return qN(TPF.qty); const sl = tkExit(TPF.ex[0], "sl", e, sp.tick); if (!fin(sl)) return 0; const r = Math.abs(e - sl) * sp.pv; return r > 0 ? Math.max(0, qF(+TPF.risk / r)) : 0; }
+function tkQty(s, e) { const sp = paSpec(s), st = qStep(s); if (TPF.qMode !== "risk") return qN(TPF.qty, st); const sl = tkExit(TPF.ex[0], "sl", e, sp.tick); if (!fin(sl)) return 0; const r = Math.abs(e - sl) * sp.pv; return r > 0 ? Math.max(0, qF(+TPF.risk / r, st)) : 0; }
 /** niveaux de sortie : le 1er prend le reste de la quantité */
-function tkLevels(qty) { const L = TPF.ex.map((x) => qN(x.qty)); const rest = Math.round((qty - L.slice(1).reduce((a, b) => a + b, 0)) * 10) / 10; L[0] = Math.max(0, rest); return L; }
+function tkLevels(qty, st) { const L = TPF.ex.map((x) => qN(x.qty, st)); const rest = Math.round((qty - L.slice(1).reduce((a, b) => a + b, 0)) * 10) / 10; L[0] = Math.max(0, rest); return L; }
 function tkOrder(s, px) {
-  const sp = paSpec(s), e = tkEntry(s, px), qty = tkQty(s, e), L = tkLevels(qty);
+  const sp = paSpec(s), e = tkEntry(s, px), qty = tkQty(s, e), L = tkLevels(qty, qStep(s));
   const exits = TPF.ex.map((x, i) => ({ qty: L[i], tp: tkExit(x, "tp", e, sp.tick), sl: tkExit(x, "sl", e, sp.tick) })).filter((x) => x.qty > 0 && (fin(x.tp) || fin(x.sl)));
   const o = { sym: s, side: TPF.side, type: TPF.type, qty, exits, tif: TPF.type === "market" ? null : TPF.tif, exp: TPF.type === "market" ? null : paExp(TPF.tif, PNOW()) };
   if (TPF.type === "limit") o.price = e; if (TPF.type === "stop") o.stop = e; return { o, e };
@@ -19787,8 +19838,8 @@ function tkSend() {
 function paFromDraw(d, c) {
   if (!d || !d.p || d.p.length < 3) return; const s = c.st.sym, px = paPx(s); if (!px) return toast("Pas de prix en direct pour " + symCode(s), true);
   const long = d.tool === "long", sp = paSpec(s), e = paRound(d.p[0].p, sp.tick), tp = paRound(d.p[1].p, sp.tick), sl = paRound(d.p[2].p, sp.tick), ref = long ? px.ask : px.bid, st = d.s || {}, risk = Math.abs(e - sl);
-  const q0 = posQty(st, risk, sp.pv), lot = +st.lot || 1, qty = Math.max(QSTEP, qF(q0 * lot)); // v1.120.3 : même quantité que le dessin (risque en USD, % ou contrats, taille du lot)
-  const plan = posPlan(st, q0, e, tp, sl, long ? 1 : -1); let exits = [{ qty, tp, sl }]; // v1.121.0 : sorties partielles = une sortie par palier, le reste à l'objectif
+  const mic = specMicro(SYM(s)), QS = mic ? 1 : QSTEP, q0 = posQty(st, risk, sp.pv, mic), lot = +st.lot || 1, qty = Math.max(QS, qF(q0 * lot, QS)); // v1.120.3 : même quantité que le dessin (risque en USD, % ou contrats, taille du lot)
+  const plan = posPlan(st, q0, e, tp, sl, long ? 1 : -1, mic); let exits = [{ qty, tp, sl }]; // v1.121.0 : sorties partielles = une sortie par palier, le reste à l'objectif
   if (plan.length) { exits = []; let left = qty; for (const l of plan) { const q = Math.min(left, qF(l.q * lot)), p = paRound(l.p, sp.tick); if (q < QSTEP - 1e-9 || (long ? p <= e : p >= e)) continue; exits.push({ qty: q, tp: p, sl }); left = Math.round((left - q) * 10) / 10; } if (left > 1e-9) exits.push({ qty: left, tp, sl }); }
   let type = "limit"; if (Math.abs(e - ref) <= sp.tick) type = "market"; else if (long ? e > ref : e < ref) type = "stop";
   const o = { sym: s, side: long ? "buy" : "sell", type, qty, exits, be: !!(plan.length && st.ptBe), tif: type === "market" ? null : TPF.tif, exp: type === "market" ? null : paExp(TPF.tif, PNOW()) };
@@ -19811,7 +19862,7 @@ function paRefresh() { if (STATE.panel === "trade") renderTrade(); renderPaperP(
 /** clic droit sur le graphique : ordre limite / stop au prix cliqué (quantité du ticket), comme TradingView */
 function paCtxItems(c, p) {
   const s = c.st.sym, px = paPx(s); if (p == null || !px) return [];
-  const q = qN(TPF.qty), code = symCode(s), f = fmtPx(p, c.spec), up = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l4-4 4 4M4 13l4-4 4 4"/></svg>`, dn = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 3l4 4 4-4M4 6l4 4 4-4"/></svg>`;
+  const QS = qStep(s), q = qN(TPF.qty, QS), code = symCode(s), f = fmtPx(p, c.spec), up = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l4-4 4 4M4 13l4-4 4 4"/></svg>`, dn = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 3l4 4 4-4M4 6l4 4 4-4"/></svg>`;
   const mk = (side, type) => ({ t: `${side === "buy" ? "Acheter" : "Vendre"} ${q} ${code} @ ${f} ${type === "limit" ? "limite" : "stop"}`, ic: side === "buy" ? up : dn, f: () => { if (paBlocked({ sym: s, side, type, qty: q })) return; if (paOk(`${side === "buy" ? "Acheter" : "Vendre"} ${q} ${code} @ ${f} ${type === "limit" ? "limite" : "stop"} ?`)) paPlace(Object.assign({ sym: s, side, type, qty: q, exits: [], tif: TPF.tif, exp: paExp(TPF.tif, PNOW()) }, type === "limit" ? { price: p } : { stop: p })); } });
   return p >= px.ask ? [mk("sell", "limit"), mk("buy", "stop"), "-"] : p <= px.bid ? [mk("buy", "limit"), mk("sell", "stop"), "-"] : [];
 }
@@ -19820,14 +19871,14 @@ const swp = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke=
 function renderTrade() {
   const P = $r("#grRPanel"); if (!P || STATE.panel !== "trade") return; P.classList.add("gr-rp-trade");
   const A = paLoad(), s = paSym(); if (!s) { P.innerHTML = ph("Trading") + `<div class="gr-empty">Ouvre un graphique.</div>`; return; }
-  const spec = SYM(s), sp = paSpec(s), px = paPx(s), f = (p) => fmtPx(p, spec), buy = TPF.side === "buy", code = symCode(s);
-  const e = px ? tkEntry(s, px) : NaN, qty = px ? tkQty(s, e) : 0, L = tkLevels(qty), ref = px ? (buy ? px.ask : px.bid) : NaN;
+  const spec = SYM(s), sp = paSpec(s), px = paPx(s), f = (p) => fmtPx(p, spec), buy = TPF.side === "buy", code = symCode(s), QS = qStep(s); // v1.158.0 : micro = contrats entiers
+  const e = px ? tkEntry(s, px) : NaN, qty = px ? tkQty(s, e) : 0, L = tkLevels(qty, QS), ref = px ? (buy ? px.ask : px.bid) : NaN;
   const pos = A.pos[s], up = px ? grPaper.upnl(A, s, px, sp) : 0, uAll = Object.keys(A.pos).reduce((a, k) => a + grPaper.upnl(A, k, paPx(k), paSpec(k)), 0), ords = grPaper.live(A);
   const exRow = (x, i, k) => { const on = x[k + "On"], v = tkExit(x, k, e, sp.tick), tk = fin(v) && fin(e) ? ticksOf(v, e, sp.tick) : null;
     return `<div class="gr-dtx"><div class="gr-dtl"><span>${k === "tp" ? "Take profit" : "Stop loss"}</span><label class="gr-dtsw"><input type="checkbox" data-xon="${i}:${k}"${on ? " checked" : ""}><span></span></label></div>
       ${on ? `<div class="gr-dtf"><input class="gr-in" type="number" step="${x[k + "M"] === "price" ? sp.tick : 1}" data-xv="${i}:${k}" value="${x[k + "M"] === "price" ? (fin(+x[k]) ? x[k] : fin(v) ? v : "") : x[k]}"><button class="gr-ib" data-xm="${i}:${k}" title="Prix / ticks">${swp}</button><em>${x[k + "M"] === "price" ? (tk != null ? tk + " ticks" : "") : fin(v) ? f(v) : ""}</em></div>` : ""}</div>`; };
   const lvl = TPF.ex.map((x, i) => { const tp = tkExit(x, "tp", e, sp.tick), sl = tkExit(x, "sl", e, sp.tick), rr = fin(tp) && fin(sl) && Math.abs(e - sl) ? Math.abs(tp - e) / Math.abs(e - sl) : null;
-    return `<div class="gr-dtlv">${TPF.ex.length > 1 ? `<div class="gr-dtl"><b>Niveau ${i + 1}</b><span class="gr-dtlq">${i ? `<input class="gr-in sm" type="number" min="${QSTEP}" step="${QSTEP}" data-lq="${i}" value="${L[i]}"> contrat(s) <button class="gr-ib" data-ldel="${i}" title="Retirer ce niveau">${ICO.x}</button>` : `${L[0]} contrat(s)`}</span></div>` : ""}
+    return `<div class="gr-dtlv">${TPF.ex.length > 1 ? `<div class="gr-dtl"><b>Niveau ${i + 1}</b><span class="gr-dtlq">${i ? `<input class="gr-in sm" type="number" min="${QS}" step="${QS}"${QS === 1 ? ' data-int="1"' : ""} data-lq="${i}" value="${L[i]}"> contrat(s) <button class="gr-ib" data-ldel="${i}" title="Retirer ce niveau">${ICO.x}</button>` : `${L[0]} contrat(s)`}</span></div>` : ""}
       ${exRow(x, i, "tp")}${exRow(x, i, "sl")}<div class="gr-dtrr"><span>Risk / Reward</span><b>${rr != null ? nf(rr, 2).replace(/,00$/, "") : "—"}</b></div></div>`; }).join("");
   const offT = px && TPF.type !== "market" ? Math.round((e - ref) / sp.tick) : 0;
   P.innerHTML = `<div class="gr-ph"><b>${E(code)}</b><span class="gr-dtbadge">DÉMO</span><span class="gr-fill"></span><button class="gr-ib" id="dtMore" title="Compte démo">${ICO.gear}</button><button class="gr-ib" data-pclose="1" title="Fermer">${ICO.x}</button></div>
@@ -19836,7 +19887,7 @@ function renderTrade() {
     <div class="gr-dttabs">${[["market", "Marché"], ["limit", "Limite"], ["stop", "Stop"]].map(([k, t]) => `<button data-ty="${k}" class="${TPF.type === k ? "on" : ""}">${t}</button>`).join("")}</div>
     ${TPF.type !== "market" ? `<div class="gr-dtlab">Prix</div><div class="gr-dtf"><input class="gr-in" id="dtPx" type="number" step="${TPF.pxMode === "ticks" ? 1 : sp.tick}" value="${TPF.pxMode === "ticks" ? TPF.pxT : fin(e) ? e : ""}"><button class="gr-ib" id="dtPxM" title="Prix / ticks">${swp}</button><em>${TPF.pxMode === "ticks" ? (fin(e) ? f(e) : "") : `${buy ? "Ask" : "Bid"} ${offT >= 0 ? "+" : "−"} ${Math.abs(offT)}`}</em></div>` : ""}
     <div class="gr-dtlab"><select class="gr-dtsel" id="dtQM"><option value="qty"${TPF.qMode !== "risk" ? " selected" : ""}>Quantité</option><option value="risk"${TPF.qMode === "risk" ? " selected" : ""}>Risque $</option></select></div>
-    <div class="gr-dtf${!qty ? " bad" : ""}"><input class="gr-in" id="dtQ" type="number" min="${TPF.qMode === "risk" ? 1 : QSTEP}" step="${TPF.qMode === "risk" ? 10 : QSTEP}" value="${TPF.qMode === "risk" ? TPF.risk : TPF.qty}"><em>${TPF.qMode === "risk" ? `${qty} contrat(s)` : "contrat(s)"}</em></div>
+    <div class="gr-dtf${!qty ? " bad" : ""}"><input class="gr-in" id="dtQ" type="number" min="${TPF.qMode === "risk" ? 1 : QS}" step="${TPF.qMode === "risk" ? 10 : QS}"${TPF.qMode !== "risk" && QS === 1 ? ' data-int="1"' : ""} value="${TPF.qMode === "risk" ? TPF.risk : QS === 1 ? qN(TPF.qty, QS) : TPF.qty}"><em>${TPF.qMode === "risk" ? `${qty} contrat(s)` : "contrat(s)"}</em></div>
     <div class="gr-dtinfo"><div><span>Valeur du contrat</span><b>${fin(e) ? money(e * sp.pv * qty) : "—"}</b></div><div><span>Solde disponible</span><b class="gr-pv">${money(A.bal + uAll)}</b></div><div><span>Valeur du tick</span><b>${money(sp.tick * sp.pv * qty)}</b></div></div>
     <button class="gr-dtsec" data-sec="exOpen"><b>Sorties</b><span>${TPF.exOpen ? "▴" : "▾"}</span></button>
     ${TPF.exOpen ? lvl + `<button class="gr-dtadd" id="dtAdd">+ Ajouter un niveau</button>` : ""}
@@ -19867,12 +19918,12 @@ function renderTrade() {
   const pxI = q("#dtPx"); if (pxI) { pxI.onchange = () => { const v = num(pxI.value); if (TPF.pxMode === "ticks") TPF.pxT = Math.max(0, Math.round(v || 0)); else TPF.px = v; tpSave(); renderTrade(); };
     q("#dtPxM").onclick = () => { if (TPF.pxMode === "ticks") { TPF.pxMode = "price"; TPF.px = e; } else { TPF.pxMode = "ticks"; TPF.pxT = Math.abs(offT); } tpSave(); renderTrade(); }; }
   q("#dtQM").onchange = () => set("qMode", q("#dtQM").value);
-  q("#dtQ").onchange = () => { const v = num(q("#dtQ").value); if (TPF.qMode === "risk") TPF.risk = Math.max(1, v || 1); else TPF.qty = qN(v); tpSave(); renderTrade(); paQuick(); };
+  q("#dtQ").onchange = () => { const v = num(q("#dtQ").value); if (TPF.qMode === "risk") TPF.risk = Math.max(1, v || 1); else TPF.qty = qN(v, QS); tpSave(); renderTrade(); paQuick(); };
   P.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => set(b.dataset.sec, !TPF[b.dataset.sec])));
   P.querySelectorAll("[data-xon]").forEach((b) => (b.onchange = () => { const [i, k] = b.dataset.xon.split(":"); TPF.ex[+i][k + "On"] = b.checked; tpSave(); renderTrade(); }));
   P.querySelectorAll("[data-xv]").forEach((b) => (b.onchange = () => { const [i, k] = b.dataset.xv.split(":"), x = TPF.ex[+i], v = num(b.value); x[k] = x[k + "M"] === "price" ? v : Math.max(1, Math.round(Math.abs(v) || 1)); tpSave(); renderTrade(); }));
   P.querySelectorAll("[data-xm]").forEach((b) => (b.onclick = () => { const [i, k] = b.dataset.xm.split(":"), x = TPF.ex[+i], v = tkExit(x, k, e, sp.tick); if (x[k + "M"] === "price") { x[k + "M"] = "ticks"; x[k] = fin(v) && fin(e) ? Math.max(1, ticksOf(v, e, sp.tick)) : x[k]; } else { x[k + "M"] = "price"; x[k] = fin(v) ? v : x[k]; } tpSave(); renderTrade(); }));
-  P.querySelectorAll("[data-lq]").forEach((b) => (b.onchange = () => { TPF.ex[+b.dataset.lq].qty = qN(b.value); tpSave(); renderTrade(); }));
+  P.querySelectorAll("[data-lq]").forEach((b) => (b.onchange = () => { TPF.ex[+b.dataset.lq].qty = qN(b.value, QS); tpSave(); renderTrade(); }));
   P.querySelectorAll("[data-ldel]").forEach((b) => (b.onclick = () => { TPF.ex.splice(+b.dataset.ldel, 1); tpSave(); renderTrade(); }));
   const add = q("#dtAdd"); if (add) add.onclick = () => { const l = TPF.ex[TPF.ex.length - 1]; TPF.ex.push({ tpOn: true, tpM: "ticks", tp: (l.tpM === "ticks" ? +l.tp : 240) * 2 || 480, slOn: l.slOn, slM: l.slM, sl: l.sl, qty: 1 }); if (TPF.qMode !== "risk" && TPF.qty < TPF.ex.length) TPF.qty = TPF.ex.length; tpSave(); renderTrade(); };
   const tif = q("#dtTif"); if (tif) tif.onchange = () => set("tif", tif.value);
@@ -19901,10 +19952,11 @@ function paCfgDlg(id) { const R = paReg(), a = R.list.find((x) => x.id === id); 
     <div class="gr-sec">Effet de levier</div><label class="gr-tgl">Contrats à terme<select class="gr-in" id="ppL">${levs.map((v) => `<option value="${v}"${(+a.lev || 500) === v ? " selected" : ""}>${v}x</option>`).join("")}</select></label>
     <div class="gr-sec">Commission</div><label class="gr-chk"><input type="checkbox" id="ppFo"${A.fee ? " checked" : ""}><span>Contrats à terme et options</span></label>
     <label class="gr-tgl">Commission par contrat (USD, par côté)<input class="gr-in" id="ppF" type="number" min="0" step="0.01" value="${E(A.fee || 0.01)}"></label>
-    <div class="gr-sec">Sortie partielle</div><label class="gr-tgl">Prix moyen après une sortie partielle<select class="gr-in" id="ppX"><option value="lifo"${(A.exit || "lifo") === "lifo" ? " selected" : ""}>Dernier entré, premier sorti (le prix moyen revient à l'entrée d'avant)</option><option value="avg"${A.exit === "avg" ? " selected" : ""}>Prix moyen inchangé (comme TradingView / TopstepX)</option></select></label>`,
+    <div class="gr-sec">Sortie partielle</div><label class="gr-tgl">Prix moyen après une sortie partielle<select class="gr-in" id="ppX"><option value="lifo"${(A.exit || "lifo") === "lifo" ? " selected" : ""}>Dernier entré, premier sorti (le prix moyen revient à l'entrée d'avant)</option><option value="avg"${A.exit === "avg" ? " selected" : ""}>Prix moyen inchangé (comme TradingView / TopstepX)</option></select></label>
+    <div class="gr-sec">Ajouts à une position</div><label class="gr-tgl"><input type="checkbox" id="ppJ"${A.join !== false ? " checked" : ""}> Ajouter les contrats ajoutés au TP / SL de la position <small class="gr-mut">(décoché : chaque ajout garde ses propres TP / SL)</small></label>`,
     { w: 470, ok: "Sauvegarder", left: `<button class="gr-btn gr-ib" data-ppdel="1" title="Supprimer le compte">${ICO.trash}</button><button class="gr-btn" data-ppreset="1">Réinitialiser le compte…</button>`,
       onOk: (x) => { const n = x.querySelector("#ppN").value.trim() || a.name, R2 = paReg(), a2 = R2.list.find((y) => y.id === id); if (!a2) return; a2.name = n; a2.lev = +x.querySelector("#ppL").value || 500; paRegSave(R2);
-        const fee = x.querySelector("#ppFo").checked ? Math.max(0, +x.querySelector("#ppF").value || 0) : 0; const ex = x.querySelector("#ppX").value; if (id === R2.cur) { PA.A.fee = fee; PA.A.exit = ex; paSave(); } else { A.fee = fee; A.exit = ex; LS.set(paKey(id), A); } paRefresh(); } });
+        const fee = x.querySelector("#ppFo").checked ? Math.max(0, +x.querySelector("#ppF").value || 0) : 0; const ex = x.querySelector("#ppX").value, jn = x.querySelector("#ppJ").checked; if (id === R2.cur) { PA.A.fee = fee; PA.A.exit = ex; PA.A.join = jn; paSave(); } else { A.fee = fee; A.exit = ex; A.join = jn; LS.set(paKey(id), A); } paRefresh(); } });
   d.el.querySelector("[data-ppreset]").onclick = () => askText("Solde de départ du compte ($)", String(A.start || 100000), (v) => { const b = +String(v).replace(",", "."); if (!(b > 0)) return toast("Solde invalide", true); const F = grPaper.fresh(b); F.fee = A.fee || 0;
     if (id === paReg().cur) { PA.A = F; PA.prev.clear(); paSave(); } else LS.set(paKey(id), F); d.close(false); paRefresh(); toast("Compte « " + a.name + " » réinitialisé : " + money(b)); });
   d.el.querySelector("[data-ppdel]").onclick = () => { const R2 = paReg(); if (R2.list.length < 2) return toast("Garde au moins un compte (crée-en un autre avant de supprimer celui-ci)", true);
@@ -19933,7 +19985,7 @@ function renderPaperP() {
     if (g("ppcfg")) return paCfgDlg(R.cur);
     if (g("ppmin")) { STATE.ppanel = false; saveState(); renderPaperP(); refreshBottom(); return; }
     const t = g("pptab"); if (t) { STATE.pptab = t.dataset.pptab; saveState(); renderPaperP(); return; }
-    const go = g("ppgo"); if (go) { const s = paSym(), px = s && paPx(s); if (!s || !px) return toast("Pas de prix en direct pour ce graphique", true); const q = qN(TPF.qty), side = go.dataset.ppgo;
+    const go = g("ppgo"); if (go) { const s = paSym(), px = s && paPx(s); if (!s || !px) return toast("Pas de prix en direct pour ce graphique", true); const q = qN(TPF.qty, qStep(s)), side = go.dataset.ppgo;
       if (paBlocked({ sym: s, side, type: "market", qty: q })) return; if (paOk(`${side === "buy" ? "Acheter" : "Vendre"} ${q} ${symCode(s)} au marché ?`)) paPlace({ sym: s, side, type: "market", qty: q, exits: [] }); return; }
     const cl = g("ppclose"); if (cl) { if (!paOk(`Fermer la position ${symCode(cl.dataset.ppclose)} ?`)) return; grPaper.flatten(A, cl.dataset.ppclose, paPx, PNOW(), paSpec); paSave(); paSound(); paRefresh(); return; }
     const cn = g("ppcan"); if (cn) { if (!paOk("Annuler cet ordre ?")) return; grPaper.cancel(A, +cn.dataset.ppcan); paSave(); paRefresh(); return; }
@@ -19960,8 +20012,8 @@ function paQuick() {
   if (!PA.qt || !PA.qt.isConnected) {
     PA.qt = el("div", "gr-qt", `<button class="gr-qtb sell" data-q="sell"><b>—</b><span>VENDRE</span></button><div class="gr-qtm"><em>—</em><input type="number" min="${QSTEP}" step="${QSTEP}" title="Quantité (${QSTEP === 1 ? "1" : "0,1"} à … contrats)"></div><button class="gr-qtb buy" data-q="buy"><b>—</b><span>ACHETER</span></button>`);
     PA.qt.addEventListener("pointerdown", (e) => e.stopPropagation()); PA.qt.addEventListener("mousedown", (e) => e.stopPropagation());
-    PA.qt.querySelector("input").onchange = (e) => { TPF.qty = qN(e.target.value); tpSave(); if (STATE.panel === "trade") renderTrade(); };
-    PA.qt.onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return; const s = paSym(), side = b.dataset.q, qty = qN(TPF.qty);
+    PA.qt.querySelector("input").onchange = (e) => { TPF.qty = qN(e.target.value, qStep(paSym())); tpSave(); if (STATE.panel === "trade") renderTrade(); };
+    PA.qt.onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return; const s = paSym(), side = b.dataset.q, qty = qN(TPF.qty, qStep(s));
       if (PR.trDraft) { PA.draft = { sym: s, side, qty }; paRefresh(); return; } // ordre de projet : envoyé depuis son étiquette sur le graphique
       if (paBlocked({ sym: s, side, type: "market", qty })) return; if (!paOk(`${side === "buy" ? "Acheter" : "Vendre"} ${qty} ${symCode(s)} au marché ?`)) return; paPlace({ sym: s, side, type: "market", qty, exits: [] }); };
   }
@@ -19972,7 +20024,8 @@ function paQuick() {
   const lg = c.main && c.main.leg; if (lg) { const row = lg.querySelector(".gr-lrow") || lg, r = row.getBoundingClientRect(), r0 = c.el.getBoundingClientRect(); PA.qt.style.top = Math.max(8, Math.round(r.bottom - r0.top + 6)) + "px"; c.el.style.setProperty("--qth", (PA.qt.offsetHeight + 12) + "px"); }
   const px = paPx(c.st.sym), sp = c.spec, b = PA.qt.querySelectorAll("b"), inp = PA.qt.querySelector("input");
   b[0].textContent = px ? fmtPx(px.bid, sp) : "—"; b[1].textContent = px ? fmtPx(px.ask, sp) : "—"; PA.qt.querySelector("em").textContent = px ? fmtPx(px.ask - px.bid, sp) : "—";
-  if (document.activeElement !== inp) inp.value = qN(TPF.qty);
+  const QS = qStep(c.st.sym); if (inp.step !== String(QS)) { inp.step = inp.min = String(QS); if (QS === 1) inp.dataset.int = "1"; else delete inp.dataset.int; } // v1.158.0 : micro = contrats entiers
+  if (document.activeElement !== inp) inp.value = qN(TPF.qty, QS);
 }
 
 /* ----- lignes de la position et des ordres sur le graphique actif, façon TradingView -----
@@ -20381,7 +20434,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>
