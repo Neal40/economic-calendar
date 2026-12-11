@@ -10,6 +10,7 @@ Tes trades **TopstepX**, relus au lancement puis toutes les 5 minutes (app Windo
 - **Comptes** : chaque compte TopstepX, son solde et ses chiffres.
 - Graphiques (dont la courbe de capital) et **calendrier P&L**.
 - **Tableau des trades**, avec tags et images (la fiche **Tags** de chaque trade : note de setup de S à C, raison de sortie, erreurs…).
+- **Relire un trade** : bouton **Voir** au bout de la ligne du trade. La page Graphique s'ouvre sur l'actif du trade, à son heure, en 1 min (5 min si le trade a duré plus de 2 h), avec les marques d'entrée / sortie et les traits des news. Le TP et le SL ne sont pas dans les données de TopstepX, donc ils ne s'affichent pas.
 
 ### Discipline
 

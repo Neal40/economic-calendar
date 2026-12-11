@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.159.0] - 2026-12-11
+
+### Ajouté
+- Compte démo : **TP / SL automatiques** en ticks par sous-jacent (NQ et MNQ ensemble), posés sur chaque entrée sans TP / SL, jamais sur un ordre qui réduit (ticket › Réglages avancés).
+- Compte démo : raccourcis **Maj+B** / **Maj+S** (acheter / vendre au marché, quantité du ticket), **Maj+R** (réduire de moitié), **Ctrl+Maj+C** (fermer la position du graphique).
+- Graphique : compte à rebours de la **prochaine news rouge** à gauche de l'heure, en rouge les 5 dernières minutes (heure du replay en replay).
+- Journal : bouton **Voir** sur chaque trade, qui ouvre le graphique de l'actif à l'heure du trade (1 min, 5 min au-delà de 2 h).
+
 ## [1.158.0] — 2026-12-11
 ### Ajouté
 - **Roll et échéance des contrats d'indices dans le Calendrier éco** : « Roll ES / NQ → H27 (date du CME) » le lundi de la semaine d'échéance, et « Échéance ES / NQ Z26 · quadruple witching » le 3e vendredi à 9:30 New York (la veille si ce vendredi est férié, comme le 19 juin 2026). Point violet, toujours affiché, calculé pour chaque trimestre.

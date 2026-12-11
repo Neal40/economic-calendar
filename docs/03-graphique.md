@@ -132,6 +132,9 @@ Aucun vrai ordre n'est passé depuis cette page.
 - **Micros (MNQ, MES…)** : quantités en contrats entiers, dans le ticket, la barre Acheter / Vendre et la position longue / courte (la virgule est refusée). Les minis (NQ, ES) gardent les dixièmes : 0,1 NQ = 1 MNQ.
 - **Réduire une position** : un ordre de sens inverse, pas plus gros que la position, la réduit (acheter 2 sur un short de 15 = short 13). Les TP / SL du ticket ne s'y appliquent pas ; ceux de la position passent à 13.
 - **Ajouter à une position** : les contrats ajoutés rejoignent le TP / SL de la position (short 15 + 2 = TP / SL à 17). Pour garder des TP / SL séparés à chaque ajout : roue dentée du compte démo › **Ajouts à une position**, décocher.
+- **TP / SL automatiques** (comme les brackets de TopstepX) : ticket › **Réglages avancés** › **TP / SL automatiques**, cocher et donner le TP et le SL en ticks (ex. 40 et 20). Le réglage vaut pour le sous-jacent : NQ et MNQ ensemble, ES et MES ensemble. Il se pose sur chaque entrée qui n'a pas déjà ses TP / SL (barre Acheter / Vendre, raccourcis, clic droit, ticket aux sorties décochées), jamais sur un ordre qui réduit la position.
+- **Raccourcis clavier** (sur le graphique, symbole du graphique actif, quantité du ticket) : **Maj+B** acheter au marché, **Maj+S** vendre au marché, **Maj+R** réduire la position de moitié, **Ctrl+Maj+C** fermer la position. Ils suivent la confirmation de l'ordre en 1 clic et le verrou de la Checklist ; on peut les changer dans **Raccourcis clavier**.
+- **Prochaine news rouge** : à gauche de l'heure, en bas du graphique, « CPI & Core CPI dans 12 min » ; le compte à rebours passe en rouge les 5 dernières minutes et disparaît s'il n'y a pas de news rouge dans les 24 h. En replay, il suit l'heure du replay.
 
 ## Replay
 
