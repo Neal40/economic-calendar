@@ -195,6 +195,28 @@ function udfBars(j, strict = true, tick = false) {
   return T.map((x, i) => [tm(+x, i), +j.o[i], +j.h[i], +j.l[i], +j.c[i], j.v ? +j.v[i] || 0 : 0]).filter((b) => isFinite(b[0]) && isFinite(b[4])).sort((a, b) => a[0] - b[0]); // tri stable : ordre de TopstepX gardé dans une même seconde
 }
 
+/** v1.160.0 : bougies du produit en continu (/ES, /NQ) pendant un rollover : TopstepX y mêle, minute par minute, les deux contrats
+ *  (≈ 60 pts d'écart sur l'ES, ≈ 250 sur le NQ) : le graphique montre deux séries de bougies entrelacées. On sépare les deux niveaux de prix
+ *  (ouverture comparée à la dernière clôture de chaque série, écart > `rel` du prix) et, s'ils alternent vraiment (au moins `minSw` allers-retours),
+ *  on garde par séance CME (18:00 → 17:00 New York) la série la plus échangée. Un vrai saut (news, réouverture) ne revient pas : rien n'est retiré. Pur, testé. */
+function deMix(rows, o = {}) {
+  const rel = o.rel || 0.003, minSw = o.minSw || 6;
+  if (!Array.isArray(rows) || rows.length < 20) return rows || [];
+  const tr = new Int8Array(rows.length), last = [null, null]; let sw = 0, prev = 0, sep = [];
+  for (let i = 0; i < rows.length; i++) { const b = rows[i], o0 = +b[1], th = Math.abs(o0) * rel;
+    if (last[0] === null) { last[0] = +b[4]; tr[i] = 0; prev = 0; continue; }
+    if (i && b[0] - rows[i - 1][0] > 1800) { // réouverture après une pause : nouveau départ, la série gardée continue
+      const k = last[1] !== null && Math.abs(o0 - last[1]) < Math.abs(o0 - last[0]) ? 1 : 0; last[k] = +b[4]; tr[i] = k; prev = k; continue; }
+    const d0 = Math.abs(o0 - last[0]), d1 = last[1] === null ? Infinity : Math.abs(o0 - last[1]);
+    let k = d0 <= th ? 0 : d1 <= th ? 1 : last[1] === null ? 1 : d0 <= d1 ? 0 : 1;
+    if (last[1] !== null && k !== prev) { sw++; sep.push(Math.abs(last[0] - last[1])); }
+    last[k] = +b[4]; tr[i] = k; prev = k; }
+  if (sw < minSw * 2) return rows; // pas d'entrelacement : données laissées telles quelles
+  const day = (t) => Math.floor((t + 6 * 3600) / 86400), vol = new Map(); // séance CME : 18:00 NY = 23:00 UTC (hiver) ≈ +6 h -> jour suivant
+  for (let i = 0; i < rows.length; i++) { const key = day(rows[i][0]) + ":" + tr[i], v = (+rows[i][5] || 0) + 1e-6; vol.set(key, (vol.get(key) || 0) + v); }
+  return rows.filter((b, i) => { const d = day(b[0]), v0 = vol.get(d + ":0") || 0, v1 = vol.get(d + ":1") || 0; return tr[i] === (v1 > v0 ? 1 : 0); });
+}
+
 /** Lecture des bougies TopstepX d'un symbole « racine » (ES, NQ…) période par période.
  *  fetchFn(url, opts) = fetch de la session TopstepX ; list(token) -> liste parsée (parseList) ou null.
  *  bars(token, root, res, from, to, countback, force) -> [[t, o, h, l, c, v]] : les `countback` plus récentes de [from, to], comme une seule demande avant.
@@ -229,7 +251,11 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
         if (got && got.length) { good.add(s.sym); why.delete(s.sym); }
       }
       if (!got) {
-        const c = await hist(token, "/" + root, res, s.from, s.to, cnt);
+        let c;
+        if (s.contract && sec > 0 && s.to - s.from < 4 * 3600) { // v1.160.0 : petite demande (direct) : 4 h de contexte pour reconnaître les deux contrats
+          const a0 = s.to - 4 * 3600; c = deMix(await hist(token, "/" + root, res, a0, s.to, Math.min(25000, Math.ceil(4 * 3600 / sec) + 5))).filter((x) => x[0] >= s.from);
+        } else c = await hist(token, "/" + root, res, s.from, s.to, cnt);
+        if (s.contract) c = deMix(c); // v1.160.0 : produit en continu à la place d'un contrat = parfois deux contrats mêlés
         if (s.contract && c.length && !good.has(s.sym) && !bad.has(s.sym)) { bad.set(s.sym, Date.now() + 10 * 60e3); why.set(s.sym, "aucune bougie pour ce contrat"); log(`contrat ${s.sym} sans bougies : produit en continu`); }
         if (s.contract && (c.length || bad.has(s.sym))) note(root, s, false);
         got = c;
@@ -267,4 +293,4 @@ function createListCache({ fetchFn, url = "https://userapi.topstepx.com/UserCont
 /** durée d'une résolution TradingView (1S, 5, 60, 1D, 1W, 1M…) en secondes ; v1.151.0 : ticks (100T…) = 0 (pas de durée fixe : le nombre demandé n'est pas borné par la durée de la fenêtre) */
 function resSec(r) { const m = /^(\d*)([SDWMT]?)$/.exec(String(r)); if (!m) return 60; const n = +(m[1] || 1); return m[2] === "T" ? 0 : m[2] === "S" ? n : m[2] === "D" ? n * DAY : m[2] === "W" ? n * 7 * DAY : m[2] === "M" ? n * 30 * DAY : n * 60; }
 
-module.exports = { MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, exitOf, calQ, qCode, qOfCode, lastOpen, nextOpen, trackActive, ovOf, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };
+module.exports = { deMix, MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, exitOf, calQ, qCode, qOfCode, lastOpen, nextOpen, trackActive, ovOf, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };

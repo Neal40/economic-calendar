@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.160.0] — 2026-12-11
+### Corrigé
+- Graphique (app Windows / Mac) : pendant un rollover, quand TopstepX ne sert pas le contrat en cours et que l'app se rabat sur le produit en continu (/ES, /NQ), les bougies de **deux contrats mêlés** (deux séries entrelacées à ≈ 60 pts d'écart sur l'ES) sont maintenant séparées : l'app garde, séance par séance, le contrat le plus échangé. Un vrai saut de prix (news, réouverture) n'est jamais retiré. Relance l'app pour recharger les graphiques déjà ouverts.
+
 ## [1.159.0] - 2026-12-11
 
 ### Ajouté

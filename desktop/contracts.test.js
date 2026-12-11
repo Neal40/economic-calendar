@@ -293,3 +293,17 @@ test("v1.157.0 : createListCache relue à chaque nouvelle séance, suivi gardé 
   const again = C.createListCache({ fetchFn, waitMs: 50, clock: () => now, store }); await again("tok"); await new Promise((r) => setTimeout(r, 5));
   assert.deepStrictEqual((await again("tok")).track.NQ.sw, { from: "Z26", to: "H27", t: ny("2026-12-14 18:00") }); // relancée : bascule retrouvée
 });
+
+test("v1.160.0 : deMix sépare deux contrats mêlés minute par minute dans le produit en continu", () => {
+  const t0 = Date.UTC(2026, 11, 11, 15, 0) / 1000, rows = [];
+  for (let i = 0; i < 120; i++) { const z = 7100 + Math.sin(i / 7) * 4, h = z + 60, isH = (i % 5 === 1 || i % 5 === 3), p = isH ? h : z; // ~40 % des minutes viennent de H27
+    rows.push([t0 + i * 60, p, p + 1, p - 1, p + 0.25, isH ? 20 : 100]); }
+  const out = C.deMix(rows);
+  assert.ok(out.length >= 70 && out.length <= 72, "garde la série Z26 (" + out.length + ")"); assert.ok(out.every((b) => b[1] < 7130));
+  // un vrai saut (news) qui ne revient pas : rien n'est retiré
+  const jump = []; for (let i = 0; i < 100; i++) { const p = i < 50 ? 7100 + (i % 3) : 7160 + (i % 3); jump.push([t0 + i * 60, p, p + 1, p - 1, p, 50]); }
+  assert.strictEqual(C.deMix(jump).length, 100);
+  // marché calme normal : intact
+  const calm = []; for (let i = 0; i < 300; i++) { const p = 25000 + Math.sin(i / 10) * 40; calm.push([t0 + i * 60, p, p + 5, p - 5, p + 2, 10]); }
+  assert.strictEqual(C.deMix(calm).length, 300);
+});
