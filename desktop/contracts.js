@@ -212,9 +212,17 @@ function deMix(rows, o = {}) {
     if (last[1] !== null && k !== prev) { sw++; sep.push(Math.abs(last[0] - last[1])); }
     last[k] = +b[4]; tr[i] = k; prev = k; }
   if (sw < minSw * 2) return rows; // pas d'entrelacement : données laissées telles quelles
-  const day = (t) => Math.floor((t + 6 * 3600) / 86400), vol = new Map(); // séance CME : 18:00 NY = 23:00 UTC (hiver) ≈ +6 h -> jour suivant
-  for (let i = 0; i < rows.length; i++) { const key = day(rows[i][0]) + ":" + tr[i], v = (+rows[i][5] || 0) + 1e-6; vol.set(key, (vol.get(key) || 0) + v); }
-  return rows.filter((b, i) => { const d = day(b[0]), v0 = vol.get(d + ":0") || 0, v1 = vol.get(d + ":1") || 0; return tr[i] === (v1 > v0 ? 1 : 0); });
+  const day = (t) => Math.floor((t + 6 * 3600) / 86400), vol = new Map(), sum = new Map(), cnt = new Map(); // séance CME : 18:00 NY = 23:00 UTC (hiver) ≈ +6 h -> jour suivant
+  for (let i = 0; i < rows.length; i++) { const key = day(rows[i][0]) + ":" + tr[i], v = (+rows[i][5] || 0) + 1e-6; vol.set(key, (vol.get(key) || 0) + v); sum.set(key, (sum.get(key) || 0) + +rows[i][4]); cnt.set(key, (cnt.get(key) || 0) + 1); }
+  /* v1.165.0 : o.want = "hi" | "lo" : on garde la série du contrat voulu d'après son niveau de prix (indices : le contrat suivant cote plus haut), pas la plus échangée.
+     Sans ça, l'historique (toute la séance) et le direct (4 dernières heures) pouvaient garder deux contrats différents : saut de ≈ 270 pts sur le NQ. */
+  const pick = new Map(), side = (d) => { if (pick.has(d)) return pick.get(d); let k;
+    const n0 = cnt.get(d + ":0") || 0, n1 = cnt.get(d + ":1") || 0;
+    if ((o.want === "hi" || o.want === "lo") && n0 && n1) { const m0 = sum.get(d + ":0") / n0, m1 = sum.get(d + ":1") / n1; k = (o.want === "hi") === (m1 > m0) ? 1 : 0; }
+    else if (o.want === "hi" || o.want === "lo") k = n1 > n0 ? 1 : 0;
+    else k = (vol.get(d + ":1") || 0) > (vol.get(d + ":0") || 0) ? 1 : 0;
+    pick.set(d, k); return k; };
+  return rows.filter((b, i) => tr[i] === side(day(b[0])));
 }
 
 /** Lecture des bougies TopstepX d'un symbole « racine » (ES, NQ…) période par période.
@@ -239,7 +247,9 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
       if (!code || !/^[FGHJKMNQUVXZ]\d{2}$/.test(force)) { const e = new Error("contrat inconnu"); e.code = "bad"; throw e; }
       const n = Math.max(1, countback | 0); return (await hist(token, `CON.F.US.${code}.${force}`, res, from, to, Math.min(25000, n))).slice(-n);
     }
-    const segs = plan(root, from, to, now(), info || {}), out = [], sec = resSec(res);
+    const segs = plan(root, from, to, now(), info || {}), out = [], sec = resSec(res), R0 = String(root || "").toUpperCase();
+    // v1.165.0 : produit en continu à la place d'un contrat d'indice : près du début du contrat, l'autre série est l'ancien contrat (plus bas) -> « hi » ; près de sa fin, le suivant (plus haut) -> « lo »
+    const want = (s) => { if (!s.contract || CAL[R0] !== "idx") return null; const c = contractAt(CAL[R0], s.from, ovOf(R0, info || {}, now())); if (!c) return null; const m = (s.from + s.to) / 2; return m - c.start < c.end - m ? "hi" : "lo"; };
     let left = Math.max(1, countback | 0);
     for (let i = segs.length - 1; i >= 0 && left > 0; i--) { // du plus récent au plus ancien, jusqu'au nombre demandé
       const s = segs[i], cnt = Math.min(25000, left, sec > 0 ? Math.ceil((s.to - s.from) / sec) + 5 : Infinity); // ticks (sec = 0) : nombre demandé tel quel
@@ -253,9 +263,9 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
       if (!got) {
         let c;
         if (s.contract && sec > 0 && s.to - s.from < 4 * 3600) { // v1.160.0 : petite demande (direct) : 4 h de contexte pour reconnaître les deux contrats
-          const a0 = s.to - 4 * 3600; c = deMix(await hist(token, "/" + root, res, a0, s.to, Math.min(25000, Math.ceil(4 * 3600 / sec) + 5))).filter((x) => x[0] >= s.from);
+          const a0 = s.to - 4 * 3600; c = deMix(await hist(token, "/" + root, res, a0, s.to, Math.min(25000, Math.ceil(4 * 3600 / sec) + 5)), { want: want(s) }).filter((x) => x[0] >= s.from);
         } else c = await hist(token, "/" + root, res, s.from, s.to, cnt);
-        if (s.contract) c = deMix(c); // v1.160.0 : produit en continu à la place d'un contrat = parfois deux contrats mêlés
+        if (s.contract) c = deMix(c, { want: want(s) }); // v1.160.0 : produit en continu à la place d'un contrat = parfois deux contrats mêlés
         if (s.contract && c.length && !good.has(s.sym) && !bad.has(s.sym)) { bad.set(s.sym, Date.now() + 10 * 60e3); why.set(s.sym, "aucune bougie pour ce contrat"); log(`contrat ${s.sym} sans bougies : produit en continu`); }
         if (s.contract && (c.length || bad.has(s.sym))) note(root, s, false);
         got = c;

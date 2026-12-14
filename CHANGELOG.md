@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.165.0] - 2026-12-14
+
+### Corrigé
+- Compte démo : un **stop ou un TP part dès que le prix touche la ligne**, mèches comprises (le plus haut / plus bas des bougies du direct depuis le passage précédent), même si le prix est reparti entre deux relectures.
+- Graphique TopstepX au rollover : **plus de saut de prix** entre l'historique (ancien contrat) et le direct (nouveau contrat). L'historique est relu quand TopstepX change de contrat ou quand le direct saute de contrat près d'un rollover ; avec le produit en continu (/NQ, /ES), l'app garde la série du contrat affiché (d'après son niveau de prix) pour l'historique comme pour le direct.
+
 ## [1.164.0] - 2026-12-14
 
 ### Changé

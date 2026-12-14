@@ -307,3 +307,13 @@ test("v1.160.0 : deMix sépare deux contrats mêlés minute par minute dans le p
   const calm = []; for (let i = 0; i < 300; i++) { const p = 25000 + Math.sin(i / 10) * 40; calm.push([t0 + i * 60, p, p + 5, p - 5, p + 2, 10]); }
   assert.strictEqual(C.deMix(calm).length, 300);
 });
+test("v1.165.0 : deMix garde le contrat voulu d'après son niveau de prix (même choix sur toute la séance et sur les 4 dernières heures)", () => {
+  const t0 = Date.UTC(2026, 11, 14, 11, 0) / 1000, rows = [];
+  for (let i = 0; i < 240; i++) { const z = 26380 + Math.sin(i / 9) * 6, h = z + 270, isH = i % 3 !== 0, p = isH ? h : z; // H27 de plus en plus échangé
+    rows.push([t0 + i * 60, p, p + 1, p - 1, p + 0.25, isH ? (i < 120 ? 5 : 80) : 60]); }
+  const hi = C.deMix(rows, { want: "hi" }), lo = C.deMix(rows, { want: "lo" }), last = C.deMix(rows.slice(-60), { want: "hi" });
+  assert.ok(hi.length > 150 && hi.every((b) => b[1] > 26600), "série H27 (" + hi.length + ")");
+  assert.ok(lo.length > 70 && lo.every((b) => b[1] < 26400), "série Z26 (" + lo.length + ")");
+  assert.ok(last.every((b) => b[1] > 26600), "4 dernières heures : même série");
+  const vol = C.deMix(rows); assert.ok(vol.length > 0); // sans want : la plus échangée, comme avant
+});

@@ -15176,13 +15176,18 @@ function tsxActLoad(force) {
   tsxActBusy = true; tsxActTry = now;
   const sig = (T) => JSON.stringify(Object.keys(T || {}).sort().map((k) => [k, T[k].code, T[k].n, T[k].sw && T[k].sw.t]));
   Promise.resolve().then(() => D.grTsxAct()).then((r) => {
-    if (!r || !r.ok || !r.track) return; const before = sig(TSXACT && TSXACT.track);
+    if (!r || !r.ok || !r.track) return; const before = sig(TSXACT && TSXACT.track), prevTr = TSXACT && TSXACT.track;
     TSXACT = { at: Date.now(), list: Math.max(0, ...Object.values(r.track).map((v) => +v.at || 0)), track: r.track }; LS.set("gr-tsxact", TSXACT);
-    if (sig(r.track) !== before) tsxActChanged();
+    if (sig(r.track) !== before) tsxActChanged(prevTr);
   }).catch(() => { /* hors ligne : calendrier */ }).finally(() => { tsxActBusy = false; });
 }
-function tsxActChanged() {
+/** v1.165.0 : rollover proche (10 jours avant ou après) pour un actif TopstepX trimestriel */
+function nearRoll(sp) { try { const t = NOW(), lr = lastRoll(sp), fi = frontInfo(sp); return !!((lr && t - lr.t < 10 * 86400) || (fi && fin(fi.roll) && fi.roll - t < 10 * 86400)); } catch (e) { return false; } }
+function tsxActChanged(prev) {
   try { refreshHeader(); } catch (e) { /* */ }
+  // v1.165.0 : TopstepX a changé de contrat (Z26 -> H27) : l'historique déjà chargé est relu, sinon le direct du nouveau contrat se collait aux bougies de l'ancien (saut de ≈ 270 pts sur le NQ)
+  if (prev && TSXACT && TSXACT.track) for (const f of FEEDS.values()) { if (f.spec.src !== "tsx" || !f.spec.q) continue; const a = prev[f.spec.s], b = TSXACT.track[f.spec.s];
+    if (!a || !b || a.code === b.code) continue; if (f.subs.size) f.load(true); else f.ready = false; }
   CELLS.forEach((c) => { try { c.legend(); rollCheck(c); } catch (e) { /* */ } });
   if (STATE.panel === "det") try { renderDet(); } catch (e) { /* */ }
 }
@@ -15461,8 +15466,13 @@ class Feed {
     if (!this.ready || this.loading || this.polling) return; this.polling = true; this.lastPoll = Date.now();
     try { if (ivTick(this.iv)) { await this.tickPoll(); return; } // v1.151.0 : ticks
       const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
+      const lb0 = this.bars[this.bars.length - 1], c0 = lb0 ? lb0[4] : NaN, t0 = lb0 ? lb0[0] : 0; // v1.165.0 : dernier prix avant la relecture
       const n0 = this.bars.length, at = mergeTail(this.bars, got, this.iv); if (at < 0) this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
       const from = at < 0 ? Math.max(0, n0 - 1) : Math.max(0, Math.min(at, n0 - 1));
+      if (this.spec.src === "tsx" && this.spec.q && Date.now() - (this.jmpAt || 0) > 300e3) { // v1.165.0 : au rollover, direct d'un autre contrat que l'historique (saut de prix sans trou de temps) : historique relu
+        const B = this.bars, thr = (p) => Math.max(40 * (this.spec.tick || 0.25), Math.abs(p) * 0.004), lb1 = B[B.length - 1]; let jmp = fin(c0) && lb1 && lb1[0] - t0 <= 300 && Math.abs(lb1[4] - c0) > thr(c0);
+        for (let i = Math.max(1, from); i < B.length && !jmp; i++) { const a = B[i - 1], b = B[i]; if (b[0] - a[0] <= 300 && Math.abs(b[1] - a[4]) > thr(a[4])) jmp = true; }
+        if (jmp && nearRoll(this.spec)) { this.jmpAt = Date.now(); setTimeout(() => this.load(true), 0); } }
       if (n1 > n0 + 50 || n1 < n0) { this.ver++; this.emit("reset"); } else this.emit("tick", { from, added: n1 - n0 });
       if (this.err) { this.err = ""; this.emit("ok"); } this.fails = 0; shareLast(this, n1 < n0 ? 0 : from);
     } catch (e) { if (e.code === "login") { this.err = "login"; this.emit("error", "login"); } else this.fails = Math.min(6, (this.fails || 0) + 1); } // erreur réseau / limite de débit : on espace les relectures (2 s → 60 s)
@@ -20006,7 +20016,7 @@ const grPaper = (() => {
    R:R, durée de validité (Jour / Semaine / Jusqu'à annulation), compte (solde, P&L latent), position, ordres en cours, historique.
    Boutons VENDRE / ACHETER sur le graphique actif (un clic = ordre au marché). Lignes de la position et des ordres sur le graphique ; glisser une ligne d'ordre = modifier son prix.
    Moteur pur grPaper ; prix = dernier prix du flux (Bid) + écart réglable (Ask). Compte : localStorage gr-paper ; ticket : gr-trade. Web et desktop. Aucun vrai ordre. */
-const PA = { A: null, lines: new Map(), drag: null, hov: false, prev: new Map(), qt: null };
+const PA = { A: null, lines: new Map(), drag: null, hov: false, prev: new Map(), hl: new Map(), qt: null };
 const PNOW = () => (RP.on ? RP.t : NOW()); // v1.130 : heure du compte démo = heure du replay pendant le replay
 const TP0 = { side: "buy", type: "market", pxMode: "price", px: null, pxT: 10, qMode: "qty", qty: 1, risk: 200, exOpen: true, xOpen: false, tif: "day", spread: 1, quick: true, confirm: false,
   ex: [{ tpOn: true, tpM: "ticks", tp: 240, slOn: true, slM: "ticks", sl: 80, qty: 1 }] };
@@ -20149,11 +20159,21 @@ function paFromDraw(d, c) {
   if (type === "limit") o.price = e; if (type === "stop") o.stop = e; paPlace(o);
 }
 
+/** v1.165.0 : [plus bas, plus haut] atteints depuis le passage précédent, d'après les bougies du direct de ce symbole : les mèches entre deux relectures
+ *  (un stop ou un TP touché puis quitté dans la même seconde) comptent, comme chez TopstepX. null = rien de neuf ou pas de bougies */
+function paRange(s) {
+  let f = null; for (const c of CELLS) { const g = c.feed; if (c.st.sym === s && g && g.sym === s && g.bars.length && g.spec.src !== "csv" && !rthOn(c)) { f = g; break; } }
+  if (!f) { PA.hl.delete(s); return null; } const B = f.bars, L = B[B.length - 1], p = PA.hl.get(s); PA.hl.set(s, { t: L[0], h: L[2], l: L[3], v: f.ver });
+  if (!p || p.v !== f.ver || L[0] < p.t) return null; let lo = Infinity, hi = -Infinity; // historique relu (autre contrat…) : on repart de là
+  for (let i = B.length - 1; i >= 0 && B[i][0] >= p.t; i--) { const b = B[i]; if (b[0] === p.t) { if (b[2] > p.h) hi = Math.max(hi, b[2]); if (b[3] < p.l) lo = Math.min(lo, b[3]); } else { hi = Math.max(hi, b[2]); lo = Math.min(lo, b[3]); } }
+  return fin(lo) || fin(hi) ? [lo, hi] : null;
+}
 /* ----- moteur : exécution des ordres en attente à chaque nouveau prix ----- */
 function paEngine() {
   if (RP.on) return; // v1.130 : en replay, les ordres sont exécutés par rpFill() à chaque pas, bougie fine par bougie fine
   const A = PA.A; if (!A) return; const syms = new Set([...grPaper.live(A).map((o) => o.sym), ...Object.keys(A.pos)]); let ch = false;
-  for (const s of syms) { const px = paPx(s); if (!px) continue; const sp = px.ask - px.bid, pv = PA.prev.get(s), lo = fin(pv) ? Math.min(pv, px.bid) : px.bid, hi = fin(pv) ? Math.max(pv, px.bid) : px.bid; PA.prev.set(s, px.bid);
+  for (const s of syms) { const px = paPx(s); if (!px) continue; const sp = px.ask - px.bid, pv = PA.prev.get(s), rg = paRange(s); PA.prev.set(s, px.bid);
+    let lo = fin(pv) ? Math.min(pv, px.bid) : px.bid, hi = fin(pv) ? Math.max(pv, px.bid) : px.bid; if (rg) { if (fin(rg[0])) lo = Math.min(lo, rg[0]); if (fin(rg[1])) hi = Math.max(hi, rg[1]); } // v1.165.0 : mèches comprises
     const before = JSON.stringify(grPaper.live(A, s).map((o) => o.st)), f = grPaper.tick(A, s, lo, hi, sp, PNOW(), paSpec(s));
     if (f.length) paSound(); f.forEach((o) => paNote(`Démo : ${o.kind === "tp" ? "take profit" : o.kind === "sl" ? "stop loss" : "ordre"} exécuté — ${o.side === "buy" ? "achat" : "vente"} ${o.qty} ${symCode(s)} à ${fmtPx(o.fpx, SYM(s))}`));
     if (f.length || before !== JSON.stringify(grPaper.live(A, s).map((o) => o.st))) ch = true; }
@@ -20742,7 +20762,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>
