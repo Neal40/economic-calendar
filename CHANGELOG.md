@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.163.0] - 2026-12-14
+
+### Ajouté
+- Rollover : la fenêtre de décalage des dessins montre le **plus haut, le plus bas et la clôture** de la dernière séance avant la bascule (ex. Friday High) sur les deux contrats, avec leur écart et un bouton **Utiliser**.
+- Rollover : **clic droit** sur un graphique TopstepX : « Décaler mes dessins de l'écart NQZ26 → NQH27… » (si « Plus tard » a été choisi), puis « Annuler le décalage du rollover », pendant 3 semaines.
+
 ## [1.162.0] - 2026-12-14
 
 ### Changé
