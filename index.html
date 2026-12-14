@@ -16755,16 +16755,23 @@ function posSim(B, i0, i1, dir, e, tp, sl, qty, plan, be) { let left = qty, stop
     if (left <= 1e-9) { left = 0; exit = { i, p: plan[k - 1].p, kind: "pt" }; break; }
     if (dir > 0 ? hi >= tp : lo <= tp) { real += (tp - e) * dir * left; left = 0; exit = { i, p: tp, kind: "tp" }; break; } }
   return { real, left, hits, exit }; }
+/** v1.164.0 : comme TradingView, la position démarre à la première bougie de l'outil qui touche le prix d'entrée (ou qui le franchit en gap depuis la clôture d'avant) ;
+ *  -1 = entrée pas encore atteinte (ni zone foncée ni ligne pointillée) */
+function posFill(B, i0, i1, e) {
+  for (let i = Math.max(0, i0); i < B.length && i <= i1; i++) { const b = B[i]; if (!b) continue; if (b[3] <= e && b[2] >= e) return i;
+    const q = B[i - 1]; if (q && (q[4] - e) * (b[1] - e) < 0) return i; }
+  return -1; }
 /* posPlan:end */
 function posDraw(pen, P, d, G, dir) { // position longue / courte façon TradingView : objectif, stop, résultat ; statistiques au survol / à la sélection (ou toujours)
   if (P.length < 3) return; const [x0, yE] = P[0], x1 = P[1][0], yT = P[1][1], yS = P[2][1], s = d.s, e = d.p[0].p, tp = d.p[1].p, sl = d.p[2].p, tick = G.spec.tick || 0.01, pv = (G.spec.pv || 1) * (+s.lot || 1);
   const risk = Math.abs(e - sl), rew = Math.abs(tp - e), rr = risk ? rew / risk : 0, mic = specMicro(G.spec), qty = posQty(s, risk, G.spec.pv || 1, mic), acc = +s.acc || 50000;
   pen.fl(s.tp).rect(x0, yE, x1 - x0, yT - yE, true, false); pen.fl(s.sl).rect(x0, yE, x1 - x0, yS - yE, true, false); pen.st(s.c, +s.w || 1, 0).seg(x0, yE, x1, yE);
   // résultat : premier contact objectif / stop après l'entrée ; v1.121.0 : sorties partielles aux paliers de R:R (posPlan / posSim)
-  const B = G.bars, i0 = Math.ceil(G.li(d.p[0].t)), i1 = Math.floor(G.li(d.p[1].t)), plan = posPlan(s, qty, e, tp, sl, dir, mic), sim = posSim(B, i0, i1, dir, e, tp, sl, qty, plan, !!s.ptBe), hit = sim.exit;
-  const lastI = Math.min(B.length - 1, i1), cur = hit ? hit.p : lastI >= i0 && B[lastI] ? B[lastI][4] : e, pts = qty ? (sim.real + (hit ? 0 : (cur - e) * dir * sim.left)) / qty : 0, pnl = pts * qty * pv;
+  const B = G.bars, i0 = Math.ceil(G.li(d.p[0].t)), i1 = Math.floor(G.li(d.p[1].t)), plan = posPlan(s, qty, e, tp, sl, dir, mic), iF = posFill(B, i0, i1, e);
+  const sim = iF >= 0 ? posSim(B, iF, i1, dir, e, tp, sl, qty, plan, !!s.ptBe) : { real: 0, left: qty, hits: [], exit: null }, hit = sim.exit; // v1.164.0 : départ à la bougie qui touche l'entrée
+  const lastI = Math.min(B.length - 1, i1), cur = hit ? hit.p : iF >= 0 && lastI >= iF && B[lastI] ? B[lastI][4] : e, pts = qty ? (sim.real + (hit ? 0 : (cur - e) * dir * sim.left)) / qty : 0, pnl = pts * qty * pv;
   const qPt = plan.reduce((a, l) => a + l.q, 0), rewE = plan.length && qty ? (plan.reduce((a, l) => a + (l.p - e) * dir * l.q, 0) + rew * Math.max(0, qty - qPt)) / qty : rew, rrE = risk ? rewE / risk : 0; // gain moyen à l'objectif avec les paliers
-  if (lastI >= i0) { const xe = G.lx(hit ? hit.i : lastI), ye = G.y(cur); const zc = pts >= 0 ? s.tp : s.sl; pen.fl(alpha(zc, Math.min(0.6, Math.max(0.12, alphaOf(zc) + 0.14)))).rect(x0, yE, xe - x0, ye - yE, true, false); pen.st(alpha("#787b86", 0.9), 1, 2).seg(x0, yE, xe, ye); } // v1.97 : partie parcourue = couleur de la zone plus foncée (comme TradingView), plus de voile gris
+  if (iF >= 0 && lastI >= iF) { const xF = G.lx(iF), xe = G.lx(hit ? hit.i : lastI), ye = G.y(cur); const zc = pts >= 0 ? s.tp : s.sl; pen.fl(alpha(zc, Math.min(0.6, Math.max(0.12, alphaOf(zc) + 0.14)))).rect(xF, yE, xe - xF, ye - yE, true, false); pen.st(alpha("#787b86", 0.9), 1, 2).seg(xF, yE, xe, ye); } // v1.164.0 : depuis la bougie d'entrée, pas depuis le bord de l'outil // v1.97 : partie parcourue = couleur de la zone plus foncée (comme TradingView), plus de voile gris
   plan.forEach((l, k) => { const y = G.y(l.p), done = sim.hits.some((h) => h.k === k); pen.st(alpha(s.tp, done ? 1 : 0.9), done ? 1.5 : 1, done ? 0 : 2).seg(x0, y, x1, y); }); // v1.121.0 : paliers (pointillés, pleins une fois atteints)
   const show = s.always || DS.sel === d.id || (DS.hover && DS.hover.id === d.id) || (DS.drag && DS.drag.d === d) || (DS.creating && DS.creating.d === d); if (!show) return;
   const fs = +s.tfs || 12, col = s.txc || "#ffffff", xc = (x0 + x1) / 2, st = s.stats || "all", qtxt = qtyTxt(qty);
@@ -16776,7 +16783,7 @@ function posDraw(pen, P, d, G, dir) { // position longue / courte façon Trading
   const solid = (c) => alpha(c, 1);
   const tTxt = s.compact !== false ? part(nf(rew, 2), nf(rew / e * 100, 3), nf(rew / tick, 0), nf(acc + rewShow * qty * pv, 2)) : `Objectif : ${G.fp(tp)} (${nf(rew, 2)}) ${nf(rew / e * 100, 3)} %, ${nf(rew / tick, 0)} ticks, Montant : ${nf(rewShow * qty * pv, 2)}`;
   const sTxt = s.compact !== false ? part(nf(risk, 2), nf(risk / e * 100, 3), nf(risk / tick, 0), nf(acc - risk * qty * pv, 2)) : `Stop : ${G.fp(sl)} (${nf(risk, 2)}) ${nf(risk / e * 100, 3)} %, ${nf(risk / tick, 0)} ticks, Montant : ${nf(risk * qty * pv, 2)}`;
-  const stTxt = hit ? { tp: "Objectif atteint", sl: "Stop touché", be: "Stop à l'entrée touché", pt: "Position soldée aux paliers" }[hit.kind] : "Résultat ouvert";
+  const stTxt = hit ? { tp: "Objectif atteint", sl: "Stop touché", be: "Stop à l'entrée touché", pt: "Position soldée aux paliers" }[hit.kind] : iF < 0 ? "Entrée pas encore atteinte" : "Résultat ouvert";
   const cTxt = s.compact !== false ? `${pts > 0 ? "" : pts < 0 ? "−" : ""}${nf(Math.abs(pts), 2)} ~ ${qtxt}\n${rrShow}` : `${stTxt}${plan.length ? ` (paliers ${sim.hits.length}/${plan.length})` : ""} : ${nf(pnl, 2)}, Qté : ${qtxt}\nRatio R:R : ${rrShow}`;
   pen.text(xc, yT + (yT < yE ? -6 : 6), tTxt, { col, bg: solid(s.tp), fs, al: "center", bl: yT < yE ? "bottom" : "top" });
   pen.text(xc, yS + (yS > yE ? 6 : -6), sTxt, { col, bg: "#131722", fs, al: "center", bl: yS > yE ? "top" : "bottom" });

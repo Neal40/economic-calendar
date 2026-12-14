@@ -572,7 +572,7 @@ try {
 
 // v1.121.0 : sorties partielles des positions (paliers de R:R) : lecture, plan, résultat bougie par bougie
 try {
-  const P = new Function(grab("posPlan") + "; return { posLevels, posPlan, posSim, ptCt };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`posPlan ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const P = new Function(grab("posPlan") + "; return { posLevels, posPlan, posSim, ptCt, posFill };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`posPlan ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
   eq("lecture", P.posLevels("2:25;1:50;x;0:10;1.5:"), [{ r: 1, q: 50 }, { r: 2, q: 25 }]);
   const S = (o) => Object.assign({ pt: true, ptL: "1:1;2:1", ptU: "qty" }, o);
   eq("paliers en contrats", P.posPlan(S(), 3, 100, 103, 99, 1), [{ r: 1, p: 101, q: 1 }, { r: 2, p: 102, q: 1 }]);
@@ -594,6 +594,12 @@ try {
   eq("stop et palier dans la même bougie : stop d'abord", (({ real, exit }) => [real, exit.kind])(P.posSim([bar(101.5, 98.5)], 0, 9, 1, 100, 103, 99, 3, plan, false)), [-3, "sl"]);
   eq("paliers soldant la position", (({ real, exit }) => [real, exit.kind, exit.p])(P.posSim([bar(102.5, 100.5)], 0, 9, 1, 100, 103, 99, 3, P.posPlan(S({ ptL: "1:2;2:1" }), 3, 100, 103, 99, 1), false)), [4, "pt", 102]);
   eq("courte : 1er palier", (({ real, left, hits }) => [real, left, hits.length])(P.posSim([bar(100.5, 98.9)], 0, 9, -1, 100, 97, 101, 3, P.posPlan(S(), 3, 100, 97, 101, -1), false)), [1, 2, 1]);
+  { const b5 = (o, h, l, c) => [0, o, h, l, c]; // v1.164.0 : départ de la position à la bougie qui touche l'entrée (comme TradingView)
+    eq("entrée touchée plus tard", P.posFill([b5(105, 106, 104, 105), b5(105, 105.5, 103, 103.5), b5(103, 103.2, 99.75, 100.5), b5(100.5, 101, 99, 99.5)], 0, 9, 100), 2);
+    eq("entrée jamais touchée", P.posFill([b5(105, 106, 104, 105), b5(105, 105.5, 101, 101.5)], 0, 9, 100), -1);
+    eq("entrée franchie en gap", P.posFill([b5(95, 96, 94, 95), b5(102, 103, 101, 102)], 1, 9, 100), 1);
+    eq("entrée touchée après la fin de l'outil", P.posFill([b5(105, 106, 104, 105), b5(105, 105, 104, 104), b5(104, 104, 99, 99)], 0, 1, 100), -1);
+    eq("entrée sur la 1re bougie", P.posFill([b5(100.5, 101, 99.5, 100)], 0, 9, 100), 0); }
   eq("sans palier = comme avant (objectif)", (({ real, exit }) => [real, exit.kind])(P.posSim([bar(100.5, 99.5), bar(103.2, 101)], 0, 9, 1, 100, 103, 99, 2, [], false)), [6, "tp"]);
 } catch (e) { errors.push("posPlan : " + e.message); }
 

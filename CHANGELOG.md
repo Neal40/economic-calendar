@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.164.0] - 2026-12-14
+
+### Changé
+- Positions longue / courte : comme TradingView, le trade démarre à la **bougie qui touche le prix d'entrée** (ou le franchit en gap), plus au bord gauche de l'outil. Avant, pas de zone foncée ni de ligne pointillée (« Entrée pas encore atteinte ») ; ensuite elles partent de cette bougie jusqu'au prix actuel ou à la sortie.
+
 ## [1.163.0] - 2026-12-14
 
 ### Ajouté

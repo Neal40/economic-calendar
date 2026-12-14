@@ -109,6 +109,7 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 ### Positions longue / courte
 
 - **Paramètres en entrée** : taille du compte, risque (en $, en % ou en contrats), entrée, objectif et stop en prix ou en ticks.
+- **Comme TradingView, la position démarre quand le prix touche l'entrée** (v1.164.0) : tant que le prix n'a pas touché l'entrée pendant la durée de l'outil, pas de zone foncée ni de ligne pointillée (« Entrée pas encore atteinte »). Ensuite, la zone foncée et la ligne pointillée partent de la bougie qui a touché l'entrée et vont jusqu'au prix actuel, ou jusqu'à la sortie (objectif ou stop touché). Un gap qui franchit l'entrée compte aussi.
 - **Sorties partielles** : clôturer une partie de la position à des paliers de R:R (1R, 2R…), avec en option le stop au prix d'entrée après le 1er palier. Le détail des gains (chaque palier, le reste à l'objectif, le total et son R:R) s'affiche sous les paliers.
 - **Style › Sorties partielles** :
   - **R:R au milieu** : **Objectif**, le R:R de toute la position (par défaut, ex. 4,05), **Moyen des paliers**, une fois tous les paliers et l'objectif atteints (ex. 2,35), ou **Les deux** (« 4,05 · moy. 2,35 »).
