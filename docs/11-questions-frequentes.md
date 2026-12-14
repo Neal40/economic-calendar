@@ -41,8 +41,8 @@ C'était le cas avec un indicateur posé sur les prix (Bandes VWAP, moyennes…)
 **La molette ne zoome plus quand un indicateur est dans un volet en dessous (CVD Div, RSI…).**
 Corrigé en v1.156.0 : mets l'app à jour. La molette zoome de nouveau dans le temps, sur le graphique comme sur le volet ; sur l'échelle de prix d'un volet, elle zoome les prix de ce volet seulement (double-clic sur l'échelle pour revenir en automatique).
 
-**SET et B-ADJ reviennent tout seuls à « SET coupé, B-ADJ activé ».**
-C'est voulu depuis la v1.156.0 : ce sont les réglages par défaut des symboles TradingView (`NQ1!`, `ES1!`…), dans les réglages du graphique (roue dentée en haut) › Symbole › TradingView. Les boutons SET et B-ADJ de la barre du bas ne changent que le graphique en cours, jusqu'au prochain changement de symbole ou d'unité de temps. Pour avoir SET partout, coche-le dans ces réglages.
+**La clôture journalière et B-ADJ reviennent tout seuls à « LTP, B-ADJ activé ».**
+C'est voulu depuis la v1.156.0 : ce sont les réglages par défaut des symboles TradingView (`NQ1!`, `ES1!`…), dans les réglages du graphique (roue dentée en haut) › Symbole › TradingView. Le bouton LTP / SET (menu « Clôture journalière ») et le bouton B-ADJ de la barre du bas ne changent que le graphique en cours, jusqu'au prochain changement de symbole ou d'unité de temps. Pour avoir le prix de règlement partout, choisis « Prix de règlement (SET) » dans ces réglages.
 
 **Comment retirer une unité de temps personnalisée (ex. 600T) ?**
 Ouvre le menu des unités : elle est dans son groupe. L'**étoile** la retire de la barre du haut ; la **poubelle** (deux clics) la supprime du menu. Voir [Unités personnalisées](03-graphique.md#unités-personnalisées).

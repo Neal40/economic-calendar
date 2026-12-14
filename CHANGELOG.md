@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.162.0] - 2026-12-14
+
+### Changé
+- Graphique (symboles TradingView) : le bouton SET devient **LTP / SET**, qui ouvre le menu **Clôture journalière** comme sur TradingView : « Prix de règlement (SET) » ou « Dernier cours négocié (LTP) ». **LTP par défaut**, y compris si SET avait été choisi par défaut avant ; Réglages › Symbole : liste « Clôture journalière ».
+
 ## [1.161.0] - 2026-12-11
 
 ### Ajouté
