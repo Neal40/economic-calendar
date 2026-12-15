@@ -114,6 +114,10 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 
 - Plus de 80 outils : lignes, rayons, canaux, Fibonacci, Gann, figures harmoniques, Elliott, positions longue / courte, mesures, formes, texte, texte ancré, images, pinceau…
 - **Aimant** faible, fort ou à intensité personnalisée (en %) ; Cmd (Mac) ou Ctrl (Windows) maintenu l'inverse le temps du geste.
+- **Déplacer un dessin avec l'aimant** (v1.170.0) : tu attrapes le dessin par un de ses niveaux (niveau de Fibonacci, ligne, bord de rectangle, point d'ancrage) :
+  - **tu le glisses sur le côté** : il garde exactement ce niveau, même si ta main monte ou descend un peu (moins de 20 px). Un niveau à 52 444 reste à 52 444 ;
+  - **tu le montes ou le descends** : le niveau tenu se pose pile sur le plus haut, le plus bas, l'ouverture ou la clôture que l'aimant choisit sous la souris. Avec l'aimant faible, loin de toute bougie, le dessin suit la souris ;
+  - **sans l'aimant** (ou Cmd / Ctrl maintenu pendant le geste) : déplacement libre, comme avant. Les textes, notes, émojis, images et tracés au pinceau se déplacent toujours librement.
 - **Arborescence des objets** : groupes, renommer, masquer, verrouiller, glisser-déposer, sélection multiple.
 - **Synchro** de chaque dessin : ce graphique seulement, la mise en page, plusieurs mises en page, ou partout.
 - **Visibilité par unité de temps**, modèles de style, copier / coller entre graphiques et actifs.

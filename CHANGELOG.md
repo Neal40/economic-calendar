@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.170.0] - 2026-12-15
+
+### Corrigé
+- Graphique : **déplacer un dessin avec l'aimant** garde le niveau tenu au clic. Glissé sur le côté, un Fibonacci attrapé par son niveau à 52 444 reste à 52 444, même si la main monte ou descend un peu (moins de 20 px). Avant, il suivait la main et finissait à 52 414.
+- Monté ou descendu, le niveau tenu se pose pile sur le plus haut, le plus bas, l'ouverture ou la clôture choisis par l'aimant (un niveau 0,618 compris). Sans l'aimant, ou Cmd / Ctrl maintenu pendant le geste, le déplacement reste libre. Les textes, notes, émojis, images et tracés au pinceau se déplacent toujours librement.
+
 ## [1.169.0] - 2026-12-15
 
 ### Changé
