@@ -52,6 +52,8 @@ Si un graphique en ticks affiche « Données indisponibles » ou « Aucune bougi
 
 - Près d'une centaine d'indicateurs classiques (moyennes, RSI, MACD, bandes, volume, ATR…), avec leurs réglages, modèles et configurations.
 - **Pack ICT** : sessions et killzones, niveaux (PDH / PDL, ouvertures), NWOG / NDOG, gaps et FVG.
+- **Profils de volume** : **VPVR** (plage visible) et **VPFR** (plage fixe, v1.166.0). À l'ajout du VPFR, le graphique propose la partie visible ; clique sur la bougie de début puis sur celle de fin (Échap garde la plage proposée). Le profil se dessine sur la plage, avec le POC, et le POC, la VAH et la VAL sont prolongés à droite avec leur prix. Début et fin se changent dans ses réglages (date et heure de New York, fin vide = jusqu'à la dernière bougie).
+- **Script Pine « Value Area · jour, hier, semaine, mois »** (`pine/value-area-jour-hier-semaine-mois.pine`) : POC, VAH et VAL du jour en cours, d'hier, de la semaine et du mois (semaine et mois précédents en option), en lignes prolongées avec étiquettes. Pour TradingView (éditeur Pine, coller, ajouter au graphique) ou pour l'app (Indicateurs › Mes scripts › ＋ Pine Script, coller). Plus l'unité est petite (1 min), plus le profil est précis ; si l'historique chargé commence après le début du mois, ses niveaux sont marqués « incomplet ».
 - Indicateurs en direct : seule la fin est recalculée, pour rester fluide même avec un an d'historique.
 - **Molette** : sur le graphique ou sur un volet d'indicateur (CVD Div, RSI…), elle zoome dans le temps. Sur une échelle de prix, elle zoome les prix de ce volet seulement (le graphique ou l'indicateur) ; double-clic sur l'échelle pour revenir en automatique.
 

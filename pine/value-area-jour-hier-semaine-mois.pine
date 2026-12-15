@@ -1,0 +1,173 @@
+//@version=6
+// Value Area : jour, hier, semaine, mois — POC · VAH · VAL
+// Profil de volume construit sur les bougies du graphique : le volume de chaque bougie est réparti à parts égales
+// sur les lignes de prix qu'elle couvre (du plus bas au plus haut). POC = ligne la plus échangée ; zone de valeur =
+// on part du POC et on ajoute à chaque pas la ligne voisine la plus échangée (au-dessus ou en dessous) jusqu'à 70 %
+// du volume (réglable). Jour / semaine / mois = périodes de TradingView (futures CME : la journée commence à 18:00 New York).
+// Plus l'unité de temps est petite (1 min), plus le profil est précis. Si l'historique chargé commence après le début
+// d'une période (mois sur un graphique 1 min…), ses niveaux sont marqués « incomplet ».
+indicator("Value Area · jour, hier, semaine, mois (POC · VAH · VAL)", shorttitle = "VA J·H·S·M", overlay = true, max_lines_count = 60, max_labels_count = 60)
+
+// ─── Réglages ───────────────────────────────────────────────────────────────
+rowTicks = input.int(4, "Taille d'une ligne du profil (ticks)", minval = 1, tooltip = "4 ticks = 1 point sur NQ, ES, MNQ et MES. Plus petit = POC plus précis, calcul plus long.")
+vaPct    = input.int(70, "Zone de valeur (%)", minval = 10, maxval = 100)
+rthOnly  = input.bool(false, "Volume de la séance RTH seulement (9:30 - 16:00 New York)")
+
+showD  = input.bool(true,  "Jour en cours",      inline = "d",  group = "Périodes")
+colD   = input.color(#2962ff, "",                inline = "d",  group = "Périodes")
+showY  = input.bool(true,  "Hier",               inline = "y",  group = "Périodes")
+colY   = input.color(#787b86, "",                inline = "y",  group = "Périodes")
+showW  = input.bool(true,  "Semaine en cours",   inline = "w",  group = "Périodes")
+colW   = input.color(#ff9800, "",                inline = "w",  group = "Périodes")
+showPW = input.bool(false, "Semaine précédente", inline = "pw", group = "Périodes")
+colPW  = input.color(#ffb74d, "",                inline = "pw", group = "Périodes")
+showM  = input.bool(true,  "Mois en cours",      inline = "m",  group = "Périodes")
+colM   = input.color(#9c27b0, "",                inline = "m",  group = "Périodes")
+showPM = input.bool(false, "Mois précédent",     inline = "pm", group = "Périodes")
+colPM  = input.color(#ce93d8, "",                inline = "pm", group = "Périodes")
+
+showPOC   = input.bool(true, "POC",       inline = "lv", group = "Lignes")
+showVA    = input.bool(true, "VAH / VAL", inline = "lv", group = "Lignes")
+fromStart = input.bool(true, "Tracer depuis le début de la période (sinon : depuis la bougie en cours)", group = "Lignes")
+lw        = input.int(1, "Épaisseur", minval = 1, maxval = 4, group = "Lignes")
+pocSt     = input.string("Pleine", "Style du POC",    options = ["Pleine", "Tirets", "Pointillés"], group = "Lignes")
+vaSt      = input.string("Tirets", "Style VAH / VAL", options = ["Pleine", "Tirets", "Pointillés"], group = "Lignes")
+
+showLbl = input.bool(true, "Étiquettes", inline = "lb", group = "Étiquettes")
+showPx  = input.bool(true, "avec le prix", inline = "lb", group = "Étiquettes")
+lblOff  = input.int(3, "Décalage à droite (bougies)", minval = 0, maxval = 200, group = "Étiquettes")
+
+// ─── Profil de volume ───────────────────────────────────────────────────────
+type Profile
+    map<int, float> vol
+    int lo = na
+    int hi = na
+    int t0 = na
+    float tot = 0.0
+    bool full = false
+
+type Levels
+    float poc
+    float vah
+    float val
+    int t0
+    bool full
+
+newProfile(bool full) =>
+    Profile.new(map.new<int, float>(), na, na, na, 0.0, full)
+
+// répartit le volume de la bougie sur les lignes de prix entre son plus bas et son plus haut
+method add(Profile p, float h, float l, float v, float step) =>
+    if not na(v) and v > 0 and not na(h) and not na(l)
+        int a = int(math.floor(l / step + 1e-9))
+        int z = int(math.floor(h / step + 1e-9))
+        if z < a
+            z := a
+        if z - a <= 4000
+            float share = v / (z - a + 1)
+            for k = a to z
+                p.vol.put(k, nz(p.vol.get(k)) + share)
+            p.lo := na(p.lo) ? a : math.min(p.lo, a)
+            p.hi := na(p.hi) ? z : math.max(p.hi, z)
+            p.tot := p.tot + v
+            if na(p.t0)
+                p.t0 := time
+    p
+
+// POC, VAH, VAL du profil (na s'il est vide)
+method levels(Profile p, float step, float pct) =>
+    Levels r = na
+    if not na(p.lo) and p.tot > 0
+        int pk = p.lo
+        float mx = -1.0
+        for k = p.lo to p.hi
+            float v = nz(p.vol.get(k))
+            if v > mx
+                mx := v
+                pk := k
+        float target = p.tot * pct / 100.0
+        float va = nz(p.vol.get(pk))
+        int up = pk
+        int dn = pk
+        while va < target and (up < p.hi or dn > p.lo)
+            float vu = up < p.hi ? nz(p.vol.get(up + 1)) : -1.0
+            float vd = dn > p.lo ? nz(p.vol.get(dn - 1)) : -1.0
+            if vu >= vd
+                up += 1
+                va += vu
+            else
+                dn -= 1
+                va += vd
+        r := Levels.new(math.round_to_mintick((pk + 0.5) * step), math.round_to_mintick((up + 1) * step), math.round_to_mintick(dn * step), p.t0, p.full)
+    r
+
+// ─── Calcul ─────────────────────────────────────────────────────────────────
+float step = syminfo.mintick * rowTicks
+bool take  = not rthOnly or not na(time(timeframe.period, "0930-1600", "America/New_York"))
+
+var Profile pD = newProfile(false)
+var Profile pW = newProfile(false)
+var Profile pM = newProfile(false)
+var Levels lvY  = na
+var Levels lvPW = na
+var Levels lvPM = na
+
+bool newD = timeframe.change("D")
+bool newW = timeframe.change("W")
+bool newM = timeframe.change("M")
+
+if bar_index > 0 and newD
+    lvY := pD.levels(step, vaPct)
+    pD := newProfile(true)
+if bar_index > 0 and newW
+    lvPW := pW.levels(step, vaPct)
+    pW := newProfile(true)
+if bar_index > 0 and newM
+    lvPM := pM.levels(step, vaPct)
+    pM := newProfile(true)
+
+if take
+    pD.add(high, low, volume, step)
+    pW.add(high, low, volume, step)
+    pM.add(high, low, volume, step)
+
+// ─── Tracé (sur la dernière bougie : lignes vers la droite + étiquettes) ────
+lineStyle(string s) =>
+    s == "Tirets" ? line.style_dashed : s == "Pointillés" ? line.style_dotted : line.style_solid
+
+var array<line>  LN = array.new<line>()
+var array<label> LB = array.new<label>()
+
+drawLevels(Levels lv, color c, string tag) =>
+    if not na(lv)
+        int x1 = fromStart and not na(lv.t0) ? lv.t0 : time
+        int xl = time + lblOff * timeframe.in_seconds() * 1000
+        string sfx = lv.full ? "" : " (incomplet)"
+        for i = 0 to 2
+            bool isPoc = i == 1
+            if (isPoc and showPOC) or (not isPoc and showVA)
+                float y = i == 0 ? lv.vah : isPoc ? lv.poc : lv.val
+                LN.push(line.new(x1, y, time, y, xloc = xloc.bar_time, extend = extend.right, color = c, style = lineStyle(isPoc ? pocSt : vaSt), width = isPoc ? lw + 1 : lw))
+                if showLbl
+                    string nm = (i == 0 ? "VAH " : isPoc ? "POC " : "VAL ") + tag + sfx
+                    LB.push(label.new(xl, y, nm + (showPx ? "  " + str.tostring(y, format.mintick) : ""), xloc = xloc.bar_time, color = color(na), style = label.style_label_left, textcolor = c, size = size.small))
+
+if barstate.islast
+    for l in LN
+        l.delete()
+    LN.clear()
+    for b in LB
+        b.delete()
+    LB.clear()
+    if showPM
+        drawLevels(lvPM, colPM, "mois préc.")
+    if showM
+        drawLevels(pM.levels(step, vaPct), colM, "mois")
+    if showPW
+        drawLevels(lvPW, colPW, "sem. préc.")
+    if showW
+        drawLevels(pW.levels(step, vaPct), colW, "semaine")
+    if showY
+        drawLevels(lvY, colY, "hier")
+    if showD
+        drawLevels(pD.levels(step, vaPct), colD, "jour")

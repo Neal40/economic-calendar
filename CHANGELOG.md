@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.166.0] - 2026-12-15
+
+### Ajouté
+- Graphique › Indicateurs : **VPFR** (profil de volume sur une plage fixe) : à l'ajout, clic sur la bougie de début puis sur celle de fin ; POC, VAH et VAL prolongés à droite avec leur prix ; début et fin en date et heure de New York dans les réglages.
+- Script Pine `pine/value-area-jour-hier-semaine-mois.pine` : POC, VAH et VAL du jour, d'hier, de la semaine et du mois (précédents en option), pour TradingView et pour l'app.
+
 ## [1.165.0] - 2026-12-14
 
 ### Corrigé

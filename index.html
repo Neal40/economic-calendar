@@ -16085,6 +16085,9 @@ const IND = {
     calc: (B, I) => { const v = srcOf(B, "volume"), any = v.some((x) => x > 0); return { v: any ? v : v.map(() => NaN), m: I.ma && any ? SMA(v, I.len) : F64(B.length).fill(NaN), _col: { v: B.map((b) => b[4] >= b[1] ? I.cu : I.cd) } }; } },
   vpvr: { n: "Profil de volume (plage visible)", sh: "VPVR", cat: "Volume", ov: 1, inp: [{ k: "rows", n: "Nombre de lignes", d: 70, t: "int", min: 10, max: 400 }, { k: "va", n: "Zone de valeur (%)", d: 70, t: "int", min: 10, max: 100 }, { k: "w", n: "Largeur (% du graphique)", d: 30, t: "int", min: 5, max: 90 }, { k: "cu", n: "Volume acheteur", d: "rgba(8,153,129,0.35)", t: "color" }, { k: "cd", n: "Volume vendeur", d: "rgba(242,54,69,0.35)", t: "color" }, { k: "poc", n: "POC", d: "#ffeb3b", t: "color" }],
     pl: [], calc: () => ({ _vpvr: true }) },
+  // v1.166.0 : VPFR comme TradingView : profil de volume sur une plage fixe (début et fin), POC, VAH et VAL ; à l'ajout, clic sur la bougie de début puis sur celle de fin
+  vpfr: { n: "Profil de volume (plage fixe)", sh: "VPFR", cat: "Volume", ov: 1, inp: [{ k: "from", n: "Début (heure de New York)", d: 0, t: "dt" }, { k: "to", n: "Fin (vide = jusqu'à la dernière bougie)", d: 0, t: "dt" }, { k: "rows", n: "Nombre de lignes", d: 70, t: "int", min: 10, max: 400 }, { k: "va", n: "Zone de valeur (%)", d: 70, t: "int", min: 10, max: 100 }, { k: "w", n: "Largeur (% de la plage)", d: 40, t: "int", min: 5, max: 100 }, { k: "lv", n: "Lignes POC, VAH et VAL prolongées à droite", d: true, t: "bool" }, { k: "cu", n: "Volume acheteur", d: "rgba(8,153,129,0.35)", t: "color" }, { k: "cd", n: "Volume vendeur", d: "rgba(242,54,69,0.35)", t: "color" }, { k: "poc", n: "POC", d: "#ffeb3b", t: "color" }, { k: "vac", n: "VAH / VAL et cadre", d: "#2962ff", t: "color" }],
+    ttl: (I) => vpfrTtl(I), pl: [], calc: () => ({ _vpfr: true }) },
   // ---------- oscillateurs (panneau sous le graphique) ----------
   rsi: { n: "Indice de force relative (RSI)", sh: "RSI", cat: "Oscillateurs", inp: [iLen(14), iSrc(), { k: "ma", n: "Moyenne du RSI", d: false, t: "bool" }, { k: "mal", n: "Longueur MM", d: 14, t: "int", min: 1 }],
     pl: [{ k: "v", n: "RSI", c: "#7e57c2" }, { k: "m", n: "MM", c: C.yellow }], hl: [[70, "Surachat"], [50, "Milieu"], [30, "Survente"]], band: [30, 70, "rgba(126,87,194,0.08)"], rng: [0, 100],
@@ -16738,7 +16741,23 @@ function volProfile(pen, G, i0, i1, s, X0, X1) { // profil de volume (lignes de 
     else { pen.fl(alpha(s.cu, opOf(s.cu) * f)).rect(left, yT, wu, hgt, true, false); pen.fl(alpha(s.cd, opOf(s.cd) * f)).rect(left + wu, yT, wd, hgt, true, false); } }
   const yp = G.y(lo + step * (poc + 0.5)); pen.st(s.poc || "#ffeb3b", 1.5, 0).seg(anchorR ? right - width : left, yp, anchorR ? right : right, yp);
   if (!anchorR) { pen.st(alpha(s.c || "#2962ff", 0.6), 1, 2).rect(left, G.y(hi), right - left, G.y(lo) - G.y(hi), false); }
+  return { poc: lo + step * (poc + 0.5), vah: lo + step * (z + 1), val: lo + step * a }; // v1.166.0 : pour les lignes du VPFR
 }
+/** v1.166.0 : première bougie à t ou après (recherche binaire) */
+function bsT(B, t) { let a = 0, b = B.length; while (a < b) { const m = (a + b) >> 1; if (B[m][0] < t) a = m + 1; else b = m; } return a; }
+const vpDT = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dtLocal = (s) => (+s > 0 ? vpDT.format(new Date(+s * 1000)).replace(" ", "T") : ""); // champ « date et heure » (New York)
+const dtSec = (v) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(v || ""); return m ? nyTime(m[1], +m[2], +m[3]) : 0; };
+function vpfrTtl(I) { const f = (t) => { const v = dtLocal(t); return v ? v.slice(8, 10) + "/" + v.slice(5, 7) + " " + v.slice(11) : ""; }; return +I.from > 0 ? f(+I.from) + " → " + (+I.to > 0 ? f(+I.to) : "maintenant") : "plage à choisir"; }
+/* v1.166.0 : VPFR : à l'ajout, clic sur la bougie de début puis sur celle de fin (Échap = garder la plage proposée : de la gauche du graphique à maintenant) */
+let VPPICK = null;
+function vpPickStart(c, x) { VPPICK = { c, id: x.id, k: 0 }; toast("VPFR : clique sur la bougie de début, puis sur celle de fin · Échap pour garder la plage proposée"); }
+function vpPick(c, G, px) {
+  const P = VPPICK, xi = c.st.inds.find((q) => q.id === P.id); if (!xi) { VPPICK = null; return; } const i = clamp(Math.round(G.lOfX(px)), 0, c.DB.length - 1), t = c.DB[i][0]; xi.inp = xi.inp || {};
+  if (P.k === 0) { P.k = 1; P.t0 = t; xi.inp.from = t; xi.inp.to = 0; c.inds(true); c.legend(); toast("VPFR : clique maintenant sur la bougie de fin"); return; }
+  xi.inp.from = Math.min(P.t0, t); xi.inp.to = Math.max(P.t0, t); VPPICK = null; c.inds(true); c.legend(); saveState(); toast("VPFR posé · début et fin modifiables dans ses réglages");
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && VPPICK) { e.preventDefault(); e.stopPropagation(); VPPICK = null; toast("VPFR : plage proposée gardée (modifiable dans ses réglages)"); } }, true);
 /** v1.95 : quantité d'une position (TradingView) : risque en $ ou en % du compte, taille du lot, précision */
 /* posQty:start — testé par tools/check.js */
 function posQty(s, risk, pv, mic) { const lot = +s.lot || 1, rk = s.riskU !== "qty" && +s.risk > 0; let q = +s.qty || 1; // v1.120.3 : unité « Contrats » (riskU "qty") = quantité s.qty, comme un risque à 0
@@ -17361,6 +17380,11 @@ class Cell {
       (r._poly || []).forEach((pl) => { const pts = pl.pts.map(([i, p]) => [G.lx(i), G.y(p)]); pen.st(pl.c, pl.w || 2, 0).poly(pts); if (pl.lab) pl.pts.forEach(([i, p], k) => { const up = k > 0 ? p > pl.pts[k - 1][1] : pl.pts[1] && p > pl.pts[1][1]; const px = G.lx(i); if (px > -20 && px < G.W + 20) pen.text(px, G.y(p) + (up ? -4 : 4), G.fp(p), { col: pl.c, fs: 10, al: "center", bl: up ? "bottom" : "top" }); }); });
       if (r._pine && ov && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, pineG(G, r._pine, this.DB), r._pine, { n: this.DB.length }); // v1.76 : dessins des scripts Pine
       if (r._vpvr) { const I = indInputs(x), i0 = Math.max(0, Math.floor(G.lOfX(0))), i1 = Math.min(this.DB.length - 1, Math.ceil(G.lOfX(G.W))); volProfile(pen, G, i0, i1, { rows: I.rows, va: I.va, cu: I.cu, cd: I.cd, poc: I.poc, right: true, width: G.W * I.w / 100 }, 0, G.W - 2); }
+      if (r._vpfr) { const I = indInputs(x), B = this.DB, t0 = +I.from; // v1.166.0 : VPFR
+        if (B.length && t0 > 0) { const i0 = bsT(B, t0), i1 = +I.to > 0 ? Math.min(B.length - 1, bsT(B, +I.to + 1) - 1) : B.length - 1;
+          if (i0 < B.length && i1 >= i0) { const X0 = G.lx(i0), X1 = G.lx(i1), L = volProfile(pen, G, i0, i1, { rows: I.rows, va: I.va, cu: I.cu, cd: I.cd, poc: I.poc, c: I.vac, width: Math.max(24, (X1 - X0) * I.w / 100) }, X0, X1);
+            if (L && I.lv !== false && X1 < G.W) { const tk = this.spec.tick || 0.25, rd = (v) => Math.round(v / tk) * tk;
+              [[rd(L.vah), I.vac, "VAH", 2], [rd(L.poc), I.poc, "POC", 0], [rd(L.val), I.vac, "VAL", 2]].forEach(([v, col, n, ds]) => { const y = G.y(v); pen.st(alpha(col, 0.9), 1, ds).seg(X1, y, G.W, y); pen.text(G.W - 6, y - 2, `${n} ${fmtPx(v, this.spec)}`, { col, fs: 11, al: "right", bl: "bottom" }); }); } } } }
     }
     // événements économiques (bas du graphique)
     if (P.evLine && this.evs && this.evs.length && visOk(P.evLineVis, this.st.iv)) { c.save(); c.setLineDash([4, 4]); c.lineWidth = 1; this.evs.forEach((e) => { const x = G.x(e.t); if (!fin(x) || x < 0 || x > G.W) return; c.strokeStyle = e.i === "high" ? "rgba(242,54,69,0.75)" : e.i === "fut" ? "rgba(126,87,194,0.85)" : "rgba(255,152,0,0.75)"; c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.stroke(); }); c.restore(); }
@@ -17501,6 +17525,7 @@ Cell.prototype.down = function (e) {
   /* Alt + clic gauche dans un graphique (pas sur un dessin, pas en train de dessiner) : l'agrandir seul comme une disposition à 1 graphique ; Alt + clic à nouveau = retour à la disposition. Alt + clic sur un dessin = le dupliquer, comme avant */
   if (e.altKey && CELLS.length > 1 && (!T[DS.tool] || T[DS.tool].g === "cur") && !DS.creating && !(this.DB.length && this.inPlot(x, y, G) && this.hit(x, y))) { stopEv(e); if (!STATE.max) setActive(this.idx, true); toggleMax(); return; }
   if (!this.inPlot(x, y, G) || !this.DB.length) return;
+  if (VPPICK && VPPICK.c === this) { stopEv(e); vpPick(this, G, x); return; } // v1.166.0 : VPFR : début puis fin
   { const pill = !DS.creating && (!T[DS.tool] || T[DS.tool].g === "cur") && (this.evHit || []).find((q) => q.day && Math.abs(q.x - x) < q.w && Math.abs(q.y - y) < 10); // v1.141.2 : clic sur une pastille de news à venir -> le graphique va jusqu'à ses traits
     if (pill) { stopEv(e); const f = pill.ev.find((v) => v.i === "high") || pill.ev[0], last = this.DB.length - 1, li = liOf(this.DB, this.st.iv, f.t), span = Math.max(1, li - last);
       // le graphique ne défile pas à plus d'un écran au-delà de la dernière bougie : vue élargie de « maintenant » jusqu'aux traits de la news
@@ -18258,7 +18283,8 @@ function askText(title, v, cb, ph) { const d = dlg(title, `<input class="gr-in" 
 
 /* ---------- indicateurs : fenêtre, réglages, modèles ---------- */
 let INDFAV = LS.get("gr-indfav", ["ema", "vwap", "rsi", "sessions", "levels", "fvg"]);
-function addInd(c, t, inp) { if (!c) return; const d = indDef(t); if (!d) return; const x = { id: uid(), t, inp: inp ? JSON.parse(JSON.stringify(inp)) : {} }; if (!inp && indCfgOf(t).def) indPut(x, indCfgOf(t).def); c.st.inds.push(x); c.inds(true); c.legend(); saveState(); refreshTree(); if (d.intra && !ivIntra(c.st.iv)) toast(`« ${d.sh} » s'affiche sur les unités intraday.`); return x; }
+function addInd(c, t, inp) { if (!c) return; const d = indDef(t); if (!d) return; const x = { id: uid(), t, inp: inp ? JSON.parse(JSON.stringify(inp)) : {} }; if (!inp && indCfgOf(t).def) indPut(x, indCfgOf(t).def); if (t === "vpfr" && !inp && !(+x.inp.from > 0)) { try { const G = c.geo(), B = c.DB; if (B.length) x.inp.from = B[clamp(Math.ceil(G.lOfX(0)), 0, B.length - 1)][0]; } catch (e) { /* */ } } // v1.166.0 : plage proposée = partie visible
+  c.st.inds.push(x); c.inds(true); c.legend(); saveState(); refreshTree(); if (d.intra && !ivIntra(c.st.iv)) toast(`« ${d.sh} » s'affiche sur les unités intraday.`); if (t === "vpfr" && !inp) vpPickStart(c, x); return x; }
 function removeInd(c, id) { c.st.inds = c.st.inds.filter((x) => x.id !== id); delete c.R[id]; c.inds(true); c.legend(); saveState(); refreshTree(); }
 function openIndicators() {
   const c = activeCell(); let cat = "Favoris";
@@ -18355,6 +18381,7 @@ function openIndSettings(c, x, o = {}) {
     if (f.t === "sel") return lb + `<select class="gr-in tvi-in tvi-sel" data-i="${E(f.k)}"${tip}>${(f.o || []).map((q) => `<option ${String(q) === String(v) ? "selected" : ""}>${E(q)}</option>`).join("")}</select>`;
     if (f.t === "tf") { const L = ["", "1S", "5S", "15S", "30S", "1", "2", "3", "5", "10", "15", "30", "45", "60", "120", "180", "240", "1D", "1W", "1M", "3M", "6M", "12M"]; if (v && !L.includes(String(v))) L.push(String(v)); return lb + `<select class="gr-in tvi-in tvi-sel" data-i="${E(f.k)}"${tip}>${L.map((q) => `<option value="${q}" ${String(q) === String(v || "") ? "selected" : ""}>${q ? E(ivLabel(q, true)) : "Graphique"}</option>`).join("")}</select>`; }
     if (f.t === "color") return lb + colorInput("i:" + f.k, v);
+    if (f.t === "dt") return lb + `<input class="gr-in tvi-in" type="datetime-local" data-i="${E(f.k)}"${tip} value="${E(dtLocal(v))}">`; // v1.166.0 : date et heure (New York)
     const num = f.t === "int" || f.t === "float";
     if (f.t === "area") return lb + `<textarea class="gr-in tvi-in tvi-area" data-i="${E(f.k)}"${tip} rows="${Math.min(10, Math.max(3, String(v).split("\n").length))}" spellcheck="false">${E(v)}</textarea>`; // input.text_area : retours à la ligne gardés
     return lb + `<input class="gr-in tvi-in${num ? " tvi-num" : ""}" data-i="${E(f.k)}"${tip} ${num ? `type="number" step="${f.step || (f.t === "int" ? 1 : "any")}"${f.min != null ? ` min="${f.min}"` : ""}${f.max != null ? ` max="${f.max}"` : ""}` : ""} value="${E(v)}">`; };
@@ -18393,7 +18420,7 @@ function openIndSettings(c, x, o = {}) {
   if (o.pos) { d.el.style.position = "fixed"; d.el.style.margin = "0"; d.el.style.left = o.pos[0] + "px"; d.el.style.top = o.pos[1] + "px"; }
   tabs(d.el);
   const root = d.el, curTab = () => (root.querySelector(".gr-tab.on") || {}).dataset?.p || "in";
-  const read = () => { x.inp = x.inp || {}; root.querySelectorAll("[data-i]").forEach((e) => { const k = e.dataset.i, f = inp.find((q) => String(q.k) === k); if (!f) return; x.inp[k] = e.type === "checkbox" ? e.checked : f.t === "int" ? Math.round(+e.value) : f.t === "float" ? +e.value : e.value; });
+  const read = () => { x.inp = x.inp || {}; root.querySelectorAll("[data-i]").forEach((e) => { const k = e.dataset.i, f = inp.find((q) => String(q.k) === k); if (!f) return; x.inp[k] = e.type === "checkbox" ? e.checked : f.t === "int" ? Math.round(+e.value) : f.t === "float" ? +e.value : f.t === "dt" ? dtSec(e.value) : e.value; });
     inp.filter((f) => f.t === "color").forEach((f) => { const v = readColor(root, "i:" + f.k); if (v) x.inp[f.k] = v; });
     x.sty = x.sty || {}; plots.forEach((p) => { const v = root.querySelector(`[data-sv="${p.k}"]`); if (!v) return; const t = root.querySelector(`[data-st="${p.k}"]`).value, ls = root.querySelector(`[data-sl="${p.k}"]`); ls.disabled = t === "hist" || t === "dots" || t === "candle"; x.sty[p.k] = { v: v.checked, c: readColor(root, "s:" + p.k), w: +root.querySelector(`[data-sw="${p.k}"]`).value, t, ls: +ls.value }; });
     ["hl", "band", "fill"].forEach((k) => { const v = readColor(root, k); if (v) x.sty["_" + k] = { c: v }; });
@@ -20762,7 +20789,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>
