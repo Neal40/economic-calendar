@@ -603,6 +603,21 @@ try {
   eq("sans palier = comme avant (objectif)", (({ real, exit }) => [real, exit.kind])(P.posSim([bar(100.5, 99.5), bar(103.2, 101)], 0, 9, 1, 100, 103, 99, 2, [], false)), [6, "tp"]);
 } catch (e) { errors.push("posPlan : " + e.message); }
 
+// v1.168.0 : bougies des fichiers CSV recalées sur TopstepX (contrat affiché) au raccord
+try {
+  const A = new Function(grab("csvAlign") + "; return { csvOffset, csvShift };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`csvAlign ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const z = (t0, n, px, s = 60) => Array.from({ length: n }, (_, i) => { const t = t0 + i * s, k = Math.floor(t / s); return [t, px + (k % 5), px + 6, px - 6, px + (k % 7) * 0.25, 10]; }); // prix = fonction de l'heure
+  const csv = z(1000, 200, 26380), tsx = z(1000 + 150 * 60, 100, 26380).map((b) => b.map((v, k) => (k >= 1 && k <= 4 ? v + 270.25 : v)));
+  eq("écart du contrat suivant", A.csvOffset(csv, tsx, 0.25), 270.25);
+  eq("même contrat : rien", A.csvOffset(csv, z(1000 + 150 * 60, 50, 26380), 0.25), 0);
+  eq("bruit d'un tick : rien", A.csvOffset(csv, z(1000 + 150 * 60, 50, 26380).map((b) => [b[0], b[1], b[2], b[3], b[4] + 0.25, b[5]]), 0.25), 0);
+  eq("aucune heure commune", A.csvOffset(csv, z(999999, 10, 26650), 0.25), null);
+  eq("seaux décalés de 30 min en 4 h", A.csvOffset(z(0, 30, 7000, 14400), z(1800, 30, 7060, 14400), 0.25, 7200), 60);
+  eq("médiane : une bougie aberrante ne compte pas", A.csvOffset(csv, tsx.map((b, i) => (i === 3 ? [b[0], b[1], b[2], b[3], b[4] + 900, b[5]] : b)), 0.25), 270.25);
+  const sh = A.csvShift([[1, 100, 101, 99, 100.5, 7]], 270.25); eq("décalage des prix, volume et heure gardés", sh, [[1, 370.25, 371.25, 369.25, 370.75, 7]]);
+  eq("écart nul : même tableau", A.csvShift(csv, 0) === csv, true);
+} catch (e) { errors.push("csvAlign : " + e.message); }
+
 // v1.167.0 : Kagi (épaisseur yang / yin) et point et figure (cases, retournement de 3 cases), sur les clôtures
 try {
   const X = new Function("const atrLast = () => 0;\n" + grab("chartXf") + "; return { kagi, pnf };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };

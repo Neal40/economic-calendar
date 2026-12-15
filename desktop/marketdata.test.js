@@ -211,7 +211,7 @@ test("sync avec bars (contrat par contrat) : les 21 derniers jours mêlés sont 
     const r = await store.sync("tok", async () => { throw new Error("fetch direct interdit"); });
     assert.ok(r.ok, r.reason);
     const st = st0();
-    assert.strictEqual(st.ES.ctV, 1);
+    assert.strictEqual(st.ES.ctV, 2); // v1.168.0 : 2 = retéléchargés depuis la série du graphique de TopstepX
     const esFirst = asked.find((a) => a[0] === "ES" && a[1] === "1");
     assert.ok(esFirst[2] <= now - 21 * 86400 + 60 && esFirst[2] > old + 60); // repris juste après la dernière bougie gardée (avant la coupure)
     const rows = await store.read("ES", now - 40 * 86400, now, "m1");

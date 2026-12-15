@@ -86,7 +86,9 @@ function exitOf(cal, q, ov) {
   const [y, qm] = qYm(q), base = rollTime(cal, y, qm);
   if (!ov || (ov.n || 1) !== 1 || !(ov.at > 0)) return base;
   const A = qOfCode(ov.code), c0 = calQ(cal, ov.at); if (A == null || c0 == null || Math.abs(A - c0) > 1) return base;
-  if (q === A - 1) return ov.sw && ov.sw.to === ov.code && ov.sw.t > 0 ? ov.sw.t : Math.min(base, lastOpen(ov.at));
+  // v1.168.0 : jamais avant la date du CME : le graphique de TopstepX (série History/v2) a basculé à la date du CME (NQ Z26 -> H27 : dimanche 13/12/2026 18:00)
+  // ou après (U26 -> Z26 : lundi 14/09/2026 18:00), alors que sa liste des contrats était déjà sur H27 le jeudi (et une bascule vue l'app fermée était datée trop tôt)
+  if (q === A - 1) return ov.sw && ov.sw.to === ov.code && ov.sw.t > base ? ov.sw.t : base;
   if (q === A && base <= ov.at) return Math.max(base, nextOpen(ov.at));
   return base;
 }
@@ -195,6 +197,29 @@ function udfBars(j, strict = true, tick = false) {
   return T.map((x, i) => [tm(+x, i), +j.o[i], +j.h[i], +j.l[i], +j.c[i], j.v ? +j.v[i] || 0 : 0]).filter((b) => isFinite(b[0]) && isFinite(b[4])).sort((a, b) => a[0] - b[0]); // tri stable : ordre de TopstepX gardé dans une même seconde
 }
 
+/** v1.168.0 : séance du CME (heure de New York) : fermé du vendredi 17:00 au dimanche 18:00 et chaque jour de 17:00 à 18:00 */
+const nyWH = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", hourCycle: "h23" }), WHC = new Map();
+function cmeOpen(t) {
+  const k = Math.floor(t / 3600); let v = WHC.get(k);
+  if (v === undefined) { const p = {}; nyWH.formatToParts(new Date(k * 3600e3)).forEach((x) => (p[x.type] = x.value)); const h = +p.hour % 24, d = p.weekday;
+    v = !(d === "Sat" || (d === "Sun" && h < 18) || (d === "Fri" && h >= 17) || h === 17); if (WHC.size > 100000) WHC.clear(); WHC.set(k, v); }
+  return v;
+}
+/** v1.168.0 : réponse de chartapi /History/v2 — la série du graphique de TopstepX ({ code, bars: [{ t (ms), o, h, l, c, v, tickTime? }] }, la plus récente
+ *  d'abord) -> [[t, o, h, l, c, v]] triées : une bougie par heure (la plus échangée : TopstepX double parfois une bougie avec un volume de 3) et, en dessous
+ *  du jour, sans les bougies hors séance (ex. samedi 12/12/2026 06:45, volume 6, que leur graphique n'affiche pas). Ticks : heure de la 1re transaction. */
+function v2Bars(j, res) {
+  if (!j || (j.code != null && j.code !== 0) || !Array.isArray(j.bars)) { const e = new Error("History v2 : " + ((j && (j.errorMessage || j.message || (j.code != null ? "code " + j.code : ""))) || "réponse invalide")); e.code = "bad"; throw e; }
+  const sec = resSec(res), tick = /T$/.test(String(res)), m = new Map(), ms = (x) => { x = +x; return x > 1e11 ? x / 1000 : x; };
+  const L = j.bars.length > 1 && ms(j.bars[0] && j.bars[0].t) > ms(j.bars[j.bars.length - 1] && j.bars[j.bars.length - 1].t) ? j.bars.slice().reverse() : j.bars; // la plus ancienne d'abord
+  for (const x of L) { if (!x) continue; let t = ms(x.t); if (tick && x.tickTime != null) { const p = ms(x.tickTime); if (isFinite(p) && Math.abs(p - t) < DAY) t = p; }
+    const b = [tick ? t : Math.round(t), +x.o, +x.h, +x.l, +x.c, +x.v || 0]; if (!isFinite(b[0]) || !isFinite(b[4])) continue;
+    const k = tick ? b[0] + ":" + m.size : b[0], p = m.get(k); if (!p || b[5] > p[5]) m.set(k, b); }
+  let out = [...m.values()].sort((a, b) => a[0] - b[0]); // tri stable : ordre de TopstepX gardé dans une même seconde (ticks)
+  if (tick || (sec > 0 && sec < DAY)) out = out.filter((b) => cmeOpen(b[0]));
+  return out;
+}
+
 /** v1.160.0 : bougies du produit en continu (/ES, /NQ) pendant un rollover : TopstepX y mêle, minute par minute, les deux contrats
  *  (≈ 60 pts d'écart sur l'ES, ≈ 250 sur le NQ) : le graphique montre deux séries de bougies entrelacées. On sépare les deux niveaux de prix
  *  (ouverture comparée à la dernière clôture de chaque série, écart > `rel` du prix) et, s'ils alternent vraiment (au moins `minSw` allers-retours),
@@ -229,7 +254,11 @@ function deMix(rows, o = {}) {
  *  fetchFn(url, opts) = fetch de la session TopstepX ; list(token) -> liste parsée (parseList) ou null.
  *  bars(token, root, res, from, to, countback, force) -> [[t, o, h, l, c, v]] : les `countback` plus récentes de [from, to], comme une seule demande avant.
  *  force (v1.152.0) = code d'un contrat (« H27 ») demandé tel quel sur toute la plage, sans repli (écart entre deux contrats au rollover).
- *  bars.status(root) (v1.152.0) = ce que TopstepX a servi pour chaque contrat demandé : [{ c: "ESZ26", sym, ok, why, at }] (panneau Détails). */
+ *  bars.status(root) (v1.152.0) = ce que TopstepX a servi pour chaque contrat demandé : [{ c: "ESZ26", sym, ok, why, at }] (panneau Détails).
+ *  bars.chart(token, root, res, from, to, countback) (v1.168.0) = la série du graphique de TopstepX : chartapi /History/v2 sur le produit (/NQ), comme leur
+ *  graphique (SessionId=extended, Live=false, relevé dans leur page le 15/12/2026) : une seule série, leur bascule au rollover ; l'ancien /History sur /NQ
+ *  mêle les deux contrats bougie par bougie. Refusée : contrat par contrat comme avant (bars), puis réessayée 10 min plus tard.
+ *  bars.chartStatus(root) = { ok, why, at } de la dernière demande. */
 function createFetcher({ fetchFn, list = async () => null, now = () => Math.floor(Date.now() / 1000), log = () => {} }) {
   const bad = new Map(), good = new Set(), why = new Map(), stat = new Map(); // contrat refusé (jusqu'à quand, ms) / déjà servi / raison du dernier refus / état par racine
   const note = (root, s, ok) => { let m = stat.get(root); if (!m) stat.set(root, (m = new Map())); m.set(s.contract, { sym: s.sym, ok, why: ok ? null : why.get(s.sym) || "refusé", at: Date.now() }); };
@@ -239,6 +268,25 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
     if (r.status === 401 || r.status === 403) { const e = new Error("login"); e.code = "login"; throw e; }
     if (!r.ok) { const e = new Error("HTTP " + r.status); e.code = "http"; throw e; }
     return udfBars(await r.json(), sym.startsWith("CON."), /T$/.test(res)).filter((x) => x[0] >= a && x[0] < b + 1); // < b + 1 : toute la seconde b (heures précises des ticks)
+  }
+  async function hist2(token, root, res, a, b, cnt) { // v1.168.0
+    const u = `https://chartapi.topstepx.com/History/v2?Symbol=${encodeURIComponent("/" + root)}&Resolution=${encodeURIComponent(res)}&Countback=${cnt}&From=${a}&To=${b}&SessionId=extended&Live=false`;
+    const r = await fetchFn(u, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+    if (r.status === 401 || r.status === 403) { const e = new Error("login"); e.code = "login"; throw e; }
+    if (!r.ok) { const e = new Error("HTTP " + r.status); e.code = "http"; throw e; }
+    return v2Bars(await r.json(), res).filter((x) => x[0] >= a && x[0] < b + 1);
+  }
+  const v2bad = new Map(), cstat = new Map();
+  async function chart(token, root, res, from, to, countback) {
+    const R = String(root || "").toUpperCase(), n = Math.max(1, countback | 0);
+    let auth = false;
+    if (RX_ROOT.test(R) && !(v2bad.get(R) > Date.now())) {
+      try { const B = await hist2(token, R, res, from, to, Math.min(25000, n)); cstat.set(R, { ok: true, why: null, at: Date.now() }); return B.slice(-n); }
+      catch (e) { auth = e.code === "login"; if (!auth) v2bad.set(R, Date.now() + 10 * 60e3); cstat.set(R, { ok: false, why: e.message, at: Date.now() }); log(`/${R} : série du graphique (History v2) refusée (${e.message}) : contrat par contrat`); }
+    }
+    const B = await bars(token, root, res, from, to, countback); // session vraiment perdue : « login » vient d'ici
+    if (auth) v2bad.set(R, Date.now() + 10 * 60e3); // 401 / 403 sur v2 seulement : v2 laissée de côté 10 min
+    return B;
   }
   async function bars(token, root, res, from, to, countback, force) {
     let info = null; try { info = await list(token); } catch (e) { info = null; }
@@ -275,6 +323,7 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
     return [].concat(...out);
   }
   bars.status = (root) => [...(stat.get(String(root || "").toUpperCase()) || new Map()).entries()].map(([c, v]) => ({ c, ...v }));
+  bars.chart = chart; bars.chartStatus = (root) => cstat.get(String(root || "").toUpperCase()) || null;
   return bars;
 }
 /** Liste des contrats de TopstepX gardée en cache : relue au plus toutes les `ttlOk` ms (`ttlBad` après un échec).
@@ -303,4 +352,4 @@ function createListCache({ fetchFn, url = "https://userapi.topstepx.com/UserCont
 /** durée d'une résolution TradingView (1S, 5, 60, 1D, 1W, 1M…) en secondes ; v1.151.0 : ticks (100T…) = 0 (pas de durée fixe : le nombre demandé n'est pas borné par la durée de la fenêtre) */
 function resSec(r) { const m = /^(\d*)([SDWMT]?)$/.exec(String(r)); if (!m) return 60; const n = +(m[1] || 1); return m[2] === "T" ? 0 : m[2] === "S" ? n : m[2] === "D" ? n * DAY : m[2] === "W" ? n * 7 * DAY : m[2] === "M" ? n * 30 * DAY : n * 60; }
 
-module.exports = { deMix, MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, exitOf, calQ, qCode, qOfCode, lastOpen, nextOpen, trackActive, ovOf, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };
+module.exports = { v2Bars, cmeOpen, deMix, MCODE, PX, CAL, RX_CID, nyUtc, rollDay, rollTime, contractAt, exitOf, calQ, qCode, qOfCode, lastOpen, nextOpen, trackActive, ovOf, rootOf, parseList, plan, udfBars, createFetcher, createListCache, resSec, YEAR_BACK, RECENT };

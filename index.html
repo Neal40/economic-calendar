@@ -15143,7 +15143,7 @@ const rollCal = (() => {
     const [y, qm] = qYm(q), base = rollTime(cal, y, qm);
     if (!ov || (ov.n || 1) !== 1 || !(ov.at > 0)) return base;
     const A = qOfCode(ov.code), c0 = calQ(cal, ov.at); if (A == null || c0 == null || Math.abs(A - c0) > 1) return base;
-    if (q === A - 1) return ov.sw && ov.sw.to === ov.code && ov.sw.t > 0 ? ov.sw.t : Math.min(base, lastOpen(ov.at));
+    if (q === A - 1) return ov.sw && ov.sw.to === ov.code && ov.sw.t > base ? ov.sw.t : base; // v1.168.0 : jamais avant la date du CME (comme le graphique de TopstepX)
     if (q === A && base <= ov.at) return Math.max(base, nextOpen(ov.at));
     return base;
   }
@@ -15347,28 +15347,48 @@ async function csvRead(sym, iv, from, to) { // bougies data_csv / data d'une uni
   if (!r || !r.ok || !Array.isArray(r.data)) return null; return cleanBars(r.data.map((b) => [b[0], +b[1], +b[2], +b[3], +b[4], +b[5] || 0]));
 }
 const CSV_FRESH = 21 * 86400; // v1.150.0 : les 21 derniers jours viennent toujours de TopstepX, contrat par contrat (synchro d'avant le rollover parfois mêlée)
+/* v1.168.0 : un contrat trimestriel vient de TopstepX (la série de leur graphique, History/v2, ≈ 14 mois d'historique) sur ≈ 60 000 bougies de l'unité
+   (≈ 2 mois en 1 min, ≈ 10 mois en 5 min, 400 jours au-delà) ; les fichiers CSV ne servent qu'avant, recalés sur TopstepX au raccord (csvShift).
+   Replay : comme avant (21 jours, sans recalage : ses bougies fines viennent des mêmes fichiers). */
+const tsxSpan = (iv) => RP.on ? CSV_FRESH : clamp(60000 * ivSec(baseOf("tsx", iv) || iv) * 1.4, 45 * 86400, 400 * 86400);
+/** v1.168.0 : écart à ajouter aux bougies CSV (triées) pour les caler sur `ref` (TopstepX ou bougies déjà affichées) : médiane des écarts de clôture
+ *  aux mêmes heures, à `tol` secondes près (seaux décalés d'un fichier à l'autre), 300 au plus en partant du début de `ref` (le raccord), arrondie au tick ;
+ *  null sans heure commune. Pur, testé par tools/check.js */
+/* csvAlign:start */
+function csvOffset(csv, ref, tick, tol = 0) {
+  if (!csv || !ref || !csv.length || !ref.length) return null; const d = [];
+  for (const b of ref) { let lo = 0, hi = csv.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (csv[m][0] < b[0]) lo = m + 1; else hi = m; }
+    if (lo > 0 && Math.abs(csv[lo - 1][0] - b[0]) < Math.abs(csv[lo][0] - b[0])) lo--; if (Math.abs(csv[lo][0] - b[0]) > tol) continue;
+    const c = csv[lo][4]; if (isFinite(c) && isFinite(b[4])) d.push(b[4] - c); if (d.length >= 300) break; }
+  if (!d.length) return null; d.sort((x, y) => x - y); const md = d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2, tk = tick > 0 ? tick : 0.25;
+  return Math.abs(md) < 2 * tk ? 0 : Math.round(md / tk) * tk; }
+const csvShift = (B, off) => off ? B.map((b) => { const x = b.slice(); for (let k = 1; k <= 4; k++) x[k] = +(b[k] + off).toFixed(8); return x; }) : B;
+/* csvAlign:end */
 async function histTsx(f, before, n) {
   const sym = f.sym, iv = f.iv, sec = ivSec(iv), spec = f.spec, end = before ? before - 1 : NOW() + 60;
-  const cut = HAS_TSX && spec.q ? NOW() - CSV_FRESH : Infinity, cEnd = Math.min(end, cut), w0 = end - n * sec * calF("tsx", iv);
-  let bars = [];
+  const cut = HAS_TSX && spec.q ? NOW() - tsxSpan(iv) : Infinity, cEnd = Math.min(end, cut), w0 = end - n * sec * calF("tsx", iv);
+  const align = HAS_TSX && !RP.on, OVL = 120; let bars = [], ovl = []; // v1.168.0 : bougies CSV d'après le raccord (heures communes avec les bougies déjà chargées)
   if (spec.csv && HAS_CSV && w0 - 3600 < cEnd) { // 1) fichiers CSV de l'utilisateur (mêmes prix que TopstepX) : fenêtre élargie tant qu'il manque des bougies (week-ends, fériés)
     const cb = csvBaseOf(iv);
     if (cb) { let span = Math.max(3600, cEnd - w0) + 3600;
       for (let k = 0; k < 4; k++) { let b = await csvRead(sym, cb, Math.max(0, cEnd - span), cEnd).catch(() => null);
         if (!b) break; b = cb !== iv ? aggregate(b, iv) : normDaily(b, iv); bars = b.filter((x) => x[0] <= cEnd).slice(-n);
         if (bars.length >= n * 0.98 || cEnd < end) break; span *= 4; }
+      if (align && before && bars.length && f.bars.length && end <= cut) { // v1.168.0 : historique plus ancien que le raccord : recalé sur les bougies déjà affichées
+        const o = await csvRead(sym, cb, before - 1, before + OVL * sec).catch(() => null); if (o) ovl = (cb !== iv ? aggregate(o, iv) : normDaily(o, iv)).filter((x) => x[0] >= before); }
     }
   }
   if (!HAS_TSX) return bars;
   // 2) chartapi : ce qui manque après le dernier CSV (ou tout, sans CSV) — natif si possible, sinon recalculé depuis une résolution plus fine
   const needFrom = bars.length ? (before && end <= cut ? null : bars[bars.length - 1][0]) : w0;
-  if (needFrom == null) return bars;
-  const pull = async (r) => { const rs = ivSec(r), step = TSX_TRY.includes(r) ? Infinity : 20000 * rs; let a = Math.max(0, needFrom - rs), out = []; // v1.150.0 : par tranches de 20 000 bougies au plus (21 jours de 1 min = ~29 000) ; unité « à tester » : une seule demande, comme avant
+  if (needFrom == null) { if (align && bars.length) { const off = csvOffset(ovl, f.bars, spec.tick, sec / 2); if (off != null) f.csvOff = off; bars = csvShift(bars, f.csvOff || 0); } return bars; }
+  const pull = async (r) => { const rs = ivSec(r), step = TSX_TRY.includes(r) ? Infinity : 20000 * rs; let a = Math.max(0, needFrom - (bars.length && align ? OVL : 1) * rs), out = []; // v1.150.0 : par tranches de 20 000 bougies au plus (21 jours de 1 min = ~29 000) ; unité « à tester » : une seule demande, comme avant ; v1.168.0 : 120 bougies communes avec les CSV pour les recaler
     while (a < end) { const b = Math.min(end, a + step), g = await tsxRes(sym, r, a, b, Math.min(25000, Math.ceil((b - a) / rs) + 5)); if (g === null) return null; out = out.length ? out.concat(g) : g; a = b + 1; }
     return out; };
   let res = baseOf("tsx", iv); if (!res) return bars;
   let got = await pull(res); if (got === null) { res = baseOf("tsx", iv); got = res ? await pull(res) : []; }
   got = (got || []).filter((x) => x[0] <= end); got = res !== iv ? aggregate(got, iv) : normDaily(got, iv);
+  if (align && bars.length && got.length) { const off = csvOffset(bars, got, spec.tick, sec / 2); if (off != null) f.csvOff = off; bars = csvShift(bars, f.csvOff || 0); } // v1.168.0 : fichiers CSV (autre ajustement, ancien contrat) recalés sur la série de TopstepX
   const all = mergeBars(bars, got, iv); return before ? all.slice(-n) : all;
 }
 async function histFf(f, before, n) {
@@ -15440,7 +15460,7 @@ class Feed {
   async load(force) {
     if (this.loading) return this.loading; if (this.ready && !force) return;
     this.loading = (async () => { let again = false;
-      try { this.err = ""; this.emit("loading"); const g0 = RP.gen, tL = RP.t;
+      try { this.err = ""; this.emit("loading"); const g0 = RP.gen, tL = RP.t; if (this.spec.src === "tsx" && this.spec.q) this.fc = frontInfo(this.spec).code; // v1.168.0 : contrat chargé
         const b = RP.on ? await rpHist(this, INIT_N(this.iv)) : ivTick(this.iv) ? await this.tickLoad() : await histOf(this, null, INIT_N(this.iv)); // v1.151.0 : ticks
         if (g0 !== RP.gen) { again = true; return; } // v1.137 : le replay a démarré / changé pendant le chargement -> on recharge (sinon les bougies du direct remplaçaient celles du replay)
         this.bars = b; // v1.129 : en replay, bougies jusqu'à l'heure du replay
@@ -15465,6 +15485,7 @@ class Feed {
     if (RP.on) return; // v1.129 : pas de direct pendant le replay
     if (!this.ready || this.loading || this.polling) return; this.polling = true; this.lastPoll = Date.now();
     try { if (ivTick(this.iv)) { await this.tickPoll(); return; } // v1.151.0 : ticks
+      if (this.spec.src === "tsx" && this.spec.q && this.fc && frontInfo(this.spec).code !== this.fc) { setTimeout(() => this.load(true), 0); return; } // v1.168.0 : bascule vers le contrat suivant : tout l'historique est relu sur lui
       const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
       const lb0 = this.bars[this.bars.length - 1], c0 = lb0 ? lb0[4] : NaN, t0 = lb0 ? lb0[0] : 0; // v1.165.0 : dernier prix avant la relecture
       const n0 = this.bars.length, at = mergeTail(this.bars, got, this.iv); if (at < 0) this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
@@ -19104,7 +19125,8 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
   const yr = B.slice(-252), hi52 = yr.length ? Math.max(...yr.map((b) => b[2])) : NaN, lo52 = yr.length ? Math.min(...yr.map((b) => b[3])) : NaN, fi = frontInfo(sp);
   const pc = (v) => fin(v) ? `<em class="${v >= 0 ? "up" : "dn"}">${v >= 0 ? "+" : ""}${v.toFixed(2)} %</em>` : "—", row = (k, v) => `<div class="gr-dr"><span>${k}</span><b>${v}</b></div>`;
   // v1.152.0 : contrat réellement servi par TopstepX (ou produit en continu, et pourquoi) ; dessins au rollover
-  const srcRows = () => { const x = (TSX_SRC.get(s) || []).find((q) => q.c === fi.code), why = `<a href="#" data-rollhelp="1">Pourquoi ?</a>`;
+  const srcRows = () => { const L = TSX_SRC.get(s) || [], x = L.find((q) => q.c === fi.code), why = `<a href="#" data-rollhelp="1">Pourquoi ?</a>`;
+    if (L.some((q) => q.chart && q.ok)) return row("Bougies", `<span title="chartapi History/v2 ${E(sp.s ? "/" + sp.s : "")}">celles du graphique TopstepX ✓</span>`); // v1.168.0 : leur série, leur bascule au rollover
     if (!x) return row("Bougies", `un contrat à la fois ${why}`);
     if (x.ok) return row("Bougies", `<span title="${E(x.sym)}">${E(fi.code)} seulement ✓</span> ${why}`);
     return row("Bougies", `<span style="color:#e8a33d">⚠ produit en continu /${E(sp.s)}</span>`) + `<div class="gr-dnote warn">TopstepX a refusé ${E(fi.code)} (${E(x.why || "refusé")}) : pendant un rollover, des bougies de deux contrats peuvent se mêler. ${why}</div>`; };

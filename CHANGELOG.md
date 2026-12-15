@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.168.0] - 2026-12-15
+
+### Corrigé
+- Graphique TopstepX : les bougies sont maintenant **celles du graphique de TopstepX** (même série, même contrat à chaque instant, bascule au même moment). L'app lisait les contrats un par un et passait trop tôt au contrat suivant : le jeudi 10 et le vendredi 11 décembre, elle montrait NQH27 (≈ 280 points plus haut, peu échangé) alors que TopstepX montrait NQZ26 jusqu'au dimanche 18:00. D'où les marches d'escalier et les bougies différentes de TopstepX.
+- Historique plus ancien (tes fichiers de bougies) **recalé sur TopstepX** au raccord : plus de marche entre les deux (sur le NQ, tes fichiers étaient 284,5 points en dessous du graphique de TopstepX). TopstepX sert maintenant environ 2 mois d'historique en 1 min, 10 mois en 5 min et 400 jours au-delà.
+- Plus de bougie fantôme le samedi matin (impression hors séance de TopstepX, volume 3 à 6, que leur graphique n'affiche pas).
+- Rollover : l'app ne passe plus au contrat suivant avant la date du CME, même si la liste de TopstepX y est déjà (libellé, trait du roll, décalage des dessins).
+- Synchro du soir (Backtesteur, replay) : même série que le graphique de TopstepX ; les 21 derniers jours sont retéléchargés une fois.
+
 ## [1.167.0] - 2026-12-15
 
 ### Ajouté

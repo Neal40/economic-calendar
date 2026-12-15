@@ -20,7 +20,7 @@ const HEADER = "time_ny,ts,open,high,low,close,volume\n";
    sur l'ES, l'écart entre deux contrats pendant un rollover (~65 points) passait dessous. Même part du prix pour l'ES. */
 const TH = { NQ: { jump: 120, back: 40, big: 600 }, ES: { jump: 30, back: 10, big: 160 } };
 const thOf = (sym) => TH[UND[sym] || sym] || {};
-const CT_V = 1, REDO = 21 * 86400; // v1.150.0 : une fois, les 21 derniers jours de la synchro retéléchargés contrat par contrat
+const CT_V = 2, REDO = 21 * 86400; // v1.150.0 : une fois, les 21 derniers jours de la synchro retéléchargés contrat par contrat ; v1.168.0 (2) : à nouveau, depuis la série du graphique de TopstepX
 
 const fmtNY = (() => {
   const f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });

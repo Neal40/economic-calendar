@@ -45,7 +45,9 @@ Sur l'ES, le contrat de mars cote environ 65 points au-dessus de celui de décem
 **Depuis la v1.157.0, l'app suit TopstepX.** TopstepX passe au contrat suivant quand son propre algorithme le décide (volume, intérêt ouvert, échéance), pendant la pause de 17:00 à 18:00, heure de New York, juste avant l'ouverture d'une séance ([aide de TopstepX](https://help.topstepx.com/getting-started/contract-rollover)). L'app lit la liste des contrats de TopstepX à chaque nouvelle séance et passe au contrat suivant en même temps que lui :
 
 - tant que TopstepX est encore sur `NQZ26`, l'app reste sur `NQZ26`, même après la date du CME (le panneau Détails dit alors « en attente de TopstepX ») ;
-- quand la liste montre `NQH27`, la bascule est datée à l'ouverture de séance qui suit la dernière lecture où TopstepX était encore sur `NQZ26`.
+- quand la liste montre `NQH27`, la bascule est datée à l'ouverture de séance qui suit la dernière lecture où TopstepX était encore sur `NQZ26`, **jamais avant la date du CME** (v1.168.0).
+
+> Pourquoi jamais avant (v1.168.0) : en décembre 2026, la liste des contrats de TopstepX montrait déjà `NQH27` le jeudi 10, mais son **graphique** est resté sur `NQZ26` jusqu'au dimanche 13 à 18:00 (date du CME). En septembre, il est passé de `NQU26` à `NQZ26` le lundi 14 à 18:00, une séance après la date du CME. L'app, fermée entre deux lectures de la liste, datait aussi parfois la bascule plusieurs jours trop tôt.
 
 Sans la liste de TopstepX (version web, TopstepX pas connecté, liste illisible), l'app suit le calendrier ci-dessous :
 
@@ -65,17 +67,22 @@ La bascule se fait **à l'ouverture de la séance** du jour de bascule, c'est-à
 
 ## L'historique
 
-- **Environ un an** (ce que TopstepX garde) : un contrat par période, d'une bascule à la suivante (ESU26, puis ESZ26, puis ESH27…).
-- **Au-delà** : le produit en continu, comme avant.
-- **À chaque bascule**, le prix saute de l'écart entre les deux contrats. Ce sont des prix **bruts, non ajustés**, comme sur TopstepX, ou comme `ES1!` sur TradingView (sans l'option B-ADJ).
-- Si TopstepX refuse un contrat (contrat trop ancien, par exemple), l'app reprend le produit en continu pour cette période.
+**Depuis la v1.168.0, les bougies sont celles du graphique de TopstepX.** L'app lit la même série que leur graphique (relevé dans leur page : chartapi `History/v2` sur `/NQ`, séance étendue) : mêmes bougies, même contrat à chaque instant, bascule au même moment.
+
+- **Environ 14 mois** (ce que TopstepX garde) : cette série, un contrat à la fois (ESU26, puis ESZ26, puis ESH27…), qui passe au suivant quand le graphique de TopstepX y passe.
+- **À chaque bascule**, le prix saute de l'écart entre les deux contrats, comme sur TopstepX. Ce sont des prix **bruts, non ajustés**, comme `ES1!` sur TradingView (sans l'option B-ADJ).
+- **Avant ces 14 mois** : tes fichiers de bougies (`data_csv`, Databento), **recalés sur TopstepX** au raccord (l'écart est mesuré sur les heures communes, au tick près). Sur le NQ, tes fichiers `data_csv` étaient 284,5 points en dessous du graphique de TopstepX : sans recalage, une marche d'escalier apparaissait au raccord.
+- Les impressions hors séance de TopstepX (une bougie le samedi matin, volume 3 à 6) sont retirées : leur graphique ne les affiche pas.
+- Si TopstepX refuse cette série, l'app reprend l'ancienne lecture, contrat par contrat (panneau Détails, ligne **Bougies**).
+
+> Avant la v1.168.0, l'app demandait les contrats un par un et passait au contrat suivant d'après la liste de TopstepX : le jeudi 10 et le vendredi 11 décembre 2026, elle montrait `NQH27` (≈ 280 points plus haut, peu échangé) alors que le graphique de TopstepX montrait `NQZ26`.
 
 ## Les bougies enregistrées sur ton PC
 
 Le Backtesteur et le replay lisent aussi des bougies enregistrées sur ton PC (NQ, ES et leurs micros) : celles de la synchro du soir, tes fichiers `data_csv` et l'historique Databento.
 
-- **Synchro du soir** (23:01) : elle télécharge maintenant contrat par contrat. À la première synchro après la mise à jour, les **21 derniers jours** sont retirés puis retéléchargés de cette façon, une seule fois.
-- **Page Graphique** : les 21 derniers jours viennent toujours de TopstepX, même si tes fichiers les contiennent.
+- **Synchro du soir** (23:01) : depuis la v1.168.0, elle lit la même série que le graphique de TopstepX. À la première synchro après la mise à jour, les **21 derniers jours** sont retirés puis retéléchargés de cette façon, une seule fois.
+- **Page Graphique** : TopstepX sert environ 60 000 bougies de l'unité affichée (≈ 2 mois en 1 min, ≈ 10 mois en 5 min, 400 jours au-delà), même si tes fichiers les contiennent ; tes fichiers ne servent qu'avant, recalés au raccord.
 - **Filtre « Écarter les données douteuses »** (activé par défaut) : il retire les bougies d'un autre contrat qui se seraient glissées dans des fichiers plus anciens. Ses seuils sont maintenant propres à chaque produit : ceux du NQ (120 points) laissaient passer l'écart de l'ES.
 - **Historique Databento** (`ES.v.0`, `NQ.v.0`) : Databento passe au contrat suivant selon le volume, parfois un jour avant ou après le jour de roll du CME.
 

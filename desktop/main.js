@@ -318,8 +318,9 @@ ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback, cc) => {
     const n = Math.max(1, Math.min(25000, Math.floor(+countback) || 500)), f = Math.max(0, Math.floor(+from) || 0), tt = Math.floor(+to) || Math.floor(Date.now() / 1000);
     // v1.150.0 : contrat par contrat (ESZ26, puis ESH27 après la bascule…) comme le graphique de TopstepX, produit en continu (/ES) en repli
     // v1.152.0 : cc = un contrat précis (écart entre deux contrats au rollover) ; src = ce que TopstepX a servi pour chaque contrat (panneau Détails)
-    const data = await tsxBars(t, sym, res, f, tt, n, cc);
-    return { ok: true, data, src: cc ? null : tsxBars.status(sym) };
+    // v1.168.0 : sans contrat imposé = la série du graphique de TopstepX (History/v2 sur /NQ) : mêmes bougies que leur graphique, même bascule au rollover
+    const data = cc ? await tsxBars(t, sym, res, f, tt, n, cc) : await tsxBars.chart(t, sym, res, f, tt, n), cs = cc ? null : tsxBars.chartStatus(sym);
+    return { ok: true, data, src: cc ? null : cs && cs.ok ? [{ c: "chart", sym: "/" + sym, ok: true, why: null, at: cs.at, chart: true }] : tsxBars.status(sym) };
   } catch (err) { return { ok: false, reason: err.code === "login" ? "login" : String(err.message || err) }; }
 });
 // v1.157.0 : contrat actif de chaque produit chez TopstepX (sa bascule réelle au rollover) pour le libellé et les dessins de la page Graphique
@@ -503,7 +504,7 @@ ipcMain.handle("app:newWindow", (e, view) => {
 let mdStore = null;
 // dossier « data_csv » (un CSV par symbole et par unité de temps, téléchargé à la main) : dans le dossier ICT, ou dans le dépôt posé dans le dossier ICT (marketdata.csvDirsOf, v1.67.1)
 const csvDirs = () => marketdata.csvDirsOf(ICT(), app.isPackaged ? [] : [path.join(__dirname, "..", "data_csv")]);
-const md = () => (mdStore = mdStore || marketdata.create(path.join(ICT(), "data"), { csvDirs: csvDirs(), dbDir: path.join(ICT(), "databento"), bars: tsxBars })); // v1.150.0 : synchro contrat par contrat
+const md = () => (mdStore = mdStore || marketdata.create(path.join(ICT(), "data"), { csvDirs: csvDirs(), dbDir: path.join(ICT(), "databento"), bars: tsxBars.chart })); // v1.150.0 : synchro contrat par contrat ; v1.168.0 : série du graphique de TopstepX
 async function mdSync(interactive) {
   const token = await getToken(!!interactive);
   if (!token) return { ok: false, reason: "login" };

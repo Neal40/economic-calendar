@@ -56,12 +56,17 @@ test("v1.157.0 : bascule réelle de TopstepX (liste des contrats) avant le calen
   assert.strictEqual(C.contractAt("idx", ny("2026-12-14 18:00"), tr.NQ).code, "H27");
   assert.strictEqual(C.contractAt("idx", ny("2026-12-14 17:59"), tr.NQ).end, ny("2026-12-14 18:00"));
   tr = C.trackActive(tr, { active: { NQ: "H27" }, n: { NQ: 1 } }, ny("2026-12-15 09:00")); assert.deepStrictEqual(tr.NQ.sw, { from: "Z26", to: "H27", t: ny("2026-12-14 18:00") }); // gardée
-  // TopstepX passé sur H27 avant le calendrier (vu jeudi 12:00 sur Z26, vendredi 10:00 sur H27) : bascule le jeudi 18:00
+  // v1.168.0 : liste de TopstepX passée sur H27 avant le calendrier (vu jeudi 12:00 sur Z26, vendredi 10:00 sur H27) : leur graphique, lui, reste sur Z26
+  // jusqu'à la date du CME (relevé le 15/12/2026) -> plus de bascule anticipée (avant : le jeudi 18:00, bougies de H27 à +285 pts les jeudi et vendredi)
   let t2 = C.trackActive({}, { active: { ES: "Z26" }, n: { ES: 1 } }, ny("2026-12-10 12:00"));
   t2 = C.trackActive(t2, { active: { ES: "H27" }, n: { ES: 1 } }, ny("2026-12-11 10:00"));
-  assert.strictEqual(C.contractAt("idx", ny("2026-12-10 17:59"), t2.ES).code, "Z26"); assert.strictEqual(C.contractAt("idx", ny("2026-12-10 18:00"), t2.ES).code, "H27");
-  // jamais vu l'ancien : dernière ouverture si TopstepX est en avance sur le calendrier, sinon le calendrier
-  assert.strictEqual(C.contractAt("idx", ny("2026-12-11 09:00"), { code: "H27", at: ny("2026-12-11 10:00"), n: 1 }).start, ny("2026-12-10 18:00"));
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-10 18:00"), t2.ES).code, "Z26"); assert.strictEqual(C.contractAt("idx", ny("2026-12-13 17:59"), t2.ES).code, "Z26");
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-13 18:00"), t2.ES).code, "H27");
+  // l'app fermée du mercredi au lundi : bascule datée au mercredi 18:00 par trackActive -> ramenée à la date du CME
+  let t3 = C.trackActive({}, { active: { NQ: "Z26" }, n: { NQ: 1 } }, ny("2026-12-09 10:00")); t3 = C.trackActive(t3, { active: { NQ: "H27" }, n: { NQ: 1 } }, ny("2026-12-14 08:00"));
+  assert.strictEqual(t3.NQ.sw.t, ny("2026-12-09 18:00")); assert.strictEqual(C.contractAt("idx", ny("2026-12-11 16:45"), t3.NQ).code, "Z26"); assert.strictEqual(C.contractAt("idx", ny("2026-12-13 18:00"), t3.NQ).code, "H27");
+  // jamais vu l'ancien : le calendrier
+  assert.strictEqual(C.contractAt("idx", ny("2026-12-11 09:00"), { code: "H27", at: ny("2026-12-11 10:00"), n: 1 }).code, "Z26");
   assert.strictEqual(C.contractAt("idx", ny("2026-12-15 09:00"), { code: "H27", at: ny("2026-12-15 10:00"), n: 1 }).start, ny("2026-12-13 18:00"));
   // liste ambiguë (deux contrats actifs) ou incohérente : calendrier
   assert.strictEqual(C.contractAt("idx", ny("2026-12-14 10:00"), { code: "Z26", at: ny("2026-12-14 10:00"), n: 2 }).code, "H27");
@@ -316,4 +321,39 @@ test("v1.165.0 : deMix garde le contrat voulu d'après son niveau de prix (même
   assert.ok(lo.length > 70 && lo.every((b) => b[1] < 26400), "série Z26 (" + lo.length + ")");
   assert.ok(last.every((b) => b[1] > 26600), "4 dernières heures : même série");
   const vol = C.deMix(rows); assert.ok(vol.length > 0); // sans want : la plus échangée, comme avant
+});
+
+test("v1.168.0 : v2Bars = la série du graphique de TopstepX (la plus ancienne d'abord, doublons et bougies hors séance retirés)", () => {
+  const ms = (s) => ny(s) * 1000, b = (s, c, v) => ({ t: ms(s), o: c, h: c + 1, l: c - 1, c, v, tv: v });
+  const j = { code: 0, bars: [b("2026-12-13 18:00", 26749.25, 1513), b("2026-12-12 06:45", 26633, 6), b("2026-12-11 17:15", 26633, 2), b("2026-12-11 16:45", 26633, 1515), b("2026-12-11 16:45", 26845, 3), b("2026-12-11 16:30", 26626.5, 1662)] };
+  const B = C.v2Bars(j, "15");
+  assert.deepStrictEqual(B.map((x) => [x[0], x[4], x[5]]), [[ny("2026-12-11 16:30"), 26626.5, 1662], [ny("2026-12-11 16:45"), 26633, 1515], [ny("2026-12-13 18:00"), 26749.25, 1513]]);
+  const D = C.v2Bars({ code: 0, bars: [b("2025-10-27 01:00", 27338.5, 421302), b("2025-10-27 01:00", 26845, 3), b("2025-10-24 01:00", 26845, 459114)] }, "1D");
+  assert.deepStrictEqual(D.map((x) => [x[4], x[5]]), [[26845, 459114], [27338.5, 421302]]); // journalier : doublon retiré, rien d'autre
+  assert.throws(() => C.v2Bars({ code: 3, errorMessage: "bad symbol" }, "1"), /History v2 : bad symbol/);
+  const T = C.v2Bars({ code: 0, bars: [{ t: ms("2026-12-15 10:00"), tickTime: ms("2026-12-15 10:00") + 400, o: 1, h: 1, l: 1, c: 2, v: 100 }, { t: ms("2026-12-15 10:00"), tickTime: ms("2026-12-15 10:00") + 100, o: 1, h: 1, l: 1, c: 1, v: 100 }] }, "100T");
+  assert.deepStrictEqual(T.map((x) => x[4]), [1, 2]); assert.ok(Math.abs(T[0][0] - (ny("2026-12-15 10:00") + 0.1)) < 1e-6); // ticks : heure de la 1re transaction, ordre gardé
+});
+test("v1.168.0 : bars.chart lit History/v2 sur le produit (une seule série), contrat par contrat si TopstepX la refuse", async () => {
+  const now = ny("2026-12-15 12:00"), from = ny("2026-12-10 00:00"), calls = [];
+  let fail = false;
+  const fetchFn = async (url) => { const u = new URL(url), q = Object.fromEntries(u.searchParams); calls.push(u.pathname + " " + q.Symbol + (q.SessionId ? " " + q.SessionId + " " + q.Live : ""));
+    if (u.pathname === "/History/v2") { if (fail) return { ok: false, status: 500, json: async () => ({}) }; const bars = []; for (let t = +q.To - (+q.To % 900); t >= +q.From; t -= 900) bars.push({ t: t * 1000, o: 26600, h: 26601, l: 26599, c: 26600, v: 10 }); return { ok: true, status: 200, json: async () => ({ code: 0, bars }) }; }
+    const t = [], o = []; for (let x = Math.ceil(+q.From / 900) * 900; x <= +q.To; x += 900) { t.push(x); o.push(q.Symbol.endsWith("H27") ? 26880 : 26600); }
+    return { ok: true, status: 200, json: async () => (t.length ? { s: "ok", t, o, h: o, l: o, c: o, v: o.map(() => 1) } : { s: "no_data" }) }; };
+  const bars = C.createFetcher({ fetchFn, now: () => now });
+  const B = await bars.chart("tok", "NQ", "15", from, now, 5000);
+  assert.deepStrictEqual(calls, ["/History/v2 /NQ extended false"]); assert.ok(B.length > 300 && B.every((x) => x[4] === 26600));
+  for (let i = 1; i < B.length; i++) assert.ok(B[i][0] > B[i - 1][0]);
+  assert.ok(B.every((x) => C.cmeOpen(x[0])), "aucune bougie hors séance"); assert.strictEqual(bars.chartStatus("NQ").ok, true);
+  assert.strictEqual((await bars.chart("tok", "NQ", "15", from, now, 10)).length, 10); // les plus récentes dans la limite demandée
+  fail = true; calls.length = 0; const F = await bars.chart("tok", "NQ", "15", from, now, 5000);
+  assert.strictEqual(calls[0], "/History/v2 /NQ extended false"); assert.ok(calls.slice(1).every((c) => c.startsWith("/History CON.F.US.ENQ.")), calls.join(" | "));
+  assert.ok(F.length > 0); assert.strictEqual(bars.chartStatus("NQ").ok, false);
+  fail = false; calls.length = 0; await bars.chart("tok", "NQ", "15", now - 3600, now, 5); assert.ok(calls.every((c) => !c.startsWith("/History/v2")), "refusée : pas redemandée pendant 10 min");
+  // 403 sur v2 seulement : repli contrat par contrat (pas « login ») ; session perdue partout : « login »
+  const mk2 = (v2st, oldst) => C.createFetcher({ now: () => now, fetchFn: async (url) => { const u = new URL(url); const st = u.pathname === "/History/v2" ? v2st : oldst; if (st !== 200) return { ok: false, status: st, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ s: "ok", t: [now - 900], o: [1], h: [1], l: [1], c: [1], v: [1] }) }; } });
+  assert.strictEqual((await mk2(403, 200).chart("tok", "NQ", "15", now - 3600, now, 5)).length, 1);
+  await assert.rejects(() => mk2(401, 401).chart("tok", "NQ", "15", now - 3600, now, 5), /login/);
 });
