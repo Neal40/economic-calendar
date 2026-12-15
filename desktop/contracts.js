@@ -257,7 +257,7 @@ function deMix(rows, o = {}) {
  *  bars.status(root) (v1.152.0) = ce que TopstepX a servi pour chaque contrat demandé : [{ c: "ESZ26", sym, ok, why, at }] (panneau Détails).
  *  bars.chart(token, root, res, from, to, countback) (v1.168.0) = la série du graphique de TopstepX : chartapi /History/v2 sur le produit (/NQ), comme leur
  *  graphique (SessionId=extended, Live=false, relevé dans leur page le 15/12/2026) : une seule série, leur bascule au rollover ; l'ancien /History sur /NQ
- *  mêle les deux contrats bougie par bougie. Refusée : contrat par contrat comme avant (bars), puis réessayée 10 min plus tard.
+ *  mêle les deux contrats bougie par bougie. Refusée : erreur (v1.169.0 : jamais d'autre source à la place).
  *  bars.chartStatus(root) = { ok, why, at } de la dernière demande. */
 function createFetcher({ fetchFn, list = async () => null, now = () => Math.floor(Date.now() / 1000), log = () => {} }) {
   const bad = new Map(), good = new Set(), why = new Map(), stat = new Map(); // contrat refusé (jusqu'à quand, ms) / déjà servi / raison du dernier refus / état par racine
@@ -276,17 +276,13 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
     if (!r.ok) { const e = new Error("HTTP " + r.status); e.code = "http"; throw e; }
     return v2Bars(await r.json(), res).filter((x) => x[0] >= a && x[0] < b + 1);
   }
-  const v2bad = new Map(), cstat = new Map();
+  const cstat = new Map();
+  // v1.169.0 : rien d'autre que cette série : plus de repli contrat par contrat (deux séries mêlées sur un même graphique) ; refusée = erreur, relue au passage suivant
   async function chart(token, root, res, from, to, countback) {
     const R = String(root || "").toUpperCase(), n = Math.max(1, countback | 0);
-    let auth = false;
-    if (RX_ROOT.test(R) && !(v2bad.get(R) > Date.now())) {
-      try { const B = await hist2(token, R, res, from, to, Math.min(25000, n)); cstat.set(R, { ok: true, why: null, at: Date.now() }); return B.slice(-n); }
-      catch (e) { auth = e.code === "login"; if (!auth) v2bad.set(R, Date.now() + 10 * 60e3); cstat.set(R, { ok: false, why: e.message, at: Date.now() }); log(`/${R} : série du graphique (History v2) refusée (${e.message}) : contrat par contrat`); }
-    }
-    const B = await bars(token, root, res, from, to, countback); // session vraiment perdue : « login » vient d'ici
-    if (auth) v2bad.set(R, Date.now() + 10 * 60e3); // 401 / 403 sur v2 seulement : v2 laissée de côté 10 min
-    return B;
+    if (!RX_ROOT.test(R)) { const e = new Error("symbole inconnu"); e.code = "bad"; throw e; }
+    try { const B = await hist2(token, R, res, from, to, Math.min(25000, n)); cstat.set(R, { ok: true, why: null, at: Date.now() }); return B.slice(-n); }
+    catch (e) { cstat.set(R, { ok: false, why: e.message, at: Date.now() }); if (e.code !== "login") log(`/${R} : série du graphique (History v2) refusée (${e.message})`); throw e; }
   }
   async function bars(token, root, res, from, to, countback, force) {
     let info = null; try { info = await list(token); } catch (e) { info = null; }

@@ -319,8 +319,8 @@ ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback, cc) => {
     // v1.150.0 : contrat par contrat (ESZ26, puis ESH27 après la bascule…) comme le graphique de TopstepX, produit en continu (/ES) en repli
     // v1.152.0 : cc = un contrat précis (écart entre deux contrats au rollover) ; src = ce que TopstepX a servi pour chaque contrat (panneau Détails)
     // v1.168.0 : sans contrat imposé = la série du graphique de TopstepX (History/v2 sur /NQ) : mêmes bougies que leur graphique, même bascule au rollover
-    const data = cc ? await tsxBars(t, sym, res, f, tt, n, cc) : await tsxBars.chart(t, sym, res, f, tt, n), cs = cc ? null : tsxBars.chartStatus(sym);
-    return { ok: true, data, src: cc ? null : cs && cs.ok ? [{ c: "chart", sym: "/" + sym, ok: true, why: null, at: cs.at, chart: true }] : tsxBars.status(sym) };
+    const data = cc ? await tsxBars(t, sym, res, f, tt, n, cc) : await tsxBars.chart(t, sym, res, f, tt, n); // v1.169.0 : rien d'autre, refusée = erreur
+    return { ok: true, data, src: cc ? null : [{ c: "chart", sym: "/" + sym, ok: true, why: null, at: Date.now(), chart: true }] };
   } catch (err) { return { ok: false, reason: err.code === "login" ? "login" : String(err.message || err) }; }
 });
 // v1.157.0 : contrat actif de chaque produit chez TopstepX (sa bascule réelle au rollover) pour le libellé et les dessins de la page Graphique

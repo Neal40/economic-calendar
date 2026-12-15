@@ -64,7 +64,12 @@ Au lancement du replay ou à la création d'une session, choisis un modèle : **
 
 ## Les données du backtest
 
-Le replay de NQ, ES, MNQ et MES lit tes bougies enregistrées, dans cet ordre :
+**Depuis la v1.169.0**, le replay d'un symbole TopstepX lit **une seule source** :
+
+- le replay (ou la session) commence dans l'historique de TopstepX (≈ 14 mois) : **les bougies de TopstepX**, les mêmes que leur graphique (en secondes, seulement les jours que TopstepX garde en 1 s) ;
+- il commence avant : **tes bougies enregistrées**, pour tout le replay.
+
+Les bougies enregistrées de NQ, ES, MNQ et MES sont lues dans cet ordre :
 
 1. **`data_csv`** : bougies téléchargées à la main, toutes unités de temps.
 2. **Historique 2010+** (Databento) : bougies 1 minute depuis 2010, avec ta clé Databento (bouton du Backtesteur ; une estimation gratuite du coût est faite avant).

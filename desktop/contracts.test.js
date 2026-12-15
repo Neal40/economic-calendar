@@ -334,12 +334,12 @@ test("v1.168.0 : v2Bars = la série du graphique de TopstepX (la plus ancienne d
   const T = C.v2Bars({ code: 0, bars: [{ t: ms("2026-12-15 10:00"), tickTime: ms("2026-12-15 10:00") + 400, o: 1, h: 1, l: 1, c: 2, v: 100 }, { t: ms("2026-12-15 10:00"), tickTime: ms("2026-12-15 10:00") + 100, o: 1, h: 1, l: 1, c: 1, v: 100 }] }, "100T");
   assert.deepStrictEqual(T.map((x) => x[4]), [1, 2]); assert.ok(Math.abs(T[0][0] - (ny("2026-12-15 10:00") + 0.1)) < 1e-6); // ticks : heure de la 1re transaction, ordre gardé
 });
-test("v1.168.0 : bars.chart lit History/v2 sur le produit (une seule série), contrat par contrat si TopstepX la refuse", async () => {
+test("v1.168.0 : bars.chart lit History/v2 sur le produit (une seule série) ; v1.169.0 : jamais d'autre source à la place", async () => {
   const now = ny("2026-12-15 12:00"), from = ny("2026-12-10 00:00"), calls = [];
   let fail = false;
   const fetchFn = async (url) => { const u = new URL(url), q = Object.fromEntries(u.searchParams); calls.push(u.pathname + " " + q.Symbol + (q.SessionId ? " " + q.SessionId + " " + q.Live : ""));
-    if (u.pathname === "/History/v2") { if (fail) return { ok: false, status: 500, json: async () => ({}) }; const bars = []; for (let t = +q.To - (+q.To % 900); t >= +q.From; t -= 900) bars.push({ t: t * 1000, o: 26600, h: 26601, l: 26599, c: 26600, v: 10 }); return { ok: true, status: 200, json: async () => ({ code: 0, bars }) }; }
-    const t = [], o = []; for (let x = Math.ceil(+q.From / 900) * 900; x <= +q.To; x += 900) { t.push(x); o.push(q.Symbol.endsWith("H27") ? 26880 : 26600); }
+    if (u.pathname === "/History/v2") { if (fail) return { ok: false, status: fail, json: async () => ({}) }; const bars = []; for (let t = +q.To - (+q.To % 900); t >= +q.From; t -= 900) bars.push({ t: t * 1000, o: 26600, h: 26601, l: 26599, c: 26600, v: 10 }); return { ok: true, status: 200, json: async () => ({ code: 0, bars }) }; }
+    const t = [], o = []; for (let x = Math.ceil(+q.From / 900) * 900; x <= +q.To; x += 900) { t.push(x); o.push(26880); }
     return { ok: true, status: 200, json: async () => (t.length ? { s: "ok", t, o, h: o, l: o, c: o, v: o.map(() => 1) } : { s: "no_data" }) }; };
   const bars = C.createFetcher({ fetchFn, now: () => now });
   const B = await bars.chart("tok", "NQ", "15", from, now, 5000);
@@ -347,13 +347,8 @@ test("v1.168.0 : bars.chart lit History/v2 sur le produit (une seule série), co
   for (let i = 1; i < B.length; i++) assert.ok(B[i][0] > B[i - 1][0]);
   assert.ok(B.every((x) => C.cmeOpen(x[0])), "aucune bougie hors séance"); assert.strictEqual(bars.chartStatus("NQ").ok, true);
   assert.strictEqual((await bars.chart("tok", "NQ", "15", from, now, 10)).length, 10); // les plus récentes dans la limite demandée
-  fail = true; calls.length = 0; const F = await bars.chart("tok", "NQ", "15", from, now, 5000);
-  assert.strictEqual(calls[0], "/History/v2 /NQ extended false"); assert.ok(calls.slice(1).every((c) => c.startsWith("/History CON.F.US.ENQ.")), calls.join(" | "));
-  assert.ok(F.length > 0); assert.strictEqual(bars.chartStatus("NQ").ok, false);
-  fail = false; calls.length = 0; await bars.chart("tok", "NQ", "15", now - 3600, now, 5); assert.ok(calls.every((c) => !c.startsWith("/History/v2")), "refusée : pas redemandée pendant 10 min");
-  // 403 sur v2 seulement : repli contrat par contrat (pas « login ») ; session perdue partout : « login »
-  const mk2 = (v2st, oldst) => C.createFetcher({ now: () => now, fetchFn: async (url) => { const u = new URL(url); const st = u.pathname === "/History/v2" ? v2st : oldst; if (st !== 200) return { ok: false, status: st, json: async () => ({}) };
-    return { ok: true, status: 200, json: async () => ({ s: "ok", t: [now - 900], o: [1], h: [1], l: [1], c: [1], v: [1] }) }; } });
-  assert.strictEqual((await mk2(403, 200).chart("tok", "NQ", "15", now - 3600, now, 5)).length, 1);
-  await assert.rejects(() => mk2(401, 401).chart("tok", "NQ", "15", now - 3600, now, 5), /login/);
+  fail = 500; calls.length = 0; await assert.rejects(() => bars.chart("tok", "NQ", "15", from, now, 5000), /HTTP 500/);
+  assert.deepStrictEqual(calls, ["/History/v2 /NQ extended false"], "aucune autre demande (pas de contrat par contrat mêlé)"); assert.strictEqual(bars.chartStatus("NQ").ok, false);
+  fail = 401; await assert.rejects(() => bars.chart("tok", "NQ", "15", from, now, 5), /login/);
+  fail = 0; calls.length = 0; assert.ok((await bars.chart("tok", "NQ", "15", now - 3600, now, 5)).length > 0); assert.deepStrictEqual(calls, ["/History/v2 /NQ extended false"]); // relue tout de suite
 });

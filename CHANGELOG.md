@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.169.0] - 2026-12-15
+
+### Changé
+- Un symbole TopstepX ne lit plus que **TopstepX** : la série de leur graphique, sur tout l'historique qu'ils gardent (environ 14 mois). Tes fichiers de bougies (data_csv, synchro, Databento) ne sont plus jamais mêlés à un graphique TopstepX, même recalés. Si TopstepX refuse une demande, l'app affiche l'erreur et réessaie, sans rien mettre à la place.
+- Replay : bougies de TopstepX quand le replay (ou la session) commence dans leur historique ; plus ancien, tout le replay vient de tes fichiers. Une seule source par replay.
+
 ## [1.168.0] - 2026-12-15
 
 ### Corrigé
