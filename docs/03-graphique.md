@@ -41,6 +41,17 @@ Une bougie en ticks se ferme après un **nombre de transactions**, pas après un
 
 Si un graphique en ticks affiche « Données indisponibles » ou « Aucune bougie », passe en 1 minute puis reviens : si le message reste, TopstepX n'a pas renvoyé de bougies en ticks pour ce symbole (voir [Questions fréquentes](11-questions-frequentes.md)).
 
+## Types de graphique
+
+Bouton du type, à droite des unités de temps. La liste est rangée en groupes comme sur TopstepX : barres et bougies, lignes, zones, colonnes, profil de volume de séance, puis les types qui ne suivent pas l'heure (Heikin Ashi, Renko, cassure de lignes, Kagi, point et figure, Range).
+
+- **Bougies de volume** : la largeur de chaque bougie suit son volume (la plus échangée de l'écran = pleine largeur).
+- **Barres HLC** : plus haut, plus bas et clôture, sans l'ouverture.
+- **Profil de volume de séance** : un profil par séance CME (18:00 → 17:00 New York) à la place des bougies : volume des bougies haussières et baissières à chaque niveau, zone de valeur à 70 % plus vive, POC en jaune. En 1D, un profil par semaine (par mois en 1W, par année au-delà).
+- **Kagi** : la ligne suit les clôtures et ne change de sens qu'après un retournement d'au moins la taille choisie (ATR 14 par défaut). Trait épais quand le prix dépasse le sommet précédent, fin quand il casse le creux précédent.
+- **Point et figure** : une colonne de X quand les clôtures montent case par case, de O quand elles baissent ; nouvelle colonne après un retournement de 3 cases (case = ATR 14 par défaut).
+- Les réglages du type affiché sont en bas du menu : taille de brique (Renko), taille des barres (Range), nombre de lignes (cassure de lignes), retournement (Kagi), case et retournement (point et figure), lignes de chaque profil (profil de séance).
+
 ## Plusieurs graphiques, onglets et fenêtres
 
 - **1 à 8 graphiques** par mise en page, avec symbole, mire, heure ou dessins synchronisés au choix.

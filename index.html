@@ -16905,7 +16905,92 @@ function rangeBars(B, r, tick) { if (!B.length) return []; r = r > 0 ? r : Math.
       while (cur[2] - cur[3] >= r) { const up = px >= cur[1]; if (up) { cur[2] = cur[3] + r; cur[4] = cur[2]; } else { cur[3] = cur[2] - r; cur[4] = cur[3]; } o.push(cur); lt = cur[0]; cur = [Math.max(b[0], lt + 1), cur[4], cur[4], cur[4], cur[4], 0]; cur[2] = Math.max(cur[2], px); cur[3] = Math.min(cur[3], px); cur[4] = px; if (o.length > 200000) return o; } }
     cur[5] += b[5] || 0; }
   if (cur) o.push(cur); return o; }
-const CHART_TYPES = [["bars", "Barres"], ["candles", "Bougies"], ["hollow", "Bougies creuses"], ["columns", "Colonnes"], ["line", "Ligne"], ["linemk", "Ligne avec marqueurs"], ["step", "Ligne en escalier"], ["area", "Zone"], ["hlcarea", "Zone HLC"], ["baseline", "Ligne de base"], ["hilo", "Haut-bas"], ["heikin", "Heikin Ashi"], ["renko", "Renko"], ["lb", "Cassure de lignes"], ["range", "Range (barres de range)"]];
+/* chartXf:start : v1.167.0 : Kagi et point et figure, calculés sur les clôtures (testés par tools/check.js) */
+/** Kagi ; retournement rev en points (0 = ATR 14). Une colonne par retournement : [t, o, h, l, c, v, prix où le trait change d'épaisseur (NaN sinon), épais au début (1/0), épais à la fin (1/0)].
+ *  Trait épais (yang) quand le prix dépasse l'épaule précédente (haut d'une colonne montante), fin (yin) quand il casse la taille précédente (bas d'une colonne descendante). */
+function kagi(B, rev, tick) {
+  if (!B.length) return []; rev = rev > 0 ? rev : Math.max(tick, Math.round(atrLast(B) / tick) * tick || tick * 10);
+  const C = [], base = B[0][4]; let dir = 0, v0 = 0;
+  for (const b of B) { const c = b[4], v = b[5] || 0; let L = C[C.length - 1];
+    if (!L) { v0 += v; if (c !== base) { C.push({ t: b[0], o: base, c, v: v0 }); dir = c > base ? 1 : -1; } continue; }
+    if (dir > 0 ? c > L.c : c < L.c) L.c = c;
+    else if (Math.abs(L.c - c) >= rev - 1e-9) { C.push(L = { t: b[0], o: L.c, c, v: 0 }); dir = -dir; }
+    L.v += v; }
+  const o = []; let st = C.length ? C[0].c > C[0].o : true, top = null, bot = null;
+  for (const k of C) { const up = k.c > k.o, s0 = st; let sw = NaN;
+    if (up && !st && top != null && k.c > top) { sw = top; st = true; } else if (!up && st && bot != null && k.c < bot) { sw = bot; st = false; }
+    if (up) top = k.c; else bot = k.c;
+    o.push([k.t, k.o, Math.max(k.o, k.c), Math.min(k.o, k.c), k.c, k.v, sw, s0 ? 1 : 0, st ? 1 : 0]); }
+  return o; }
+/** Point et figure ; case bs en points (0 = ATR 14), retournement rev cases (3). Niveaux = multiples de la case ; une X au niveau n = clôture ≥ n, un O = clôture ≤ n.
+ *  Un retournement commence une case sous le dernier X (au-dessus du dernier O) et compte au moins rev cases. Colonne : [t, o, h, l, c, v, 1 = X | -1 = O, case] (h / l = niveaux extrêmes) */
+function pnf(B, bs, rev, tick) {
+  if (!B.length) return []; bs = bs > 0 ? bs : Math.max(tick, Math.round(atrLast(B) / tick) * tick || tick * 10); rev = Math.max(1, Math.round(rev || 3));
+  const F = (p) => Math.floor(p / bs + 1e-9), Ce = (p) => Math.ceil(p / bs - 1e-9), C = [], f0 = F(B[0][4]), c0 = Ce(B[0][4]); let v0 = 0;
+  for (const b of B) { const c = b[4], v = b[5] || 0; let L = C[C.length - 1];
+    if (!L) { v0 += v; if (F(c) >= f0 + 1) C.push({ t: b[0], d: 1, lo: f0 + 1, hi: F(c), v: v0 }); else if (Ce(c) <= c0 - 1) C.push({ t: b[0], d: -1, hi: c0 - 1, lo: Ce(c), v: v0 }); continue; }
+    if (L.d > 0) { if (F(c) > L.hi) L.hi = F(c); else if (Ce(c) <= L.hi - rev) C.push(L = { t: b[0], d: -1, hi: L.hi - 1, lo: Ce(c), v: 0 }); }
+    else if (Ce(c) < L.lo) L.lo = Ce(c); else if (F(c) >= L.lo + rev) C.push(L = { t: b[0], d: 1, lo: L.lo + 1, hi: F(c), v: 0 });
+    L.v += v; }
+  const px = (n) => +(n * bs).toFixed(10);
+  return C.map((k) => [k.t, px(k.d > 0 ? k.lo : k.hi), px(k.hi), px(k.lo), px(k.d > 0 ? k.hi : k.lo), k.v, k.d, bs]); }
+/* chartXf:end */
+/* v1.167.0 : types de graphique et séparations comme le menu de TopstepX (troisième valeur = groupe) */
+const CHART_TYPES = [["bars", "Barres", 1], ["candles", "Bougies", 1], ["hollow", "Bougies creuses", 1], ["volc", "Bougies de volume", 1], ["hlcb", "Barres HLC", 1],
+  ["line", "Ligne", 2], ["linemk", "Ligne avec marqueurs", 2], ["step", "Ligne en escalier", 2],
+  ["area", "Zone", 3], ["hlcarea", "Zone HLC", 3], ["baseline", "Ligne de base", 3],
+  ["columns", "Colonnes", 4], ["hilo", "Haut-bas", 4],
+  ["svp", "Profil de volume de séance", 5],
+  ["heikin", "Heikin Ashi", 6], ["renko", "Renko", 6], ["lb", "Cassure de lignes", 6], ["kagi", "Kagi", 6], ["pnf", "Point et figure", 6], ["range", "Range (barres de range)", 6]];
+const CUST_TYPES = ["volc", "svp", "kagi", "pnf"]; // dessinés par l'app (série personnalisée de Lightweight Charts)
+/** v1.167.0 : série personnalisée : bougies de volume (largeur selon le volume), profil de volume de chaque séance (POC, zone de valeur à 70 %), Kagi (traits épais / fins), point et figure (X / O) */
+class CustSer {
+  constructor(kind, cell) { this.k = kind; this.cell = cell; this.d = null; const me = this; this.r = { draw: (tg, pc) => me.draw(tg, pc) }; }
+  priceValueBuilder(d) { return [d.high, d.low, d.close]; }
+  isWhitespace(d) { return d.close === undefined; }
+  renderer() { return this.r; }
+  update(data) { this.d = data; }
+  defaultOptions() { return Object.assign({}, LightweightCharts.customSeriesDefaultOptions || {}, { color: PR.up }); }
+  /** abscisse de la bougie i, même hors de la partie visible (index logique x écart entre bougies) */
+  X(d, i) { const B = d.bars, b = B[i]; if (isFinite(b.x)) return b.x; const r = B[clamp(d.visibleRange.from, 0, B.length - 1)]; return r && isFinite(r.x) ? r.x + (b.time - r.time) * d.barSpacing : NaN; }
+  draw(tg, pc) { const d = this.d; if (!d || !d.bars.length || !d.visibleRange) return;
+    tg.useBitmapCoordinateSpace((sc) => { const ctx = sc.context, hr = sc.horizontalPixelRatio, vr = sc.verticalPixelRatio; try { ctx.save(); this["p_" + this.k](ctx, hr, vr, d, pc); } catch (e) { /* bougie incomplète */ } finally { ctx.restore(); } }); }
+  p_volc(ctx, hr, vr, d, pc) { const B = d.bars, a = Math.max(0, d.visibleRange.from), b = Math.min(B.length, d.visibleRange.to), P = PR; let vm = 0; for (let i = a; i < b; i++) vm = Math.max(vm, +B[i].originalData.volume || 0);
+    const mw = Math.max(1, d.barSpacing * 0.92), ww = Math.max(1, Math.floor(hr));
+    for (let i = a; i < b; i++) { const o = B[i].originalData, up = o.close >= o.open, w = Math.max(1, mw * (vm > 0 ? 0.12 + 0.88 * (+o.volume || 0) / vm : 0.6)), x = B[i].x * hr;
+      const yh = pc(o.high), yl = pc(o.low), yo = pc(o.open), yc = pc(o.close); if (yh == null || yl == null || yo == null || yc == null) continue;
+      if (P.wickOn !== false) { ctx.fillStyle = up ? P.wickUp : P.wickDn; ctx.fillRect(Math.round(x - ww / 2), Math.round(yh * vr), ww, Math.max(1, Math.round((yl - yh) * vr))); }
+      const x0 = Math.round(x - w * hr / 2), bw = Math.max(1, Math.round(w * hr)), y0 = Math.round(Math.min(yo, yc) * vr), bh = Math.max(1, Math.round(Math.abs(yc - yo) * vr));
+      if (P.bodyOn !== false) { ctx.fillStyle = up ? P.up : P.dn; ctx.fillRect(x0, y0, bw, bh); }
+      if (P.borderOn !== false && bw > 2) { ctx.strokeStyle = up ? P.bdUp : P.bdDn; ctx.lineWidth = ww; ctx.strokeRect(x0 + ww / 2, y0 + ww / 2, bw - ww, Math.max(0, bh - ww)); } } }
+  /** profil d'une séance (bougies i → j) ; gardé tant que la séance et sa dernière bougie ne changent pas (vidé par Cell.full : en 1 s, une séance = 82 800 bougies) */
+  svpOf(B, i, j, R) { const L = B[j].originalData, key = [B[i].originalData.s, i, j, R, L.open, L.high, L.low, L.close, L.volume].join("|"), M = this.svc || (this.svc = new Map()); let p = M.get(key); if (p) return p;
+    let hi = -Infinity, lo = Infinity; for (let k = i; k <= j; k++) { const o = B[k].originalData; hi = Math.max(hi, o.high); lo = Math.min(lo, o.low); }
+    const st = Math.max((hi - lo) / R, 1e-9), up = new Float64Array(R), dn = new Float64Array(R);
+    for (let k = i; k <= j; k++) { const o = B[k].originalData, v = +o.volume || 1, r0 = clamp(Math.floor((o.low - lo) / st), 0, R - 1), r1 = clamp(Math.floor((o.high - lo) / st), 0, R - 1), sh = v / (r1 - r0 + 1); for (let r = r0; r <= r1; r++) (o.close >= o.open ? up : dn)[r] += sh; }
+    let mx = 0, poc = 0, tot = 0; for (let r = 0; r < R; r++) { const t = up[r] + dn[r]; tot += t; if (t > mx) { mx = t; poc = r; } }
+    let va = up[poc] + dn[poc], r0 = poc, r1 = poc; while (va < tot * 0.7 && (r0 > 0 || r1 < R - 1)) { const na = r0 > 0 ? up[r0 - 1] + dn[r0 - 1] : -1, nz = r1 < R - 1 ? up[r1 + 1] + dn[r1 + 1] : -1; if (nz >= na) { r1++; va += nz; } else { r0--; va += na; } }
+    p = { lo, st, up, dn, mx, poc, r0, r1 }; if (M.size > 400) M.clear(); M.set(key, p); return p; }
+  p_svp(ctx, hr, vr, d, pc) { const B = d.bars, n = B.length, P = PR, R = clamp(+this.cell.st.svr || 24, 4, 200); let a = Math.max(0, d.visibleRange.from), b = Math.min(n, d.visibleRange.to); if (a >= b) return;
+    const sk = (i) => B[i].originalData.s, X = (i) => this.X(d, i); while (a > 0 && sk(a - 1) === sk(a)) a--; while (b < n && sk(b) === sk(b - 1)) b++;
+    for (let i = a; i < b;) { let j = i; while (j + 1 < b && sk(j + 1) === sk(i)) j++;
+      const { lo, st, up, dn, mx, poc, r0, r1 } = this.svpOf(B, i, j, R), x0 = (X(i) - d.barSpacing / 2) * hr, W = Math.max(4, (X(j) - X(i) + d.barSpacing) * 0.95) * hr; if (!isFinite(x0) || !isFinite(W)) { i = j + 1; continue; }
+      if (mx > 0) for (let r = 0; r < R; r++) { const yT = pc(lo + st * (r + 1)), yB = pc(lo + st * r); if (yT == null || yB == null) continue; const y = Math.round(yT * vr), h = Math.max(1, Math.round((yB - yT) * vr) - 1), f = r >= r0 && r <= r1 ? 0.62 : 0.3, wu = W * up[r] / mx, wd = W * dn[r] / mx;
+        ctx.fillStyle = alpha(P.up, f); ctx.fillRect(Math.round(x0), y, Math.round(wu), h); ctx.fillStyle = alpha(P.dn, f); ctx.fillRect(Math.round(x0 + wu), y, Math.round(wd), h); }
+      const yp = pc(lo + st * (poc + 0.5)); if (yp != null) { ctx.fillStyle = "#ffeb3b"; ctx.fillRect(Math.round(x0), Math.round(yp * vr - hr / 2), Math.round((X(j) - X(i) + d.barSpacing) * hr), Math.max(1, Math.round(hr))); }
+      i = j + 1; } }
+  p_kagi(ctx, hr, vr, d, pc) { const B = d.bars, a = Math.max(0, d.visibleRange.from - 1), b = Math.min(B.length, d.visibleRange.to + 1), P = PR, wTh = Math.max(2, Math.round(2.5 * hr)), wTn = Math.max(1, Math.round(hr));
+    const seg = (x1, y1, x2, y2, yang) => { if (y1 == null || y2 == null) return; ctx.strokeStyle = yang ? P.up : P.dn; ctx.lineWidth = yang ? wTh : wTn; ctx.beginPath(); ctx.moveTo(x1, y1 * vr); ctx.lineTo(x2, y2 * vr); ctx.stroke(); };
+    ctx.lineCap = "square";
+    for (let i = a; i < b; i++) { const o = B[i].originalData, x = Math.round(this.X(d, i) * hr); if (!isFinite(x)) continue;
+      if (i > 0) seg(Math.round(this.X(d, i - 1) * hr), pc(o.open), x, pc(o.open), !!o.s0);
+      if (isFinite(o.sw)) { seg(x, pc(o.open), x, pc(o.sw), !!o.s0); seg(x, pc(o.sw), x, pc(o.close), !!o.s1); } else seg(x, pc(o.open), x, pc(o.close), !!o.s1); } }
+  p_pnf(ctx, hr, vr, d, pc) { const B = d.bars, a = Math.max(0, d.visibleRange.from), b = Math.min(B.length, d.visibleRange.to), P = PR, w = Math.max(3, Math.min(40, d.barSpacing * 0.8)) * hr;
+    ctx.lineWidth = Math.max(1, Math.round(hr * 1.2));
+    for (let i = a; i < b; i++) { const o = B[i].originalData, bs = +o.bs || 1, nb = Math.min(2000, Math.round((o.high - o.low) / bs) + 1), x = B[i].x * hr, X = o.dir > 0; ctx.strokeStyle = X ? P.up : P.dn;
+      for (let k = 0; k < nb; k++) { const yT = pc(o.low + bs * (k + 0.5)), yB = pc(o.low + bs * (k - 0.5)); /* une case centrée sur chaque niveau */ if (yT == null || yB == null) continue; const y1 = yT * vr, y2 = yB * vr, ins = Math.min(w, y2 - y1) * 0.12, x1 = x - w / 2 + ins, x2 = x + w / 2 - ins;
+        ctx.beginPath(); if (X) { ctx.moveTo(x1, y1 + ins); ctx.lineTo(x2, y2 - ins); ctx.moveTo(x2, y1 + ins); ctx.lineTo(x1, y2 - ins); } else ctx.ellipse(x, (y1 + y2) / 2, Math.max(1, (x2 - x1) / 2), Math.max(1, (y2 - y1) / 2 - ins), 0, 0, Math.PI * 2); ctx.stroke(); } } }
+}
 
 /* ---------- calque de dessin (primitive Lightweight Charts attachée à la série principale) ---------- */
 class Layer {
@@ -17010,9 +17095,12 @@ class Cell {
     if (this.hlc) { this.hlc.forEach((s) => ch.removeSeries(s)); this.hlc = null; }
     const base = { priceFormat: pf, priceScaleId: ps, lastValueVisible: P.lastLbl, priceLineVisible: P.priceLine, priceLineStyle: 2 };
     const cnd = { upColor: P.bodyOn === false ? "rgba(0,0,0,0)" : P.up, downColor: P.bodyOn === false ? "rgba(0,0,0,0)" : P.dn, borderVisible: P.borderOn !== false, borderUpColor: P.bdUp, borderDownColor: P.bdDn, wickVisible: P.wickOn !== false, wickUpColor: P.wickUp, wickDownColor: P.wickDn };
+    this.cust = null;
     if (["candles", "heikin", "renko", "lb", "range"].includes(t)) this.series = ch.addCandlestickSeries({ ...base, ...cnd });
     else if (t === "hollow") this.series = ch.addCandlestickSeries({ ...base, ...cnd, upColor: "rgba(0,0,0,0)" });
     else if (t === "bars") this.series = ch.addBarSeries({ ...base, upColor: P.up, downColor: P.dn, thinBars: false, openVisible: true });
+    else if (t === "hlcb") this.series = ch.addBarSeries({ ...base, upColor: P.up, downColor: P.dn, thinBars: false, openVisible: false }); // v1.167.0 : barres HLC (sans l'ouverture)
+    else if (CUST_TYPES.includes(t)) { this.cust = new CustSer(t, this); this.series = ch.addCustomSeries(this.cust, { ...base, color: P.up }); } // v1.167.0
     else if (t === "hilo") this.series = ch.addCandlestickSeries({ ...base, upColor: alpha(P.lineC, 0.5), downColor: alpha(P.lineC, 0.5), borderUpColor: P.lineC, borderDownColor: P.lineC, wickVisible: false });
     else if (t === "columns") this.series = ch.addHistogramSeries({ ...base, color: P.up });
     else if (t === "area") this.series = ch.addAreaSeries({ ...base, lineColor: P.lineC, topColor: alpha(P.lineC, 0.28), bottomColor: alpha(P.lineC, 0.02), lineWidth: P.lineW });
@@ -17069,6 +17157,7 @@ class Cell {
     let B = this.feed ? this.feed.bars : []; B = this.dispWin(B); if (rthOn(this)) B = rthOnly(B, this.st.iv);
     const t = this.st.type, tick = this.spec.tick || 0.01;
     if (t === "heikin") return heikin(B); if (t === "renko") return renko(B, +this.st.box || 0, tick); if (t === "lb") return lineBreak(B, +this.st.lb || 3); if (t === "range") return rangeBars(B, +this.st.rng || 0, tick);
+    if (t === "kagi") return kagi(B, +this.st.kgr || 0, tick); if (t === "pnf") return pnf(B, +this.st.pfb || 0, +this.st.pfr || 3, tick); // v1.167.0
     return B;
   }
   toTimes(B, into, from) { // heure unix -> heure du graphique (fuseau d'affichage), strictement croissante (heure d'hiver : heure répétée)
@@ -17079,8 +17168,14 @@ class Cell {
     if (!into) this.tzK = tz + "|" + this.st.iv;
     return out;
   }
+  /** v1.167.0 : profil de volume de séance : un profil par séance CME en intrajournalier, par semaine en 1D, par mois en 1W, par année au-delà */
+  svpKey(t) { const p = ivParse(this.st.iv); if (!p || p.u === "S" || p.u === "m" || p.u === "T") return sessDate(t); const d = Math.floor((t + 43200) / 86400); if (p.u === "D") return "w" + Math.floor((d + 3) / 7); const s = new Date(d * 86400000).toISOString(); return p.u === "W" ? s.slice(0, 7) : s.slice(0, 4); }
   ptOf(b, t, pv) { const ty = this.st.type;
-    if (PR.colorPrev && pv && ["candles", "hollow", "bars"].includes(ty)) { const u = b[4] >= pv[4], o = { time: t, open: b[1], high: b[2], low: b[3], close: b[4], color: PR.bodyOn === false || (ty === "hollow" && u) ? "rgba(0,0,0,0)" : u ? PR.up : PR.dn }; if (ty === "bars") { o.color = u ? PR.up : PR.dn; return o; } o.borderColor = u ? PR.bdUp : PR.bdDn; o.wickColor = u ? PR.wickUp : PR.wickDn; return o; }
+    if (CUST_TYPES.includes(ty)) { const o = { time: t, open: b[1], high: b[2], low: b[3], close: b[4], color: b[4] >= b[1] ? PR.up : PR.dn }; // v1.167.0 : color = étiquette du dernier prix
+      if (ty === "volc") o.volume = b[5] || 0; else if (ty === "svp") { o.volume = b[5] || 0; o.s = this.svpKey(b[0]); }
+      else if (ty === "kagi") { o.sw = b[6]; o.s0 = b[7]; o.s1 = b[8]; o.color = b[8] ? PR.up : PR.dn; } else { o.dir = b[6]; o.bs = b[7]; o.color = b[6] > 0 ? PR.up : PR.dn; }
+      return o; }
+    if (PR.colorPrev && pv && ["candles", "hollow", "bars", "hlcb"].includes(ty)) { const u = b[4] >= pv[4], o = { time: t, open: b[1], high: b[2], low: b[3], close: b[4], color: PR.bodyOn === false || (ty === "hollow" && u) ? "rgba(0,0,0,0)" : u ? PR.up : PR.dn }; if (ty === "bars" || ty === "hlcb") { o.color = u ? PR.up : PR.dn; return o; } o.borderColor = u ? PR.bdUp : PR.bdDn; o.wickColor = u ? PR.wickUp : PR.wickDn; return o; }
     if (["line", "linemk", "step", "area", "baseline", "hlcarea"].includes(ty)) return { time: t, value: b[4] };
     if (ty === "columns") return { time: t, value: b[4], color: b[4] >= b[1] ? alpha(PR.up, 0.7) : alpha(PR.dn, 0.7) };
     if (ty === "hilo") return { time: t, open: b[2], high: b[2], low: b[3], close: b[3] };
@@ -17090,6 +17185,7 @@ class Cell {
     if (this.indT) { clearTimeout(this.indT); this.indT = 0; } this.indFrom = null; // v1.143.0 : indicateurs différés -> recalculés ici en entier
     const data = B.map((b, i) => this.ptOf(b, this.T[i], B[i - 1]));
     if (this.st.type === "baseline" && B.length) { const vis = B.slice(-300); this.series.applyOptions({ baseValue: { type: "price", price: (Math.max(...vis.map((b) => b[2])) + Math.min(...vis.map((b) => b[3]))) / 2 } }); }
+    if (this.cust) this.cust.svc = null; // v1.167.0 : profils de séance recalculés
     this.series.setData(data);
     if (this.hlc) { this.hlc[0].setData(B.map((b, i) => ({ time: this.T[i], value: b[2] }))); this.hlc[1].setData(B.map((b, i) => ({ time: this.T[i], value: b[3] }))); }
     this.indCalcMs = 0; this.inds(true); if (this.indMs == null) this.indMs = this.indCalcMs; // v1.143.0 : coût de départ des indicateurs (indsLive) ; v1.144.0 : calcul seul, sans la création des courbes
@@ -17104,7 +17200,7 @@ class Cell {
     this.legend(); this.redraw(); refreshPanels(); requestAnimationFrame(() => this.keepCross());
   }
   tick(info) {
-    const B0 = this.DB, n0 = this.nDB != null ? this.nDB : B0.length; const B = this.disp(); if (B.length < n0 || this.st.type === "renko" || this.st.type === "lb" || this.st.type === "range" || (rthOn(this) && B.length !== n0)) { this.full(false); return; }
+    const B0 = this.DB, n0 = this.nDB != null ? this.nDB : B0.length; const B = this.disp(); if (B.length < n0 || ["renko", "lb", "range", "kagi", "pnf"].includes(this.st.type) || (rthOn(this) && B.length !== n0)) { this.full(false); return; }
     const off = this.dispA && !rthOn(this) ? this.dispS : 0; // v1.143.0 : index du flux -> index de la fenêtre affichée
     const from = Math.max(0, Math.min(n0 - 1, info && info.from != null ? info.from - off : B.length - 2));
     const T = this.T && B === B0 && this.tzK === dispTZ() + "|" + this.st.iv && this.T.length >= from ? this.toTimes(B, this.T, from) : this.toTimes(B); // même tableau, complété sur place : heures recalculées pour la fin seulement
@@ -17150,7 +17246,7 @@ class Cell {
       step(); };
     run(false); }
   /** v1.97 : heures à droite de la dernière bougie (comme TradingView) = série invisible de points vides, au même pas que l'extrapolation des dessins (liOf / tOfLi) */
-  futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !ivTick(iv) && !["renko", "lb", "range"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
+  futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !ivTick(iv) && !["renko", "lb", "range", "kagi", "pnf"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
     let len = 500; if (ok && sec >= 60 && this.evs && this.evs.length && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = this.evs.reduce((a, e) => Math.max(a, e.t), 0); if (te > tl) len = Math.max(500, Math.min(3500, Math.ceil((te - tl) / sec) + 60)); } // v1.141.1 ; v1.142.0 : 3 500 au plus (le graphique ne montre jamais plus loin)
     /* v1.142.0 : la zone vide n'est reconstruite que si la nouvelle bougie ne la prolonge pas exactement (trou, autre unité), s'il en reste moins de 300,
        ou si les news demandent plus loin. Avant : à chaque nouvelle bougie, jusqu'à 12 000 points par volet (à-coups toutes les minutes en 1 min). */
@@ -17769,6 +17865,8 @@ const ICO = {
   bars: sv('<path d="M9 5v18M6 9h3M9 19h3M19 7v16M16 10h3M19 20h3"/>'), line: sv('<path d="M4 20l6-7 5 4 9-10"/>'), linemk: sv('<path d="M4 20l6-7 5 4 9-10"/>' + dt(10, 13) + dt(15, 17) + dt(24, 7)), step: sv('<path d="M4 20h5v-7h6v4h4V8h5"/>'),
   area: sv('<path d="M4 20l6-7 5 4 9-10v16H4z" fill="currentColor" fill-opacity=".18"/>'), hlcarea: sv('<path d="M4 16l6-7 5 4 9-10M4 22l6-6 5 3 9-8" /><path d="M4 16l6-7 5 4 9-10v8l-9 8-5-3-6 6z" fill="currentColor" fill-opacity=".15" stroke="none"/>'),
   baseline: sv('<path d="M4 14h20" stroke-dasharray="2 2"/><path d="M4 18l5-8 5 6 4-9 6 5"/>'), columns: sv('<path d="M7 23V13M12 23V9M17 23V15M22 23V6" stroke-width="3"/>'), hilo: sv('<rect x="6" y="6" width="5" height="14"/><rect x="17" y="9" width="5" height="12"/>'),
+  volc: sv('<path d="M8 4v4M8 20v4M20 6v3M20 19v3"/><rect x="4.5" y="8" width="7" height="12"/><rect x="18.5" y="9" width="3" height="10" fill="currentColor"/>'), hlcb: sv('<path d="M9 5v18M9 19h3M19 7v16M19 20h3"/>'), // v1.167.0
+  svp: sv('<path d="M5 4v20M5 7h7M5 10h11M5 13h15M5 16h9M5 19h5M5 22h3"/>'), kagi: sv('<path d="M5 22V11h6v7h6V5h6v12"/>'), pnf: sv('<path d="M5 5l5 5M10 5l-5 5M5 13l5 5M10 13l-5 5"/><circle cx="19" cy="9" r="3"/><circle cx="19" cy="17" r="3"/>'),
   heikin: sv('<path d="M9 5v3M9 20v3M19 7v2M19 19v2"/><rect x="6.5" y="8" width="5" height="12" fill="currentColor" fill-opacity=".4"/><rect x="16.5" y="9" width="5" height="10" fill="currentColor"/>'),
   renko: sv('<rect x="4" y="16" width="5" height="5"/><rect x="9" y="11" width="5" height="5"/><rect x="14" y="6" width="5" height="5" fill="currentColor"/><rect x="19" y="11" width="5" height="5"/>'),
   lb: sv('<rect x="4" y="14" width="5" height="8"/><rect x="9" y="8" width="5" height="6"/><rect x="14" y="4" width="5" height="4" fill="currentColor"/><rect x="19" y="8" width="5" height="10"/>'), range: sv('<path d="M7 5v18M5 8h2M7 20h2M14 3v18M12 6h2M14 18h2M21 7v18M19 10h2M21 22h2"/>'),
@@ -18274,10 +18372,18 @@ function ivMenu(btn) {
   items.push("-", { html: `<div class="gr-ivadd"><input placeholder="Personnalisé : 7, 90, 4h, 2D, 600T…" id="grIvAdd"><button class="gr-btn">Ajouter</button></div>`, init: (w) => { const i = w.querySelector("input"), go = () => { const iv = ivFromText(i.value); if (!iv) { i.classList.add("bad"); return; } ivAddCus(iv); if (!IVFAV.includes(iv)) { IVFAV = IVFAV.concat(iv).sort((a, b) => ivOrd(a) - ivOrd(b)); LS.set("gr-ivfav", IVFAV); } closeMenu(); applyIv(iv); }; w.querySelector("button").onclick = go; i.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") go(); }; } });
   menuAt(btn, items, { cls: "gr-ivm" });
 }
-function typeMenu(btn) { const c = activeCell(); menuAt(btn, CHART_TYPES.map(([k, n]) => ({ t: n, ic: ICO[k] || ICO.candles, on: c.st.type === k ? true : undefined, f: () => { targets("iv").forEach((x) => x.setType(k)); } }))
-  .concat(["-", { t: `Renko : taille de brique ${c.st.box ? fmtPx(+c.st.box, c.spec) : "auto (ATR 14)"}…`, f: () => askNum("Taille de brique Renko (0 = auto ATR 14)", c.st.box || 0, (v) => { c.st.box = v; c.full(false); saveState(); }) },
-    { t: `Range : taille ${c.st.rng ? fmtPx(+c.st.rng, c.spec) : "auto (ATR 14)"}…`, f: () => askNum("Taille des barres de range (0 = auto ATR 14)", c.st.rng || 0, (v) => { c.st.rng = v; c.full(false); saveState(); }) },
-    { t: `Cassure de lignes : ${c.st.lb || 3} lignes…`, f: () => askNum("Nombre de lignes (cassure de lignes)", c.st.lb || 3, (v) => { c.st.lb = Math.max(1, Math.round(v)); c.full(false); saveState(); }) }])); }
+function typeMenu(btn) { const c = activeCell(), items = []; let g = 0; // v1.167.0 : groupes séparés comme le menu de TopstepX
+  CHART_TYPES.forEach(([k, n, gr]) => { if (g && gr !== g) items.push("-"); g = gr; items.push({ t: n, ic: ICO[k] || ICO.candles, on: c.st.type === k ? true : undefined, f: () => { targets("iv").forEach((x) => x.setType(k)); } }); });
+  const auto = (v) => (v ? fmtPx(+v, c.spec) : "auto (ATR 14)"), set = (k, v) => { c.st[k] = v; c.full(false); saveState(); }, S = {
+    renko: [{ t: `Renko : taille de brique ${auto(c.st.box)}…`, f: () => askNum("Taille de brique Renko (0 = auto ATR 14)", c.st.box || 0, (v) => set("box", v)) }],
+    range: [{ t: `Range : taille ${auto(c.st.rng)}…`, f: () => askNum("Taille des barres de range (0 = auto ATR 14)", c.st.rng || 0, (v) => set("rng", v)) }],
+    lb: [{ t: `Cassure de lignes : ${c.st.lb || 3} lignes…`, f: () => askNum("Nombre de lignes (cassure de lignes)", c.st.lb || 3, (v) => set("lb", Math.max(1, Math.round(v)))) }],
+    kagi: [{ t: `Kagi : retournement ${auto(c.st.kgr)}…`, f: () => askNum("Retournement Kagi en points (0 = auto ATR 14)", c.st.kgr || 0, (v) => set("kgr", Math.max(0, v))) }],
+    pnf: [{ t: `Point et figure : case ${auto(c.st.pfb)}…`, f: () => askNum("Taille d'une case en points (0 = auto ATR 14)", c.st.pfb || 0, (v) => set("pfb", Math.max(0, v))) },
+      { t: `Point et figure : retournement ${c.st.pfr || 3} cases…`, f: () => askNum("Retournement en nombre de cases", c.st.pfr || 3, (v) => set("pfr", Math.max(1, Math.round(v)))) }],
+    svp: [{ t: `Profil de séance : ${c.st.svr || 24} lignes…`, f: () => askNum("Nombre de lignes par séance", c.st.svr || 24, (v) => set("svr", clamp(Math.round(v), 4, 200))) }] };
+  if (S[c.st.type]) items.push("-", ...S[c.st.type]);
+  menuAt(btn, items); }
 function askNum(title, v, cb) { const d = dlg(title, `<input type="number" class="gr-in" id="grAskN" step="any" value="${E(v)}">`, { w: 360, onOk: (x) => { const n = +x.querySelector("#grAskN").value; if (!fin(n)) return false; cb(n); } }); setTimeout(() => d.el.querySelector("#grAskN").select(), 0); }
 function askText(title, v, cb, ph) { const d = dlg(title, `<input class="gr-in" id="grAskT" value="${E(v || "")}" placeholder="${E(ph || "")}">`, { w: 380, onOk: (x) => { const s = x.querySelector("#grAskT").value.trim(); if (!s) return false; cb(s); } }); setTimeout(() => d.el.querySelector("#grAskT").select(), 0); }
 

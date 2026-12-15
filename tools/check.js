@@ -603,6 +603,20 @@ try {
   eq("sans palier = comme avant (objectif)", (({ real, exit }) => [real, exit.kind])(P.posSim([bar(100.5, 99.5), bar(103.2, 101)], 0, 9, 1, 100, 103, 99, 2, [], false)), [6, "tp"]);
 } catch (e) { errors.push("posPlan : " + e.message); }
 
+// v1.167.0 : Kagi (épaisseur yang / yin) et point et figure (cases, retournement de 3 cases), sur les clôtures
+try {
+  const X = new Function("const atrLast = () => 0;\n" + grab("chartXf") + "; return { kagi, pnf };")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const mk = (cl) => cl.map((c, i) => [1000 + i * 60, c, c, c, c, 1]), T = (i) => 1000 + i * 60;
+  eq("pnf : X, retournement de 3 cases, X", X.pnf(mk([100.3, 101.2, 103.5, 102, 100.4, 99.9, 98, 100.9, 101]), 1, 3, 0.25), [[T(1), 101, 103, 101, 103, 5, 1, 1], [T(5), 102, 102, 98, 98, 3, -1, 1], [T(8), 99, 101, 99, 101, 1, 1, 1]]);
+  eq("pnf : pas de retournement à 2 cases", X.pnf(mk([100, 101, 104, 102.1, 101.9, 104.5]), 1, 3, 0.25).length, 1);
+  eq("pnf : départ en O", X.pnf(mk([100.6, 99.4, 97.2]), 1, 3, 0.25), [[T(1), 100, 100, 98, 98, 3, -1, 1]]);
+  eq("pnf : case de 2,5 points (8 points de baisse = 3 cases)", X.pnf(mk([26600, 26605.25, 26597]), 2.5, 3, 0.25), [[T(1), 26602.5, 26605, 26602.5, 26605, 2, 1, 2.5], [T(2), 26602.5, 26602.5, 26597.5, 26597.5, 1, -1, 2.5]]);
+  eq("pnf : 7 points de baisse = pas de retournement", X.pnf(mk([26600, 26605.25, 26598.1]), 2.5, 3, 0.25).length, 1);
+  eq("kagi : yin puis yang au-dessus de l'épaule", X.kagi(mk([100, 99, 98, 100.5, 101, 99, 102]), 2, 0.25), [[T(1), 100, 100, 98, 98, 3, NaN, 0, 0], [T(3), 98, 101, 98, 101, 2, NaN, 0, 0], [T(5), 101, 101, 99, 99, 1, NaN, 0, 0], [T(6), 99, 102, 99, 102, 1, 101, 0, 1]]);
+  eq("kagi : yang puis yin sous la taille", X.kagi(mk([100, 101, 103, 101.5, 100.5, 99, 102, 104, 101, 98]), 2, 0.25), [[T(1), 100, 103, 100, 103, 4, NaN, 1, 1], [T(4), 103, 103, 99, 99, 2, NaN, 1, 1], [T(6), 99, 104, 99, 104, 2, NaN, 1, 1], [T(8), 104, 104, 98, 98, 2, 99, 1, 0]]);
+  eq("kagi : rien sans mouvement", X.kagi(mk([100, 100, 100]), 2, 0.25), []);
+} catch (e) { errors.push("kagi / pnf : " + e.message); }
+
 // Checklist › Avant la session (sessCalc, extrait d'index.html) : heure de NY, news × killzones, avis, heures de fin du verrou, historique
 try {
   const C = new Function(grab("sessCalc") + "; return sessCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`sessCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };

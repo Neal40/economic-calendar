@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.167.0] - 2026-12-15
+
+### Ajouté
+- Graphique › type de graphique : **Bougies de volume** (largeur selon le volume), **Barres HLC**, **Profil de volume de séance** (un profil par séance avec POC et zone de valeur), **Kagi** et **Point et figure**, comme sur TopstepX.
+
+### Changé
+- Le menu des types de graphique est rangé en groupes séparés comme celui de TopstepX ; en bas, seulement les réglages du type affiché (brique Renko, retournement Kagi, case du point et figure, lignes du profil…).
+
 ## [1.166.0] - 2026-12-15
 
 ### Ajouté
