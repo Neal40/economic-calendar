@@ -1,13 +1,14 @@
 {
   "name": "economic-calendar",
   "productName": "Inner Circle Trader",
-  "version": "1.181.0",
+  "version": "1.181.1",
   "description": "Terminal ICT",
   "author": "Neal_ICT",
   "main": "main.js",
   "scripts": {
     "prepare-app": "node prepare.js ../index.html",
     "dist": "npm run prepare-app && electron-builder --win portable --x64",
+    "dist:ci": "npm run prepare-app && electron-builder --win portable nsis --x64",
     "ict": "npm run prepare-app && electron-builder --win portable --x64 --config.compression=store && node -e \"require('fs').copyFileSync('dist/Inner Circle Trader.exe', require('path').join(require('os').homedir(), 'Desktop', 'Inner Circle Trader', 'Inner Circle Trader.exe')); console.log('-> Bureau/Inner Circle Trader/Inner Circle Trader.exe')\"",
     "dist:mac": "npm run prepare-app && electron-builder --mac dmg zip --universal"
   },
@@ -35,6 +36,18 @@
     "portable": {
       "artifactName": "Inner Circle Trader.exe",
       "unpackDirName": "InnerCircleTrader"
+    },
+    "nsis": {
+      "artifactName": "Inner Circle Trader Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Inner Circle Trader",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
     },
     "directories": {
       "output": "dist"

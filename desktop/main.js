@@ -629,8 +629,10 @@ function updInstallWin(upd) { // script cmd détaché : attend la fermeture, rem
   require("child_process").spawn("cmd.exe", ["/c", bat], { detached: true, stdio: "ignore", windowsHide: true }).unref();
   updQuit(); return true;
 }
+// v1.181.1 : l'app installée avec « Inner Circle Trader Setup.exe » n'a pas de PORTABLE_EXECUTABLE_FILE : jamais de remplacement de son exe par l'exe portable
+const updInstalled = () => process.platform === "win32" && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE;
 function updWatch() {
-  if (process.platform !== "win32" || !app.isPackaged) return;
+  if (process.platform !== "win32" || !app.isPackaged || updInstalled()) return;
   const exe = updExe(), dir = path.dirname(exe);
   // lancée depuis le fichier de mise à jour lui-même : ne jamais s'auto-« installer » (boucle de relance infinie)
   if (/\.update\.exe$/i.test(exe)) return;
@@ -652,7 +654,7 @@ const BUILD = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirna
 const updCurrent = () => ({ version: app.getVersion(), run: Math.max(0, Math.floor(+BUILD.run) || 0) });
 function updCanInstall() {
   if (!app.isPackaged) return { ok: false, reason: "dev" };
-  if (process.platform === "win32") return /\.update\.exe$/i.test(updExe()) ? { ok: false, reason: "updexe" } : { ok: true };
+  if (process.platform === "win32") return updInstalled() ? { ok: false, reason: "installed" } : /\.update\.exe$/i.test(updExe()) ? { ok: false, reason: "updexe" } : { ok: true };
   if (process.platform === "darwin") {
     const b = updater.macBundle(process.execPath); if (!b) return { ok: false, reason: "bundle" };
     try { fs.accessSync(path.dirname(b), fs.constants.W_OK); return { ok: true }; } catch (e) { return { ok: false, reason: "perm" }; }

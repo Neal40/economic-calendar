@@ -13,7 +13,9 @@
 
 1. Télécharge `Inner.Circle.Trader.exe` dans la dernière release.
 2. Crée sur le Bureau un dossier **`Inner Circle Trader`**, mets-y le fichier et renomme-le **`Inner Circle Trader.exe`**.
-3. Lance-le. Il n'y a rien à installer : l'app est portable.
+3. Lance-le. Il n'y a rien à installer : l'app est portable. Les mises à jour se font depuis l'app (Paramètres › Profil › Application).
+
+**Version installée (au choix)** : `Inner.Circle.Trader.Setup.exe`, dans la même release, est la même version en installeur. Il s'installe dans un dossier fixe que tu choisis (par exemple sur un autre disque que C:), avec un raccourci dans le menu Démarrer et sur le Bureau, et l'app ne décompresse plus rien dans `%TEMP%` au lancement. Pour la mettre à jour, télécharge le nouveau Setup.exe et lance-le : le bouton « Mettre à jour maintenant » ne sert qu'à l'exe portable, et la version installée t'envoie vers GitHub. Tes réglages et tes données sont les mêmes dans les deux versions, et la désinstallation les garde.
 
 Le dossier `Bureau\Inner Circle Trader` reçoit aussi tes bougies enregistrées, tes sauvegardes, tes tableaux Excalidraw et le fichier de tes comptes prop firms (voir [Données et sécurité](10-donnees-et-securite.md)).
 

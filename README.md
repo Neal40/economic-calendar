@@ -38,7 +38,7 @@ Application de trading personnelle pour les futures **NQ / ES** et le trading en
 
 | Plateforme | Fichier |
 |---|---|
-| Windows | [`Inner.Circle.Trader.exe`](https://github.com/Neal40/economic-calendar/releases/latest), à renommer `Inner Circle Trader.exe` et à mettre dans `Bureau\Inner Circle Trader` (portable, rien à installer) |
+| Windows | [`Inner.Circle.Trader.exe`](https://github.com/Neal40/economic-calendar/releases/latest), à renommer `Inner Circle Trader.exe` et à mettre dans `Bureau\Inner Circle Trader` (portable, rien à installer) ; ou `Inner.Circle.Trader.Setup.exe` (même version, en installeur) |
 | Mac (Apple Silicon et Intel) | release `latest-mac` : le `.dmg` |
 | Android | release `latest-android` : `Inner-Circle-Trader-android.apk` |
 | Web | [neal40.github.io/economic-calendar](https://neal40.github.io/economic-calendar/) |

@@ -6607,6 +6607,7 @@ function propSim(days, R, o) {
     perm: "Impossible de remplacer l'app dans ce dossier : place « Inner Circle Trader » dans le dossier Applications, puis réessaie.",
     bundle: "App introuvable sur le disque : télécharge la mise à jour depuis GitHub.",
     updexe: "Lance « Inner Circle Trader.exe » (pas le fichier .update.exe) pour mettre à jour.",
+    installed: "Version installée : télécharge le nouvel « Inner Circle Trader Setup.exe » sur GitHub et lance-le, il remplace l'ancienne version. Tes données sont gardées.",
     copier: "Arrête le Trade copier (mode réel) avant de mettre à jour.",
     "copier-wait": "Mise à jour téléchargée : elle s'installera toute seule dès que le Trade copier (mode réel) sera arrêté.",
     uptodate: "Tu as déjà la dernière version.",
@@ -6718,7 +6719,7 @@ function propSim(days, R, o) {
     const hint = avail() && !ST.phase ? (can && can.ok ? "L'app se ferme, installe la nouvelle version et se relance toute seule. Tes données sont gardées." : can ? reasonText(can.reason) : "") : "";
     const lu = ST.info && ST.info.lastUpd, luTxt = lu && !lu.ok ? `<p class="hintd apv-msg err">Dernière mise à jour (${esc(lu.at)}) bloquée : ${lu.step === "ancienne-app" ? "macOS a refusé de remplacer l'app. Ouvre Réglages Système › Confidentialité et sécurité › Gestion des apps, autorise Inner Circle Trader, puis relance la mise à jour." : "la nouvelle version n'a pas pu être copiée, l'ancienne a été gardée."} <span style="opacity:.6">(${esc(lu.detail || "")})</span></p>` : "";
     b.innerHTML = head() + status() + luTxt + news() + curNews() + actions() + (ST.msg ? `<p class="hintd apv-msg ${ST.msgKind}">${esc(ST.msg)}</p>` : "") + (hint ? `<p class="hintd">${esc(hint)}</p>` : "")
-      + (D.platform === "win32" && !ST.phase ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "") + gpuBox() + docLink();
+      + (D.platform === "win32" && !ST.phase && !(can && can.reason === "installed") ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "") + gpuBox() + docLink();
     b.onclick = async (e) => { const lf = e.target.closest("[data-litefx]"); if (lf) { try { localStorage.setItem("econcal-litefx", lf.dataset.litefx); } catch (er) { /* */ } if (window.liteFxApply) window.liteFxApply(); render(); return; }
       const t = e.target.closest("[data-gpu]"); if (!t || !D.gpuSet) return; const off = t.dataset.gpu === "off"; const r = await D.gpuSet(off); if (r && r.ok) { ST.gpu = Object.assign({}, ST.gpu, { off }); render(); } if (t.dataset.restart && D.appRelaunch) D.appRelaunch(); };
     if (!ST.gpu && D.gpuGet) { ST.gpu = { off: false, active: false }; D.gpuGet().then((g) => { ST.gpu = g || ST.gpu; render(); }).catch(() => {}); }

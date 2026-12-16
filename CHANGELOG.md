@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.181.1] - 2026-12-16
+
+### Ajouté
+- GitHub : l'installeur **Inner Circle Trader Setup.exe** est refait à chaque version, comme l'exe portable (il datait de la v1.2). Il s'installe dans le dossier de ton choix, avec des raccourcis dans le menu Démarrer et sur le Bureau. Ton exe portable et son bouton de mise à jour ne changent pas.
+- Version installée : le bouton de mise à jour ne remplace pas l'app. Il t'envoie vers GitHub pour lancer le nouvel installeur, qui remplace l'ancienne version sans toucher à tes données.
+
 ## [1.181.0] - 2026-12-16
 
 ### Ajouté
