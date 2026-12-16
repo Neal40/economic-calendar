@@ -17651,6 +17651,8 @@ Cell.prototype.ptAt = function (x, y, G, o = {}) {
   const tick = this.spec.tick || 0.01; if (!o.raw) p = Math.round(p / tick) * tick;
   return { t: G.tOfL(l), p: +p.toFixed(8) };
 };
+/** v1.176.1 : prix d'une poignée tenue (point d'ancrage, coin, entrée / objectif / stop) : celui du point du dessin à sa hauteur, sinon le prix de sa hauteur */
+Cell.prototype.hPrice = function (d, hh, G) { if (!hh || !fin(hh.y)) return null; for (const q of d.p) if (q && fin(q.p) && Math.abs(G.y(q.p) - hh.y) < 0.5) return q.p; const pr = G.p(hh.y); return fin(pr) ? pr : null; };
 Cell.prototype.hit = function (x, y) {
   const G = this.geo(), list = drawsOf(this.st.sym), sd = selD();
   if (sd && list.includes(sd) && this.visibleD(sd)) { const def = toolDef(sd.tool), P = this.pts(sd, G), hs = def && def.handles ? def.handles(P, sd) : P.map((q, i) => ({ x: q[0], y: q[1], i })); for (const h of hs) if (Math.hypot(h.x - x, h.y - y) <= 7) return { d: sd, h }; }
@@ -17751,7 +17753,7 @@ Cell.prototype.capture = function () { // suivre la souris hors du graphique pen
   const mv = (e) => this.drag(e), up = (e) => { removeEventListener("pointermove", mv, true); removeEventListener("pointerup", up, true); this.up(e); };
   addEventListener("pointermove", mv, true); addEventListener("pointerup", up, true);
 };
-Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0 && g0.cell === this) g0.lastPtr = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey }; } // v1.121.1 : rejoué par dragNudge (glisser en cours seulement)
+Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0 && g0.cell === this) { if (g0.keepP != null) { if (g0.kbX == null) { g0.kbX = e.clientX; g0.kbY = e.clientY; } else if (Math.abs(e.clientX - g0.kbX) > 3 || Math.abs(e.clientY - g0.kbY) > 3) g0.keepP = null; } /* v1.176.1 */ g0.lastPtr = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey }; } } // v1.121.1 : rejoué par dragNudge (glisser en cours seulement)
   KEYMOD.ctrl = e.ctrlKey || e.metaKey; const G = this.geo(); let { x, y } = this.evPos(e);
   { const gk = DS.drag || DS.creating; if (gk && gk.cell === this) { if (gk.kOff) x = G.lx(G.lOfX(x) + gk.kOff); if (gk.pOff) y = G.y(G.p(y) + gk.pOff); } } // v1.121.2 : décalage au clavier du point tenu (dragNudge)
   if (DS.zoom && DS.zoom.cell === this) { DS.zoom.x1 = x; DS.zoom.y1 = y; this.zoomBox(); return; }
@@ -17759,14 +17761,16 @@ Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0
   if (DS.measure && DS.measure.cell === this && !DS.measure.done) { DS.measure.d.p[1] = this.ptAt(x, y, G, { mag: measMag() }); if (Math.hypot(x - DS.measure.x0, y - DS.measure.y0) > 4) DS.measure.dragged = true; this.redraw(); return; }
   const c = DS.creating; if (c && c.cell === this) { const def = T[c.d.tool];
     if (def.np === -1) { const pt = this.ptAt(x, y, G, { free: true, mag: 0, raw: true }), lp = c.d.p[c.d.p.length - 1]; if (Math.abs(G.x(lp.t) - x) + Math.abs(G.y(lp.p) - y) > 2.5) { c.d.p.push(pt); this.redraw(); } return; }
-    c.d.p[c.k] = altFlat(c.d, c.k, this.ptAt(x, y, G), e); if (c.down && Math.hypot(x - c.x0, y - c.y0) > 5) c.dragged = true; this.redraw(); return; }
+    let cp = this.ptAt(x, y, G); if (c.keepP != null) cp = { t: cp.t, p: +(c.keepP + (c.pOff || 0) - (c.keepOff || 0)).toFixed(8) }; c.lastPt = cp; // v1.176.1 : flèches = prix gardé
+    c.d.p[c.k] = altFlat(c.d, c.k, cp, e); if (c.down && Math.hypot(x - c.x0, y - c.y0) > 5) c.dragged = true; this.redraw(); return; }
   const g = DS.drag; if (!g || g.cell !== this) return; if (!g.moved) { if (Math.hypot(x - g.x0, y - g.y0) < 3) return; snap(); g.moved = true; }
   const d = g.d, o = g.orig;
   if (g.h && g.h.k === "isz") { const P0 = this.pts(d, G)[0], ar = d.s.ar || 0, nw = Math.max(24, Math.round(x - P0[0])), nh = ar ? Math.max(16, Math.round(nw / ar)) : Math.max(16, Math.round(y - P0[1]));
     if (d.p.length > 1 && !d.s.fix) { if (d.anch && d.anch.length > 1) { const W = this.main.host.clientWidth || 1, H = this.main.host.clientHeight || 1; d.anch[1] = [(P0[0] + nw) / W, (P0[1] + nh) / H]; } else d.p[1] = this.ptAt(P0[0] + nw, P0[1] + nh, G, { mag: 0, free: true, raw: true }); }
     else { d.s.pw = nw; d.s.ph = nh; } }
   else if (g.oa && d.anch) { const w = this.main.host.clientWidth || 1, hh = this.main.host.clientHeight || 1; d.anch = g.oa.map((a) => [a[0] + (x - g.x0) / w, a[1] + (y - g.y0) / hh]); }
-  else if (g.h) { const k = g.h.k, i = g.h.i, pt = this.ptAt(x, y, G); // v1.176.0 : comme TradingView (testé) : le point suit la souris ; aimant = O / H / L / C de la bougie sous la souris
+  else if (g.h) { const k = g.h.k, i = g.h.i; let pt = this.ptAt(x, y, G); // v1.176.0 : comme TradingView (testé) : le point suit la souris ; aimant = O / H / L / C de la bougie sous la souris
+    if (g.keepP != null) pt = { t: pt.t, p: +(g.keepP + (g.pOff || 0) - (g.keepOff || 0)).toFixed(8) }; g.lastPt = pt; // v1.176.1 : point tenu + flèches = son prix gardé (dragNudge)
     if (k === "c10") { d.p[1].t = pt.t; d.p[0].p = pt.p; } else if (k === "c01") { d.p[0].t = pt.t; d.p[1].p = pt.p; }
     else if (k === "e0") d.p[0].p = pt.p; else if (k === "e1") d.p[1].p = pt.p; else if (k === "l0") d.p[0].t = pt.t; else if (k === "l1") d.p[1].t = pt.t;
     else if (k === "tp") d.p[1].p = pt.p; else if (k === "sl") d.p[2].p = pt.p; else if (k === "w") { d.p[1].t = pt.t; d.p[2].t = pt.t; }
@@ -19922,6 +19926,9 @@ const viewOn = () => { const v = document.getElementById("v-graphique"); return 
     (v1.121.1 faisait défiler le graphique : le début du dessin bougeait à l'écran.) */
 function dragNudge(e) { const g = DS.drag || DS.creating, c = g && g.cell; if (!c || c.dead) return false; e.preventDefault(); e.stopPropagation();
   const m = e.shiftKey ? 10 : 1, tick = (c.spec && c.spec.tick) || 0.01;
+  /* v1.176.1 : point tenu (poignée ou point en cours de tracé) + flèches = il garde son prix, celui où l'aimant l'a posé (le haut de la mèche reste le haut de la mèche) :
+     ← → changent seulement la bougie, ↑ ↓ le décalent d'un tick ; dès que la souris bouge (plus de 3 px), l'aimant reprend la main, comme sur TradingView */
+  if ((g === DS.creating || g.h) && g.keepP == null) { const pr = g.lastPt ? g.lastPt.p : g === DS.creating ? (g.d.p[g.k] || {}).p : c.hPrice(g.d, g.h, c.geo()); if (fin(pr)) { g.keepP = pr; g.keepOff = g.pOff || 0; g.kbX = null; } }
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") g.kOff = (g.kOff || 0) + (e.key === "ArrowLeft" ? -m : m); else g.pOff = +((g.pOff || 0) + (e.key === "ArrowUp" ? m : -m) * tick).toFixed(8);
   let pe = g.lastPtr; if (!pe && fin(g.x0) && fin(g.y0)) { const b = c.main.host.getBoundingClientRect(); pe = { clientX: b.left + g.x0, clientY: b.top + g.y0, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false }; } // souris pas encore bougée : point de départ
   if (DS.drag && !DS.drag.moved) { snap(); DS.drag.moved = true; } if (pe) c.drag(pe); return true; }

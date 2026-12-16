@@ -128,6 +128,7 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
   - **Aimant fort** : toujours. **Aimant faible** : quand la souris est à moins de 50 px d'une de ces valeurs (avant 20 px), sinon le point reste sous la souris. **Intensité personnalisée** (en %) : 100 % = toujours, sinon 1,2 px par %.
   - **Déplacer un dessin entier** (attrapé par une ligne ou un niveau) : il suit la souris, sans aimant, comme sur TradingView. Si ta main monte ou descend, le niveau bouge avec elle. Ça remplace les règles des v1.170.0 et v1.170.1, où un dessin glissé sur le côté gardait son niveau.
   - **Pas de bougie sous la souris** (à droite de la dernière bougie, dans la zone future) : pas d'aimant, même fort.
+  - **Point tenu au clic + flèches du clavier** (v1.176.1) : le point garde le prix où l'aimant l'a posé. Exemple : le 0 % d'un Fibonacci sur le haut d'une mèche, tu le tiens et tu appuies sur → pour l'étendre à droite : il avance d'une bougie à chaque appui et reste sur le haut de la mèche. ↑ ↓ le décalent d'un tick, Maj = ×10. Dès que la souris bouge (plus de 3 px), l'aimant reprend la main. Marche aussi pendant le tracé, clic tenu.
   - **Ctrl** (Cmd sur Mac) maintenu pendant le geste : coupe l'aimant s'il est actif, ou met l'aimant fort s'il est coupé.
   - Le **bouton aimant** et **Alt+M** rallument le dernier mode choisi (faible, fort ou personnalisé), plus toujours l'aimant faible.
   - Le **Backtesteur** suit les mêmes règles (aimant faible à 50 px, dessin entier déplacé sans aimant).

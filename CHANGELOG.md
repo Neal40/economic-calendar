@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.176.1] - 2026-12-16
+
+### Corrigé
+- Graphique, **point tenu au clic + flèches du clavier** : le point garde le prix où l'aimant l'a posé. Le 0 % d'un Fibonacci sur le haut d'une mèche reste sur le haut de la mèche quand tu l'étends à droite avec →. Depuis la v1.176.0, chaque appui le reposait sur l'O / H / L / C de la nouvelle bougie. ↑ ↓ décalent d'un tick ; dès que la souris bouge, l'aimant reprend la main.
+
 ## [1.176.0] - 2026-12-16
 
 ### Modifié
