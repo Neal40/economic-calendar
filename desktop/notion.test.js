@@ -33,3 +33,24 @@ test("access : page partagée / pas partagée / lecture décochée / id invalide
   const bad = async () => ({ ok: false, status: 401, json: async () => ({ message: "API token is invalid." }) });
   await assert.rejects(access("t", bad, [{ id: OK }]), (e) => e.status === 401);
 });
+
+test("v1.173.0 : appendBlocks : bloc dépliant avec texte en gras devant, plusieurs lignes et capture téléversée dedans", async () => {
+  const { appendBlocks } = require("./notion"), calls = [];
+  const fetchFn = async (url, o) => { calls.push({ url, method: o.method, body: o.body });
+    if (url.endsWith("/file_uploads")) return { ok: true, status: 200, json: async () => ({ id: "fu1" }) };
+    if (url.endsWith("/file_uploads/fu1/send")) return { ok: true, status: 200, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ results: [{ id: "tg1" }] }) }; };
+  const png = "data:image/png;base64," + Buffer.from("png").toString("base64");
+  const r = await appendBlocks("tok", fetchFn, "page1", [{ type: "toggle", bold: true, text: "📅 Mercredi 16 décembre · DOL REQH sur NQ", children: [{ type: "text", label: "Pourquoi", text: "ligne 1\nligne 2" }, { type: "image", data: png }] }]);
+  assert.deepStrictEqual(r, { ids: ["tg1"] });
+  const last = calls[calls.length - 1], body = JSON.parse(last.body), tg = body.children[0];
+  assert.ok(last.url.endsWith("/blocks/page1/children") && last.method === "PATCH");
+  assert.strictEqual(tg.type, "toggle"); assert.strictEqual(tg.toggle.rich_text[0].text.content, "📅 Mercredi 16 décembre · DOL REQH sur NQ"); assert.ok(tg.toggle.rich_text[0].annotations.bold);
+  const K = tg.toggle.children; assert.strictEqual(K.length, 3);
+  assert.deepStrictEqual(K[0].paragraph.rich_text.map((x) => [x.text.content, !!(x.annotations && x.annotations.bold)]), [["Pourquoi : ", true], ["ligne 1", false]]);
+  assert.deepStrictEqual(K[1].paragraph.rich_text.map((x) => x.text.content), ["ligne 2"]);
+  assert.deepStrictEqual(K[2].image.file_upload, { id: "fu1" });
+  // un 2e niveau de bloc dépliant n'est pas envoyé comme tel (Notion : 2 niveaux par demande)
+  calls.length = 0; await appendBlocks("tok", fetchFn, "page1", [{ type: "toggle", text: "a", children: [{ type: "toggle", text: "b", children: [] }] }]);
+  assert.strictEqual(JSON.parse(calls[0].body).children[0].toggle.children[0].type, "paragraph");
+});

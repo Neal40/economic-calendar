@@ -163,11 +163,17 @@ async function uploadImage(token, fetchFn, dataUrl, name) {
 /** items: [{type:"text", text}] or [{type:"image", data: dataURL, name}] → appended as children of parentId (a page or a toggle). */
 async function appendBlocks(token, fetchFn, parentId, items) {
   const { call } = client(token, fetchFn);
-  const children = [];
-  for (const it of items || []) {
-    if (it.type === "image") { const id = await uploadImage(token, fetchFn, it.data, it.name); children.push({ object: "block", type: "image", image: { type: "file_upload", file_upload: { id }, caption: it.caption ? [{ type: "text", text: { content: String(it.caption).slice(0, 2000) } }] : [] } }); }
-    else for (const line of String(it.text || "").split(/\n/)) children.push({ object: "block", type: "paragraph", paragraph: { rich_text: line ? [{ type: "text", text: { content: line.slice(0, 2000) } }] : [] } });
-  }
+  const T = (t, bold) => ({ type: "text", text: { content: String(t).slice(0, 1900) }, ...(bold ? { annotations: { bold: true } } : {}) });
+  // v1.173.0 : { type: "toggle", text, children } (bloc dépliant, un niveau), { type: "divider" }, texte avec { label } en gras devant la 1re ligne
+  const build = async (list, depth) => { const out = [];
+    for (const it of list || []) {
+      if (it.type === "image") { const id = await uploadImage(token, fetchFn, it.data, it.name); out.push({ object: "block", type: "image", image: { type: "file_upload", file_upload: { id }, caption: it.caption ? [{ type: "text", text: { content: String(it.caption).slice(0, 2000) } }] : [] } }); }
+      else if (it.type === "toggle" && depth < 1) out.push({ object: "block", type: "toggle", toggle: { rich_text: [T(it.text || "", it.bold)], children: await build(it.children, depth + 1) } });
+      else if (it.type === "divider") out.push({ object: "block", type: "divider", divider: {} });
+      else String(it.text || "").split(/\n/).forEach((line, i) => { const rt = i === 0 && it.label ? [T(it.label + " : ", true)] : []; if (line) rt.push(T(line)); out.push({ object: "block", type: "paragraph", paragraph: { rich_text: rt } }); });
+    }
+    return out; };
+  const children = await build(items, 0);
   if (!children.length) return { ids: [] };
   const r = await call(`/blocks/${parentId}/children`, "PATCH", { children });
   return { ids: (r.results || []).slice(-children.length).map((b) => b.id) };

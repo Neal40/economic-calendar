@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.173.0] - 2026-12-16
+
+### Ajouté
+- Checklist › Avant la session, **ton biais** : le « Pourquoi » s'écrit sur plusieurs lignes, avec tes **captures** (Ctrl+V, glisser-déposer ou « + Image », 12 au plus). Un clic sur une capture l'agrandit.
+- **Ta cible** : **REQH** et **REQL** dans les cibles (et « REQH / REQL » dans les niveaux tracés), et le choix **NQ** ou **ES** pour la cible. Le résumé affiche par exemple « REQH sur NQ ».
+- **What to focus on ?** : à la fin du check-in, ton analyse part dans ta page Notion « What to focus on ? ». Elle y forme un bloc dépliant daté : biais, pourquoi, cible et actif, IRL, niveaux, killzone, avis et captures. Tu peux ainsi suivre tes attentes jour après jour, aussi dans Review. Si tu modifies tes réponses, le bloc est remplacé. Tu peux couper l'envoi dans les réglages du check-in.
+
 ## [1.172.0] - 2026-12-16
 
 ### Ajouté

@@ -2479,6 +2479,17 @@ body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!im
 #v-checklist .ses-card input[hidden]{display:none}
 .ses-row{display:flex;gap:8px;flex-wrap:wrap}.ses-row>*{flex:1 1 160px}
 .ses-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* v1.173.0 : captures du « Pourquoi », actif de la cible (NQ / ES), capture agrandie */
+.ses-imgs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-radius:var(--r-sm)}.ses-imgs.drop{outline:2px dashed var(--ck-sel);outline-offset:4px}
+.ses-imgs figure{position:relative;margin:0;width:104px;height:68px;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--ck-line);background:var(--ck-field)}.ses-imgs figure.gone{display:none}
+.ses-imgs figure img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+#v-checklist .ses-imgs figure button{position:absolute;top:4px;right:4px;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font:600 14px/22px Inter,system-ui,sans-serif;cursor:pointer}
+#v-checklist .ses-imgadd{height:68px;min-width:104px;min-height:0;padding:0 12px;border:1px dashed var(--ck-line);border-radius:var(--r-sm);background:none;color:var(--ck-mute);display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+#v-checklist .ses-imgadd b{font-size:18px;font-weight:500}
+.ses-sum .ses-imgs figure{width:132px;height:86px}
+.ses-on{display:flex;align-items:center;gap:12px;margin-top:10px}.ses-on[hidden]{display:none}.ses-on .ses-l{white-space:nowrap}.ses-on .ck-seg{margin-top:0;flex:0 1 220px;min-width:180px}
+.ses-lb{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.ses-lb img{max-width:94vw;max-height:92vh;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.5)}
+.ses-warn{color:var(--ck-stop)}.ses-mute{color:var(--ck-mute)}
 #v-checklist .ses-chip{min-height:40px;padding:6px 14px;border-radius:var(--r-pill);font:500 15px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px}
 #v-checklist .ses-kz{flex-direction:column;align-items:flex-start;gap:0;border-radius:var(--r-md);padding:6px 12px;line-height:1.25;min-height:48px}
 .ses-kz b{font-weight:600;display:inline-flex;align-items:center;gap:6px}.ses-kz small{font-size:12px;opacity:.75}
@@ -21757,15 +21768,75 @@ const sessCalc = (() => {
   const setLock = (L) => { try { if (L) localStorage.setItem(LKEY, JSON.stringify(L)); else localStorage.removeItem(LKEY); } catch (e) { /* */ } try { if (window.grLockRefresh) window.grLockRefresh(); } catch (e) { /* */ } };
   const U = { tab: null, view: "main", pick: false, pmsg: "", end: 0, et: 0, draft: null, msg: "", day: "", locked: false };
   const today = () => C.ny(Date.now()).ymd, rec = () => SS.days[today()] || null;
+  /** v1.173.0 : cible du jour avec son actif (« REQH sur NQ ») */
+  const dolOf = (l) => { l = l || {}; const d = l.dol === "Autre" ? String(l.dolTxt || "").trim() : l.dol; return d ? d + (l.dolOn ? " sur " + l.dolOn : "") : ""; };
+  /* v1.173.0 : captures du « Pourquoi » (collées avec Ctrl+V, glissées ou choisies) : IndexedDB « ict-checklist », magasin « img » (clé ck-…, data URL réduite à 1 600 px),
+     clés dans r.bias.imgs (12 au plus) */
+  const CKDB = (() => { let p = null; const open = () => p || (p = new Promise((ok, ko) => { try { const q = indexedDB.open("ict-checklist", 1); q.onupgradeneeded = () => q.result.createObjectStore("img"); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); } catch (e) { ko(e); } }));
+    const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, ko) => { const t = db.transaction("img", mode), q = fn(t.objectStore("img")); t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error); }); };
+    return { get: (k) => tx("readonly", (o) => o.get(k)), set: (k, v) => tx("readwrite", (o) => o.put(v, k)), del: (k) => tx("readwrite", (o) => o.delete(k)) }; })();
+  const CKIMC = new Map();
+  const imgData = async (k) => { if (CKIMC.has(k)) return CKIMC.get(k); const u = await CKDB.get(k).catch(() => null); if (u) CKIMC.set(k, u); return u || null; };
+  async function imgShrink(file) {
+    const url = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ko(fr.error); fr.readAsDataURL(file); });
+    const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("image illisible")); i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); return /png/i.test(file.type) ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", 0.9);
+  }
+  async function imgAddFiles(files) {
+    const r = rec(); if (!r || r.fin) return; const b = r.bias || (r.bias = {}), L = b.imgs || (b.imgs = []); let n = 0;
+    for (const f of files || []) { if (!f || !/^image\//.test(f.type) || L.length >= 12) continue;
+      try { const u = await imgShrink(f), k = "ck-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); await CKDB.set(k, u); CKIMC.set(k, u); L.push(k); n++; } catch (e) { /* image illisible */ } }
+    if (n) { ssave(); sRender(); }
+  }
+  const imgsHTML = (keys, edit) => ((keys || []).length || edit ? `<div class="ses-imgs"${edit ? " data-imgzone" : ""}>${(keys || []).map((k) => `<figure data-ik="${esc(k)}"><img alt="Capture" data-act="imgview" data-v="${esc(k)}">${edit ? `<button type="button" data-act="imgdel" data-v="${esc(k)}" aria-label="Retirer cette capture">×</button>` : ""}</figure>`).join("")}${edit ? `<button type="button" class="ses-imgadd" data-act="imgadd"><b aria-hidden="true">+</b><span>Image</span></button><input type="file" accept="image/*" multiple hidden data-imgfile>` : ""}</div>` : "");
+  function imgsFill(root) { if (!root) return; root.querySelectorAll("[data-ik] img").forEach((im) => { if (im.getAttribute("src")) return; const k = im.dataset.v; imgData(k).then((u) => { if (u) im.src = u; else { const f = im.closest("figure"); if (f) f.classList.add("gone"); } }); }); }
+  function imgLight(k) { imgData(k).then((u) => { if (!u) return; const o = document.createElement("div"); o.className = "ses-lb"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Capture");
+    o.innerHTML = `<img alt="Capture" src="${u}">`; const close = () => { o.remove(); removeEventListener("keydown", key, true); }, key = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    o.onclick = close; addEventListener("keydown", key, true); document.body.append(o); }); }
+  /* v1.173.0 : analyse du matin dans la page Notion « What to focus on ? » : un bloc dépliant daté (biais, pourquoi, cible et son actif, IRL, niveaux, killzone,
+     avis, captures), envoyé à la fin du check-in. Renvoyé après « Modifier mes réponses » : le nouveau bloc remplace l'ancien (supprimé une fois le nouveau
+     en place). App Windows / Mac avec Notion connecté ; réglage cfg.wtf (oui par défaut). */
+  const wtfPid = () => (window.reviewAPI && window.reviewAPI.ID && window.reviewAPI.ID.wtf) || null;
+  const wtfOn = () => SS.cfg.wtf !== false && !!(window.desktop && window.desktop.notionAppend) && !!wtfPid();
+  async function wtfItems(r, ymd) {
+    const b = r.bias || {}, l = r.liq || {}, p = r.plan || {}, dol = dolOf(l), kids = [];
+    const head = ["📅 " + dLong(ymd), b.w && "Weekly " + b.w.toLowerCase(), b.d && "Daily " + b.d.toLowerCase(), b.pd, dol && "DOL " + dol].filter(Boolean).join(" · ");
+    if (String(b.why || "").trim()) kids.push({ type: "text", label: "Pourquoi", text: String(b.why).trim() });
+    if (dol) kids.push({ type: "text", label: "DOL", text: dol + (l.dolPx ? " (" + l.dolPx + ")" : "") });
+    if ((l.irl || []).length) kids.push({ type: "text", label: "IRL", text: l.irl.join(", ") });
+    if ((l.lv || []).length) kids.push({ type: "text", label: "Niveaux", text: l.lv.join(", ") });
+    const kz = SS.cfg.kz.filter((z) => (p.kz || []).includes(z.id)); if (kz.length) kids.push({ type: "text", label: "Killzone", text: kz.map((z) => `${z.n} ${C.hm(z.a)}–${C.hm(z.b)}`).join(", ") });
+    if (r.lvl) kids.push({ type: "text", label: "Avis du check-in", text: WORD[r.lvl] || r.lvl });
+    for (const k of b.imgs || []) { const u = await imgData(k); if (u) kids.push({ type: "image", data: u, name: "" }); }
+    return [{ type: "toggle", text: head, bold: true, children: kids.length ? kids : [{ type: "text", text: "Rien de noté." }] }];
+  }
+  async function wtfSend(ymd) {
+    const r0 = SS.days[ymd]; if (!wtfOn() || !r0 || !r0.fin) return; const D = window.desktop, old = (r0.wtf && r0.wtf.ids) || [];
+    r0.wtf = Object.assign({}, r0.wtf, { busy: Date.now() }); delete r0.wtf.err; if (U.tab === "sess" && U.view === "main") sRender();
+    let res; try { res = await D.notionAppend(wtfPid(), await wtfItems(r0, ymd)); } catch (e) { res = { ok: false, reason: String((e && e.message) || e) }; }
+    const r = SS.days[ymd] || r0; // check-in recommencé entre-temps : son bloc d'avant reste à remplacer
+    if (res && res.ok) { for (const id of old) { try { await D.notionDeleteBlock(id); } catch (e) { /* déjà supprimé */ } } r.wtf = { at: Date.now(), ids: (res.data && res.data.ids) || [] }; }
+    else r.wtf = { ids: old, err: (res && res.reason) || "erreur" };
+    ssave(); if (U.tab === "sess" && U.view === "main") sRender();
+  }
+  const wtfWhy = (x) => (x === "token" ? "Notion n'est pas connecté (Review › ⚙ Notion)" : x === "access" ? (window.notionAccessMsg ? window.notionAccessMsg("« What to focus on ? »") : "la connexion Notion n'a pas accès à « What to focus on ? »") : x === "write" ? "la connexion Notion n'a pas le droit d'écrire dans cette page" : String(x));
+  function wtfLine(r) {
+    const w = r.wtf || {};
+    if (w.busy) return `<span class="ses-mute">Envoi dans « What to focus on ? »…</span>`;
+    if (w.err) return `<span class="ses-warn">Pas envoyé : ${esc(wtfWhy(w.err))}</span> <button type="button" class="ses-link" data-act="wtfsend">Réessayer</button>`;
+    if (w.at) return `Envoyé dans « What to focus on ? » ✓ <span class="ck-num">${new Date(w.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span> <button type="button" class="ses-link" data-act="wtfsend">Renvoyer</button>`;
+    return `<button type="button" class="ses-link" data-act="wtfsend">Envoyer dans « What to focus on ? »</button>`;
+  }
   const LV = { ready: "Prêt", cond: "Avec conditions", stop: "Pas aujourd'hui" }, WORD = { ready: "Prêt", cond: "Prêt, avec conditions", stop: "Pas aujourd'hui" };
   const HEAD = {
     ready: { doux: "Tout est en place. Attends ton setup dans ta killzone, rien de plus.", direct: "Prêt. Exécute ton plan, rien d'autre." },
     cond: { doux: "Tu peux y aller, en gardant ces points en tête :", direct: "Oui, mais seulement à ces conditions :" },
     stop: { doux: "Aujourd'hui, mieux vaut ne pas trader. Reviens demain avec la tête reposée.", direct: "Ferme le graphique, on reprend demain." }
   };
-  const DOLS = ["PDH", "PDL", "PWH", "PWL", "Asia high", "Asia low", "London high", "London low", "NWOG", "NDOG", "Midnight open", "Autre"];
+  const DOLS = ["PDH", "PDL", "PWH", "PWL", "Asia high", "Asia low", "London high", "London low", "NWOG", "NDOG", "Midnight open", "REQH", "REQL", "Autre"]; // v1.173.0 : REQH / REQL
   const IRLS = ["FVG", "IFVG", "OB", "BPR", "Breaker", "1st P.FVG", "Old high / low"];
-  const LVLS = ["NWOG / NDOG", "PDH / PDL", "Asia high / low", "London high / low", "Midnight open", "EQH / EQL"];
+  const LVLS = ["NWOG / NDOG", "PDH / PDL", "Asia high / low", "London high / low", "Midnight open", "EQH / EQL", "REQH / REQL"];
   const DAYST = { closed: ["stop", "Marché fermé"], early: ["warn", "Clôture anticipée à 13h00"], bank: ["mute", "Banques fermées, NYSE ouvert : peu de volume"], key: ["go", "Jour clé dans ton calendrier"], low: ["warn", "Faible probabilité dans ton calendrier"] };
   const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   const durMin = (x) => (x < 60 ? `${x} min` : `${Math.floor(x / 60)} h ${p2(x % 60)}`);
@@ -21800,7 +21871,7 @@ const sessCalc = (() => {
       bias: old ? clone(old.bias || {}) : {}, liq: old ? clone(old.liq || {}) : { irl: [], lv: [] },
       plan: op ? clone(op) : { kz: [], trades: SS.cfg.trades, size: SS.cfg.size || (pv && pv.plan && pv.plan.size) || "", risk: riskDef(), loss: "" } };
     r.plan.kz = (pp.kz || []).filter((id) => SS.cfg.kz.some((z) => z.id === id));
-    if (old && old.lock) r.lock = old.lock;
+    if (old && old.lock) r.lock = old.lock; if (old && old.wtf && (old.wtf.ids || []).length) r.wtf = { ids: old.wtf.ids.slice() }; // v1.173.0 : bloc Notion à remplacer
     SS.days[n.ymd] = r; U.view = "main"; U.pick = false;
     if (!steps(r).length) return finish();
     ssave(); sRender(true); tabsRender();
@@ -21809,7 +21880,7 @@ const sessCalc = (() => {
   function finish() {
     const r = rec(); if (!r) return; const v = C.verdict(r, SS.cfg, ctx());
     r.lvl = v.lvl; r.reasons = v.reasons; r.fin = Date.now(); r.step = 0; delete r.keep; if (r.plan) r.plan.kzDef = SS.cfg.kz.filter((z) => (r.plan.kz || []).includes(z.id)).map((z) => ({ n: z.n, a: z.a, b: z.b }));
-    prefillTrade(r); ssave(); U.pick = false; sRender(true); tabsRender();
+    prefillTrade(r); ssave(); U.pick = false; sRender(true); tabsRender(); wtfSend(today()); // v1.173.0
   }
   /** « Avant le trade » : biais daily et niveaux marqués repris du check-in (s'ils ne sont pas déjà remplis) */
   function prefillTrade(r) {
@@ -21884,14 +21955,16 @@ const sessCalc = (() => {
       <div class="ses-f"><span class="ses-l">Weekly</span>${seg("Biais weekly", "bias.w", b.w, ["Haussier", "Baissier", "Neutre"])}</div>
       <div class="ses-f"><span class="ses-l">Daily</span>${seg("Biais daily", "bias.d", b.d, ["Haussier", "Baissier", "Neutre"])}</div>
       <div class="ses-f"><span class="ses-l">Le prix est en</span>${seg("Zone du prix", "bias.pd", b.pd, ["Premium", "Discount", "Équilibre"], "sel")}</div>
-      <label class="ses-f"><span class="ses-l">Pourquoi, en une ligne (facultatif)</span><input type="text" data-in="bias.why" maxlength="140" value="${esc(b.why || "")}" placeholder="ex. FVG weekly rejeté, PDL pris"></label>
+      <label class="ses-f"><span class="ses-l">Pourquoi : ce que tu vois (facultatif)</span><textarea data-in="bias.why" rows="3" maxlength="1500" placeholder="ex. FVG weekly rejeté, PDL pris, SMT avec ES">${esc(b.why || "")}</textarea></label>
+      <div class="ses-f"><span class="ses-l">Captures (facultatif) : colle-les avec Ctrl+V, glisse-les ici ou choisis-les</span>${imgsHTML(b.imgs, true)}</div>
       <button type="button" class="ck-main ses-next" data-act="next">Suivant</button>`;
   }
   function liqHTML(r) {
     const l = r.liq || {};
     return `<p class="ses-kick">La liquidité</p><h2 class="ses-q" data-focus>Ta cible et ton entrée</h2>
       <div class="ses-f"><span class="ses-l">DOL visé (ERL)</span><div class="ses-chips" role="radiogroup" aria-label="DOL visé">${DOLS.map((x) => chip("dol", x, l.dol === x, "radio")).join("")}</div>
-        <div class="ses-row"><input type="text" data-in="liq.dolTxt" maxlength="60" placeholder="Ta cible" aria-label="Autre cible" value="${esc(l.dolTxt || "")}"${l.dol === "Autre" ? "" : " hidden"}><input type="text" inputmode="decimal" data-in="liq.dolPx" maxlength="16" placeholder="Prix de la cible (facultatif)" aria-label="Prix de la cible" value="${esc(l.dolPx || "")}"></div></div>
+        <div class="ses-row"><input type="text" data-in="liq.dolTxt" maxlength="60" placeholder="Ta cible" aria-label="Autre cible" value="${esc(l.dolTxt || "")}"${l.dol === "Autre" ? "" : " hidden"}><input type="text" inputmode="decimal" data-in="liq.dolPx" maxlength="16" placeholder="Prix de la cible (facultatif)" aria-label="Prix de la cible" value="${esc(l.dolPx || "")}"></div>
+        <div class="ses-on" data-dolon${l.dol ? "" : " hidden"}><span class="ses-l" data-dolonl>${esc(l.dol && l.dol !== "Autre" ? l.dol : "Ta cible")} sur</span>${seg("Actif de la cible", "liq.dolOn", l.dolOn, ["NQ", "ES"], "sel")}</div></div>
       <div class="ses-f"><span class="ses-l">IRL pour l'entrée</span><div class="ses-chips" role="group" aria-label="IRL pour l'entrée">${IRLS.map((x) => chip("irl", x, (l.irl || []).includes(x))).join("")}</div></div>
       <div class="ses-f"><span class="ses-l">Niveaux tracés sur ton graphique</span><div class="ses-chips" role="group" aria-label="Niveaux tracés">${LVLS.map((x) => chip("lv", x, (l.lv || []).includes(x))).join("")}</div></div>
       <button type="button" class="ck-main ses-next" data-act="next">Suivant</button>`;
@@ -21927,8 +22000,8 @@ const sessCalc = (() => {
     } else b = cur.k === "news" ? newsHTML() : cur.k === "bias" ? biasHTML(r) : cur.k === "liq" ? liqHTML(r) : planHTML(r);
     return `<div class="ses-card">${prog}${b}</div><div class="ses-foot"><button type="button" class="ses-link" data-act="restart">Recommencer</button></div>`;
   }
-  function sumHTML(r) {
-    const b = r.bias || {}, l = r.liq || {}, p = r.plan || {}, s = SS.cfg.steps, rows = [], dol = l.dol === "Autre" ? l.dolTxt : l.dol;
+  function sumHTML(r, full) {
+    const b = r.bias || {}, l = r.liq || {}, p = r.plan || {}, s = SS.cfg.steps, rows = [], dol = dolOf(l);
     if (s.bias !== false) rows.push(["Biais", esc([b.w && "Weekly " + b.w.toLowerCase(), b.d && "Daily " + b.d.toLowerCase(), b.pd && "en " + b.pd.toLowerCase()].filter(Boolean).join(", ") || "—"), b.why]);
     if (s.liq !== false) {
       rows.push(["DOL", dol ? esc(dol) + (l.dolPx ? ` <span class="ck-num">(${esc(l.dolPx)})</span>` : "") : "—"]);
@@ -21941,7 +22014,9 @@ const sessCalc = (() => {
       rows.push(["Plan", [`${tr} trade${tr > 1 ? "s" : ""} max`, sz != null ? `${esc(p.size)} contrat${sz > 1 ? "s" : ""} max` : "", rk != null ? `${usdTxt(rk)} par trade` : "", loss != null ? `${usdTxt(loss)} max sur la journée` : ""].filter(Boolean).join(", ")]);
     }
     if (s.news !== false) { const hi = newsToday().filter((e) => e.i === "high"); rows.push(["News", hi.length ? hi.map((e) => `${esc(e.n)} <span class="ck-num">${e.m >= 0 ? C.hm(e.m) : "journée"}</span>`).join(", ") : "aucune news rouge"]); }
-    return rows.length ? `<dl class="ses-sum">${rows.map(([k, v, why]) => `<dt>${k}</dt><dd>${v}${why ? `<small>${esc(why)}</small>` : ""}</dd>`).join("")}</dl>` : "";
+    if (s.bias !== false && (b.imgs || []).length) rows.push(["Captures", imgsHTML(b.imgs, false)]); // v1.173.0
+    if (full && wtfOn()) rows.push(["Notion", wtfLine(r)]);
+    return rows.length ? `<dl class="ses-sum">${rows.map(([k, v, why]) => `<dt>${k}</dt><dd>${v}${why ? `<small>${esc(why).replace(/\n/g, "<br>")}</small>` : ""}</dd>`).join("")}</dl>` : "";
   }
   function doneHTML(r) {
     const L = getLock(), lvl = LV[r.lvl] ? r.lvl : "ready", head = (HEAD[lvl] || {})[SS.cfg.tone] || "", rs = (r.reasons || []).filter((x) => x.sev !== "info"), inf = (r.reasons || []).filter((x) => x.sev === "info");
@@ -21950,13 +22025,13 @@ const sessCalc = (() => {
     if (lvl === "stop" && !r.keep) acts = (L ? `<button type="button" data-act="pick">Prolonger le verrou</button>` : `<button type="button" class="ck-main" data-act="lock" data-ms="${no}" data-why="stop">Verrouiller jusqu'à ${noTxt}</button><button type="button" data-act="pick">Choisir une autre heure</button>`) + (SS.cfg.keep ? `<button type="button" class="ses-link" data-act="keep">Je continue quand même</button>` : "");
     else acts = `<button type="button" class="ck-main" data-act="tab" data-v="trade">Passer à « Avant le trade »</button>` + (L ? `<button type="button" data-act="pick">Prolonger le verrou</button>` : `<button type="button" class="ses-two" data-act="lock" data-ms="${no}" data-why="trade"><b>J'ai pris mon trade du jour</b><small>Verrou jusqu'à ${noTxt}</small></button><button type="button" data-act="pick">Verrouiller jusqu'à…</button>`);
     return `<div class="ses-verdict ${lvl}"><div class="ses-vword">${WORD[lvl]}</div>${head ? `<p class="ses-vmsg">${esc(head)}</p>` : ""}${rs.length ? `<ul class="ses-reasons">${rs.map((x) => `<li class="${x.sev === "stop" ? "stop" : "cond"}">${esc(x.t)}</li>`).join("")}</ul>` : ""}${inf.length ? `<ul class="ses-reasons info">${inf.map((x) => `<li>${esc(x.t)}</li>`).join("")}</ul>` : ""}${r.keep ? `<p class="ses-kept">Tu as choisi de continuer quand même.</p>` : ""}</div>
-      ${sumHTML(r)}<div class="ses-acts">${acts}</div>${U.pick ? pickHTML() : ""}${histStrip()}
+      ${sumHTML(r, true)}<div class="ses-acts">${acts}</div>${U.pick ? pickHTML() : ""}${histStrip()}
       <div class="ses-foot"><button type="button" class="ses-link" data-act="edit">Modifier mes réponses</button>${footBtns()}</div>`;
   }
   function histHTML() {
     const ks = Object.keys(SS.days).filter((k) => SS.days[k] && SS.days[k].fin).sort().reverse().slice(0, 60);
     const li = ks.map((k) => {
-      const r = SS.days[k], b = r.bias || {}, l = r.liq || {}, p = r.plan || {}, dol = l.dol === "Autre" ? l.dolTxt : l.dol, kz = SS.cfg.kz.filter((z) => (p.kz || []).includes(z.id)).map((z) => z.n);
+      const r = SS.days[k], b = r.bias || {}, l = r.liq || {}, p = r.plan || {}, dol = dolOf(l), kz = SS.cfg.kz.filter((z) => (p.kz || []).includes(z.id)).map((z) => z.n);
       const bits = [b.w && "W " + b.w.toLowerCase(), b.d && "D " + b.d.toLowerCase(), dol && "DOL " + dol, kz.join(", ")].filter(Boolean).map(esc).join(" · ");
       return `<li><span class="ses-pill ${LV[r.lvl] ? r.lvl : ""}">${LV[r.lvl] || "—"}</span><div><b>${dShort(k)}</b><span>${bits || "—"}</span>${r.keep ? "<small>A continué malgré l'avis</small>" : ""}${SS.eves[k] && SS.eves[k].at ? "<small>Review du soir faite</small>" : ""}${r.lock ? `<small>Verrou jusqu'à ${esc(C.untilTxt(r.lock, C.nyMs(k, 0)))}</small>` : ""}</div></li>`;
     }).join("");
@@ -21979,7 +22054,8 @@ const sessCalc = (() => {
       <section><h3>Étapes</h3>${[["news", "Les news du jour"], ["bias", "Ton biais HTF"], ["liq", "La liquidité (DOL, IRL, niveaux)"], ["plan", "Ton plan (killzone, trades, taille, risque)"]].map(([k, t]) => `<label class="ses-ck"><input type="checkbox" data-st="${k}"${D.steps[k] !== false ? " checked" : ""}> ${t}</label>`).join("")}</section>
       <section><h3>Killzones</h3><p class="ses-hint">Heures de New York.</p>${D.kz.map(kzrow).join("")}<button type="button" data-sact="zadd">Ajouter une killzone</button></section>
       <section><h3>Plan par défaut</h3><div class="ses-grid"><label class="ses-f"><span class="ses-l">Trades max</span><input type="number" min="1" max="20" step="1" data-g="trades" value="${D.trades}"></label><label class="ses-f"><span class="ses-l">Taille max (contrats)</span><input type="text" inputmode="decimal" data-g="size" value="${esc(D.size || "")}" placeholder="vide = celle d'hier"></label><label class="ses-f"><span class="ses-l">Marge autour des news rouges (min)</span><input type="number" min="0" max="120" step="5" data-g="newsPad" value="${D.newsPad}"></label></div></section>
-      <section><h3>Mon avis</h3><span class="ses-l">Ton</span>${radios("tone", D.tone, [["doux", "Doux"], ["direct", "Direct"], ["liste", "Juste la liste"]])}<label class="ses-ck"><input type="checkbox" data-g2="keep"${D.keep ? " checked" : ""}> Proposer « Je continue quand même » quand l'avis est « Pas aujourd'hui »</label></section>
+      <section><h3>Mon avis</h3><span class="ses-l">Ton</span>${radios("tone", D.tone, [["doux", "Doux"], ["direct", "Direct"], ["liste", "Juste la liste"]])}<label class="ses-ck"><input type="checkbox" data-g2="keep"${D.keep ? " checked" : ""}> Proposer « Je continue quand même » quand l'avis est « Pas aujourd'hui »</label>
+        <label class="ses-ck"><input type="checkbox" data-g2="wtf"${D.wtf !== false ? " checked" : ""}> Envoyer mon analyse dans « What to focus on ? » (Notion, app Windows / Mac)</label></section>
       <section><h3>Verrou</h3><span class="ses-l">Terminer un verrou avant l'heure</span>${radios("early", D.early, [["confirm", "Demander confirmation"], ["c30", "Confirmer après 30 s"], ["never", "Jamais"]])}
         <div class="ses-grid"><label class="ses-f"><span class="ses-l">Heures proposées (NY)</span><input type="text" data-g="times" value="${esc(D.times.join(", "))}" placeholder="09:30, 11:10, 13:30, 16:00"></label><label class="ses-f"><span class="ses-l">Prochaine séance à (NY)</span><input type="time" data-g="open" value="${esc(D.open)}"></label></div></section>
       <section><h3>Sauvegarde</h3><div class="ses-row"><button type="button" data-sact="export">Exporter</button><button type="button" data-sact="import">Importer</button><button type="button" data-sact="reset">Réglages par défaut</button></div><p class="ses-hint">Un fichier JSON avec tes réglages et l'historique de tes check-ins.</p>${U.msg ? `<p class="ses-msg" role="status">${esc(U.msg)}</p>` : ""}</section>
@@ -21988,7 +22064,7 @@ const sessCalc = (() => {
   function sRender(focus) {
     const box = $("ckSess"); if (!box) return; const r = rec(); U.day = today(); U.locked = !!getLock();
     const keyOf = (e) => (e && e.dataset && box.contains(e) ? [e.dataset.act, e.dataset.sact, e.dataset.k, e.dataset.v, e.dataset.in].join("|") : null), k0 = focus ? null : keyOf(document.activeElement);
-    box.innerHTML = U.view === "settings" ? setHTML() : U.view === "hist" ? histHTML() : !r ? introHTML() : !r.fin ? stepHTML(r) : doneHTML(r);
+    box.innerHTML = U.view === "settings" ? setHTML() : U.view === "hist" ? histHTML() : !r ? introHTML() : !r.fin ? stepHTML(r) : doneHTML(r); imgsFill(box);
     if (focus) { const f = box.querySelector("[data-focus]"); if (f) { f.setAttribute("tabindex", "-1"); try { f.focus({ preventScroll: true }); } catch (e) { /* */ } } const t = box.getBoundingClientRect(); if (t.top < 0) box.scrollIntoView({ block: "start" }); }
     else if (k0) { const t = [...box.querySelectorAll("[data-act],[data-sact],[data-in]")].find((e) => keyOf(e) === k0); if (t) try { t.focus({ preventScroll: true }); } catch (e) { /* */ } }
   }
@@ -22036,6 +22112,7 @@ const sessCalc = (() => {
       const l = r.liq || (r.liq = {}); l.dol = l.dol === v ? "" : v;
       t.parentNode.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === l.dol; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
       const o = $("ckSess").querySelector('[data-in="liq.dolTxt"]'); if (o) { o.hidden = l.dol !== "Autre"; if (!o.hidden) o.focus(); }
+      const on = $("ckSess").querySelector("[data-dolon]"); if (on) { on.hidden = !l.dol; const lb = on.querySelector("[data-dolonl]"); if (lb) lb.textContent = (l.dol && l.dol !== "Autre" ? l.dol : "Ta cible") + " sur"; } // v1.173.0 : NQ ou ES
     } else {
       const o = k === "kz" ? r.plan || (r.plan = {}) : r.liq || (r.liq = {}), L = o[k] || (o[k] = []), i = L.indexOf(v);
       if (i >= 0) L.splice(i, 1); else L.push(v);
@@ -22091,7 +22168,11 @@ const sessCalc = (() => {
     if (t.dataset.sact) return setAct(t);
     const a = t.dataset.act, r = rec();
     if (a === "start") start(false);
-    else if (a === "restart") { delete SS.days[today()]; ssave(); start(false); }
+    else if (a === "restart") { const w = r && r.wtf; delete SS.days[today()]; ssave(); start(false); const nr = rec(); if (nr && w && (w.ids || []).length) { nr.wtf = { ids: w.ids.slice() }; ssave(); } }
+    else if (a === "imgadd") { const f = $("ckSess").querySelector("[data-imgfile]"); if (f) f.click(); }
+    else if (a === "imgdel" && r && r.bias) { const k = t.dataset.v; r.bias.imgs = (r.bias.imgs || []).filter((x) => x !== k); CKDB.del(k).catch(() => {}); CKIMC.delete(k); ssave(); sRender(); }
+    else if (a === "imgview") imgLight(t.dataset.v);
+    else if (a === "wtfsend" && r && r.fin) wtfSend(today());
     else if (a === "edit") start(true);
     else if (a === "ans" && r && !r.fin) { const cur = steps(r)[r.step]; if (cur && cur.k === "q") { r.ans[cur.id] = t.dataset.v === "1"; go2(r.step + 1); } }
     else if (a === "next" && r && !r.fin) go2(r.step + 1);
@@ -22115,8 +22196,15 @@ const sessCalc = (() => {
   function sBind() {
     const box = $("ckSess"), tabs = $("ckTabs"), lk = $("ckLock");
     box.addEventListener("click", onClick);
-    const inp = (e) => { const t = e.target; if (t.dataset.in) { const r = rec(); if (!r) return; const [g, k] = t.dataset.in.split("."); (r[g] || (r[g] = {}))[k] = t.value; ssave(); if (t.dataset.in === "plan.risk") lossPh(r); return; } if (U.view === "settings" && U.draft) setInput(t, e.type); };
+    const inp = (e) => { const t = e.target; if (t.matches("[data-imgfile]")) { if (e.type === "change") { imgAddFiles([...(t.files || [])]); t.value = ""; } return; } if (t.dataset.in) { const r = rec(); if (!r) return; const [g, k] = t.dataset.in.split("."); (r[g] || (r[g] = {}))[k] = t.value; ssave(); if (t.dataset.in === "plan.risk") lossPh(r); return; } if (U.view === "settings" && U.draft) setInput(t, e.type); };
     box.addEventListener("input", inp); box.addEventListener("change", inp);
+    // v1.173.0 : captures collées (Ctrl+V) ou glissées pendant l'étape « biais »
+    const onBias = () => { const r = rec(), v = $("v-checklist"); if (!r || r.fin || U.tab !== "sess" || U.view !== "main" || !v || !v.classList.contains("on")) return false; const cur = steps(r)[r.step]; return !!cur && cur.k === "bias"; };
+    const imgFiles = (dt) => [...((dt && dt.files) || [])].filter((f) => /^image\//.test(f.type));
+    document.addEventListener("paste", (e) => { if (!onBias()) return; const F = imgFiles(e.clipboardData); if (!F.length) return; e.preventDefault(); imgAddFiles(F); });
+    box.addEventListener("dragover", (e) => { if (!onBias() || ![...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files")) return; e.preventDefault(); const z = box.querySelector("[data-imgzone]"); if (z) z.classList.add("drop"); });
+    box.addEventListener("dragleave", (e) => { if (e.target === box || !box.contains(e.relatedTarget)) { const z = box.querySelector("[data-imgzone]"); if (z) z.classList.remove("drop"); } });
+    box.addEventListener("drop", (e) => { if (!onBias()) return; const F = imgFiles(e.dataTransfer); const z = box.querySelector("[data-imgzone]"); if (z) z.classList.remove("drop"); if (!F.length) return; e.preventDefault(); imgAddFiles(F); });
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "sesLockT") { e.preventDefault(); const b = box.querySelector('[data-act="lockc"]'); if (b) b.click(); } });
     tabs.addEventListener("click", (e) => { const b = e.target.closest('[role="tab"]'); if (b) setTab(b.id === "ckTabT" ? "trade" : b.id === "ckTabE" ? "eve" : "sess"); });
     tabs.addEventListener("keydown", (e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return; e.preventDefault(); const i = TABS.indexOf(U.tab), nx = e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[2] : TABS[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]; setTab(nx); $(TABID[nx]).focus(); });

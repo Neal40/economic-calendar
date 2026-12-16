@@ -49,6 +49,12 @@ Un **check-in** une question à la fois : questions du jour, news (celles du Cal
 
 - **Verrou volontaire** : bloque les nouveaux ordres démo de la page Graphique jusqu'à une heure de New York (fin de ta killzone, 9h30, 11h10…), ou jusqu'à la prochaine séance avec « J'ai pris mon trade du jour ». Fermer une position, annuler un ordre ou déplacer un stop reste possible ; le Trade copier et tes comptes réels ne sont jamais touchés.
 - Réglages des questions, historique des check-ins, export / import.
+- **Ton biais** (v1.173.0) : le « Pourquoi » s'écrit sur plusieurs lignes (ce que tu vois), avec tes **captures**. Colle-les avec Ctrl+V, glisse-les dans la case ou choisis-les avec « + Image » (12 au plus). Un clic sur une capture l'agrandit, et × la retire.
+- **Ta cible** : **REQH** et **REQL** en plus des autres cibles (et « REQH / REQL » dans les niveaux tracés). Une fois la cible choisie, précise si elle est sur **NQ** ou sur **ES**. Le résumé, l'historique et la review du soir l'affichent, par exemple « REQH sur NQ ».
+- **What to focus on ?** (app Windows / Mac, Notion connecté) : à la fin du check-in, ton analyse part dans ta page Notion « What to focus on ? ». Elle y forme un bloc dépliant daté avec le biais, le pourquoi, la cible et son actif, l'IRL, les niveaux, la killzone, l'avis et tes captures. Elle est donc visible aussi dans Review › What to focus on.
+  - **Modifier mes réponses :** le bloc est remplacé, sans doublon.
+  - **Si l'envoi échoue :** le résumé dit pourquoi et propose « Réessayer ».
+  - **Pour couper l'envoi :** Réglages du check-in › Mon avis.
 
 ### Avant le trade
 
