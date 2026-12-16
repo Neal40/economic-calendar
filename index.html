@@ -8993,14 +8993,14 @@ const PineRuntime = (() => {
     Object.defineProperty(polylineNs, "all", { get: () => D.polyline.slice() });
     /* --- entrées --- */
     const SRC = ["open", "high", "low", "close", "hl2", "hlc3", "ohlc4", "hlcc4", "volume"];
-    function inputCore(type, r) {
+    function inputCore(type, r, tm) {
       const site = rt.key; let meta = rt.inBySite.get(site);
       if (!meta) { let key = r.title ? String(r.title) : ""; if (!key || rt.inKeys.has(key)) { const base = key || (r.inline ? String(r.inline) : r.group ? String(r.group) : "Entrée"); let k = 1, cand = key ? `${base} (${++k})` : `${base} ${k}`; while (rt.inKeys.has(cand)) cand = key ? `${base} (${++k})` : `${base} ${++k}`; key = cand; }
         rt.inKeys.add(key); let opts = r.options; let def = r.defval;
         if (type === "enum") { const en = def && def.$en; opts = (opts || (en ? Object.values(en) : [])).map((x) => x.title); def = def ? def.title : ""; }
         if (type === "source") { opts = SRC; if (typeof def !== "string") def = "close"; }
         meta = { key, type: type === "enum" || type === "area" ? "string" : type, area: type === "area", def, min: r.minval, max: r.maxval, step: r.step, options: opts, group: r.group, inline: r.inline, tooltip: r.tooltip, ev: type === "enum" ? r.defval : null };
-        rt.inBySite.set(site, meta); rt.inputs.push({ key, type: meta.type, area: meta.area, def, min: r.minval, max: r.maxval, step: r.step, options: opts, group: r.group, inline: r.inline, tooltip: r.tooltip, title: r.title === undefined || r.title === null ? undefined : String(r.title) }); }
+        rt.inBySite.set(site, meta); rt.inputs.push({ key, type: meta.type, area: meta.area, tm: tm ? 1 : undefined, def, min: r.minval, max: r.maxval, step: r.step, options: opts, group: r.group, inline: r.inline, tooltip: r.tooltip, title: r.title === undefined || r.title === null ? undefined : String(r.title) }); }
       let v = meta.key in inVals ? inVals[meta.key] : meta.def;
       if (Array.isArray(meta.options) && meta.options.length && !meta.options.some((x) => String(x) === String(v))) v = meta.def;
       if (type === "int") { v = Math.round(+v); if (isna(v)) v = meta.def; } else if (type === "float") { v = +v; if (isna(v)) v = meta.def; } else if (type === "bool") v = v === true || v === "true";
@@ -9010,9 +9010,9 @@ const PineRuntime = (() => {
       return v;
     }
     const IN_N = ["defval", "title", "minval", "maxval", "step", "tooltip", "inline", "group", "confirm", "display"];
-    const inp = (type, names = IN_N) => (...a) => { const r = argsOf(a, names); if (r.options === undefined && Array.isArray(r.minval) && type !== "int" && type !== "float") { r.options = r.minval; r.minval = undefined; } return inputCore(type, r); };
+    const inp = (type, names = IN_N, tm) => (...a) => { const r = argsOf(a, names); if (r.options === undefined && Array.isArray(r.minval) && type !== "int" && type !== "float") { r.options = r.minval; r.minval = undefined; } return inputCore(type, r, tm); };
     const input = { int: inp("int"), float: inp("float"), bool: inp("bool", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"]), color: inp("color", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"]), string: inp("string", ["defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"]), source: inp("source", ["defval", "title", "tooltip", "inline", "group", "display"]),
-      timeframe: inp("string", ["defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"]), session: inp("string", ["defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"]), symbol: inp("string", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"]), price: inp("float", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"]), time: inp("int", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"]), text_area: inp("area", ["defval", "title", "tooltip", "group", "confirm", "display"]), enum: inp("enum", ["defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"]) };
+      timeframe: inp("string", ["defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"]), session: inp("string", ["defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"]), symbol: inp("string", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"]), price: inp("float", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"]), time: inp("int", ["defval", "title", "tooltip", "inline", "group", "confirm", "display"], 1), text_area: inp("area", ["defval", "title", "tooltip", "group", "confirm", "display"]), enum: inp("enum", ["defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"]) };
     const input_fn = (...a) => { const r = argsOf(a, ["defval", "title", "tooltip", "inline", "group"]); const d = r.defval; if (typeof d === "string" && SRC.includes(d)) return inputCore("source", r); return inputCore(typeof d === "boolean" ? "bool" : typeof d === "number" ? (Number.isInteger(d) ? "int" : "float") : typeof d === "string" && /^#[0-9a-f]{6}/i.test(d) ? "color" : "string", r); };
     /* --- sorties : plot, hline, fill, bgcolor, formes --- */
     const DISP = { none: 0, pane: 1, data_window: 2, price_scale: 4, status_line: 8, all: 15 };
@@ -18541,7 +18541,7 @@ function indMenu(c, x, px, py) {
 }
 function openIndSettings(c, x, o = {}) {
   const d0 = indDef(x.t); if (!d0) return; const snap0 = o.snap || indSnap(x), r = c.R[x.id] || {}, pine = r._pine, I = indInputs(x);
-  const inp = pine ? (pine.inputs || []).map((f) => ({ k: f.key, n: f.title === "" ? "" : String(f.key).replace(/ \(\d+\)$/, ""), d: f.def, t: f.options ? "sel" : f.type === "timeframe" ? "tf" : f.type === "bool" ? "bool" : f.type === "color" ? "color" : f.type === "source" ? "sel" : f.area ? "area" : typeof f.def === "number" ? (Number.isInteger(f.def) && f.type !== "float" ? "int" : "float") : "text", o: f.options || (f.type === "source" ? SRC_O : null), min: f.min, max: f.max, step: f.step, g: f.group, il: f.inline, tip: f.tooltip })) : d0.inp.map((f) => ({ ...f, g: f.g, il: f.il, tip: f.tip }));
+  const inp = pine ? (pine.inputs || []).map((f) => ({ k: f.key, n: f.title === "" ? "" : String(f.key).replace(/ \(\d+\)$/, ""), d: f.def, t: f.options ? "sel" : f.tm ? "dtms" : f.type === "timeframe" ? "tf" : f.type === "bool" ? "bool" : f.type === "color" ? "color" : f.type === "source" ? "sel" : f.area ? "area" : typeof f.def === "number" ? (Number.isInteger(f.def) && f.type !== "float" ? "int" : "float") : "text", o: f.options || (f.type === "source" ? SRC_O : null), min: f.min, max: f.max, step: f.step, g: f.group, il: f.inline, tip: f.tooltip })) : d0.inp.map((f) => ({ ...f, g: f.g, il: f.il, tip: f.tip }));
   const val = (f) => (x.inp && f.k in x.inp ? x.inp[f.k] : pine ? f.d : I[f.k]);
   const ctl = (f, lbl) => { const v = val(f), tip = f.tip ? ` title="${E(f.tip)}"` : "";
     if (f.t === "bool") return `<label class="tv-ck tvi-ck"${tip}><input type="checkbox" data-i="${E(f.k)}" ${v ? "checked" : ""}><span>${E(f.n)}</span></label>`;
@@ -18550,6 +18550,7 @@ function openIndSettings(c, x, o = {}) {
     if (f.t === "tf") { const L = ["", "1S", "5S", "15S", "30S", "1", "2", "3", "5", "10", "15", "30", "45", "60", "120", "180", "240", "1D", "1W", "1M", "3M", "6M", "12M"]; if (v && !L.includes(String(v))) L.push(String(v)); return lb + `<select class="gr-in tvi-in tvi-sel" data-i="${E(f.k)}"${tip}>${L.map((q) => `<option value="${q}" ${String(q) === String(v || "") ? "selected" : ""}>${q ? E(ivLabel(q, true)) : "Graphique"}</option>`).join("")}</select>`; }
     if (f.t === "color") return lb + colorInput("i:" + f.k, v);
     if (f.t === "dt") return lb + `<input class="gr-in tvi-in" type="datetime-local" data-i="${E(f.k)}"${tip} value="${E(dtLocal(v))}">`; // v1.166.0 : date et heure (New York)
+    if (f.t === "dtms") return lb + `<input class="gr-in tvi-in" type="datetime-local" data-i="${E(f.k)}"${tip} value="${E(dtLocal(+v / 1000))}">`; // v1.173.1 : input.time de Pine (millisecondes) = date et heure de New York
     const num = f.t === "int" || f.t === "float";
     if (f.t === "area") return lb + `<textarea class="gr-in tvi-in tvi-area" data-i="${E(f.k)}"${tip} rows="${Math.min(10, Math.max(3, String(v).split("\n").length))}" spellcheck="false">${E(v)}</textarea>`; // input.text_area : retours à la ligne gardés
     return lb + `<input class="gr-in tvi-in${num ? " tvi-num" : ""}" data-i="${E(f.k)}"${tip} ${num ? `type="number" step="${f.step || (f.t === "int" ? 1 : "any")}"${f.min != null ? ` min="${f.min}"` : ""}${f.max != null ? ` max="${f.max}"` : ""}` : ""} value="${E(v)}">`; };
@@ -18588,7 +18589,7 @@ function openIndSettings(c, x, o = {}) {
   if (o.pos) { d.el.style.position = "fixed"; d.el.style.margin = "0"; d.el.style.left = o.pos[0] + "px"; d.el.style.top = o.pos[1] + "px"; }
   tabs(d.el);
   const root = d.el, curTab = () => (root.querySelector(".gr-tab.on") || {}).dataset?.p || "in";
-  const read = () => { x.inp = x.inp || {}; root.querySelectorAll("[data-i]").forEach((e) => { const k = e.dataset.i, f = inp.find((q) => String(q.k) === k); if (!f) return; x.inp[k] = e.type === "checkbox" ? e.checked : f.t === "int" ? Math.round(+e.value) : f.t === "float" ? +e.value : f.t === "dt" ? dtSec(e.value) : e.value; });
+  const read = () => { x.inp = x.inp || {}; root.querySelectorAll("[data-i]").forEach((e) => { const k = e.dataset.i, f = inp.find((q) => String(q.k) === k); if (!f) return; x.inp[k] = e.type === "checkbox" ? e.checked : f.t === "int" ? Math.round(+e.value) : f.t === "float" ? +e.value : f.t === "dt" ? dtSec(e.value) : f.t === "dtms" ? (e.value ? dtSec(e.value) * 1000 : f.d) : e.value; });
     inp.filter((f) => f.t === "color").forEach((f) => { const v = readColor(root, "i:" + f.k); if (v) x.inp[f.k] = v; });
     x.sty = x.sty || {}; plots.forEach((p) => { const v = root.querySelector(`[data-sv="${p.k}"]`); if (!v) return; const t = root.querySelector(`[data-st="${p.k}"]`).value, ls = root.querySelector(`[data-sl="${p.k}"]`); ls.disabled = t === "hist" || t === "dots" || t === "candle"; x.sty[p.k] = { v: v.checked, c: readColor(root, "s:" + p.k), w: +root.querySelector(`[data-sw="${p.k}"]`).value, t, ls: +ls.value }; });
     ["hl", "band", "fill"].forEach((k) => { const v = readColor(root, k); if (v) x.sty["_" + k] = { c: v }; });

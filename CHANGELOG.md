@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.173.1] - 2026-12-16
+
+### Corrigé
+- Graphique, paramètres d'un script Pine : un réglage de date (`input.time`, par exemple « Date de début des stats ») s'affiche en **date et heure de New York** (jj/mm/aaaa hh:mm) avec un calendrier, au lieu d'un long nombre. Les dates déjà choisies sont gardées.
+
 ## [1.173.0] - 2026-12-16
 
 ### Ajouté
