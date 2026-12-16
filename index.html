@@ -1537,6 +1537,7 @@ body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx,body.jt-disc-on .jt-tsx,body.jt-per
 .rv-grid .panel+.panel{margin-top:0}
 .rv-bt{width:100%;border-collapse:collapse;font-size:13px}.rv-bt th{text-align:left;color:#8b8d98;font-weight:500;font-size:11.5px;text-transform:uppercase;padding:6px;border-bottom:1px solid #1f1f25}
 .rv-bt td{padding:5px 6px;border-bottom:1px solid #16161a}
+.rv-exc{display:grid;gap:5px;font-size:13px;line-height:1.45}.rv-exc b{font-variant-numeric:tabular-nums}.rv-exw{color:#f0b429}
 .rv-bar{position:relative;height:20px;min-width:90px;background:#141418;border-radius:4px;overflow:hidden}.rv-bar i{position:absolute;inset:0 auto 0 0;background:#28456c}.rv-bar span{position:relative;padding-left:7px;font-size:12px;line-height:20px}
 .up{color:var(--pnl-up,#4ccf6a)}.dn{color:var(--pnl-dn,#e5534b)}
 .rv-tw{overflow:auto;max-height:70vh;border:1px solid #1d1d22;border-radius:8px}
@@ -7852,7 +7853,8 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     const tsx = h ? `<div class="panel" style="margin-bottom:16px"><div class="ptitle">Trades TopstepX liés · ${h.length}</div><table class="rv-bt"><thead><tr><th>Compte</th><th>Sens</th><th>Taille</th><th>Entrée</th><th>Sortie</th><th>Net</th></tr></thead><tbody>${h.map((t) => { const c = (jdash.data("comptes").data || []).find((x) => String(x["ID TopstepX"]) === t["ID TopstepX"]);
       const f = (v) => new Date(v).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit" });
       return `<tr><td>${esc(c ? c.Nom : t["ID TopstepX"])}</td><td>${esc(t.Direction)}</td><td>${t.Size} ${esc(t.Contract)}</td><td>${f(t.Entry)}</td><td>${f(t.Exit)}</td><td class="${t["Net P&L"] >= 0 ? "up" : "dn"}">${t["Net P&L"].toFixed(2)} $</td></tr>`; }).join("")}</tbody></table></div>` : "";
-    mb.innerHTML = head + tsx + '<div class="rv-mut" id="rvPg">Chargement de la page…</div>';
+    mb.innerHTML = head + tsx + (h && API.excPanel ? '<div class="panel" id="rvExc" style="margin-bottom:16px"></div>' : "") + '<div class="rv-mut" id="rvPg">Chargement de la page…</div>';
+    if (h && API.excPanel) API.excPanel(r, mb.querySelector("#rvExc")); // v1.177.1 : détail du calcul MAE / MFE
     if (API.onRowOpen) API.onRowOpen(kind, r, mb);
     ov.classList.add("show");
     if (kind === "macro" && window.reviewFillRow && !r._filling) { r._filling = true; reviewFillRow(r).then((k) => { r._filling = false; if (k > 0 && ov.classList.contains("show")) openRow(kind, id); }, () => (r._filling = false)); }
@@ -8165,45 +8167,79 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
 
   /* --- after a TopstepX / Notion sync (and when a setup is opened) : fill Entrée, Sortie, PnL, MAE (R), MFE (R) of taken setups from the linked TopstepX trades ---
      PnL = P&L net total TopstepX du setup (tous les comptes liés : Master + Slaves), comme « P&L total TopstepX » de la fiche.
-     MAE / MFE en R sur le compte Master (MAE plafonnée à 1 R), sur les vraies bougies 1 s du trade, 1 R = taille du SL (2R = 2 × le SL…) : tag « Stop théorique » du trade (distance à « Entrée théorique », sinon au prix d'entrée réel) ;
-     sinon |sortie − entrée| / |RR fait| ; sinon tag « Risque » ($) / (valeur du point × taille).
+     MAE / MFE en R sur le compte Master (MAE plafonnée à 1 R), plus haut / plus bas PENDANT le trade, 1 R = taille du SL (2R = 2 × le SL…) : tag « Stop théorique » du trade
+     (distance à « Entrée théorique », sinon au prix d'entrée réel) ; sinon |sortie − entrée| / |RR fait| ; sinon tag « Risque » ($) / (valeur du point × taille).
+     v1.177.1 : bougies du CONTRAT EXACT du trade (MNQH27) : mesure de la synchro (Excursion « 1s-c » / « 1m-c », desktop/topstepx.js), sinon demandées ici (gr:bars
+     avec le contrat), refusées si le prix d'entrée ou de sortie n'y a pas coté. Avant : produit en continu /MNQ, qui mêle deux contrats pendant la semaine du rollover
+     (plus bas ≈ 280 pts trop bas : MFE de 8,78 R le 16/12/2026 pour un mouvement de 4,12 R). MAE / MFE écrits avec ces bougies (trades remesurés : ExcOld) réécrits si Notion a encore
+     l'ancienne valeur (pas une correction à la main) ; vérification notée une fois par fiche (localStorage jr-excw). Détail du calcul dans la fiche : R.excPanel.
      PnL = vérité TopstepX : réécrit s'il ne correspond plus aux trades liés (ex. ré-entrée synchronisée plus tard) ; Sortie, MAE et MFE sont alors recalculés aussi. */
   const autoEntry = (v) => /T\d\d:\d\d:\d\d/.test(String(v || "")) && !/T\d\d:\d\d:00(\.0+)?(Z|[+-]\d\d:\d\d)?$/.test(String(v)); // Entrée écrite par l'app (à la seconde)
   const TAKEN = ["TP", "SL", "BE (SL)", "BE (TP)"], FILL = ["Entrée", "Sortie", "PnL", "MAE (R)", "MFE (R)"], afTried = new Map(); let afRun = false;
   const empty = (v) => v === null || v === undefined || v === "";
   const PV = { MNQ: 2, NQ: 20, MES: 5, ES: 50, MYM: 0.5, YM: 5, M2K: 5, RTY: 50, MGC: 10, GC: 100, MCL: 100, CL: 1000 };
   const pvOf = (sym) => { const k = String(sym || "").toUpperCase().replace(/^\//, "").replace(/[FGHJKMNQUVXZ]\d{1,2}$/, ""); return PV[k] || null; };
+  const EXC_OK = (t) => t.Excursion === "1s-c" || t.Excursion === "1m-c", PXR2 = { EP: "ES", ENQ: "NQ" }; // code TopstepX -> symbole de la bourse (gr:bars)
+  const ctOf = (t) => { const m = /^\/?([A-Z0-9]+?)([FGHJKMNQUVXZ])(\d{1,2})$/.exec(String(t.Contract || "").toUpperCase().trim()); if (!m) return null; let yy = m[3];
+    if (yy.length === 1) { const y = new Date(t.Entry).getUTCFullYear(); let f = y - (y % 10) + +yy; if (f < y - 1) f += 10; yy = String(f % 100).padStart(2, "0"); }
+    const root = PXR2[m[1]] || m[1]; return { root, cc: m[2] + yy, name: root + m[2] + yy }; };
+  /* même contrôle que fits() de desktop/topstepx.js : le prix a coté dans une bougie proche de ce moment, à 0,02 % près ; B = [[t, o, h, l, c, v]] */
+  const fitsPx = (B, ts, px, sec) => { if (typeof px !== "number" || !isFinite(px) || !B.length) return true; let bd = Infinity; for (const b of B) bd = Math.min(bd, Math.abs(b[0] - ts));
+    if (bd > 120 + sec) return true; const w = Math.max(3 * sec, bd), tol = Math.abs(px) * 2e-4; return B.some((b) => Math.abs(b[0] - ts) <= w && px >= b[3] - tol && px <= b[2] + tol); };
+  const rollWeek = (ms) => { const y = new Date(ms).getUTCFullYear(); return [2, 5, 8, 11].some((m) => { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(), f3 = Date.UTC(y, m, 1 + ((5 - wd + 7) % 7) + 14); return ms >= f3 - 12 * 864e5 && ms < f3 + 2 * 864e5; }); };
+  const EXW = "jr-excw", exw = () => { try { return JSON.parse(localStorage.getItem(EXW) || "{}") || {}; } catch (e) { return {}; } };
+  const exwSet = (id) => { try { const o = exw(); o[id] = 1; localStorage.setItem(EXW, JSON.stringify(o)); } catch (e) { /* stockage plein : vérifié à nouveau la prochaine fois */ } };
+  const f2 = (v) => Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const masterOf = (h) => { const A = R.tsxAccounts(h), m = A[0]; return { A, m, T: h.filter((t) => String(t["ID TopstepX"]) === m.id).sort((a, b) => String(a.Entry).localeCompare(String(b.Entry))) }; };
+  /** MAE / MFE d'une fiche sur les trades T du compte Master, avec le détail du calcul ; { err } si incalculable (rien n'est écrit) */
+  async function excCalc(r, T) {
+    const sz = T.reduce((a, t) => a + (Number(t.Size) || 0), 0) || 1, ep = T.reduce((a, t) => a + t["Entry Price"] * (Number(t.Size) || 0), 0) / sz, xp = T.reduce((a, t) => a + t["Exit Price"] * (Number(t.Size) || 0), 0) / sz;
+    const entry = T[0].Entry, exit = T.map((t) => t.Exit).sort().pop(), long = T[0].Direction === "Long", c = ctOf(T[0]), sym = String(T[0].Symbol || "MNQ").replace(/^\//, "");
+    const rr = typeof r["RR fait"] === "number" ? r["RR fait"] : null, tg = (t) => (window.jmeta && jmeta.tags(t.ID)) || {}, num = (v) => (v === "" || v == null || isNaN(+v) ? null : +v);
+    const ts = T.find((t) => num(tg(t)["Stop théorique"]) != null); let Rpts = null, rsrc = "";
+    if (ts) { const e0 = num(tg(ts)["Entrée théorique"]), s0 = num(tg(ts)["Stop théorique"]); Rpts = Math.abs((e0 ?? ts["Entry Price"]) - s0); rsrc = `tag « Stop théorique » ${f2(s0)} ↔ ${e0 != null ? "« Entrée théorique » " + f2(e0) : "entrée " + f2(ts["Entry Price"])}`; }
+    if (!(Rpts > 0) && rr && Math.abs(rr) >= 0.2 && Math.abs(xp - ep) >= 1 && (rr > 0) === ((long ? xp - ep : ep - xp) > 0)) { Rpts = Math.abs(xp - ep) / Math.abs(rr); rsrc = `|sortie − entrée| ÷ RR fait = ${f2(Math.abs(xp - ep))} ÷ ${f2(Math.abs(rr))}`; } // RR fait cohérent avec le résultat réel
+    if (!(Rpts > 0)) { const risk = T.map((t) => num(tg(t)["Risque"])).find((v) => v > 0), pv = pvOf(T[0].Contract || sym); if (risk && pv) { Rpts = risk / (pv * sz); rsrc = `tag « Risque » ${f2(risk)} $ ÷ (${pv} $ le point × ${sz})`; } }
+    const X = { ep, xp, entry, exit, long, sz, ct: c ? c.name : String(T[0].Contract || sym), Rpts, rsrc };
+    if (!(Rpts >= 1)) return { ...X, err: "1 R inconnu : renseigne « RR fait » dans Notion, ou le tag « Stop théorique » du trade dans le Journal" };
+    let hi = null, lo = null, src = "";
+    if (T.every(EXC_OK)) { hi = Math.max(...T.map((t) => t["Plus haut (trade)"])); lo = Math.min(...T.map((t) => t["Plus bas (trade)"])); src = T.every((t) => t.Excursion === "1s-c") ? "1s" : "1m"; } // mesuré par la synchro
+    else if (c && D.grBars) { const s0 = Math.floor(Date.parse(entry) / 1000), s1 = Math.floor(Date.parse(exit) / 1000);
+      const ok = (B, st) => T.every((t) => fitsPx(B, Math.floor(Date.parse(t.Entry) / 1000), t["Entry Price"], st) && fitsPx(B, Math.floor(Date.parse(t.Exit) / 1000), t["Exit Price"], st));
+      const get = async (res, a, st) => { const x = await D.grBars(c.root, res, a, s1, Math.min(25000, Math.ceil((s1 - a) / st) + 5), c.cc).catch(() => null); return x && x.ok ? (x.data || []).filter((b) => b && b[0] >= a && b[0] <= s1) : []; };
+      let B = await get("1S", s0, 1); if (B.length && ok(B, 1)) src = "1s"; else { B = await get("1", Math.floor(s0 / 60) * 60, 60); if (B.length && ok(B, 60)) src = "1m"; }
+      if (src) { hi = Math.max(...B.map((b) => b[2])); lo = Math.min(...B.map((b) => b[3])); } }
+    if (hi == null) return { ...X, err: `bougies de ${X.ct} indisponibles, ou sans le prix du trade : rien n'est écrit` };
+    const P = T.flatMap((t) => [t["Entry Price"], t["Exit Price"]]).filter((v) => typeof v === "number"); hi = Math.max(hi, ...P); lo = Math.min(lo, ...P);
+    const rd = (v) => Math.round((Math.max(0, v) / Rpts) * 100) / 100, adv = long ? ep - lo : hi - ep, fav = long ? hi - ep : ep - lo;
+    let old = null; if (T.some((t) => Array.isArray(t.ExcOld))) { const H = Math.max(...T.map((t) => (t.ExcOld ? t.ExcOld[0] : t["Plus haut (trade)"]))), Lo = Math.min(...T.map((t) => (t.ExcOld ? t.ExcOld[1] : t["Plus bas (trade)"])));
+      old = { mae: Math.min(1, rd(long ? ep - Lo : H - ep)), mfe: rd(long ? H - ep : ep - Lo) }; }
+    return { ...X, hi, lo, src, adv, fav, mae: Math.min(1, rd(adv)), mfe: rd(fav), old }; // MAE ≤ 1 R : au-delà, le stop aurait sorti la position
+  }
   async function fillRow(r) { // -> nombre de propriétés écrites dans Notion (0 si rien à faire), -1 si l'écriture Notion est refusée
     const SC = R.state.macro && R.state.macro.schema || {};
     if (!(r.Status || []).some((x) => TAKEN.includes(x))) return 0;
     const h = R.tsxMatch(r); if (!h) return 0;
-    const A = R.tsxAccounts(h), m = A[0], tot = Math.round(A.reduce((a, x) => a + x.net, 0) * 100) / 100;
+    const { A, T } = masterOf(h), tot = Math.round(A.reduce((a, x) => a + x.net, 0) * 100) / 100;
     const redo = (SC.PnL && typeof r.PnL === "number" && Math.abs(r.PnL - tot) >= 0.01) // trades liés changés : on recalcule
       || (!empty(r["Entrée"]) && String(r["Entrée"]).length > 10 && Math.abs(Date.parse(r["Entrée"]) - Math.min(...h.map((t) => Date.parse(t.Entry)))) > 120000); // l'Entrée pointe un autre trade
-    if (!redo && !FILL.some((f) => empty(r[f]) && SC[f])) return 0; const T = h.filter((t) => String(t["ID TopstepX"]) === m.id).sort((a, b) => String(a.Entry).localeCompare(String(b.Entry)));
-    const sz = T.reduce((a, t) => a + (Number(t.Size) || 0), 0) || 1, ep = T.reduce((a, t) => a + t["Entry Price"] * (Number(t.Size) || 0), 0) / sz, xp = T.reduce((a, t) => a + t["Exit Price"] * (Number(t.Size) || 0), 0) / sz;
-    const entry = T[0].Entry, exit = T.map((t) => t.Exit).sort().pop(), long = T[0].Direction === "Long";
+    // v1.177.1 : MAE / MFE déjà écrits, peut-être avec les bougies mêlées du rollover : vérifiés une fois (trades remesurés, ou fiche remplie par l'app pendant un rollover)
+    const ck = !!(SC["MAE (R)"] || SC["MFE (R)"]) && !exw()[r._id] && (!empty(r["MAE (R)"]) || !empty(r["MFE (R)"]))
+      && (T.some((t) => Array.isArray(t.ExcOld)) || (autoEntry(r["Entrée"]) && T.some((t) => rollWeek(Date.parse(t.Entry)))));
+    if (!redo && !ck && !FILL.some((f) => empty(r[f]) && SC[f])) return 0;
+    const entry = T[0].Entry, exit = T.map((t) => t.Exit).sort().pop();
     const props = {}; if (empty(r["Entrée"]) || String(r["Entrée"]).length <= 10 || (redo && Math.abs(Date.parse(r["Entrée"]) - Date.parse(entry)) > 60000)) props["Entrée"] = entry;
     if (empty(r.Sortie) || String(r.Sortie).length <= 10 || (redo && Date.parse(r.Sortie) !== Date.parse(exit))) props.Sortie = exit;
     if (empty(r.PnL) || redo) props.PnL = tot;
-    const maeE = empty(r["MAE (R)"]) || redo, mfeE = empty(r["MFE (R)"]) || redo;
-    if ((maeE || mfeE) && D.tsxBars) {
-      const rr = typeof r["RR fait"] === "number" ? r["RR fait"] : null, sym = String(T[0].Symbol || "MNQ").replace(/^\//, "");
-      const tg = (t) => (window.jmeta && jmeta.tags(t.ID)) || {}, num = (v) => (v === "" || v == null || isNaN(+v) ? null : +v);
-      const ts = T.find((t) => num(tg(t)["Stop théorique"]) != null);
-      let Rpts = ts ? Math.abs((num(tg(ts)["Entrée théorique"]) ?? ts["Entry Price"]) - num(tg(ts)["Stop théorique"])) : null; // 1 R = taille du SL
-      if (!(Rpts > 0)) Rpts = rr && Math.abs(rr) >= 0.2 && Math.abs(xp - ep) >= 1 && (rr > 0) === ((long ? xp - ep : ep - xp) > 0) ? Math.abs(xp - ep) / Math.abs(rr) : null; // RR fait cohérent avec le résultat réel
-      if (!(Rpts > 0)) { const risk = T.map((t) => num(tg(t)["Risque"])).find((v) => v > 0), pv = pvOf(T[0].Contract || sym);
-        if (risk && pv) Rpts = risk / (pv * sz); }
-      if (Rpts > 0) { // plus haut / plus bas PENDANT le trade : vraies bougies 1 s (enregistrées par la synchro TopstepX, sinon demandées à TopstepX), sinon bougies 1 min
-        let hi = null, lo = null, src = "";
-        if (T.every((t) => t.Excursion === "1s")) { hi = Math.max(...T.map((t) => t["Plus haut (trade)"])); lo = Math.min(...T.map((t) => t["Plus bas (trade)"])); src = "1s"; }
-        else { const s0 = Math.floor(Date.parse(entry) / 1000), s1 = Math.floor(Date.parse(exit) / 1000);
-          let b = await D.tsxBars("/" + sym, s0, s1, "1S"), B = b && b.ok ? (b.data || []).filter((x) => x.t >= s0 && x.t <= s1) : [];
-          if (B.length) src = "1s"; else { b = await D.tsxBars("/" + sym, Math.floor(s0 / 60) * 60, s1); B = b && b.ok ? (b.data || []).filter((x) => x.t >= Math.floor(s0 / 60) * 60 && x.t <= s1) : []; if (B.length) src = "1m"; }
-          if (B.length) { hi = Math.max(ep, xp, ...B.map((x) => x.h)); lo = Math.min(ep, xp, ...B.map((x) => x.l)); } }
-        if (hi != null && Rpts >= 1) { const adv = long ? ep - lo : hi - ep, fav = long ? hi - ep : ep - lo, rd = (v) => Math.round((Math.max(0, v) / Rpts) * 100) / 100;
-          if (maeE) props["MAE (R)"] = Math.min(1, rd(adv)); if (mfeE) props["MFE (R)"] = rd(fav); } // MAE ≤ 1 R : au-delà, le stop aurait sorti la position
+    let maeE = empty(r["MAE (R)"]) || redo, mfeE = empty(r["MFE (R)"]) || redo;
+    if (maeE || mfeE || ck) {
+      const X = await excCalc(r, T);
+      if (!X.err) {
+        if (ck) { const was = (k, v) => typeof r[k] === "number" && Math.abs(r[k] - v) < 0.015; // valeur de Notion = celle de l'ancien calcul (pas corrigée à la main)
+          if (X.old) { if (was("MAE (R)", X.old.mae)) maeE = true; if (was("MFE (R)", X.old.mfe)) mfeE = true; }
+          else if (X.src === "1s") { maeE = true; mfeE = true; } // remplie par l'app pendant un rollover, sans trace de l'ancienne mesure : refaite sur les bougies 1 s du bon contrat
+          exwSet(r._id); }
+        if (maeE) props["MAE (R)"] = X.mae; if (mfeE) props["MFE (R)"] = X.mfe;
       }
     }
     Object.keys(props).forEach((k) => { if (!SC[k] || props[k] === r[k]) delete props[k]; }); // seulement les propriétés de la base Notion
@@ -8213,6 +8249,27 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     if (res.reason === "write" || res.reason === "token") { msg(why(res), true); return -1; }
     return 0;
   }
+  /* fiche ouverte : détail du calcul MAE / MFE, pour le vérifier à la main (v1.177.1) */
+  R.excPanel = async (r, el) => {
+    if (!el) return; const h = R.tsxMatch(r); if (!h) { el.remove(); return; }
+    const { m, T } = masterOf(h), acc = esc(m.c ? m.c.Nom : m.id), head = `<div class="ptitle">Calcul MAE / MFE · compte Master (${acc})</div>`;
+    el.innerHTML = head + '<p class="rv-mut" style="margin:0">Lecture des bougies…</p>';
+    const X = await excCalc(r, T); if (!el.isConnected) return;
+    if (X.err) { el.innerHTML = head + `<p class="rv-mut" style="margin:0">${esc(X.err)}.</p>`; return; }
+    const hm = (v) => new Date(v).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const bars = X.src === "1s" ? `bougies 1 s de ${esc(X.ct)}` : `bougies 1 min de ${esc(X.ct)} (approché sur la minute d'entrée et de sortie)`;
+    const maeF = X.long ? `(${f2(X.ep)} − ${f2(X.lo)})` : `(${f2(X.hi)} − ${f2(X.ep)})`, mfeF = X.long ? `(${f2(X.hi)} − ${f2(X.ep)})` : `(${f2(X.ep)} − ${f2(X.lo)})`;
+    const note = [];
+    if (typeof r["RR Parfait"] === "number" && X.mfe > r["RR Parfait"] + 0.05) note.push(`⚠ MFE plus grand que ton RR Parfait (${f2(r["RR Parfait"])} R) : vérifie le 1 R (stop) ou le RR Parfait.`);
+    ["MAE (R)", "MFE (R)"].forEach((k) => { const v = k === "MAE (R)" ? X.mae : X.mfe; if (typeof r[k] === "number" && Math.abs(r[k] - v) >= 0.015) note.push(`Notion affiche ${f2(r[k])} R pour ${k.slice(0, 3)} (saisi à la main ?) ; calcul : ${f2(v)} R.`); });
+    el.innerHTML = head + `<div class="rv-exc">
+      <div>1 R = <b>${f2(X.Rpts)} pts</b> <span class="rv-mut">· ${esc(X.rsrc)}</span></div>
+      <div>${X.long ? "Long" : "Short"} ${X.sz} ${esc(X.ct)} · entrée ${f2(X.ep)} · sortie ${f2(X.xp)} · ${hm(X.entry)} → ${hm(X.exit)}</div>
+      <div>Pendant le trade (${bars}) : plus haut <b>${f2(X.hi)}</b> · plus bas <b>${f2(X.lo)}</b></div>
+      <div>MAE = ${maeF} ÷ ${f2(X.Rpts)} = <b>${f2(X.mae)} R</b>${X.adv / X.Rpts > 1 ? ' <span class="rv-mut">(plafonnée à 1 R)</span>' : ""} · MFE = ${mfeF} ÷ ${f2(X.Rpts)} = <b>${f2(X.mfe)} R</b></div>
+      <div class="rv-mut">✓ Bougies du contrat ${esc(X.ct)} lui-même (pas le produit en continu), et le prix d'entrée et de sortie y ont bien coté.</div>
+      ${note.map((t) => `<div class="rv-exw">${esc(t)}</div>`).join("")}</div>`;
+  };
   R.autoFill = async () => {
     if (afRun || !D.notionUpdate || !R.state.macro || !window.jdash || jdash.data("fills_calc").status !== "ok") return; afRun = true; let n = 0;
     try {

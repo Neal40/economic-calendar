@@ -32,3 +32,88 @@ test("buildAccount : statut et PDLL d'après TopstepX (verrouillé pour la journ
   assert.deepStrictEqual(st(tc), ["Challenge", "Cramé", false, null]);
   assert.deepStrictEqual(st({ ...tc, status: 1, ineligible: false, balance: 49500 }), ["Challenge", "Actif", true, null]); // challenge verrouillé pour la journée
 });
+
+/* v1.177.1 : MAE / MFE sur les bougies du contrat exact (le produit en continu /MNQ mêle deux contrats au rollover) */
+const { excursions, contractId, fits, rollWeek } = require("./topstepx");
+const S = (iso) => Math.floor(Date.parse(iso) / 1000);
+function fakeFetch(series, log) { // series(sym, res) -> [{ t, h, l }]
+  return async (u) => { const q = new URL(u).searchParams, sym = q.get("Symbol"), res = q.get("Resolution"), a = +q.get("From"), b = +q.get("To"); log.push(sym + " " + res);
+    const B = (series(sym, res) || []).filter((x) => x.t >= a - 60 && x.t <= b);
+    return { ok: true, status: 200, json: async () => ({ s: "ok", t: B.map((x) => x.t), h: B.map((x) => x.h), l: B.map((x) => x.l) }) }; };
+}
+const sec = (from, to, f) => { const out = []; for (let t = from; t <= to; t++) out.push({ t, ...f(t) }); return out; };
+// prix du short du 16/12 : monte de 30 pts en 1 min (MAE), descend jusqu'à 26 260 (MFE), finit à la sortie 26 301,50
+const orPath = (d) => d <= 60 ? 26361.75 + d * 0.5 : d <= 400 ? 26391.75 - (d - 60) * (131.75 / 340) : 26260 + (d - 400) * (41.5 / 88);
+
+test("contractId : contrat exact du trade (code TopstepX)", () => {
+  assert.strictEqual(contractId({ Contract: "MNQH27", Symbol: "MNQ" }), "CON.F.US.MNQ.H27");
+  assert.strictEqual(contractId({ Contract: "NQH27", Symbol: "ENQ" }), "CON.F.US.ENQ.H27");
+  assert.strictEqual(contractId({ Contract: "ESZ6", Symbol: "ES", Entry: "2026-12-01T10:00:00Z" }), "CON.F.US.EP.Z26");
+  assert.strictEqual(contractId({ "Contract ID": "CON.F.US.MES.H27", Contract: "x" }), "CON.F.US.MES.H27");
+  assert.strictEqual(contractId({ Contract: "MNQ", Symbol: "MNQ" }), null);
+});
+
+test("fits : le prix d'entrée doit avoir coté dans ces bougies (l'autre contrat, ≈ 280 pts plus bas, est refusé)", () => {
+  const B = sec(1000, 1010, () => ({ h: 26365, l: 26360 }));
+  assert.ok(fits(B, 1002, 26361.75, 1));
+  assert.ok(!fits(B.map((b) => ({ ...b, h: b.h - 290, l: b.l - 290 })), 1002, 26361.75, 1));
+  assert.ok(fits(B, 5000, 1, 1), "aucune bougie près de ce moment : rien à comparer");
+});
+
+test("rollWeek : semaine du rollover de décembre 2026 (3e vendredi = 18/12)", () => {
+  assert.ok(rollWeek(Date.parse("2026-12-14T14:00:00Z")) && rollWeek(Date.parse("2026-12-16T14:36:32Z")) && rollWeek(Date.parse("2026-12-06T12:00:00Z")));
+  assert.ok(!rollWeek(Date.parse("2026-12-04T14:00:00Z")) && !rollWeek(Date.parse("2026-12-21T14:00:00Z")) && !rollWeek(Date.parse("2026-11-24T14:00:00Z")));
+});
+
+test("excursions : short MNQH27 du 16/12 (Open Range 2) mesuré sur MNQH27, pas sur /MNQ mêlé à MNQZ26", async () => {
+  const e0 = S("2026-12-16T14:36:32Z"), e1 = S("2026-12-16T14:44:40Z"), log = [];
+  const t = { ID: "1", "ID TopstepX": "A", Contract: "MNQH27", Symbol: "MNQ", Direction: "Short", Size: 5, Entry: "2026-12-16T14:36:32Z", Exit: "2026-12-16T14:44:40Z", "Entry Price": 26361.75, "Exit Price": 26301.5 };
+  const h27 = sec(e0, e1, (x) => ({ h: orPath(x - e0) + 1, l: orPath(x - e0) - 1 }));
+  const fetchFn = fakeFetch((sym, res) => sym === "CON.F.US.MNQ.H27" && res === "1S" ? h27 : sym === "/MNQ" ? h27.map((b, i) => (i % 3 ? b : { ...b, h: b.h - 290, l: b.l - 290 })) : [], log);
+  await excursions("tok", fetchFn, [t], { now: (e1 + 3600) * 1000 });
+  assert.deepStrictEqual(log, ["CON.F.US.MNQ.H27 1S"]);
+  assert.strictEqual(t.Excursion, "1s-c");
+  const lo = Math.min(...h27.map((b) => b.l)), hi = Math.max(...h27.map((b) => b.h));
+  assert.strictEqual(t["Plus bas (trade)"], Math.min(lo, 26301.5)); assert.strictEqual(t["Plus haut (trade)"], hi);
+  assert.ok(t["Plus bas (trade)"] > 26100, "plus de plus bas de MNQZ26 (≈ 26 035)");
+});
+
+test("excursions : anciennes mesures (produit en continu) gardées hors rollover, remesurées pendant, ExcOld noté si elles changent", async () => {
+  const log = [], e0 = S("2026-12-16T14:36:32Z"), e1 = S("2026-12-16T14:44:40Z");
+  const old = { ID: "2", "ID TopstepX": "A", Contract: "MNQZ26", Symbol: "MNQ", Direction: "Long", Size: 1, Entry: "2026-11-24T14:00:00Z", Exit: "2026-11-24T14:05:00Z", "Entry Price": 26292.5, "Exit Price": 26321.75, "Plus haut (trade)": 26344, "Plus bas (trade)": 26290, Excursion: "1s" };
+  const roll = { ID: "3", "ID TopstepX": "A", Contract: "MNQH27", Symbol: "MNQ", Direction: "Short", Size: 5, Entry: "2026-12-16T14:36:32Z", Exit: "2026-12-16T14:44:40Z", "Entry Price": 26361.75, "Exit Price": 26301.5, "Plus haut (trade)": 26394.5, "Plus bas (trade)": 26035.25, Excursion: "1s" };
+  const h27 = sec(e0, e1, (x) => ({ h: orPath(x - e0) + 1, l: orPath(x - e0) - 1 }));
+  await excursions("tok", fakeFetch((sym, res) => sym === "CON.F.US.MNQ.H27" && res === "1S" ? h27 : [], log), [old, roll], { now: (e1 + 3600) * 1000 });
+  assert.strictEqual(old.Excursion, "1s-c"); assert.strictEqual(old["Plus bas (trade)"], 26290, "hors rollover : rien redemandé, valeur gardée");
+  assert.deepStrictEqual(log, ["CON.F.US.MNQ.H27 1S"]);
+  assert.strictEqual(roll.Excursion, "1s-c"); assert.deepStrictEqual(roll.ExcOld, [26394.5, 26035.25]); assert.strictEqual(roll["Plus bas (trade)"], 26259); assert.strictEqual(roll["Plus haut (trade)"], 26392.75);
+});
+
+test("excursions : semaine du rollover trop ancienne pour les bougies 1 s : contrôle sur les bougies 1 min du bon contrat", async () => {
+  const log = [], e0 = S("2026-12-14T14:38:12Z"), e1 = S("2026-12-14T14:41:00Z");
+  const good = { ID: "4", Contract: "MNQH27", Symbol: "MNQ", Direction: "Short", Entry: "2026-12-14T14:38:12Z", Exit: "2026-12-14T14:41:00Z", "Entry Price": 26880.25, "Exit Price": 26905, "Plus haut (trade)": 26905, "Plus bas (trade)": 26878, Excursion: "1s" };
+  const bad = { ...good, ID: "5", Entry: "2026-12-14T14:38:13Z", "Plus bas (trade)": 26597.25 };
+  const m1 = [0, 60, 120, 180].map((d) => ({ t: Math.floor(e0 / 60) * 60 + d, h: 26906, l: 26877 }));
+  await excursions("tok", fakeFetch((sym, res) => sym === "CON.F.US.MNQ.H27" && res === "1" ? m1 : [], log), [good, bad], { now: (e1 + 10 * 86400) * 1000 });
+  assert.ok(log.every((x) => x.endsWith(" 1")), "pas de bougies 1 s demandées (plus gardées chez TopstepX)");
+  assert.strictEqual(good.Excursion, "1s-c"); assert.strictEqual(good["Plus bas (trade)"], 26878); assert.strictEqual(good.ExcOld, undefined);
+  assert.strictEqual(bad.Excursion, "1m-c"); assert.deepStrictEqual(bad.ExcOld, [26905, 26597.25]); assert.strictEqual(bad["Plus bas (trade)"], 26877);
+});
+
+test("excursions : bougies qui ne contiennent pas le prix du trade refusées (rien d'écrit, 5 essais au plus) ; trade tout juste fermé : attendu", async () => {
+  const log = [], e0 = S("2026-12-16T14:36:32Z"), e1 = S("2026-12-16T14:44:40Z");
+  const t = { ID: "6", Contract: "MNQH27", Symbol: "MNQ", Direction: "Short", Entry: "2026-12-16T14:36:32Z", Exit: "2026-12-16T14:44:40Z", "Entry Price": 26361.75, "Exit Price": 26301.5 };
+  const z26 = sec(e0, e1, () => ({ h: 26080, l: 26030 }));
+  await excursions("tok", fakeFetch(() => z26, log), [t], { now: (e1 + 3600) * 1000 });
+  assert.strictEqual(t.Excursion, undefined); assert.strictEqual(t["Plus bas (trade)"], undefined); assert.strictEqual(t.ExcTry, 1);
+  const fresh = { ...t, ID: "7", ExcTry: undefined }; log.length = 0;
+  await excursions("tok", fakeFetch(() => z26, log), [fresh], { now: (e1 + 30) * 1000 });
+  assert.deepStrictEqual(log, []); assert.strictEqual(fresh.ExcTry, undefined);
+});
+
+test("mergeDb : la mesure (Excursion, ExcOld, ExcTry) est gardée d'une synchro à l'autre", () => {
+  const o = { "ID TopstepX": "A", ID: "1", Entry: "x", "Plus haut (trade)": 2, "Plus bas (trade)": 1, Excursion: "1s-c", ExcOld: [3, 0] }, o2 = { "ID TopstepX": "A", ID: "2", ExcTry: 2 };
+  const m = mergeDb({ comptes: [], trades: [o, o2] }, { comptes: [], trades: [{ "ID TopstepX": "A", ID: "1", Entry: "x" }, { "ID TopstepX": "A", ID: "2" }] });
+  const a = m.trades.find((t) => t.ID === "1"), b = m.trades.find((t) => t.ID === "2");
+  assert.deepStrictEqual([a.Excursion, a.ExcOld, a["Plus bas (trade)"]], ["1s-c", [3, 0], 1]); assert.strictEqual(b.ExcTry, 2);
+});

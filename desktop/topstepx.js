@@ -39,6 +39,7 @@ function toRow(t) {
   return {
     ID: String(t.id), "ID TopstepX": String(t.accountId), Day: String(t.tradeDay || t.createdAt).slice(0, 10),
     Contract: t.contractDisplayName || String(t.contractId || "").split(".").pop(),
+    ...(RX_CID.test(String(t.contractId || "")) ? { "Contract ID": String(t.contractId) } : {}), // v1.177.1 : contrat exact (bougies de la MAE / MFE)
     Symbol: String(t.symbolId || "").split(".").pop(),
     Direction: (t.positionSize || 0) < 0 ? "Long" : "Short", Size: Math.abs(t.positionSize || 0),
     Entry: entry.toISOString().replace(/\.\d+Z$/, "Z"), Exit: exit.toISOString().replace(/\.\d+Z$/, "Z"),
@@ -143,7 +144,8 @@ function mergeDb(old, fresh) {
   const tk = (t) => String(t["ID TopstepX"]) + "|" + String(t.ID), have = new Set((fresh.trades || []).map(tk));
   const oldBy = new Map((old.trades || []).map((t) => [tk(t), t]));
   // plus haut / plus bas pendant le trade (bougies 1 s) : calculés une fois, gardés d'une synchro à l'autre
-  const keepExc = (t) => { const o = oldBy.get(tk(t)); return o && o.Excursion && !t.Excursion ? { ...t, "Plus haut (trade)": o["Plus haut (trade)"], "Plus bas (trade)": o["Plus bas (trade)"], Excursion: o.Excursion } : t; };
+  const keepExc = (t) => { const o = oldBy.get(tk(t)); if (!o || t.Excursion || !(o.Excursion || o.ExcTry)) return t;
+    const y = { ...t }; EXF.forEach((k) => { if (o[k] !== undefined) y[k] = o[k]; }); return y; };
   const trades = [...(fresh.trades || []).map(keepExc), ...(old.trades || []).filter((t) => !have.has(tk(t)))];
   return { ...old, ...fresh, comptes, trades };
 }
@@ -158,22 +160,78 @@ async function bars(token, fetchFn, sym, from, to, res = "1") {
   const j = await r.json(); return (j.t || []).map((t, i) => ({ t, h: j.h[i], l: j.l[i] })).filter((b) => b.t >= from - (res === "1S" ? 1 : 60) && b.t <= to);
 }
 
-/** Plus haut / plus bas atteints PENDANT chaque trade, sur les vraies bougies 1 s TopstepX (de la seconde d'entrée à celle de sortie, prix d'entrée / sortie inclus).
- *  Écrit "Plus haut (trade)", "Plus bas (trade)", Excursion = "1s" sur les trades (sert à la MAE / MFE du Journal de Neal). Lecture seule chez TopstepX.
- *  Les trades du même instant (comptes copiés) partagent une seule requête. Budget de temps et nombre max par synchro. */
-async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, days = 120 } = {}) {
-  const t0 = Date.now(), cut = Date.now() - days * 864e5, groups = new Map();
-  for (const t of trades || []) { if (t.Excursion || !t.Entry || !t.Exit || Date.parse(t.Exit) < cut) continue;
-    const k = (t.Symbol || t.Contract) + "|" + t.Entry + "|" + t.Exit; (groups.get(k) || groups.set(k, []).get(k)).push(t); }
+/* v1.177.1 : MAE / MFE sur les bougies du CONTRAT EXACT du trade (« CON.F.US.MNQ.H27 »).
+ * Avant, la synchro lisait le produit en continu (« /MNQ ») : pendant la semaine du rollover, il mêle les bougies de deux contrats
+ * (MNQZ26 ≈ 280 pts sous MNQH27 du 14 au 16/12/2026) : plus bas du trade faux, MFE de 8,78 R sur un short dont tout le mouvement faisait 4,12 R. */
+const EXC_V = "1s-c", EXC_M = "1m-c", S1_DAYS = 5; // 1 s / 1 min du bon contrat ; TopstepX ne garde les bougies 1 s que quelques jours
+const EXF = ["Plus haut (trade)", "Plus bas (trade)", "Excursion", "ExcOld", "ExcTry"];
+const RX_CID = /^CON\.F\.[A-Z]{2}\.[A-Z0-9]{1,8}\.[FGHJKMNQUVXZ]\d{2}$/;
+const PXC = { ES: "EP", NQ: "ENQ", "6E": "EU6", "6B": "BP6", "6J": "JY6", "6A": "DA6", "6C": "CA6", "6S": "SF6", "6N": "NE6", "6M": "MX6", LE: "GLE", MET: "GMET" }; // symbole de la bourse -> code TopstepX
+/** Identifiant TopstepX du contrat du trade (« CON.F.US.ENQ.H27 » pour NQH27), ou null. */
+function contractId(t) {
+  const id = String(t["Contract ID"] || ""); if (RX_CID.test(id)) return id;
+  const m = /([FGHJKMNQUVXZ])(\d{1,2})$/.exec(String(t.Contract || "").toUpperCase().trim()); if (!m) return null;
+  let s = String(t.Symbol || "").toUpperCase().replace(/^\//, "").trim(); s = PXC[s] || s; if (!/^[A-Z0-9]{1,8}$/.test(s)) return null;
+  let yy = m[2]; if (yy.length === 1) { const y = new Date(t.Entry).getUTCFullYear(); let f = y - (y % 10) + +yy; if (f < y - 1) f += 10; yy = String(f % 100).padStart(2, "0"); }
+  return `CON.F.US.${s}.${m[1]}${yy}`;
+}
+/** Les bougies sont-elles celles du trade ? Le prix doit avoir coté à ce moment-là : une bougie à ±3 bougies (ou la plus proche, à moins de 2 min)
+ *  le contient, à 0,02 % près (l'autre contrat est à ≈ 1 % au rollover). B = [{ t, h, l }] ; sec = durée d'une bougie. Pur, testé. */
+function fits(B, ts, px, sec = 1) {
+  if (typeof px !== "number" || !isFinite(px) || !B || !B.length) return true;
+  let bd = Infinity; for (const b of B) { const d = Math.abs(b.t - ts); if (d < bd) bd = d; }
+  if (bd > 120 + sec) return true; // aucune bougie près de ce moment : rien à comparer
+  const w = Math.max(3 * sec, bd), tol = Math.abs(px) * 2e-4;
+  return B.some((b) => Math.abs(b.t - ts) <= w && px >= b.l - tol && px <= b.h + tol);
+}
+/** Semaine du rollover des contrats trimestriels : du 12e jour avant le 3e vendredi de mars, juin, septembre, décembre au surlendemain. */
+function rollWeek(ms) {
+  const y = new Date(ms).getUTCFullYear();
+  return [2, 5, 8, 11].some((m) => { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(), f3 = Date.UTC(y, m, 1 + ((5 - wd + 7) % 7) + 14); return ms >= f3 - 12 * 864e5 && ms < f3 + 2 * 864e5; });
+}
+
+/** Plus haut / plus bas atteints PENDANT chaque trade (de la seconde d'entrée à celle de sortie, prix d'entrée / sortie inclus), sur les bougies du contrat
+ *  exact du trade : 1 s (Excursion = "1s-c") tant que TopstepX les garde, sinon 1 min (Excursion = "1m-c" : approché sur la minute d'entrée et de sortie).
+ *  Bougies refusées si le prix d'entrée ou de sortie n'y figure pas (fits). Anciennes mesures (Excursion = "1s", produit en continu) : gardées hors de la
+ *  semaine du rollover ; dedans, remesurées (gardées si elles tiennent dans les bougies 1 min du bon contrat) et, si elles changent, l'ancienne valeur
+ *  est notée dans ExcOld [haut, bas] pour que la Review corrige la MAE / MFE déjà écrite dans Notion. Écrit sur les trades (Journal de Neal).
+ *  Lecture seule chez TopstepX. Les trades du même instant (comptes copiés) partagent une requête. Budget de temps et nombre max par synchro. */
+async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, days = 120, now = Date.now() } = {}) {
+  const t0 = Date.now(), cut = now - days * 864e5, groups = new Map();
+  for (const t of trades || []) {
+    if (t.Excursion === EXC_V || t.Excursion === EXC_M || !t.Entry || !t.Exit || Date.parse(t.Exit) < cut || (t.ExcTry || 0) >= 5) continue;
+    if (t.Excursion === "1s" && !rollWeek(Date.parse(t.Entry)) && !rollWeek(Date.parse(t.Exit))) { t.Excursion = EXC_V; continue; } // hors rollover : /MNQ = le contrat du trade
+    const cid = contractId(t); if (!cid) continue;
+    const k = cid + "|" + t.Entry + "|" + t.Exit; (groups.get(k) || groups.set(k, []).get(k)).push(t);
+  }
   let n = 0;
   for (const [k, G] of [...groups.entries()].sort((a, b) => b[1][0].Exit.localeCompare(a[1][0].Exit))) { // les plus récents d'abord
-    if (n >= max || Date.now() - t0 > budgetMs) break; n++;
-    const t = G[0], from = Math.floor(Date.parse(t.Entry) / 1000), to = Math.floor(Date.parse(t.Exit) / 1000), sym = "/" + String(t.Symbol || "MNQ").replace(/^\//, "");
-    let B; try { B = await bars(token, fetchFn, sym, from, to, "1S"); } catch (e) { if (e.code === "AUTH") throw e; continue; }
-    B = (B || []).filter((b) => b.t >= from && b.t <= to); if (!B.length) continue; // pas encore de bougies : on réessaiera à la prochaine synchro
+    if (n >= max || Date.now() - t0 > budgetMs) break;
+    const t = G[0], cid = k.split("|")[0], from = Math.floor(Date.parse(t.Entry) / 1000), to = Math.floor(Date.parse(t.Exit) / 1000), age = now / 1000 - to;
+    if (age < 90) continue; // bougies pas encore publiées : à la prochaine synchro
+    n++;
+    const ok = (B, sec) => G.every((x) => fits(B, Math.floor(Date.parse(x.Entry) / 1000), x["Entry Price"], sec) && fits(B, Math.floor(Date.parse(x.Exit) / 1000), x["Exit Price"], sec));
+    let B = null, mode = null, wait = false, kept = false;
+    try {
+      if (age < S1_DAYS * 86400) {
+        const b = (await bars(token, fetchFn, cid, from, to, "1S")).filter((x) => x.t >= from && x.t <= to);
+        if (b.length && ok(b, 1)) { B = b; mode = EXC_V; } else if (!b.length && age < 3600) wait = true; // pas encore de bougies 1 s : on réessaiera
+      }
+      if (!B && !wait) {
+        const a = Math.floor(from / 60) * 60, b = (await bars(token, fetchFn, cid, a, to, "1")).filter((x) => x.t >= a && x.t <= to);
+        if (b.length && ok(b, 60)) { const H = Math.max(...b.map((y) => y.h)), L = Math.min(...b.map((y) => y.l)), tol = Math.abs(H) * 2e-4;
+          if (G.every((x) => x.Excursion === "1s" && x["Plus haut (trade)"] <= H + tol && x["Plus bas (trade)"] >= L - tol)) kept = true; // ancienne mesure 1 s compatible avec le bon contrat
+          else { B = b; mode = EXC_M; } }
+      }
+    } catch (e) { if (e.code === "AUTH") throw e; }
+    if (kept) { G.forEach((x) => { x.Excursion = EXC_V; delete x.ExcTry; }); continue; }
+    if (wait) continue;
+    if (!B) { G.forEach((x) => (x.ExcTry = (x.ExcTry || 0) + 1)); continue; } // ni 1 s ni 1 min du bon contrat : 5 essais au plus
     for (const x of G) { const px = [x["Entry Price"], x["Exit Price"]].filter((v) => typeof v === "number");
-      x["Plus haut (trade)"] = Math.max(...px, ...B.map((b) => b.h)); x["Plus bas (trade)"] = Math.min(...px, ...B.map((b) => b.l)); x.Excursion = "1s"; }
+      const hi = Math.max(...px, ...B.map((b) => b.h)), lo = Math.min(...px, ...B.map((b) => b.l));
+      if (x.Excursion === "1s" && (x["Plus haut (trade)"] !== hi || x["Plus bas (trade)"] !== lo)) x.ExcOld = [x["Plus haut (trade)"], x["Plus bas (trade)"]];
+      x["Plus haut (trade)"] = hi; x["Plus bas (trade)"] = lo; x.Excursion = mode; delete x.ExcTry; }
   }
   return n;
 }
-module.exports = { bars, excursions, sync, toRow, buildAccount, acctStatut, targetOf, mergeDb };
+module.exports = { bars, excursions, contractId, fits, rollWeek, EXC_V, EXC_M, sync, toRow, buildAccount, acctStatut, targetOf, mergeDb };

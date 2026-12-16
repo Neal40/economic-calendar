@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.177.1] - 2026-12-16
+
+### Corrigé
+- Journal de Neal (Review) : **MAE (R) et MFE (R) faux pendant la semaine du rollover** (14 au 16/12 : un MFE de 8,78 R sur un short MNQ dont tout le mouvement faisait 4,12 R). La synchro lisait les bougies du produit en continu « /MNQ », qui mêle celles de deux contrats pendant le rollover : le plus bas du trade venait de MNQZ26, environ 280 points sous MNQH27.
+  - Les bougies viennent maintenant du **contrat exact du trade** (MNQH27). Elles sont refusées si ton prix d'entrée ou de sortie n'y a pas coté.
+  - Les valeurs déjà écrites dans Notion avec ces mauvaises bougies sont **corrigées toutes seules**, sauf si tu les as changées à la main.
+  - **Détail du calcul** dans la fiche du setup, pour le vérifier : 1 R et sa source, plus haut et plus bas pendant le trade, formules. Un MFE plus grand que le RR Parfait est signalé.
+
 ## [1.177.0] - 2026-12-16
 
 ### Corrigé

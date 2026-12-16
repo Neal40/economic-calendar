@@ -36,7 +36,12 @@ Ta review dans **Notion** : la page « What to focus on ? » et ton journal de t
 
 - Vues de tes bases reproduites dans l'app, biais psychologiques, analyses (loi 80/20, pire drawdown, pire série de SL, % BE / TP / SL).
 - **App Windows / Mac** : ajouter, modifier, supprimer des fiches Notion depuis l'app, glisser-déposer dans le calendrier.
-- **MAE / MFE** remplis depuis les bougies TopstepX du trade (contrat par contrat).
+- **MAE (R) / MFE (R)** remplis depuis les bougies TopstepX du trade, en R de ton stop : jusqu'où le prix est allé contre toi (MAE, plafonnée à 1 R) et en ta faveur (MFE) entre ton entrée et ta sortie, sur le compte Master.
+  - **1 R** = le tag « Stop théorique » du trade (distance à l'« Entrée théorique », sinon au prix d'entrée), sinon |sortie − entrée| ÷ « RR fait », sinon le tag « Risque ».
+  - **Contrat exact du trade** (v1.177.1) : les bougies 1 s de MNQH27 pour un trade sur MNQH27, ou 1 min quand TopstepX n'a plus les bougies 1 s (approché sur la minute d'entrée et de sortie). Jamais le produit en continu « /MNQ » : pendant la semaine du rollover, il mêle les bougies des deux contrats, ce qui donnait par exemple un MFE de 8,78 R sur un trade dont tout le mouvement faisait 4,12 R.
+  - **Contrôle** : le prix d'entrée et de sortie doivent avoir coté dans ces bougies, sinon rien n'est écrit.
+  - **Corrigés tout seuls** : les MAE / MFE déjà écrits avec ces mauvaises bougies sont réécrits, sauf si tu les as changés à la main dans Notion.
+  - **Détail du calcul** dans la fiche du setup : le 1 R et sa source, le plus haut et le plus bas pendant le trade, les deux formules. Un MFE plus grand que ton « RR Parfait » est signalé.
 - **Connexion Notion** : voir [Installer et démarrer](01-installer-et-demarrer.md#notion-review). Le panneau dit quelles pages l'app voit et lesquelles il faut partager.
 
 ## Checklist
