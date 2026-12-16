@@ -70,3 +70,12 @@ jobs:
           files: |
             desktop/dist/Inner-Circle-Trader-mac.dmg
             desktop/dist/Inner-Circle-Trader-mac.zip
+      # v1.181.0 : le tag « latest-mac » suit cette version : les archives « Source code (zip / tar.gz) » de la release = le code de cette version
+      # (avant : le tag restait sur le commit de création de la release). Sans effet sur l'exe ni sur le bouton « Mettre à jour » de l'app.
+      - name: Tag "latest-mac" sur ce commit
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/latest-mac" -f sha="${{ github.sha }}" -F force=true

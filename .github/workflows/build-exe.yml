@@ -62,3 +62,11 @@ jobs:
           make_latest: true
           files: |
             desktop/dist/Inner Circle Trader.exe
+      # v1.181.0 : le tag « latest » suit cette version : les archives « Source code (zip / tar.gz) » de la release = le code de cette version
+      # (avant : le tag restait sur le commit de création de la release). Sans effet sur l'exe ni sur le bouton « Mettre à jour » de l'app.
+      - name: Tag "latest" sur ce commit
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/latest" -f sha="${{ github.sha }}" -F force=true
