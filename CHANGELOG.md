@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.175.0] - 2026-12-16
+
+### Ajouté
+- Graphique, **volets** comme sur TradingView : boutons en haut à droite au survol pour monter, descendre, supprimer, **réduire / restaurer** (Ctrl + double clic) et **maximiser / restaurer** (double clic) un volet. Le graphique principal se maximise aussi. Ordre et état des volets gardés dans la mise en page.
+- Œil › **Masquer les ordres et positions** (lignes et étiquettes du compte démo). « Tout masquer / afficher » les compte aussi.
+- Cadenas › **Verrouiller les indicateurs** (pas de retrait, de déplacement ni de redimensionnement de leurs volets) et **Verrouiller tout**. Les verrous sont gardés après relance.
+
+### Modifié
+- Barre de gauche : les **canaux et fourches** sont rangés sous **Lignes de tendance** (sections Lignes, Canaux, Fourches), comme sur TradingView. L'icône du groupe est la ligne de tendance. L'icône d'un groupe ne change plus avec la barre de favoris ni les raccourcis, seulement quand tu choisis un outil dans son menu.
+
 ## [1.174.0] - 2026-12-16
 
 ### Ajouté

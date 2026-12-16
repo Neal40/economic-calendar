@@ -922,6 +922,10 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-pane{position:relative;flex:1 1 auto;min-height:60px}.gr-pane.gr-sub{flex:0 1 22%;min-height:26px}.gr-pane:not(.gr-sub)>.gr-pleg{max-height:calc(100% - 34px);overflow:hidden}.gr-sub>.gr-pleg{max-height:calc(100% - 4px);overflow:hidden}
 .gr-ltog button{display:flex;align-items:center;justify-content:center;height:20px;min-width:24px;padding:0 3px;gap:2px;border:1px solid var(--gl);border-radius:4px;background:var(--gb);color:var(--gt)}.gr-ltog button:hover{background:var(--gh)}.gr-ltog svg{width:18px;height:18px}.gr-ltog{padding:0;margin:1px 0 0}.gr-ltog:hover{background:none}.gr-ltog span{font-size:11px;color:var(--gm)}.gr-ltog .gr-lb{display:none!important}
 .gr-pc{position:absolute;inset:0}
+/* v1.175.0 : boutons d'un volet (survol), volet réduit (bandeau avec sa légende) et maximisé */
+.gr-pbtns{position:absolute;top:4px;right:66px;z-index:6;display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s}.gr-pane:hover>.gr-pbtns,.gr-pane.gr-col>.gr-pbtns,.gr-pane.gr-pbig>.gr-pbtns{opacity:1;pointer-events:auto}
+.gr-pbtns button{width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:var(--grbg);color:var(--gt);cursor:pointer}.gr-pbtns button:hover{background:var(--gh)}.gr-pbtns svg{width:20px;height:20px}
+.gr-pane.gr-col{flex:0 0 26px!important;min-height:26px!important}.gr-pane.gr-col>.gr-pc{visibility:hidden}.gr-pane.gr-col>.gr-pleg{max-height:22px!important;top:3px}.gr-pane.gr-col>.gr-pbtns{top:1px}.gr-split.off{pointer-events:none}.gr-cell.gr-mcol>.gr-qt,.gr-cell.gr-mcol>.gr-pov{display:none!important}
 .gr-split{height:5px;margin:-2px 0;position:relative;z-index:4;cursor:row-resize;flex:none}.gr-split::after{content:"";position:absolute;left:0;right:0;top:2px;height:1px;background:var(--gl)}.gr-split:hover::after{background:var(--ga);height:2px}
 .gr-pc[data-cur=move] canvas,.gr-pc[data-cur=move] td{cursor:move!important}.gr-pc[data-cur=handle] canvas{cursor:grab!important}.gr-pc[data-cur=pointer] canvas{cursor:pointer!important}
 .gr-pc[data-cur=draw] canvas{cursor:crosshair!important}.gr-pc[data-cur=arrow] canvas{cursor:default!important}.gr-pc[data-cur=erase] canvas{cursor:cell!important}
@@ -16749,8 +16753,8 @@ const T = {
 };
 const TOOL_GROUPS = [
   ["cur", "Curseurs", ["cross", "dot", "arrow", "eraser"]],
-  ["lines", "Lignes de tendance", ["trend", "ray", "info", "ext", "angle", "hline", "hray", "vline", "xline"]],
-  ["chan", "Canaux et fourchettes", ["channel", "regr", "flat", "pitchfork"]],
+  /* v1.175.0 : canaux et fourches sous les lignes de tendance, comme TradingView (4e champ = sections du menu : [titre, n° du 1er outil]) */
+  ["lines", "Lignes de tendance", ["trend", "ray", "info", "ext", "angle", "hline", "hray", "vline", "xline", "channel", "regr", "flat", "pitchfork"], [["Lignes", 0], ["Canaux", 9], ["Fourches", 12]]],
   ["fib", "Fibonacci et Gann", ["fib", "fibext", "fibchan", "fibtime", "fibfan", "fibcirc", "fibarc", "gannbox", "gannfan"]],
   ["pat", "Figures", ["xabcd", "abcd", "hs", "tri", "drives", "ew5", "ewabc", "ewwxy"]],
   ["pos", "Prévisions et mesures", ["long", "short", "drange", "prange", "dprange", "avwap", "fvp"]],
@@ -17044,7 +17048,7 @@ const saveDraw = debounce(() => LS.set("gr-draw", DRAW), 150);
 addEventListener("storage", (e) => { if (e.key !== "gr-draw" || !e.newValue) return; const go = () => { if (DS.creating || DS.drag) return setTimeout(go, 300); try { DRAW = JSON.parse(e.newValue) || {}; } catch (x) { return; } CELLS.forEach((c) => c.redraw()); refreshTree(); if (DS.sel && !selD()) DS.sel = null; }; go(); });
 const HIST = { u: [], r: [] };
 const snap = () => { HIST.u.push(JSON.stringify(DRAW)); if (HIST.u.length > 120) HIST.u.shift(); HIST.r = []; };
-const DS = { tool: "cross", cursor: "cross", stay: LS.get("gr-stay", false), mag: LS.get("gr-mag", 0), lockAll: false, hideAll: false, hideInd: false, sel: null, creating: null, drag: null, hover: null, measure: null, clip: null, last: {} };
+const DS = { tool: "cross", cursor: "cross", stay: LS.get("gr-stay", false), mag: LS.get("gr-mag", 0), lockAll: false, lockInd: false, hideAll: false, hideInd: false, hideOrd: false, sel: null, creating: null, drag: null, hover: null, measure: null, clip: null, last: {} };
 const selD = () => { if (!DS.sel) return null; for (const k in DRAW) { const d = DRAW[k].find((x) => x.id === DS.sel); if (d) return d; } return null; };
 const findD = (id) => { for (const k in DRAW) { const i = DRAW[k].findIndex((x) => x.id === id); if (i >= 0) return { list: DRAW[k], i, d: DRAW[k][i] }; } return null; };
 
@@ -17108,17 +17112,53 @@ class Cell {
     p.el.innerHTML = `<div class="gr-pc"></div><div class="gr-pleg"></div>`; p.host = p.el.querySelector(".gr-pc"); p.leg = p.el.querySelector(".gr-pleg");
     if (id) { const sp = el("div", "gr-split"); sp.title = "Glisser pour redimensionner le panneau"; this.pEl.append(sp); p.split = sp; this.dragSplit(sp, p); p.el.style.flex = `0 1 ${p.h || 22}%`; }
     this.pEl.append(p.el);
+    /* v1.175.0 : double clic = maximiser / restaurer le volet, Ctrl + double clic = réduire / restaurer (graphique principal : seulement le vide, via dbl()) */
+    p.el.addEventListener("dblclick", (e) => { if (!id && p.host.contains(e.target)) return; this.paneDbl(p, e); }, !!id); p.el.addEventListener("pointerenter", () => this.pbtnPos(p));
     p.chart = LW.createChart(p.host, this.opts(!id, true));
     p.ws = p.chart.addLineSeries({ visible: false, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); // v1.97 : heures à venir sur l'échelle de temps (points vides)
     if (id && this.T && this.T.length) this.futWs(p);
     if (id) { p.anchor = p.chart.addLineSeries({ lineVisible: false, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, color: "rgba(0,0,0,0)" }); p.layer = new Layer(this, "pane", p); p.anchor.attachPrimitive(p.layer); if (this.T && this.T.length) p.anchor.setData(this.T.map((t) => ({ time: t }))); this.panes.push(p); this.relayout(); this.wirePane(p); }
     return p;
   }
-  dragSplit(sp, p) { sp.addEventListener("pointerdown", (e) => { e.preventDefault(); const H = this.pEl.getBoundingClientRect().height, y0 = e.clientY, h0 = p.el.getBoundingClientRect().height;
+  dragSplit(sp, p) { sp.addEventListener("pointerdown", (e) => { e.preventDefault(); if (indLocked()) return; const H = this.pEl.getBoundingClientRect().height, y0 = e.clientY, h0 = p.el.getBoundingClientRect().height;
     const mv = (ev) => { const h = clamp((h0 - (ev.clientY - y0)) / H * 100, 6, 70); p.h = h; p.el.style.flex = `0 1 ${h}%`; const x = this.st.inds.find((i) => i.id === p.id); if (x) x.h = h; }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); saveState(); };
     addEventListener("pointermove", mv); addEventListener("pointerup", up); }); }
-  relayout() { const all = [this.main, ...this.panes], n = this.panes.length, def = n ? Math.min(22, 58 / n) : 22;
-    this.panes.forEach((p) => (p.el.style.flex = `0 1 ${p.h || def}%`)); all.forEach((p, i) => p.chart.applyOptions({ timeScale: { visible: i === all.length - 1 } })); }
+  /* v1.175.0 : volets comme TradingView : ordre (st.pord), réduit (x.col : bandeau de 26 px avec sa légende), maximisé (st.pmax = "main" ou id : les autres réduits) */
+  relayout() { this.orderPanes(); const st = this.st, n = this.panes.length, def = n ? Math.min(22, 58 / n) : 22;
+    if (st.pmax && (!n || (st.pmax !== "main" && !this.panes.some((p) => p.id === st.pmax)))) delete st.pmax; const mx = st.pmax || null;
+    this.panes.forEach((p) => { const x = st.inds.find((i) => i.id === p.id), big = mx === p.id, col = mx ? !big : !!(x && x.col); p.col = col;
+      p.el.classList.toggle("gr-col", col); p.el.classList.toggle("gr-pbig", big); p.el.style.flex = col ? "0 0 26px" : big ? "1 1 auto" : `0 1 ${p.h || def}%`; if (p.split) p.split.classList.toggle("off", col || !!mx); });
+    this.main.col = !!mx && mx !== "main"; this.main.el.classList.toggle("gr-col", this.main.col); this.main.el.classList.toggle("gr-pbig", mx === "main"); this.el.classList.toggle("gr-mcol", this.main.col); // graphique principal en bandeau : boutons Vendre / Acheter et étiquettes d'ordres masqués
+    this.tsVis(); this.paneBtns(); }
+  orderPanes() { const ord = this.st.pord || [], P = this.panes, at = (p) => { const i = ord.indexOf(p.id); return i < 0 ? 1e6 + P.indexOf(p) : i; }, S = P.slice().sort((a, b) => at(a) - at(b));
+    if (S.every((p, i) => p === P[i])) return; this.panes = S; S.forEach((p) => { if (p.split) this.pEl.append(p.split); this.pEl.append(p.el); }); }
+  /** échelle de temps sur le dernier volet affiché (pas sur un volet réduit) */
+  tsVis() { const all = [this.main, ...this.panes]; let last = all.length - 1; while (last > 0 && all[last].col) last--; all.forEach((p, i) => p.chart.applyOptions({ timeScale: { visible: i === last } })); }
+  paneBtns() { const n = this.panes.length, mx = n ? this.st.pmax : null;
+    [this.main, ...this.panes].forEach((p, i) => { if (!p.btns) { p.btns = el("div", "gr-pbtns"); p.el.append(p.btns); ["pointerdown", "dblclick"].forEach((k) => p.btns.addEventListener(k, (e) => e.stopPropagation()));
+        p.btns.addEventListener("click", (e) => { const b = e.target.closest("[data-pa]"); if (!b) return; e.stopPropagation(); this.paneAct(p, b.dataset.pa); }); }
+      p.btns.hidden = !n; if (!n) return; const main = p === this.main, big = mx === (main ? "main" : p.id), col = !!p.col, j = i - 1, B = [];
+      if (!main && j > 0) B.push(["up", PICO.up, "Déplacer le volet vers le haut"]); if (!main && j < n - 1) B.push(["down", PICO.down, "Déplacer le volet vers le bas"]);
+      if (!main) B.push(["del", ICO.trash, "Supprimer le volet"]);
+      if ((!main || col) && !big) B.push(["col", col ? PICO.expand : PICO.collapse, col ? "Restaurer le volet (Ctrl + double clic)" : "Réduire le volet (Ctrl + double clic)"]);
+      B.push(["max", big ? PICO.unmax : PICO.max, big ? "Restaurer le volet (double clic)" : "Maximiser le volet (double clic)"]);
+      const h = B.map(([a, ic, t]) => `<button data-pa="${a}" title="${E(t)}">${ic}</button>`).join(""); if (p.btns._h !== h) { p.btns._h = h; p.btns.innerHTML = h; } this.pbtnPos(p); }); }
+  /** boutons du volet à gauche de l'échelle de prix (largeur réelle de l'échelle) */
+  pbtnPos(p) { if (!p.btns || p.btns.hidden) return; const L = !!PR.left; let sw = 0; if (!L) { try { sw = p.chart.priceScale("right").width() || 0; } catch (e) { /* */ } } p.btns.style.right = (L ? 6 : (sw || PR.scaleW || 60) + 6) + "px"; }
+  paneAct(p, a) { if (a === "max") return this.paneMax(p); if (a === "col") return this.paneCol(p); if (indLocked()) return;
+    if (a === "up" || a === "down") return this.paneMove(p, a === "up" ? -1 : 1); if (a === "del") removeInd(this, p.id); }
+  paneMax(p) { if (!this.panes.length) return; const id = p === this.main ? "main" : p.id, st = this.st; if (st.pmax === id) delete st.pmax; else { st.pmax = id; const x = st.inds.find((i) => i.id === id); if (x) delete x.col; } this.relayout(); saveState(); }
+  paneCol(p) { const st = this.st; if (p === this.main) { if (st.pmax && st.pmax !== "main") { delete st.pmax; this.relayout(); saveState(); } return; }
+    const x = st.inds.find((i) => i.id === p.id); if (!x) return; if (st.pmax) { delete st.pmax; delete x.col; } else if (x.col) delete x.col; else x.col = true; this.relayout(); saveState(); }
+  paneMove(p, dir) { const ids = this.panes.map((q) => q.id), i = ids.indexOf(p.id), j = i + dir; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; this.st.pord = ids; this.relayout(); saveState(); }
+  /** double clic dans un volet : vide du tracé seulement (pas l'échelle, pas la légende ni un bouton), curseur sans outil de dessin ; graphique principal : deux appuis dans le vide (rien de sélectionné, créé, déplacé) */
+  paneDbl(p, e) { if (!this.panes.length || e.defaultPrevented) return; const t = e.target; if (t && t.closest && t.closest(".gr-pbtns, .gr-pleg button, .gr-lind, .gr-pov")) return;
+    if (!p.col) { if (DS.creating || DS.tool !== "cross" || DS.box || VPPICK) return;
+      if (p === this.main) { const q = this._pd || [], now = performance.now(); if (!q[0] || !q[1] || !q[0].free || !q[1].free || now - q[1].t > 1000 || paHit(e)) return; }
+      const r = p.host.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, L = !!PR.left; let sw = 0, th = 0;
+      try { sw = p.chart.priceScale(L ? "left" : "right").width() || 0; } catch (er) { /* */ } try { th = p.chart.timeScale().height() || 0; } catch (er) { /* */ }
+      if (x < (L ? sw : 0) || x > r.width - (L ? 0 : sw) || y < 0 || y > r.height - th) return; }
+    stopEv(e); if (e.ctrlKey || e.metaKey) this.paneCol(p); else this.paneMax(p); }
   removePane(p) { try { p.chart.remove(); } catch (e) { /* déjà retiré */ } p.el.remove(); if (p.split) p.split.remove(); this.panes = this.panes.filter((x) => x !== p); this.relayout(); }
   paneFor(id) { let p = this.panes.find((x) => x.id === id); if (!p) { p = this.mkPane(id); const x = this.st.inds.find((i) => i.id === id); if (x && x.h) { p.h = x.h; p.el.style.flex = `0 1 ${x.h}%`; } this.syncPaneRange(p); } return p; }
   allCharts() { return [this.main.chart, ...this.panes.map((p) => p.chart)]; }
@@ -17160,7 +17200,7 @@ class Cell {
   scaleSer() { const id = PR.left ? "left" : "right", out = [this.series, ...(this.hlc || [])]; this.IS.forEach((s) => { if (s._pane === this.main && s._sc === id) out.push(s); }); this.cmpS.forEach((s) => out.push(s)); return out; }
   drawCmp(c, f) { const ch = this.main.chart; let s = this.cmpS.get(c.s); if (!s) { s = ch.addLineSeries({ color: c.c, lineWidth: 2, priceScaleId: PR.left ? "left" : "right", priceLineVisible: false, lastValueVisible: true, title: symCode(c.s) }); this.cmpS.set(c.s, s); if (this.wsc) this.wsc.attach(); }
     const B = rthOn(this) ? rthOnly(f.bars, this.st.iv) : f.bars; s.setData(this.toTimes(B).map((t, i) => ({ time: t, value: B[i][4] }))); this.scaleMode(); }
-  applyFmt() { const o = this.opts(true, !this.panes.length); this.main.chart.applyOptions(o); this.panes.forEach((p, i) => p.chart.applyOptions(this.opts(false, i === this.panes.length - 1))); }
+  applyFmt() { const o = this.opts(true, !this.panes.length); this.main.chart.applyOptions(o); this.panes.forEach((p, i) => p.chart.applyOptions(this.opts(false, i === this.panes.length - 1))); this.tsVis(); this.paneBtns(); }
   onFeed(type, info) {
     if (this.dead) return;
     if (type === "loading") { if (!this.feed.bars.length) this.msg("loading"); return; }
@@ -17653,7 +17693,7 @@ function posToTicket(d, quiet) { if (!d || (d.tool !== "long" && d.tool !== "sho
   PA.posLink = d.id; tpSave(); paRefresh(); if (STATE.panel === "trade") renderTrade(); if (!quiet) toast("Ticket aligné sur la position : entrée, TP et SL"); }
 function selectD(d, cell) { if (!d || !TSEL.has(d.id)) TSEL.clear(); if (d && (d.tool === "long" || d.tool === "short") && STATE.panel === "trade") posToTicket(d); else if (!d || d.id !== PA.posLink) PA.posLink = null; DS.sel = d ? d.id : null; CELLS.forEach((c) => c.redraw()); if (d) showFloat(d, cell); else hideFloat(); refreshTree(); }
 function setTool(t, keep) { if (t === "img") { imgPick(activeCell()); return; } if (DS.creating) cancelCreate(); DS.tool = t; if (["cross", "dot", "arrow", "eraser"].includes(t)) { DS.cursor = t; DS.tool = t === "eraser" ? "eraser" : "cross"; CELLS.forEach((c) => c.allCharts().forEach((ch) => ch.applyOptions({ crosshair: { mode: t === "cross" ? (PR.crossMag ? 1 : 0) : 2 } }))); }
-  else if (!keep) { const g = TOOL_GROUPS.find((x) => x[2].includes(t)); if (g) { DS.last[g[0]] = t; LS.set("gr-lasttool", DS.last); } }
+  /* v1.175.0 : l'icône d'un groupe de la barre de gauche = dernier outil choisi dans le menu du groupe (plus avec la barre de favoris, un raccourci ou la recherche) */
   CELLS.forEach((c) => (c.main.host.dataset.cur = t === "eraser" || DS.cursor === "eraser" ? "erase" : DS.cursor === "arrow" && t === "cross" ? "arrow" : T[t] && T[t].np !== -9 ? "draw" : "")); refreshTools(); }
 /** v1.98 : raccourci d'un outil à un point (lignes verticale / horizontale / rayon / croisée) = posé tout de suite sous la souris, sans clic */
 function toolNow(tool) { const def = T[tool], c = CELLS.find((x) => x.ptrIn && x.mouseP && !x.dead);
@@ -17673,6 +17713,7 @@ function initPos(d, cell) { const G = cell.geo(), pt = d.p[0], tick = cell.spec.
   d.p = [{ t: pt.t, p: pt.p }, { t: t1, p: +(pt.p + dir * stp * 2).toFixed(8) }, { t: t1, p: +(pt.p - dir * stp).toFixed(8) }]; }
 Cell.prototype.down = function (e) {
   if (e.button !== 0) return; KEYMOD.ctrl = e.ctrlKey || e.metaKey; KEYMOD.shift = e.shiftKey;
+  const pd = { t: performance.now(), free: false }; this._pd = [pd, (this._pd || [])[0]]; // v1.175.0 : appui dans le vide (free) = double clic possible pour maximiser le volet
   const { x, y } = this.evPos(e), G = this.geo();
   /* Alt + clic gauche dans un graphique (pas sur un dessin, pas en train de dessiner) : l'agrandir seul comme une disposition à 1 graphique ; Alt + clic à nouveau = retour à la disposition. Alt + clic sur un dessin = le dupliquer, comme avant */
   if (e.altKey && CELLS.length > 1 && (!T[DS.tool] || T[DS.tool].g === "cur") && !DS.creating && !(this.DB.length && this.inPlot(x, y, G) && this.hit(x, y))) { stopEv(e); if (!STATE.max) setActive(this.idx, true); toggleMax(); return; }
@@ -17709,7 +17750,7 @@ Cell.prototype.down = function (e) {
     DS.drag = { cell: this, d: h.d, h: h.h || null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), r0: h.h ? null : this.magRef(h.d, x, y, G), mm: magMove(h.d), slide: h.d.tool !== "hline", hp: h.h ? this.handlePrice(h.d, h.h, G) : null,
       ox: h.h && fin(h.h.x) ? h.h.x - x : 0, oy: h.h && fin(h.h.y) ? h.h.y - y : 0, orig: JSON.parse(JSON.stringify(h.d.p)), oa: h.d.anch ? JSON.parse(JSON.stringify(h.d.anch)) : null, moved: false }; this.capture(); return; }
   if (DS.sel) selectD(null);
-  this.panStart(e);
+  pd.free = true; this.panStart(e);
 };
 /* glisser le graphique : le défilement horizontal reste celui de Lightweight Charts ; un mouvement vertical (> 4 px) déplace aussi les prix, comme TradingView (échelle « auto » coupée ; bouton « auto » ou double-clic sur l'échelle pour revenir) */
 Cell.prototype.panStart = function (e) {
@@ -17813,7 +17854,8 @@ Cell.prototype.dbl = function (e) {
   const { x, y } = this.evPos(e); const c = DS.creating;
   if (c && c.cell === this && T[c.d.tool].np === 0) { stopEv(e); c.d.p.pop(); if (c.d.p.length > 2 && Math.hypot(this.geo().x(c.d.p[c.d.p.length - 1].t) - this.geo().x(c.d.p[c.d.p.length - 2].t), 0) < 2) c.d.p.pop(); if (c.d.p.length < 2) { cancelCreate(); return; } finishCreate(c.d, this); return; }
   const h = this.hit(x, y); if (h) { stopEv(e); const def = T[h.d.tool]; if (def && def.txt || h.d.tool === "text") editText(h.d, this); else openDrawSettings(h.d, this); return; }
-  const pb = this.inPlot(x, y, this.geo()) ? this.pineBoxAt(x, y) : null; if (pb) { stopEv(e); gapMenu(pb, this, e.clientX, e.clientY); } // v1.94 : double-clic sur un NWOG / NDOG (boîte d'un script Pine)
+  const pb = this.inPlot(x, y, this.geo()) ? this.pineBoxAt(x, y) : null; if (pb) { stopEv(e); gapMenu(pb, this, e.clientX, e.clientY); return; } // v1.94 : double-clic sur un NWOG / NDOG (boîte d'un script Pine)
+  this.paneDbl(this.main, e); // v1.175.0 : double clic dans le vide = maximiser / restaurer le volet
 };
 /** v1.94 : boîte d'un script Pine sous la souris (la plus petite : le gap plutôt qu'une zone qui l'englobe) */
 Cell.prototype.pineBoxAt = function (x, y) {
@@ -17945,6 +17987,9 @@ const ICO = {
   favbar: sv('<rect x="3" y="10" width="22" height="8" rx="2"/><path d="M14 11.5l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z" fill="currentColor"/>'), kbd: sv('<rect x="3" y="8" width="22" height="13" rx="2"/><path d="M7 12h1M11 12h1M15 12h1M19 12h1M8 17h12"/>'),
   sync: sv('<path d="M6 11a8 8 0 0 1 14-3M22 17a8 8 0 0 1-14 3M20 4v4h-4M8 24v-4h4"/>'), csv: sv('<path d="M7 4h10l5 5v15H7zM17 4v5h5M10 15h8M10 19h8"/>'),
 };
+/* v1.175.0 : boutons d'un volet (monter, descendre, réduire, restaurer, maximiser) */
+const PICO = { up: sv('<path d="M14 21V8M9 13l5-5 5 5"/>'), down: sv('<path d="M14 7v13M9 15l5 5 5-5"/>'), collapse: sv('<path d="M9 7.5l5 4.5 5-4.5M9 20.5l5-4.5 5 4.5"/>'), expand: sv('<path d="M9 11.5l5-4.5 5 4.5M9 16.5l5 4.5 5-4.5"/>'),
+  max: sv('<rect x="5.5" y="5.5" width="17" height="17" rx="2.5"/><path d="M14 9v10M11.5 11.5L14 9l2.5 2.5M11.5 16.5L14 19l2.5-2.5"/>'), unmax: sv('<rect x="5.5" y="5.5" width="17" height="17" rx="2.5"/><path d="M14 8.5v4M14 15.5v4M11.5 10.5L14 13l2.5-2.5M11.5 17.5L14 15l2.5 2.5"/>') };
 const TOOL_KEYS = { trend: "Alt+T", hline: "Alt+H", hray: "Alt+J", vline: "Alt+V", xline: "Alt+C", fib: "Alt+F", rect: "Alt+E" };
 
 /* ---------- état de la page (mise en page en cours) ---------- */
@@ -18158,6 +18203,9 @@ function tabsWire() { const bar = $r("#grTabs"); if (!bar || bar._w) return; bar
 // app Windows : plus de menu Electron (Ctrl+R / Ctrl+W y rechargeaient / fermaient la fenêtre) → hors page Graphique, Ctrl+R recharge l'app comme avant
 document.addEventListener("keydown", (e) => { if (!D || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || viewOn()) return; if (e.key.toLowerCase() === "r") { e.preventDefault(); location.reload(); } }, true);
 DS.last = LS.get("gr-lasttool", {});
+/* v1.175.0 : « Canaux et fourchettes » rejoint « Lignes de tendance » : icône du groupe remise une fois sur la ligne de tendance */
+if (LS.get("gr-lastv", 0) < 2) { delete DS.last.chan; DS.last.lines = "trend"; LS.set("gr-lasttool", DS.last); LS.set("gr-lastv", 2); }
+{ const k = LS.get("gr-lock", null); if (k) { DS.lockAll = !!k.d; DS.lockInd = !!k.i; } } // v1.175.0 : verrous gardés après relance
 let IVFAV = LS.get("gr-ivfav", ["1", "5", "15", "60", "240", "1D"]);
 /* v1.154.0 : unités de temps personnalisées (ajoutées avec « Personnalisé ») : listées dans le menu Unité de temps (étoile des favoris + poubelle) ;
    les valeurs par défaut (IV_GROUPS) ne se suppriment pas. 1re ouverture : les favoris qui ne sont pas des valeurs par défaut deviennent des unités personnalisées. */
@@ -18458,7 +18506,7 @@ function askText(title, v, cb, ph) { const d = dlg(title, `<input class="gr-in" 
 let INDFAV = LS.get("gr-indfav", ["ema", "vwap", "rsi", "sessions", "levels", "fvg"]);
 function addInd(c, t, inp) { if (!c) return; const d = indDef(t); if (!d) return; const x = { id: uid(), t, inp: inp ? JSON.parse(JSON.stringify(inp)) : {} }; if (!inp && indCfgOf(t).def) indPut(x, indCfgOf(t).def); if (t === "vpfr" && !inp && !(+x.inp.from > 0)) { try { const G = c.geo(), B = c.DB; if (B.length) x.inp.from = B[clamp(Math.ceil(G.lOfX(0)), 0, B.length - 1)][0]; } catch (e) { /* */ } } // v1.166.0 : plage proposée = partie visible
   c.st.inds.push(x); c.inds(true); c.legend(); saveState(); refreshTree(); if (d.intra && !ivIntra(c.st.iv)) toast(`« ${d.sh} » s'affiche sur les unités intraday.`); if (t === "vpfr" && !inp) vpPickStart(c, x); return x; }
-function removeInd(c, id) { c.st.inds = c.st.inds.filter((x) => x.id !== id); delete c.R[id]; c.inds(true); c.legend(); saveState(); refreshTree(); }
+function removeInd(c, id) { if (indLocked()) return; c.st.inds = c.st.inds.filter((x) => x.id !== id); delete c.R[id]; c.inds(true); c.legend(); saveState(); refreshTree(); }
 function openIndicators() {
   const c = activeCell(); let cat = "Favoris";
   const d = dlg("Indicateurs, métriques et stratégies", `<div class="gr-indd"><div class="gr-inds" id="grIndS"></div><div class="gr-indm"><label class="gr-ssin">${ICO.search}<input id="grIndQ" placeholder="Rechercher (RSI, VWAP, FVG, sessions…)"></label><div class="gr-indl" id="grIndL"></div></div></div>`, { w: 780, h: 560, foot: false, cls: "gr-dind" });
@@ -18480,7 +18528,7 @@ function openIndicators() {
   q.oninput = draw; draw(); setTimeout(() => q.focus(), 0);
 }
 function saveIndTpl() { const c = activeCell(); if (!c || !c.st.inds.length) { toast("Aucun indicateur sur le graphique actif."); return; } askText("Nom du modèle d'indicateurs", "Mon modèle", (n) => { const T2 = LS.get("gr-indtpl", []); T2.push({ name: n, inds: c.st.inds.map((x) => ({ t: x.t, inp: x.inp || {}, sty: x.sty || {} })) }); LS.set("gr-indtpl", T2); toast("Modèle « " + n + " » enregistré"); }); }
-function applyIndTpl(t) { const c = activeCell(); if (!c || !t) return; c.st.inds = t.inds.map((x) => ({ id: uid(), t: x.t, inp: JSON.parse(JSON.stringify(x.inp || {})), sty: JSON.parse(JSON.stringify(x.sty || {})) })); c.inds(true); c.legend(); saveState(); refreshTree(); toast("Modèle « " + t.name + " » appliqué"); }
+function applyIndTpl(t) { const c = activeCell(); if (!c || !t || indLocked()) return; c.st.inds = t.inds.map((x) => ({ id: uid(), t: x.t, inp: JSON.parse(JSON.stringify(x.inp || {})), sty: JSON.parse(JSON.stringify(x.sty || {})) })); c.inds(true); c.legend(); saveState(); refreshTree(); toast("Modèle « " + t.name + " » appliqué"); }
 function tplMenu(btn) { const T2 = LS.get("gr-indtpl", []); menuAt(btn, ["h:Modèles d'indicateurs", ...T2.map((t) => ({ t: t.name, f: () => applyIndTpl(t) })), T2.length ? "-" : null, { t: "Enregistrer le modèle actuel…", f: saveIndTpl }, { t: "Retirer tous les indicateurs", f: () => { const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); } }]); }
 /* ---------- v1.92 : indicateur façon TradingView — menu ⋯ de la légende, fenêtre de paramètres (Paramètres en entrée / Style / Visibilité), Configurations (modèles par indicateur, défaut) ---------- */
 // panneau effectif : x.pane = "main" / "new" (Déplacer vers) sinon celui du script
@@ -18528,7 +18576,7 @@ function indMenu(c, x, px, py) {
     { t: "Visibilité des intervalles", ic: sv('<path d="M4 14s4-6 10-6 10 6 10 6-4 6-10 6S4 14 4 14z"/><circle cx="14" cy="14" r="2.5"/><path d="M5 22h18" stroke-dasharray="2 2.5"/>'), sub: [{ t: "Toutes les unités de temps", on: !x.vis, f: () => { delete x.vis; done(); } },
       { t: `Seulement ${ivLabel(iv, true)}`, f: () => { const v = {}; VISCATS.forEach(([k, , rg]) => { v[k] = rg ? (k === vk ? [true, vn, vn] : [false, rg[0], rg[1]]) : false; }); x.vis = v; done(); } },
       "-", { t: "Réglages de visibilité…", f: () => openIndSettings(c, x, { tab: "vis" }) }] },
-    { t: "Déplacer vers", ic: IXI.move, sub: [{ t: "Panneau principal (sur le graphique)", on: ov, f: () => { x.pane = "main"; done(); } }, { t: hasDraw ? "Nouveau panneau en dessous (pas avec les dessins Pine)" : "Nouveau panneau en dessous", on: !ov, dis: hasDraw, f: () => { x.pane = "new"; done(); } }, x.pane ? "-" : null, x.pane ? { t: "Panneau d'origine du script", f: () => { delete x.pane; done(); } } : null] },
+    { t: "Déplacer vers", ic: IXI.move, sub: [{ t: "Panneau principal (sur le graphique)", on: ov, f: () => { if (indLocked()) return; x.pane = "main"; done(); } }, { t: hasDraw ? "Nouveau panneau en dessous (pas avec les dessins Pine)" : "Nouveau panneau en dessous", on: !ov, dis: hasDraw, f: () => { if (indLocked()) return; x.pane = "new"; done(); } }, x.pane ? "-" : null, x.pane ? { t: "Panneau d'origine du script", f: () => { if (indLocked()) return; delete x.pane; done(); } } : null] },
     ov ? { t: "Épingler à l'échelle", ic: IXI.pin, sub: [["right", "Échelle de droite"], ["left", "Échelle de gauche"], ["none", "Sans échelle (superposé)"]].map(([k, t]) => ({ t, on: sc === k, f: () => { x.scale = k; done(); } })) } : null,
     "-",
     { t: "Code source…", ic: ICO.code, dis: !isP, f: () => openIndCode(x) },
@@ -18654,7 +18702,7 @@ function buildLeft() {
   const L = $r("#grLeft"), groups = TOOL_GROUPS.map(([g, n, list]) => { const cur = (g === "cur" ? DS.cursor : DS.last[g]) || list[0]; return `<div class="gr-lg" data-g="${g}"><button class="gr-lt" data-tool="${list.includes(cur) ? cur : list[0]}" title="${E((T[cur] || T[list[0]]).n)}">${ICO[list.includes(cur) ? cur : list[0]]}</button><button class="gr-lx" data-fly="${g}" title="${E(n)}">${ICO.chev}</button></div>`; }).join("");
   L.innerHTML = groups + `<i class="gr-lsep"></i>` + toolBtn("measure", "Règle (Maj + clic)") + toolBtn("zoom", "Zoom avant (rectangle)") +
     `<i class="gr-lsep"></i><div class="gr-lg"><button class="gr-lt" id="grMag" title="Aimant (Alt+M) — maintenir Ctrl pendant le dessin">${ICO.magnet}</button><button class="gr-lx" id="grMagX" title="Aimant faible / fort">${ICO.chev}</button></div>
-    <button class="gr-lt" id="grStay" title="Rester en mode dessin">${ICO.stay}</button><button class="gr-lt" id="grLock" title="Verrouiller tous les dessins (Alt+Maj+L)">${ICO.unlock}</button>
+    <button class="gr-lt" id="grStay" title="Rester en mode dessin">${ICO.stay}</button><div class="gr-lg"><button class="gr-lt" id="grLock" title="Verrouiller tous les dessins (Alt+Maj+L)">${ICO.unlock}</button><button class="gr-lx" id="grLockX" title="Verrouiller…">${ICO.chev}</button></div>
     <div class="gr-lg"><button class="gr-lt" id="grHide" title="Masquer tous les dessins (Ctrl+Alt+H)">${ICO.eye}</button><button class="gr-lx" id="grHideX" title="Masquer…">${ICO.chev}</button></div>
     <div class="gr-lg"><button class="gr-lt" id="grDel" title="Supprimer les dessins">${ICO.trash}</button><button class="gr-lx" id="grDelX" title="Supprimer…">${ICO.chev}</button></div>
     <span class="gr-fill"></span><button class="gr-lt" id="grFavT" title="Barre d'outils favoris">${ICO.favbar}</button>`;
@@ -18663,8 +18711,8 @@ function buildLeft() {
 function refreshTools() {
   $$r("#grLeft [data-tool]").forEach((b) => { const t = b.dataset.tool; b.classList.toggle("on", t === DS.tool && t !== "cross" || (["cross", "dot", "arrow", "eraser"].includes(t) && DS.tool === "cross" && DS.cursor === t) || (t === "eraser" && DS.tool === "eraser")); });
   const m = $r("#grMag"); if (m) { m.classList.toggle("on", !!DS.mag); m.title = DS.mag ? `Aimant ${DS.mag === 2 ? "fort" : DS.mag === 3 ? `personnalisé (${DS.magPct || 25} %)` : "faible"} activé (Alt+M)` : "Aimant (Alt+M) — maintenir Ctrl pendant le dessin"; }
-  const s = $r("#grStay"); if (s) s.classList.toggle("on", !!DS.stay); const l = $r("#grLock"); if (l) { l.classList.toggle("on", DS.lockAll); l.innerHTML = DS.lockAll ? ICO.lock : ICO.unlock; }
-  const h = $r("#grHide"); if (h) { h.classList.toggle("on", DS.hideAll); h.innerHTML = DS.hideAll ? ICO.eyeoff : ICO.eye; } const f = $r("#grFavT"); if (f) f.classList.toggle("on", !!STATE.favbar);
+  const s = $r("#grStay"); if (s) s.classList.toggle("on", !!DS.stay); const l = $r("#grLock"); if (l) { const lk = DS.lockAll || DS.lockInd; l.classList.toggle("on", lk); l.innerHTML = lk ? ICO.lock : ICO.unlock; l.title = DS.lockAll ? "Déverrouiller les dessins (Alt+Maj+L)" : "Verrouiller tous les dessins (Alt+Maj+L)"; }
+  const h = $r("#grHide"); if (h) { h.classList.toggle("on", DS.hideAll || DS.hideInd || DS.hideOrd); h.innerHTML = DS.hideAll ? ICO.eyeoff : ICO.eye; } const f = $r("#grFavT"); if (f) f.classList.toggle("on", !!STATE.favbar);
   renderFavBar();
 }
 $r("#grLeft").addEventListener("click", (e) => {
@@ -18673,14 +18721,17 @@ $r("#grLeft").addEventListener("click", (e) => {
   const id = e.target.closest("button") && e.target.closest("button").id;
   if (id === "grMag") { DS.mag = DS.mag ? 0 : 1; LS.set("gr-mag", DS.mag); refreshTools(); } if (id === "grMagX") menuAt(e.target.closest("button"), [{ t: "Aimant faible", on: DS.mag === 1, f: () => { DS.mag = 1; LS.set("gr-mag", 1); refreshTools(); } }, { t: "Aimant fort", on: DS.mag === 2, f: () => { DS.mag = 2; LS.set("gr-mag", 2); refreshTools(); } }, { t: `Intensité personnalisée (${DS.magPct || 25} %)…`, on: DS.mag === 3, f: magPctDlg }, { t: "Désactivé", on: !DS.mag, f: () => { DS.mag = 0; LS.set("gr-mag", 0); refreshTools(); } }]);
   if (id === "grStay") { DS.stay = !DS.stay; LS.set("gr-stay", DS.stay); refreshTools(); } if (id === "grLock") toggleLockAll(); if (id === "grHide") toggleHideAll();
-  if (id === "grHideX") menuAt(e.target.closest("button"), [{ t: "Masquer les dessins", on: DS.hideAll, f: toggleHideAll }, { t: "Masquer les indicateurs", on: DS.hideInd, f: () => { DS.hideInd = !DS.hideInd; CELLS.forEach((c) => { c.inds(true); c.legend(); }); } }, { t: "Tout masquer / afficher", f: () => { const v = !(DS.hideAll && DS.hideInd); DS.hideAll = DS.hideInd = v; CELLS.forEach((c) => { c.inds(true); c.legend(); c.redraw(); }); refreshTools(); } }]);
-  if (id === "grDel" || id === "grDelX") menuAt(e.target.closest("button"), [{ t: "Supprimer les dessins de " + undOf(activeCell().st.sym), f: () => removeAllDrawings(activeCell().st.sym) }, { t: "Supprimer les indicateurs", f: () => { const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); refreshTree(); } }, { t: "Tout supprimer (dessins + indicateurs)", f: () => { removeAllDrawings(activeCell().st.sym); const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); } }]);
+  if (id === "grHideX") menuAt(e.target.closest("button"), [{ t: "Masquer les dessins", on: DS.hideAll, f: toggleHideAll }, { t: "Masquer les indicateurs", on: DS.hideInd, f: toggleHideInd }, { t: "Masquer les ordres et positions", on: DS.hideOrd, f: toggleHideOrd }, // v1.175.0
+    { t: "Tout masquer / afficher", on: DS.hideAll && DS.hideInd && DS.hideOrd, f: () => { const v = !(DS.hideAll && DS.hideInd && DS.hideOrd); DS.hideAll = DS.hideInd = DS.hideOrd = v; CELLS.forEach((c) => { c.inds(true); c.legend(); c.redraw(); }); paLines(); refreshTools(); } }]);
+  if (id === "grLockX") menuAt(e.target.closest("button"), [{ t: "Verrouiller les dessins", on: DS.lockAll, k: "Alt+Maj+L", f: toggleLockAll }, { t: "Verrouiller les indicateurs", on: DS.lockInd, f: toggleLockInd }, { t: "Verrouiller tout", on: DS.lockAll && DS.lockInd, f: lockEverything }]); // v1.175.0
+  if (id === "grDel" || id === "grDelX") menuAt(e.target.closest("button"), [{ t: "Supprimer les dessins de " + undOf(activeCell().st.sym), f: () => removeAllDrawings(activeCell().st.sym) }, { t: "Supprimer les indicateurs", f: () => { if (indLocked()) return; const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); refreshTree(); } }, { t: "Tout supprimer (dessins + indicateurs)", f: () => { removeAllDrawings(activeCell().st.sym); if (indLocked()) return; const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); } }]);
   if (id === "grFavT") { STATE.favbar = !STATE.favbar; saveState(); refreshTools(); } if (id === "grTreeT") openPanel("tree");
 });
 $r("#grLeft").addEventListener("contextmenu", (e) => { const tb = e.target.closest("[data-tool]"); if (!tb) return; e.preventDefault(); const t = tb.dataset.tool; if (!T[t] || T[t].np === -9) return; menu(e.clientX, e.clientY, [{ t: FAVTOOLS.includes(t) ? "Retirer des favoris" : "Ajouter aux favoris", f: () => toggleFavTool(t) }]); });
-function flyout(g, btn) { const grp = TOOL_GROUPS.find((x) => x[0] === g); if (!grp) return; const r = btn.closest(".gr-lg").getBoundingClientRect();
-  menu(r.right + 4, r.top, ["h:" + grp[1], ...grp[2].map((t) => ({ t: T[t].n, ic: ICO[t], k: TOOL_KEYS[t] || "", on: undefined, star: T[t].np !== -9 ? FAVTOOLS.includes(t) : undefined, onStar: () => { toggleFavTool(t); flyout(g, btn); },
-    f: () => { if (t === "emoji") { DS.last[g] = t; buildLeft(); emojiPick($r(`#grLeft [data-tool="emoji"]`)); return; } if (g !== "cur") DS.last[g] = t; LS.set("gr-lasttool", DS.last); setTool(t); buildLeft(); } }))], { cls: "gr-fly" }); }
+function flyout(g, btn) { const grp = TOOL_GROUPS.find((x) => x[0] === g); if (!grp) return; const r = btn.closest(".gr-lg").getBoundingClientRect(), secs = grp[3] || [[grp[1], 0]]; // v1.175.0 : sections (Lignes / Canaux / Fourches)
+  menu(r.right + 4, r.top, grp[2].flatMap((t, i) => { const sc = secs.find((q) => q[1] === i), head = sc ? (i ? ["-", "h:" + sc[0]] : ["h:" + sc[0]]) : [];
+    return head.concat({ t: T[t].n, ic: ICO[t], k: TOOL_KEYS[t] || "", on: undefined, star: T[t].np !== -9 ? FAVTOOLS.includes(t) : undefined, onStar: () => { toggleFavTool(t); flyout(g, btn); },
+    f: () => { if (t === "emoji") { DS.last[g] = t; buildLeft(); emojiPick($r(`#grLeft [data-tool="emoji"]`)); return; } if (g !== "cur") DS.last[g] = t; LS.set("gr-lasttool", DS.last); setTool(t); buildLeft(); } }); }), { cls: "gr-fly" }); }
 function emojiPick(btn) { const r = btn.getBoundingClientRect(); menu(r.right + 4, r.top, [{ html: `<div class="gr-emo">${EMOJIS.map((e) => `<button data-e="${e}">${e}</button>`).join("")}</div>`, init: (w) => w.onclick = (ev) => { const b = ev.target.closest("[data-e]"); if (!b) return; DS.emoji = b.dataset.e; closeMenu(); DS.last.note = "emoji"; setTool("emoji"); buildLeft(); } }]); }
 function toggleFavTool(t) { FAVTOOLS = FAVTOOLS.includes(t) ? FAVTOOLS.filter((x) => x !== t) : FAVTOOLS.concat(t); LS.set("gr-favtools", FAVTOOLS); renderFavBar(); }
 let favDragAt = 0;
@@ -18711,7 +18762,12 @@ function renderFavBar() { const b = $r("#grFavBar"); if (!b) return; b.hidden = 
   b.oncontextmenu = (e) => { const x = e.target.closest("[data-ft]"); if (!x) return; e.preventDefault(); const btns = [...b.querySelectorAll("[data-ft]")], i = btns.indexOf(x), t = x.dataset.ft;
     menuAt(x, ["h:" + T[t].n, i > 0 && { t: "Déplacer à gauche", f: () => moveFav(i, i - 1) }, i < btns.length - 1 && { t: "Déplacer à droite", f: () => moveFav(i, i + 1) }, i > 0 && { t: "Mettre au début", f: () => moveFav(i, 0) }, i < btns.length - 1 && { t: "Mettre à la fin", f: () => moveFav(i, btns.length - 1) }, "-", { t: "Retirer des favoris", f: () => toggleFavTool(t) }].filter(Boolean)); };
   b.querySelector(".gr-fgrip").onpointerdown = (e) => { e.preventDefault(); const r = b.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), x0 = e.clientX - r.left, y0 = e.clientY - r.top; const mv = (ev) => { const x = clamp(ev.clientX - pr.left - x0, 0, pr.width - 60), y = clamp(ev.clientY - pr.top - y0, 0, pr.height - 30); b.style.left = x + "px"; b.style.top = y + "px"; }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); LS.set("gr-favpos", [parseInt(b.style.left), parseInt(b.style.top)]); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); }; }
-function toggleLockAll() { DS.lockAll = !DS.lockAll; refreshTools(); toast(DS.lockAll ? "Dessins verrouillés" : "Dessins déverrouillés"); }
+function toggleLockAll() { DS.lockAll = !DS.lockAll; lockSave(); refreshTools(); toast(DS.lockAll ? "Dessins verrouillés" : "Dessins déverrouillés"); }
+/* v1.175.0 : verrou des indicateurs (pas de retrait, de déplacement ni de redimensionnement de leurs volets) et « Verrouiller tout » ; gardés après relance */
+function lockSave() { LS.set("gr-lock", { d: !!DS.lockAll, i: !!DS.lockInd }); }
+function toggleLockInd() { DS.lockInd = !DS.lockInd; lockSave(); refreshTools(); toast(DS.lockInd ? "Indicateurs verrouillés" : "Indicateurs déverrouillés"); }
+function lockEverything() { const v = !(DS.lockAll && DS.lockInd); DS.lockAll = DS.lockInd = v; lockSave(); refreshTools(); toast(v ? "Dessins et indicateurs verrouillés" : "Dessins et indicateurs déverrouillés"); }
+function indLocked() { if (!DS.lockInd) return false; toast("Indicateurs verrouillés : déverrouille-les avec le cadenas à gauche."); return true; }
 /* v1.116 : recherche rapide façon TradingView : outils de dessin, unités de temps (texte libre : « 15m », « 4h », « 1D »…), symboles, indicateurs, actions et réglages du graphique */
 function qsOpen() {
   if (document.querySelector(".gr-qs")) return; const c0 = curC(), norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -18722,7 +18778,8 @@ function qsOpen() {
   Object.keys(IND).forEach((id) => items.push({ t: IND[id].n, cat: "Indicateur", f: () => { addInd(curC(), id); } }));
   SYMS.forEach((v, k) => items.push({ t: symCode(k) + " — " + (v.n || ""), cat: "Symbole", f: () => applySym(k) }));
   [["sym", "Paramètres : Symbole"], ["leg", "Paramètres : Ligne d'état"], ["sc", "Paramètres : Échelles et lignes"], ["canvas", "Paramètres : Toile"], ["pine", "Paramètres : Scripts Pine"], ["trd", "Paramètres : Trading"], ["al", "Paramètres : Alertes"], ["ev", "Paramètres : Événements"]].forEach(([tab, n]) => items.push({ t: n, cat: "Réglage", f: () => openSettings(tab) }));
-  items.push({ t: DS.hideAll ? "Afficher les dessins" : "Masquer les dessins", cat: "Action", f: toggleHideAll }, { t: PR.priceFront ? "Dessins au premier plan" : "Graphique au premier plan", cat: "Action", f: () => setPriceFront(!PR.priceFront) },
+  items.push({ t: DS.hideAll ? "Afficher les dessins" : "Masquer les dessins", cat: "Action", f: toggleHideAll }, { t: DS.hideOrd ? "Afficher les ordres et positions" : "Masquer les ordres et positions", cat: "Action", f: toggleHideOrd },
+    { t: DS.lockInd ? "Déverrouiller les indicateurs" : "Verrouiller les indicateurs", cat: "Action", f: toggleLockInd }, { t: DS.lockAll && DS.lockInd ? "Tout déverrouiller" : "Verrouiller tout", cat: "Action", f: lockEverything }, { t: PR.priceFront ? "Dessins au premier plan" : "Graphique au premier plan", cat: "Action", f: () => setPriceFront(!PR.priceFront) },
     { t: "Capture du graphique", cat: "Action", f: () => shot(false) }, { t: "Copier la capture du graphique", cat: "Action", f: () => shot(true) }, { t: "Coller une image sur le graphique", cat: "Outil de dessin", ic: ICO.img, f: () => imgPick(curC()) });
   const ov = el("div", "gr-qs", `<div class="gr-qsb"><div class="gr-qsh">${ICO.search || ""}<input placeholder="Rechercher un outil, une unité de temps, un symbole, un indicateur, un réglage…" spellcheck="false"></div><div class="gr-qsl"></div></div>`);
   ROOT.append(ov); const inp = ov.querySelector("input"), L = ov.querySelector(".gr-qsl"); let res = [], cur = 0;
@@ -18741,6 +18798,8 @@ function qsOpen() {
   ov.onmousedown = (e) => { if (e.target === ov) close(); }; draw(); inp.focus(); void c0;
 }
 function toggleHideAll() { DS.hideAll = !DS.hideAll; CELLS.forEach((c) => c.redraw()); refreshTools(); }
+function toggleHideInd() { DS.hideInd = !DS.hideInd; CELLS.forEach((c) => { c.inds(true); c.legend(); }); refreshTools(); }
+function toggleHideOrd() { DS.hideOrd = !DS.hideOrd; paLines(); refreshTools(); } // v1.175.0 : lignes et étiquettes des ordres et positions (Paper Trading)
 function removeAllDrawings(sym) { const L = drawsOf(sym), c = activeCell(), keep = c ? L.filter((d) => !c.syncOk(d)) : []; if (L.length === keep.length) return; snap(); L.splice(0, L.length, ...keep); /* v1.94 : seulement les dessins de cette mise en page */ selectD(null); drawChanged(); toast("Dessins de " + undOf(sym) + " supprimés (Ctrl+Z pour annuler)"); }
 
 /* ---------- dessin sélectionné : barre flottante, menu, réglages, texte ---------- */
@@ -20624,7 +20683,7 @@ const paColTsx = (it) => { const k = it.kind, x = it.x; if (k === "tp" || (k ===
 const paCol = (it) => tsxOn() && it.kind !== "gtp" && it.kind !== "gsl" ? paColTsx(it) : (it.kind === "ord" ? (it.o.side === "buy" ? "#2962ff" : "#f23645") : it.kind === "draft" ? (it.d.side === "buy" ? "#2962ff" : "#f23645") : it.kind === "pos" ? (it.P.q > 0 ? "#2962ff" : "#f23645") : it.kind === "pv" ? (it.pv.side === "buy" ? "#2962ff" : "#f23645") : it.kind === "pvx" ? (it.x === "tp" ? "#089981" : "#f23645") : PLCOL[it.kind]);
 function paLines() {
   const keep = new Set(), c0 = activeCell(), A = PA.A;
-  if (c0 && A && PR.trPos !== false && !SHARE.on) for (const c of CELLS) { if (!c.series) continue; const act = c === c0; // v1.146.0 : rien en partage d'écran // v1.100 : position visible sur chaque graphique de son symbole (plus seulement le graphique actif)
+  if (c0 && A && PR.trPos !== false && !SHARE.on && !DS.hideOrd) for (const c of CELLS) { if (!c.series) continue; const act = c === c0; // v1.146.0 : rien en partage d'écran // v1.100 : position visible sur chaque graphique de son symbole (plus seulement le graphique actif)
     for (const it of paItems(c)) { if (((it.kind === "gtp" || it.kind === "gsl") && !(act && PA.drag && PA.drag.key === it.key)) || (!act && (it.kind === "pv" || it.kind === "pvx" || it.kind === "draft"))) continue; const key = (act ? "" : c.idx + ":") + it.key, price = PA.drag && PA.drag.key === key ? PA.drag.price : it.price; if (!fin(price)) continue; keep.add(key);
       let L = PA.lines.get(key); if (L && (L.cell !== c || L.series !== c.series)) { try { L.series.removePriceLine(L.line); } catch (e) { /* */ } L = null; }
       const col = paCol(it), prv = it.kind === "pv" || it.kind === "pvx", tsx = tsxOn(), opt = { price, color: (it.o && it.o.st === "pending") || it.kind === "draft" ? alpha(col, 0.5) : prv ? alpha(col, 0.45) : col, lineWidth: 1, lineStyle: it.kind === "pos" ? 0 : prv ? 1 : tsx && it.kind === "tp" ? 1 : 2, axisLabelTextColor: tsx && (col === TSXC.g || col === TSXC.o) ? "#000000" : "#ffffff", lineVisible: PR.trExt !== false, axisLabelVisible: true, title: act ? "" : paLineTitle(it, c) };
@@ -20644,7 +20703,7 @@ function paLineTitle(it, c) { const s = c.st.sym, px = paPx(s), sp = paSpec(s);
 /* étiquettes HTML posées sur les lignes (recalées à chaque image tant que la page est affichée) */
 function paOverlay() {
   const c = activeCell(), A = PA.A;
-  if (!c || !A || !c.series || STATE.mode === "tv" || PR.trPos === false || SHARE.on) { if (PA.ov) PA.ov.hidden = true; return; }
+  if (!c || !A || !c.series || STATE.mode === "tv" || PR.trPos === false || SHARE.on || DS.hideOrd) { if (PA.ov) PA.ov.hidden = true; return; }
   if (!PA.ov || !PA.ov.isConnected || PA.ov.parentNode !== c.el) { if (PA.ov) PA.ov.remove(); PA.ov = el("div", "gr-pov"); c.el.append(PA.ov); PA.ovSig = ""; paOvWire(PA.ov); }
   PA.ov.hidden = false; paKick(0); const ctl = PR.trCtl || "always", al = PR.trAlign || "right";
   ["always", "hover", "never"].forEach((v) => PA.ov.classList.toggle("gr-ctl-" + v, ctl === v)); PA.ov.classList.toggle("gr-noext", PR.trExt === false); ["right", "center", "left"].forEach((v) => PA.ov.classList.toggle("gr-al-" + v, al === v));
@@ -21002,7 +21061,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>
