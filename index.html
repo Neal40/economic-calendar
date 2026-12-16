@@ -2425,6 +2425,8 @@ body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!im
 .ck-t b{font:600 11px Inter,system-ui,sans-serif;color:var(--ck-stop);border:1px solid var(--ck-stop);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:2px;white-space:nowrap}
 .ck-d{display:block;color:var(--ck-mute);font-size:14px;margin-top:2px}
 .ck-item.choice{cursor:default}
+.ck-t i.ck-mtag{font:600 11px Inter,system-ui,sans-serif;font-style:normal;color:var(--ck-mute);border:1px solid var(--ck-mute);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.ck-seg.multi button.on::before{content:"✓ ";font-weight:700}
 .ck-tick{width:28px;height:28px;border:2px solid var(--ck-mute);border-radius:8px;display:grid;place-content:center}
 .ck-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:8px}
 .ck-seg button{min-height:44px;font-size:15px;border-radius:10px}
@@ -22045,22 +22047,47 @@ const sessCalc = (() => {
      case ou choix, ordre), section gardée pour la journée, calcul du risque. localStorage econcal-checklist-cfg = { v, cur, lists: [{ id, name, sub, secs }] } ;
      les coches du jour restent dans econcal-checklist (par id de point : ceux du modèle ICT Kesik sont gardés). */
   const TKEY = "econcal-checklist-cfg", tclone = (o) => JSON.parse(JSON.stringify(o)), nid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const TDEF = () => ({ v: 1, cur: "kesik", lists: [{ id: "kesik", name: "ICT Kesik", sub: "MNQ / MES · Topstep", secs: tclone(DEF_SECS) }] });
+  const TDEF = () => ({ v: 1, cur: "kesik", lists: [{ id: "kesik", name: "ICT Kesik", sub: "MNQ / MES · Topstep", secs: tclone(DEF_SECS) }], seed: [] });
   const cut = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
   function tFix(c) { // nettoie une config (lue, importée ou modifiée) : ids uniques et sûrs, textes bornés, un seul calcul du risque par checklist
     c = c && typeof c === "object" ? c : {}; const seen = new Set(), uid = (v, p) => { let id = String(v || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || nid(p); while (seen.has(id)) id = nid(p); seen.add(id); return id; };
     const lists = (Array.isArray(c.lists) ? c.lists : []).filter((l) => l && typeof l === "object").slice(0, 30).map((l) => { let calc = false;
       const secs = (Array.isArray(l.secs) ? l.secs : []).filter((x) => x && typeof x === "object").slice(0, 20).map((x) => {
         const items = (Array.isArray(x.items) ? x.items : []).filter((i) => i && typeof i === "object" && cut(i.t, 140)).slice(0, 40).map((i) => {
-          const ch = (Array.isArray(i.choice) ? i.choice : []).map((o) => cut(o, 40)).filter((o, k, a) => o && a.indexOf(o) === k).slice(0, 6);
-          const o = { id: uid(i.id, "i"), t: cut(i.t, 140), d: cut(i.d, 240), block: !!i.block }; if (ch.length >= 2) o.choice = ch; return o; });
+          const ch = (Array.isArray(i.choice) ? i.choice : []).map((o) => cut(o, 40)).filter((o, k, a) => o && a.indexOf(o) === k).slice(0, 8);
+          const o = { id: uid(i.id, "i"), t: cut(i.t, 140), d: cut(i.d, 240), block: !!i.block }; if (ch.length >= 2) { o.choice = ch; if (i.multi) o.multi = true; }
+          if (i.src === "bias") o.src = "bias"; return o; }); // v1.180.0 : multi = choix multiple ; src « bias » = biais daily repris du check-in du matin
         const sc = { id: uid(x.id, "s"), title: cut(x.title, 60) || "Section", keep: !!x.keep, items }; if (x.calc && !calc) { sc.calc = true; calc = true; } return sc; });
       return { id: uid(l.id, "l"), name: cut(l.name, 60) || "Checklist", sub: cut(l.sub, 80), secs }; });
     if (!lists.length) return TDEF();
-    return { v: 1, cur: lists.some((l) => l.id === c.cur) ? c.cur : lists[0].id, lists };
+    const seed = (Array.isArray(c.seed) ? c.seed : []).map(String).filter((x) => /^[\w-]{1,30}$/.test(x)).slice(0, 20); // modèles déjà ajoutés une fois
+    return { v: 1, cur: lists.some((l) => l.id === c.cur) ? c.cur : lists[0].id, lists, seed };
   }
+  /* v1.180.0 : modèle « Neal v2 », repris de la page Notion de Rudy (Routine du matin, Checklist, Règles). Ajouté une seule fois (TC.seed) aux configs
+     qui ont déjà une checklist « Neal », et devient la checklist affichée ; bouton « Ajouter le modèle Neal v2 » dans l'éditeur pour tout le monde. */
+  const NEAL2 = () => ({ id: "nealv2", name: "Neal v2", sub: "NQ · Macro · A+ uniquement", secs: [
+    { id: "n2rout", title: "Routine du matin", keep: true, items: [
+      { id: "n2news", t: "News", d: "Calendrier du jour : FOMC, NFP, CPI, PPI, PMI à éviter." },
+      { id: "n2bias", t: "Tendance / Biais daily / Narrative / Contexte", choice: ["Haussier", "Baissier", "Neutre"], src: "bias" },
+      { id: "n2amd", t: "AMDX / XAMD", choice: ["AMDX", "XAMD"] },
+      { id: "n2td", t: "Analyse Top Down", d: "PDA HTF + liquidités." } ] },
+    { id: "n2set", title: "Checklist", items: [
+      { id: "n2ctx", t: "Tendance / Biais / Narrative / Contexte", d: "Le trade va dans le sens du biais du jour." },
+      { id: "n2macro", t: "Macro", d: "Fenêtre d'exécution : xxh50 – xxh10 (heure NY).", block: true },
+      { id: "n2dol", t: "DOL", block: true },
+      { id: "n2smt", t: "SMT / Prise de liquidité", choice: ["SMT", "Prise de liquidité"], multi: true },
+      { id: "n2pda", t: "PDA HTF + Quadrant / Niveau" },
+      { id: "n2fvg", t: "1st p.FVG / FVG / IFVG", choice: ["1st p.FVG", "FVG", "IFVG"], multi: true, block: true },
+      { id: "n2quad", t: "Quadrant / Niveau si pas de SMT", choice: ["Il y a un SMT", "Quadrant / Niveau OK"] } ] },
+    { id: "n2rules", title: "Règles", calc: true, items: [
+      { id: "n2aplus", t: "A+ Setup uniquement", block: true },
+      { id: "n2nonews", t: "Pas de news à éviter pendant le trade", d: "FOMC, NFP, CPI, PPI, PMI.", block: true },
+      { id: "n2risk", t: "Risque max par jour : 1 %", block: true },
+      { id: "n2tp", t: "1 TP par jour", d: "Pas encore de TP aujourd'hui.", block: true } ] } ] });
   let TC = TDEF(); try { const v = JSON.parse(localStorage.getItem(TKEY) || "null"); if (v) TC = tFix(v); } catch (e) { /* */ }
   const tSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TC)); } catch (e) { /* */ } };
+  if (!TC.seed.includes("nealv2") && TC.lists.some((l) => /^neal\b/i.test(l.name)) && !TC.lists.some((l) => l.id === "nealv2" || /^neal v2$/i.test(l.name))) {
+    TC = tFix(Object.assign({}, TC, { lists: TC.lists.concat([NEAL2()]), cur: "nealv2", seed: TC.seed.concat("nealv2") })); tSave(); }
   const curList = () => TC.lists.find((l) => l.id === TC.cur) || TC.lists[0];
   let SECTIONS = curList().secs, all = SECTIONS.flatMap((x) => x.items);
   const tApply = () => { SECTIONS = curList().secs; all = SECTIONS.flatMap((x) => x.items); const l = curList(), sb = document.querySelector("#ckRoot .ck-sub"); if (sb) sb.textContent = [l.name, l.sub].filter(Boolean).join(" · "); };
@@ -22073,6 +22100,8 @@ const sessCalc = (() => {
   const resetDay = () => { st.day = nyDay(); st.checks = {}; st.choices = {}; };
   if (st.day !== nyDay()) resetDay();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* */ } };
+  // v1.180.0 : st.choices[id] = texte (choix) ou tableau (choix multiple) ; un point passé de l'un à l'autre garde sa réponse
+  const chArr = (id) => { const x = st.choices[id]; return Array.isArray(x) ? x.filter(Boolean) : x ? [x] : []; }, chOne = (id) => { const x = st.choices[id]; return Array.isArray(x) ? x[0] || "" : x || ""; };
   let built = false, timer = 0;
   /* v1.174.0 : risque max = st.pct % de la marge avant MLL (solde − plancher). Solde et plancher : un compte TopstepX actif (st.acct = son ID, relu à
      chaque synchro, toutes les 5 min), « le plus serré » de tes comptes actifs (st.acct = "min" : la plus petite marge, pour le copier), ou saisie manuelle */
@@ -22097,7 +22126,7 @@ const sessCalc = (() => {
     const calc = `<div class="ck-risk"><label class="ck-acct">Compte<select id="ckAcct" aria-label="Compte du calcul"></select><small id="ckAcctI"></small></label><label>Solde du compte ($)<input id="ckBal" type="number" inputmode="decimal" placeholder="50000" value="${esc(st.bal)}"></label><label>Plancher MLL ($)<input id="ckMll" type="number" inputmode="decimal" placeholder="48000" value="${esc(st.mll)}"></label><div class="ck-res"><span>Risque max = <input id="ckPct" type="number" inputmode="decimal" min="0.5" max="100" step="0.5" value="${esc(st.pct == null ? "10" : st.pct)}" aria-label="Pourcentage de la marge"> % de la marge <b id="ckMarg"></b></span><strong id="ckMaxr">—</strong></div></div>`;
     const bar = `<div class="ck-models">${L0 ? `<div class="ck-mseg" role="radiogroup" aria-label="Checklist">${TC.lists.map((l) => `<button type="button" role="radio" data-model="${l.id}" aria-checked="${l.id === TC.cur}" class="${l.id === TC.cur ? "on" : ""}">${esc(l.name)}</button>`).join("")}</div>` : "<span></span>"}<button type="button" class="ses-link ck-editbtn" data-tact="edit">Modifier la checklist</button></div>`;
     $("ckLists").innerHTML = bar + (all.length ? "" : `<p class="ck-empty">Cette checklist n'a encore aucun point. Ajoute-les avec « Modifier la checklist ».</p>`) + SECTIONS.map((x) => `<section><h2>${esc(x.title)}<small id="ckc-${x.id}"></small></h2>${x.calc ? calc : ""}${x.items.map((i) => i.choice
-      ? `<div class="ck-item choice"><span class="ck-tick" id="ckk-${i.id}" aria-hidden="true"></span><span><span class="ck-t">${esc(i.t)}${i.block ? "<b>bloquant</b>" : ""}</span>${i.d ? `<span class="ck-d">${esc(i.d)}</span>` : ""}<span class="ck-seg" role="radiogroup" aria-label="${esc(i.t)}">${i.choice.map((o) => `<button type="button" role="radio" data-choice="${i.id}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</span></span></div>`
+      ? `<div class="ck-item choice${i.multi ? " multi" : ""}"><span class="ck-tick" id="ckk-${i.id}" aria-hidden="true"></span><span><span class="ck-t">${esc(i.t)}${i.block ? "<b>bloquant</b>" : ""}${i.multi ? `<i class="ck-mtag">plusieurs réponses</i>` : ""}</span>${i.d ? `<span class="ck-d">${esc(i.d)}</span>` : ""}<span class="ck-seg${i.multi ? " multi" : ""}" role="${i.multi ? "group" : "radiogroup"}" aria-label="${esc(i.t)}">${i.choice.map((o) => `<button type="button" role="${i.multi ? "checkbox" : "radio"}" data-choice="${i.id}"${i.multi ? ' data-multi="1"' : ""} data-v="${esc(o)}">${esc(o)}</button>`).join("")}</span></span></div>`
       : `<label class="ck-item" for="ckk-${i.id}"><input type="checkbox" id="ckk-${i.id}" data-id="${i.id}" ${st.checks[i.id] ? "checked" : ""}><span><span class="ck-t">${esc(i.t)}${i.block ? "<b>bloquant</b>" : ""}</span>${i.d ? `<span class="ck-d">${esc(i.d)}</span>` : ""}</span></label>`).join("")}</section>`).join("");
     const keep = SECTIONS.filter((x) => x.keep).map((x) => "« " + x.title + " »"), nt = $("ckNote");
     if (nt) nt.textContent = (keep.length ? `« Nouveau trade » décoche tout sauf ${keep.join(" et ")}, gardé pour la journée.` : "« Nouveau trade » décoche tous les points.") + " Les cases se remettent à zéro toutes seules chaque jour (heure de New York). Tes coches et ta checklist sont gardées dans l'app.";
@@ -22108,7 +22137,9 @@ const sessCalc = (() => {
     L.addEventListener("change", (e) => { const id = e.target.dataset.id; if (id) { st.checks[id] = e.target.checked; save(); render(); } });
     L.addEventListener("click", (e) => { const m = e.target.closest("[data-model]"); if (m) { TC.cur = m.dataset.model; tSave(); paint(); render(); return; }
       if (e.target.closest('[data-tact="edit"]')) { tEdit(); return; }
-      const b = e.target.closest("[data-choice]"); if (!b) return; const id = b.dataset.choice; st.choices[id] = st.choices[id] === b.dataset.v ? "" : b.dataset.v; save(); render(); });
+      const b = e.target.closest("[data-choice]"); if (!b) return; const id = b.dataset.choice, v = b.dataset.v;
+      if (b.dataset.multi) { const a = chArr(id), k = a.indexOf(v); if (k >= 0) a.splice(k, 1); else a.push(v); st.choices[id] = a; } else st.choices[id] = chOne(id) === v ? "" : v;
+      save(); render(); });
     L.addEventListener("input", (e) => { if ((e.target.id === "ckBal" || e.target.id === "ckMll") && !e.target.readOnly) { st[e.target.id === "ckBal" ? "bal" : "mll"] = e.target.value; save(); render(); } else if (e.target.id === "ckPct") { st.pct = e.target.value; save(); render(); } });
     L.addEventListener("change", (e) => { if (e.target.id === "ckAcct") { st.acct = e.target.value; save(); render(); } });
     addEventListener("ict-accounts", () => { if (built) render(); }); // v1.174.0 : soldes et planchers relus à chaque synchro TopstepX (jdash.load), même Journal fermé
@@ -22120,8 +22151,8 @@ const sessCalc = (() => {
     built = true;
   }
   function render() {
-    document.querySelectorAll("#ckLists [data-choice]").forEach((b) => { const on = st.choices[b.dataset.choice] === b.dataset.v, v = b.dataset.v.toLowerCase(); b.setAttribute("aria-checked", on); b.className = on ? "on" + (/^[a-zà-ÿ-]+$/.test(v) ? " " + v : "") : ""; });
-    all.filter((i) => i.choice).forEach((i) => { const on = !!st.choices[i.id]; st.checks[i.id] = on; const k = $("ckk-" + i.id); if (k) k.classList.toggle("ok", on); });
+    document.querySelectorAll("#ckLists [data-choice]").forEach((b) => { const id = b.dataset.choice, on = b.dataset.multi ? chArr(id).includes(b.dataset.v) : chOne(id) === b.dataset.v, v = b.dataset.v.toLowerCase(); b.setAttribute("aria-checked", on); b.className = on ? "on" + (/^[a-zà-ÿ-]+$/.test(v) ? " " + v : "") : ""; });
+    all.filter((i) => i.choice).forEach((i) => { const on = i.multi ? chArr(i.id).some((v) => i.choice.includes(v)) : !!chOne(i.id); st.checks[i.id] = on; const k = $("ckk-" + i.id); if (k) k.classList.toggle("ok", on); });
     const done = all.filter((i) => st.checks[i.id]).length, miss = all.filter((i) => i.block && !st.checks[i.id]), v = $("ckVerdict");
     v.className = "ck-verdict"; $("ckCount").textContent = done + " / " + all.length; $("ckBar").style.width = (all.length ? (done / all.length) * 100 : 0) + "%";
     if (!all.length) { $("ckVbig").textContent = "VIDE"; $("ckVmsg").textContent = "Ajoute tes points avec « Modifier la checklist »."; }
@@ -22149,8 +22180,8 @@ const sessCalc = (() => {
         <div class="ses-qtop ck-etop"><input type="text" data-ti="t" value="${esc(i.t)}" maxlength="140" placeholder="Le point à vérifier" aria-label="Point à vérifier">${ib("iup", "Monter ce point", !ii, "↑")}${ib("idown", "Descendre ce point", ii === n - 1, "↓")}${ib("idel", "Supprimer ce point", false, "✕")}</div>
         <input type="text" data-ti="d" value="${esc(i.d || "")}" maxlength="240" placeholder="Précision (facultatif)" aria-label="Précision">
         <div class="ses-qopts"><label class="ses-ck"><input type="checkbox" data-ti="block"${i.block ? " checked" : ""}> Bloquant</label>
-          <select data-ti="kind" aria-label="Type de réponse"><option value="check"${i.choice ? "" : " selected"}>Case à cocher</option><option value="choice"${i.choice ? " selected" : ""}>Choix</option></select>
-          ${i.choice ? `<input type="text" class="ck-echoice" data-ti="choice" value="${esc(i.choice.join(", "))}" maxlength="240" placeholder="Haussier, Baissier, Neutre" aria-label="Choix, séparés par des virgules">` : ""}</div></div>`;
+          <select data-ti="kind" aria-label="Type de réponse"><option value="check"${i.choice ? "" : " selected"}>Case à cocher</option><option value="choice"${i.choice && !i.multi ? " selected" : ""}>Choix</option><option value="multi"${i.choice && i.multi ? " selected" : ""}>Choix multiple</option></select>
+          ${i.choice ? `<input type="text" class="ck-echoice" data-ti="choice" value="${esc(i.choice.join(", "))}" maxlength="320" placeholder="${i.multi ? "1st p.FVG, FVG, IFVG" : "Haussier, Baissier, Neutre"}" aria-label="Réponses, séparées par des virgules">` : ""}</div></div>`;
     const sec = (x, si) => `<section class="ck-esec" data-si="${si}">
         <div class="ses-qtop ck-etop"><input type="text" class="ck-etitle" data-ts="title" value="${esc(x.title)}" maxlength="60" placeholder="Nom de la section" aria-label="Nom de la section">${ib("sup", "Monter la section", !si, "↑")}${ib("sdown", "Descendre la section", si === L.secs.length - 1, "↓")}${ib("sdel", "Supprimer la section", false, "✕")}</div>
         <label class="ses-ck"><input type="checkbox" data-ts="keep"${x.keep ? " checked" : ""}> Gardée pour la journée (« Nouveau trade » ne la décoche pas)</label>
@@ -22161,8 +22192,8 @@ const sessCalc = (() => {
         <div class="ses-chips">${D.lists.map((l, k) => `<button type="button" class="ses-chip${k === ED.li ? " on" : ""}" data-tact="pick" data-k="${k}" aria-pressed="${k === ED.li}">${esc(l.name || "Checklist")}</button>`).join("")}</div>
         <div class="ses-grid ck-egrid"><label class="ses-f"><span class="ses-l">Nom</span><input type="text" data-tl="name" value="${esc(L.name)}" maxlength="60"></label><label class="ses-f"><span class="ses-l">Sous-titre</span><input type="text" data-tl="sub" value="${esc(L.sub || "")}" maxlength="80" placeholder="MNQ / MES · Topstep"></label></div>
         <div class="ses-row"><button type="button" data-tact="lnew">Nouvelle checklist</button><button type="button" data-tact="ldup">Dupliquer</button>${D.lists.length > 1 ? `<button type="button" data-tact="ldel">${ED.del ? "Confirmer la suppression" : "Supprimer cette checklist"}</button>` : ""}</div></section>
-      ${L.secs.map(sec).join("")}<section><button type="button" data-tact="sadd">Ajouter une section</button><p class="ses-hint">Un choix (ex. Haussier, Baissier, Neutre) compte comme validé dès qu'une réponse est choisie ; il faut au moins deux réponses. Un point bloquant manquant donne « STOP ».</p></section>
-      <section><h3>Sauvegarde</h3><div class="ses-row"><button type="button" data-tact="export">Exporter</button><button type="button" data-tact="import">Importer</button><button type="button" data-tact="reset">Remettre le modèle ICT Kesik</button></div><p class="ses-hint">Un fichier JSON avec toutes tes checklists « Avant le trade ».</p>${ED.msg ? `<p class="ses-msg" role="status">${esc(ED.msg)}</p>` : ""}</section>
+      ${L.secs.map(sec).join("")}<section><button type="button" data-tact="sadd">Ajouter une section</button><p class="ses-hint">Un choix (ex. Haussier, Baissier, Neutre) compte comme validé dès qu'une réponse est choisie. Un choix multiple (ex. 1st p.FVG, FVG, IFVG) se coche à plusieurs réponses et compte dès qu'au moins une est cochée. Il faut au moins deux réponses, huit au plus. Un point bloquant manquant donne « STOP ».</p></section>
+      <section><h3>Sauvegarde</h3><div class="ses-row"><button type="button" data-tact="export">Exporter</button><button type="button" data-tact="import">Importer</button><button type="button" data-tact="reset">Remettre le modèle ICT Kesik</button><button type="button" data-tact="neal2">Ajouter le modèle Neal v2</button></div><p class="ses-hint">Un fichier JSON avec toutes tes checklists « Avant le trade ».</p>${ED.msg ? `<p class="ses-msg" role="status">${esc(ED.msg)}</p>` : ""}</section>
       <div class="ses-acts ses-sticky"><button type="button" class="ck-main" data-tact="save">Enregistrer</button><button type="button" data-tact="cancel">Annuler</button></div></div>`;
     if (focus) { const f = box.querySelector("[data-focus]"); f.setAttribute("tabindex", "-1"); try { f.focus({ preventScroll: true }); } catch (e) { /* */ } const m = document.querySelector("#app .main"); if (m) m.scrollTo({ top: 0 }); }
   }
@@ -22184,7 +22215,9 @@ const sessCalc = (() => {
     else if (a === "export") return tExport();
     else if (a === "import") return tImport();
     else if (a === "reset") { const def = TDEF().lists[0], k = D.lists.findIndex((l) => l.id === def.id); if (k >= 0) D.lists[k] = def; else D.lists.unshift(def); ED.li = D.lists.findIndex((l) => l.id === def.id); ED.msg = "Modèle ICT Kesik remis : clique sur « Enregistrer » pour le garder."; }
-    else if (a === "save") { D.cur = (D.lists[ED.li] || D.lists[0]).id; TC = tFix(D); tSave(); edClose(); return; }
+    else if (a === "neal2") { const n = NEAL2(); if (D.lists.some((l) => l.id === n.id)) { n.id = nid("l"); n.secs.forEach((x) => { x.id = nid("s"); x.items.forEach((i) => (i.id = nid("i"))); }); }
+      D.lists.push(n); ED.li = D.lists.length - 1; ED.msg = "Modèle Neal v2 ajouté : clique sur « Enregistrer » pour le garder."; }
+    else if (a === "save") { D.cur = (D.lists[ED.li] || D.lists[0]).id; TC = tFix(Object.assign({}, D, { seed: TC.seed })); tSave(); edClose(); return; }
     else if (a === "cancel") { edClose(); return; }
     edRender();
     const box = $("ckEdit"), last = (sel) => { const L2 = box.querySelectorAll(sel); if (L2.length) { const el = L2[L2.length - 1]; el.focus(); el.select && el.select(); } };
@@ -22198,7 +22231,7 @@ const sessCalc = (() => {
       else if (f === "calc") { L.secs.forEach((x) => delete x.calc); if (t.checked) S.calc = true; $("ckEdit").querySelectorAll('[data-ts="calc"]').forEach((c) => { if (c !== t) c.checked = false; }); } return; }
     const ix = t.closest("[data-ii]"), I = ix ? S.items[+ix.dataset.ii] : null, f = t.dataset.ti; if (!I || !f) return;
     if (f === "t" || f === "d") I[f] = t.value; else if (f === "block") I.block = t.checked;
-    else if (f === "kind") { if (t.value === "choice") I.choice = I.choice && I.choice.length ? I.choice : ["Oui", "Non"]; else delete I.choice; edRender(); }
+    else if (f === "kind") { if (t.value === "check") { delete I.choice; delete I.multi; } else { I.choice = I.choice && I.choice.length ? I.choice : t.value === "multi" ? ["Réponse 1", "Réponse 2"] : ["Oui", "Non"]; if (t.value === "multi") I.multi = true; else delete I.multi; } edRender(); }
     else if (f === "choice") I.choice = t.value.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
   }
   function tExport() {
@@ -22387,7 +22420,8 @@ const sessCalc = (() => {
   /** « Avant le trade » : biais daily et niveaux marqués repris du check-in (s'ils ne sont pas déjà remplis) */
   function prefillTrade(r) {
     let ch = false; const d = r.bias && r.bias.d;
-    if (d && !st.choices.bias) { st.choices.bias = d; ch = true; }
+    if (d) TC.lists.forEach((l) => l.secs.forEach((x) => x.items.forEach((i) => { // v1.180.0 : aussi le biais de Neal v2 (src « bias »)
+      if ((i.id === "bias" || i.src === "bias") && i.choice && !i.multi && i.choice.includes(d) && !chOne(i.id)) { st.choices[i.id] = d; ch = true; } })));
     if (r.liq && (r.liq.lv || []).length && !st.checks.levels) { st.checks.levels = true; ch = true; const c = $("ckk-levels"); if (c) c.checked = true; }
     if (ch) { save(); if (built) render(); }
   }

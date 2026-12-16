@@ -71,6 +71,11 @@ Panneau **Actualités** (ou Réglages › **Événements**) : choisis **Traits**
 2. Sur la page Graphique, moins de graphiques en direct et l'historique à 5 000 bougies allègent beaucoup.
 3. Si l'écran clignote ou reste lent : coupe l'**accélération graphique** au même endroit.
 
+**Windows demande d'autoriser l'app (« Electron ») sur les réseaux publics et privés.**
+- Clique **Autoriser**. Depuis la v1.180.0, l'app se lance toujours depuis le même dossier (`%TEMP%\InnerCircleTrader`) : Windows retient ta réponse et ne redemande plus, même après les mises à jour.
+- Avant, chaque version se lançait depuis un nouveau dossier, d'où la question après chaque mise à jour.
+- L'app n'a besoin d'aucune connexion entrante : même « Annuler » ne coupe ni les données ni les synchros.
+
 **La mise à jour ne se fait pas.**
 - Windows : l'exe doit s'appeler `Inner Circle Trader.exe` et être dans `Bureau\Inner Circle Trader`. Ferme l'app si elle reste ouverte en arrière-plan, puis relance.
 - Sinon, télécharge la dernière version sur la page des [releases](https://github.com/Neal40/economic-calendar/releases/latest) et remplace l'exe.

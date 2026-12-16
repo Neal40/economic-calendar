@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.180.0] - 2026-12-16
+
+### Ajouté
+- Checklist › Avant le trade › Modifier la checklist : type de point **Choix multiple**. Plusieurs réponses se cochent (ex. 1st p.FVG, FVG, IFVG), et le point compte dès qu'au moins une est cochée.
+- **Checklist Neal v2**, reprise de ta page Notion : Routine du matin, Checklist et Règles, avec le calcul du risque. Elle est ajoutée et affichée toute seule, à côté de « Neal ». Le biais daily de ton check-in du matin y est repris. Bouton « Ajouter le modèle Neal v2 » dans l'éditeur.
+
+### Corrigé
+- Windows : la fenêtre du pare-feu « Autoriser Electron sur les réseaux publics et privés ? » revenait après chaque mise à jour. L'app se lance maintenant toujours depuis le même dossier : clique **Autoriser** une dernière fois, Windows ne redemandera plus.
+
 ## [1.179.0] - 2026-12-16
 
 ### Ajouté

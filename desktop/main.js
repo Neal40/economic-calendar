@@ -47,6 +47,10 @@ else if (process.platform === "darwin") { try { app.commandLine.appendSwitch("fo
    (Forex Factory, ses pubs, la vérification Cloudflare…) ouvre un port UDP et Windows demande « Autoriser inner circle trader.exe sur les réseaux
    publics et privés ? », à chaque lancement avec l'exe portable (il démarre depuis un nouveau dossier de %TEMP%). Les données, elles, sortent sans ce port. */
 app.on("web-contents-created", (_e, wc) => { try { wc.setWebRTCIPHandlingPolicy("disable_non_proxied_udp"); } catch (e) { /* ignore */ } });
+/* v1.180.0 : même réglage pour tout Chromium dès le lancement (pages créées avant ce handler, iframes, fenêtres ouvertes par un site). Et l'exe portable
+   se lance maintenant toujours depuis le même dossier (%TEMP%\InnerCircleTrader, package.json › portable.unpackDirName ; avant : un nouveau dossier à chaque
+   version) : Windows retient la réponse à sa fenêtre du pare-feu, qui ne revient plus après les mises à jour. L'app n'a besoin d'aucune connexion entrante. */
+try { app.commandLine.appendSwitch("force-webrtc-ip-handling-policy", "disable_non_proxied_udp"); } catch (e) { /* ignore */ }
 
 const PART = "persist:topstepx";              // TopstepX login session (kept between launches)
 const DB = () => path.join(app.getPath("userData"), "journal-db.json");

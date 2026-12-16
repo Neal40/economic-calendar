@@ -70,8 +70,17 @@ Contexte (gardé d'un trade à l'autre), setup et risque, avec un verdict **GO /
 **Modifier la checklist** (v1.178.0) : le lien en haut de la liste ouvre l'éditeur. Clique sur **Enregistrer** pour garder tes changements, ou sur **Annuler**.
 - **Plusieurs checklists**, une par modèle ou par stratégie (ex. ICT Kesik, Fuck Model) : **Nouvelle checklist**, **Dupliquer**, **Supprimer**. Avec deux checklists ou plus, des boutons en haut de « Avant le trade » passent de l'une à l'autre. Le nom et le sous-titre s'affichent sous « Checklist ».
 - **Sections** : renommer, monter, descendre, supprimer, ajouter. « Gardée pour la journée » : « Nouveau trade » ne la décoche pas (comme le contexte du jour). « Calcul du risque » : le calcul du risque s'affiche dans cette section (une seule par checklist).
-- **Points** : texte, précision, **bloquant** (un point bloquant manquant donne STOP), **case à cocher** ou **choix** (ex. Haussier, Baissier, Neutre : au moins deux réponses, séparées par des virgules), monter, descendre, supprimer.
-- **Exporter / Importer** un fichier JSON de tes checklists, et **Remettre le modèle ICT Kesik**. Les coches du jour sont gardées quand tu modifies la checklist.
+- **Points** : texte, précision, **bloquant** (un point bloquant manquant donne STOP), monter, descendre, supprimer, et le type de réponse :
+  - **case à cocher** ;
+  - **choix** : une seule réponse (ex. Haussier, Baissier, Neutre) ;
+  - **choix multiple** (v1.180.0) : plusieurs réponses à cocher (ex. 1st p.FVG, FVG, IFVG). Le point compte dès qu'au moins une réponse est cochée et porte l'étiquette « plusieurs réponses ».
+  - Un choix demande au moins deux réponses (huit au plus), séparées par des virgules.
+- **Exporter / Importer** un fichier JSON de tes checklists, **Remettre le modèle ICT Kesik** et **Ajouter le modèle Neal v2**. Les coches du jour sont gardées quand tu modifies la checklist.
+
+**Modèle Neal v2** (v1.180.0), repris de ta page Notion. Ajouté tout seul une fois (si tu as déjà une checklist « Neal ») et affiché. Supprimé, il ne revient pas, sauf avec le bouton du modèle.
+- **Routine du matin** (gardée pour la journée) : News ; Tendance / Biais daily / Narrative / Contexte (Haussier, Baissier, Neutre : repris du biais daily de ton check-in du matin) ; AMDX / XAMD ; Analyse Top Down (PDA HTF + liquidités).
+- **Checklist** : Tendance / Biais / Narrative / Contexte ; Macro (bloquant) ; DOL (bloquant) ; SMT / Prise de liquidité (choix multiple) ; PDA HTF + Quadrant / Niveau ; 1st p.FVG / FVG / IFVG (choix multiple, bloquant) ; Quadrant / Niveau si pas de SMT (« Il y a un SMT » ou « Quadrant / Niveau OK », pour que le point compte aussi quand il y a un SMT).
+- **Règles**, avec le calcul du risque, toutes bloquantes : A+ Setup uniquement ; Pas de news à éviter pendant le trade (FOMC, NFP, CPI, PPI, PMI) ; Risque max par jour : 1 % ; 1 TP par jour. La fenêtre d'exécution Macro est le point « Macro » de la Checklist.
 
 **Le risque** (v1.174.0) : risque max = **ton %** de la marge avant MLL (solde − plancher MLL). Le % se change dans la ligne « Risque max = … % » (10 % par défaut).
 - **Compte :** choisis un de tes comptes TopstepX actifs. Son solde et son plancher MLL sont alors repris de TopstepX et relus à chaque synchro (toutes les 5 minutes) : le risque suit ton drawdown en cours.
