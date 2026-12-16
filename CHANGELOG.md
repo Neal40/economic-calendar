@@ -2,6 +2,10 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.170.2] - 2026-12-16
+### Corrigé
+- Scripts Pine : le texte d'une étiquette ne coupe plus que la ligne qui le porte. Les autres lignes qui passent derrière (quadrants, octants, niveaux d'autres gaps) restent entières : plus de rectangle vide qui faisait comme un fond derrière le texte (RTH ORG, NWOG / NDOG…).
+
 ## [1.170.1] - 2026-12-16
 
 ### Corrigé
