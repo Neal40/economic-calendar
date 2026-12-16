@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.171.1] - 2026-12-16
+
+### Corrigé
+- Dessins : **un modèle garde la synchronisation du dessin**. « Enregistrer le modèle sous… », « Remplacer un modèle » et « Utiliser comme style par défaut » prennent la synchro affichée dans l'onglet Synchronisation, même réglée par le clic droit (« Synchroniser dans des mises en page choisies » et les mises en page cochées comprises). Avant, le modèle gardait une ancienne synchro, ou aucune.
+- Appliquer un modèle à un dessin lui pose aussi sa synchro (avant : le style seulement). Avec « mises en page choisies », la mise en page affichée reste dans la liste, pour que le dessin ne disparaisse pas.
+
 ## [1.171.0] - 2026-12-16
 
 ### Ajouté

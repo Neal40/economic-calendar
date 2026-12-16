@@ -123,6 +123,7 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
   - **sans l'aimant** (ou Cmd / Ctrl maintenu pendant le geste) : déplacement libre, comme avant. Les textes, notes, émojis, images et tracés au pinceau se déplacent toujours librement.
 - **Arborescence des objets** : groupes, renommer, masquer, verrouiller, glisser-déposer, sélection multiple.
 - **Synchro** de chaque dessin : ce graphique seulement, la mise en page, plusieurs mises en page, ou partout.
+- **Modèles et synchro** (v1.171.1) : un modèle enregistré (« Enregistrer le modèle sous… », « Remplacer un modèle », « Utiliser comme style par défaut ») garde la synchro du dessin, telle qu'elle est affichée dans l'onglet Synchronisation, même si tu l'as réglée par le clic droit. L'appliquer à un dessin lui pose cette synchro. Avec « mises en page choisies », la mise en page affichée reste dans la liste, sinon le dessin disparaîtrait sous tes yeux.
 - **Visibilité par unité de temps**, modèles de style, copier / coller entre graphiques et actifs.
 - Rangés **par actif** (NQ et MNQ ensemble), pas par contrat : un rollover n'en efface aucun, et l'app propose de les décaler de l'écart entre les deux contrats (voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover)). Une copie de secours aux prix de l'ancien contrat est gardée sur son ticker TradingView (`NQZ2026`…).
 

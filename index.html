@@ -18802,10 +18802,16 @@ function tplManage(tool, d) { sortDlg("Modèles · " + (T[tool] ? T[tool].n : to
   del: (k) => tplDel(tool, k), open: d ? (k) => { const st = tplOf(tool)[k]; if (st) tplApply(d, st); } : null }); }
 function tplSave(tool, name, st) { const all = tplAll(), had = !!(all[tool] && all[tool][name]); all[tool] = all[tool] || {}; all[tool][name] = JSON.parse(JSON.stringify(st)); LS.set("gr-tpl", all); toast((had ? "Modèle « " + name + " » remplacé" : "Modèle « " + name + " » enregistré") + " (" + (T[tool] ? T[tool].n : tool) + ")"); }
 function tplDel(tool, name) { const all = tplAll(); if (!all[tool]) return; delete all[tool][name]; if (!Object.keys(all[tool]).length) delete all[tool]; LS.set("gr-tpl", all); toast("Modèle « " + name + " » supprimé"); }
-function tplApply(d, st, noSnap) { if (!noSnap) snap(); const x = JSON.parse(JSON.stringify(st)), txt = x._txt, nm = x._name; delete x._txt; delete x._name; d.s = Object.assign({}, d.s, x); if (txt != null) d.txt = txt; if (nm) d.name = nm;
+function tplApply(d, st, noSnap) { if (!noSnap) snap(); const x = JSON.parse(JSON.stringify(st)), txt = x._txt, nm = x._name; delete x._txt; delete x._name; d.s = Object.assign({}, d.s, x); if (txt != null) d.txt = txt; if (nm) d.name = nm; tplSyncApply(d, x);
   if ((d.tool === "long" || d.tool === "short") && x.tpT > 0 && x.slT > 0 && d.p.length >= 3) { const tick = (SYM(d.sym) || {}).tick || 0.25, k = d.tool === "long" ? 1 : -1, e = d.p[0].p; d.p[1].p = e + k * x.tpT * tick; d.p[2].p = e - k * x.slT * tick; }
   drawChanged(d); }
-const tplStyle = (d) => Object.assign({}, JSON.parse(JSON.stringify(d.s)), d.txt ? { _txt: d.txt } : {}, d.name ? { _name: d.name } : {}); // v1.104 : le titre renommé est gardé dans le modèle
+/* v1.171.1 : synchronisation gardée dans un modèle = celle du dessin (d.sync / d.lays), même réglée par le clic droit (setSync ne touche pas d.s._sync :
+   avant, un modèle enregistré gardait l'ancienne synchro, ou aucune) ; appliquer un modèle qui en a une la pose sur le dessin (avant : style seulement) */
+const syncSt = (d, st) => { const k = syncOf(d); st._sync = k; if (k === "layouts") st._lays = (d.lays && d.lays.length ? d.lays : [curLay()]).slice(); else delete st._lays; return st; };
+const tplStyle = (d) => syncSt(d, Object.assign({}, JSON.parse(JSON.stringify(d.s)), d.txt ? { _txt: d.txt } : {}, d.name ? { _name: d.name } : {})); // v1.104 : le titre renommé est gardé dans le modèle
+function tplSyncApply(d, x) { if (!x || !SYNCS.some(([k]) => k === x._sync)) return; d.sync = x._sync; d.lay = curLay();
+  // comme à la création (stampD) : la mise en page affichée reste dans la liste, sinon le dessin disparaîtrait sous les yeux
+  if (x._sync === "layouts") { const ok = new Set([curLay(), ...LAYOUTS.map((L) => L.id)]), L = (x._lays || []).filter((id) => ok.has(id)); if (!L.includes(curLay())) L.push(curLay()); d.lays = L; d.s._lays = (x._lays || []).slice(); } else { delete d.lays; delete d.s._lays; } }
 function tplItems(d, after, list) { const tpl = tplOf(d.tool), names = tplNames(d.tool), done = () => after && after(); // list = dessins sélectionnés du même outil (barre flottante) : le modèle s'applique à tous, une seule étape d'annulation
   return [names.length ? "h:Mes modèles" : null, ...names.map((n) => ({ t: n, f: () => { if (list && list.length > 1) { snap(); list.forEach((x) => tplApply(x, tpl[n], true)); } else tplApply(d, tpl[n]); done(); }, del: () => tplDel(d.tool, n) })), names.length ? "-" : null,
     { t: "Enregistrer le modèle sous…", f: () => askText("Nom du modèle (" + T[d.tool].n + ")", names[0] || "Mon modèle", (n) => tplSave(d.tool, n, tplStyle(d))) },
@@ -18813,7 +18819,7 @@ function tplItems(d, after, list) { const tpl = tplOf(d.tool), names = tplNames(
     names.length ? { t: "Renommer un modèle", sub: names.map((n) => ({ t: n, f: () => askText("Renommer le modèle", n, (m) => { if (m === n) return; const all = tplAll(); all[d.tool][m] = all[d.tool][n]; delete all[d.tool][n]; LS.set("gr-tpl", all); toast("Modèle renommé"); }) })) } : null,
     names.length ? { t: "Supprimer un modèle", sub: names.map((n) => ({ t: n, f: () => tplDel(d.tool, n) })) } : null,
     names.length ? { t: "Gérer et réordonner les modèles…", f: () => tplManage(d.tool, d) } : null,
-    "-", { t: "Utiliser comme style par défaut", f: () => { const all = LS.get("gr-tpldef", {}); all[d.tool] = JSON.parse(JSON.stringify(d.s)); LS.set("gr-tpldef", all); toast("Style par défaut de « " + T[d.tool].n + " » mis à jour"); } },
+    "-", { t: "Utiliser comme style par défaut", f: () => { const all = LS.get("gr-tpldef", {}); all[d.tool] = syncSt(d, JSON.parse(JSON.stringify(d.s))); LS.set("gr-tpldef", all); toast("Style par défaut de « " + T[d.tool].n + " » mis à jour"); } },
     { t: "Réinitialiser le style par défaut", f: () => { const all = LS.get("gr-tpldef", {}); delete all[d.tool]; LS.set("gr-tpldef", all); toast("Style par défaut de « " + T[d.tool].n + " » réinitialisé"); } }].filter(Boolean); }
 tsxSeed();
 function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [...TSEL].map((id) => (findD(id) || {}).d).filter(Boolean) : [d]; // v1.100 : sélection multiple = l'action vaut pour tous
