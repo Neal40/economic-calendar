@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.176.0] - 2026-12-16
+
+### Modifié
+- Graphique et Backtesteur : **aimant réglé comme TradingView**, après des tests dans TradingView.
+  - Un point posé ou glissé se pose sur l'O / H / L / C de la bougie sous la souris, le plus proche de la souris. Le point suit la souris, même attrapé à côté de son centre.
+  - **Aimant faible** : accroche à moins de **50 px** (avant 20 px ; 14 px dans le Backtesteur). Aimant fort : toujours.
+  - Un **dessin déplacé en entier** suit la souris **sans aimant**, comme sur TradingView. Fin des règles des v1.170.0 et v1.170.1 (dessin ou point glissé sur le côté qui gardait son niveau).
+  - Pas d'aimant à droite de la dernière bougie (zone future).
+  - Le bouton aimant et **Alt+M** rallument le **dernier mode choisi** (faible, fort ou personnalisé) au lieu de l'aimant faible.
+
 ## [1.175.0] - 2026-12-16
 
 ### Ajouté
