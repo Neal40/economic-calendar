@@ -2415,6 +2415,10 @@ body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!im
 .ck-res{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ck-res strong{font:700 28px/1 "Space Grotesk",sans-serif;white-space:nowrap}
 .ck-res span{font-size:13px;color:var(--ck-mute)}
+/* v1.174.0 : compte suivi et % de la marge */
+.ck-acct{grid-column:1/-1}.ck-risk select{font:500 15px Inter,system-ui,sans-serif;padding:9px 10px;border-radius:10px;border:1px solid var(--ck-line);background:var(--ck-field,var(--ck-bg));color:var(--ck-ink);width:100%;min-height:44px}
+#ckAcctI{font-size:12px;color:var(--ck-mute)}#ckAcctI:empty{display:none}.ck-risk input.sync{opacity:.8;cursor:default}
+.ck-res #ckPct{display:inline-block;width:68px;min-height:30px;padding:3px 6px;margin:0 2px;font-size:14px;text-align:right;border-radius:8px}.ck-res #ckMarg{font-weight:500}
 .ck-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:22px}
 .ck button{font:600 16px Inter,system-ui,sans-serif;min-height:48px;border-radius:12px;border:1px solid var(--ck-line);background:var(--ck-card);color:var(--ck-ink);cursor:pointer}
 .ck button.ck-main{background:var(--ck-sel,var(--ck-ink));color:var(--ck-onsel,var(--ck-bg));border-color:var(--ck-sel,var(--ck-ink))}
@@ -4522,6 +4526,7 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     },
     load: (comptes, trades) => {
       if (comptes) RAW.comptes = comptes.filter((c) => String(c["ID TopstepX"]) !== ALL); if (trades) RAW.trades = trades; cache = {};
+      try { dispatchEvent(new Event("ict-accounts")); } catch (e) { /* */ } // v1.174.0 : la Checklist suit les soldes, même Journal fermé
       const has = !!(RAW.comptes && RAW.comptes.length);
       document.getElementById("jroot").hidden = !has; document.getElementById("jEmpty").hidden = has;
       const last = has ? RAW.comptes.map((c) => c["Dernière synchro"]).filter(Boolean).sort().pop() : null;
@@ -21682,21 +21687,41 @@ const sessCalc = (() => {
   const nyFmt = new Intl.DateTimeFormat("fr-FR", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false });
   const nyDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let st = { day: nyDay(), checks: {}, choices: {}, bal: "", mll: "" };
+  let st = { day: nyDay(), checks: {}, choices: {}, bal: "", mll: "", pct: "10", acct: "" };
   try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v) st = Object.assign(st, v); } catch (e) { /* */ }
   const resetDay = () => { st.day = nyDay(); st.checks = {}; st.choices = {}; };
   if (st.day !== nyDay()) resetDay();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* */ } };
   let built = false, timer = 0;
+  /* v1.174.0 : risque max = st.pct % de la marge avant MLL (solde − plancher). Solde et plancher : un compte TopstepX actif (st.acct = son ID, relu à
+     chaque synchro, toutes les 5 min), « le plus serré » de tes comptes actifs (st.acct = "min" : la plus petite marge, pour le copier), ou saisie manuelle */
+  const pctOf = () => { const p = parseFloat(String(st.pct == null ? "10" : st.pct).replace(",", ".")); return isFinite(p) && p > 0 ? Math.min(p, 100) : 10; };
+  const ckAccts = () => { try { return (typeof tsxAccts === "function" ? tsxAccts() : []).filter((c) => c.Statut === "Actif" && c["Solde TopstepX"] != null && c["Plancher MLL"] != null && isFinite(+c["Solde TopstepX"]) && isFinite(+c["Plancher MLL"])); } catch (e) { return []; } };
+  const margOf = (c) => +c["Solde TopstepX"] - +c["Plancher MLL"];
+  function riskSrc() {
+    const A = ckAccts(); let c = null;
+    if (st.acct === "min") c = A.slice().sort((x, y) => margOf(x) - margOf(y))[0] || null; else if (st.acct) c = A.find((x) => String(x["ID TopstepX"]) === String(st.acct)) || null;
+    return c ? { bal: +c["Solde TopstepX"], mll: +c["Plancher MLL"], acct: c, A } : { bal: parseFloat(st.bal), mll: parseFloat(st.mll), acct: null, A };
+  }
+  const riskMax = () => { const r = riskSrc(); return isFinite(r.bal) && isFinite(r.mll) && r.bal > r.mll ? Math.floor((r.bal - r.mll) * pctOf() / 100) : null; };
+  const usd0 = (v) => Math.round(v).toLocaleString("fr-FR") + " $";
+  function acctFill() {
+    const sel = $("ckAcct"); if (!sel) return; const A = ckAccts(), want = st.acct || "";
+    const opts = [["", "Saisie manuelle"]].concat(A.length > 1 ? [["min", `Le plus serré de mes ${A.length} comptes actifs`]] : []).concat(A.map((c) => [String(c["ID TopstepX"]), `${c.Nom || c["Nom TopstepX"] || c["ID TopstepX"]} · marge ${usd0(margOf(c))}`]));
+    if (want && !opts.some(([v]) => v === want)) opts.push([want, want === "min" ? "Le plus serré de mes comptes (en attente de la synchro)" : "Compte suivi (en attente de la synchro)"]);
+    const html = opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""); if (sel.dataset.h !== html) { sel.innerHTML = html; sel.dataset.h = html; } sel.value = want;
+  }
   function build() {
-    const calc = `<div class="ck-risk"><label>Solde du compte ($)<input id="ckBal" type="number" inputmode="decimal" placeholder="50000" value="${esc(st.bal)}"></label><label>Plancher MLL ($)<input id="ckMll" type="number" inputmode="decimal" placeholder="48000" value="${esc(st.mll)}"></label><div class="ck-res"><span>Risque max = 10 % de la marge</span><strong id="ckMaxr">—</strong></div></div>`;
+    const calc = `<div class="ck-risk"><label class="ck-acct">Compte<select id="ckAcct" aria-label="Compte du calcul"></select><small id="ckAcctI"></small></label><label>Solde du compte ($)<input id="ckBal" type="number" inputmode="decimal" placeholder="50000" value="${esc(st.bal)}"></label><label>Plancher MLL ($)<input id="ckMll" type="number" inputmode="decimal" placeholder="48000" value="${esc(st.mll)}"></label><div class="ck-res"><span>Risque max = <input id="ckPct" type="number" inputmode="decimal" min="0.5" max="100" step="0.5" value="${esc(st.pct == null ? "10" : st.pct)}" aria-label="Pourcentage de la marge"> % de la marge <b id="ckMarg"></b></span><strong id="ckMaxr">—</strong></div></div>`;
     $("ckLists").innerHTML = SECTIONS.map((x) => `<section><h2>${x.title}<small id="ckc-${x.id}"></small></h2>${x.calc ? calc : ""}${x.items.map((i) => i.choice
       ? `<div class="ck-item choice"><span class="ck-tick" id="ckk-${i.id}" aria-hidden="true"></span><span><span class="ck-t">${i.t}</span><span class="ck-seg" role="radiogroup" aria-label="${esc(i.t)}">${i.choice.map((o) => `<button type="button" role="radio" data-choice="${i.id}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</span></span></div>`
       : `<label class="ck-item" for="ckk-${i.id}"><input type="checkbox" id="ckk-${i.id}" data-id="${i.id}" ${st.checks[i.id] ? "checked" : ""}><span><span class="ck-t">${i.t}${i.block ? "<b>bloquant</b>" : ""}</span>${i.d ? `<span class="ck-d">${i.d}</span>` : ""}</span></label>`).join("")}</section>`).join("");
     const L = $("ckLists");
     L.addEventListener("change", (e) => { const id = e.target.dataset.id; if (id) { st.checks[id] = e.target.checked; save(); render(); } });
     L.addEventListener("click", (e) => { const b = e.target.closest("[data-choice]"); if (!b) return; const id = b.dataset.choice; st.choices[id] = st.choices[id] === b.dataset.v ? "" : b.dataset.v; save(); render(); });
-    L.addEventListener("input", (e) => { if (e.target.id === "ckBal" || e.target.id === "ckMll") { st[e.target.id === "ckBal" ? "bal" : "mll"] = e.target.value; save(); render(); } });
+    L.addEventListener("input", (e) => { if ((e.target.id === "ckBal" || e.target.id === "ckMll") && !e.target.readOnly) { st[e.target.id === "ckBal" ? "bal" : "mll"] = e.target.value; save(); render(); } else if (e.target.id === "ckPct") { st.pct = e.target.value; save(); render(); } });
+    L.addEventListener("change", (e) => { if (e.target.id === "ckAcct") { st.acct = e.target.value; save(); render(); } });
+    addEventListener("ict-accounts", () => { if (built) render(); }); // v1.174.0 : soldes et planchers relus à chaque synchro TopstepX (jdash.load), même Journal fermé
     const clear = (ids) => { ids.forEach((id) => { delete st.checks[id]; delete st.choices[id]; const c = $("ckk-" + id); if (c) c.checked = false; }); save(); render(); const m = document.querySelector("#app .main"); if (m) m.scrollTo({ top: 0, behavior: "smooth" }); };
     $("ckNewTrade").onclick = () => clear(SECTIONS.filter((x) => !x.keep).flatMap((x) => x.items.map((i) => i.id)));
     $("ckNewDay").onclick = () => clear(all.map((i) => i.id));
@@ -21711,8 +21736,12 @@ const sessCalc = (() => {
     else if (miss.length && done >= all.length - miss.length) { v.classList.add("stop"); $("ckVbig").textContent = "STOP"; $("ckVmsg").textContent = "Manque : " + miss.map((i) => i.t.toLowerCase()).join(" · "); }
     else { const n = all.length - done; $("ckVbig").textContent = "PAS ENCORE"; $("ckVmsg").textContent = n + " point" + (n > 1 ? "s" : "") + " à valider" + (miss.length ? ", dont " + miss.length + " bloquant" + (miss.length > 1 ? "s" : "") : "") + "."; }
     SECTIONS.forEach((x) => { $("ckc-" + x.id).textContent = x.items.filter((i) => st.checks[i.id]).length + "/" + x.items.length; });
-    const b = parseFloat(st.bal), m = parseFloat(st.mll);
-    $("ckMaxr").textContent = isFinite(b) && isFinite(m) && b > m ? Math.floor((b - m) * 0.1).toLocaleString("fr-FR") + " $" : "—";
+    { acctFill(); const r = riskSrc(), bi = $("ckBal"), mi = $("ckMll"), info = $("ckAcctI"), mx = riskMax();
+      [[bi, r.acct ? r.bal : st.bal], [mi, r.acct ? r.mll : st.mll]].forEach(([el, v]) => { if (!el) return; el.readOnly = !!r.acct; el.classList.toggle("sync", !!r.acct); const t = v == null || v === "" || (typeof v === "number" && !isFinite(v)) ? "" : String(v); if (el.value !== t && document.activeElement !== el) el.value = t; });
+      if (info) { const at = r.acct && r.acct["Dernière synchro"] ? new Date(r.acct["Dernière synchro"]).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+        info.textContent = r.acct ? `${st.acct === "min" ? (r.acct.Nom || r.acct["ID TopstepX"]) + " · " : ""}solde et plancher MLL de TopstepX${at ? ", synchro du " + at : ""}` : st.acct ? "Compte pas encore chargé : synchronise TopstepX (Journal de trading)." : r.A.length ? "" : "Synchronise TopstepX dans le Journal de trading pour suivre un compte."; }
+      const mg = $("ckMarg"), b = r.bal, m = r.mll; if (mg) mg.textContent = isFinite(b) && isFinite(m) && b > m ? `(marge ${usd0(b - m)})` : "";
+      $("ckMaxr").textContent = mx != null ? mx.toLocaleString("fr-FR") + " $" : "—"; }
     tabsRender();
   }
   function tick() {
@@ -21857,7 +21886,7 @@ const sessCalc = (() => {
   /** statut du jour dans le calendrier : fermé, clôture anticipée, banques, jour clé, faible probabilité (+ note) */
   function dayStatus() { try { if (typeof dayInfo !== "function") return {}; const [y, m, d] = today().split("-").map(Number), x = dayInfo(new Date(y, m - 1, d, 12)) || {}; return { st: x.st || "", name: (x.h && x.h.name) || "", note: String(x.note || "") }; } catch (e) { return {}; } }
   const ctx = () => ({ news: newsToday(), day: dayStatus() });
-  const riskDef = () => { const b = num(st.bal), m = num(st.mll); return b != null && m != null && b > m ? String(Math.floor((b - m) * 0.1)) : ""; };
+  const riskDef = () => { const v = riskMax(); return v != null ? String(v) : ""; }; // v1.174.0 : même calcul qu'« Avant le trade » (compte suivi, % choisi)
   const prevRec = () => { const t = today(), k = Object.keys(SS.days).filter((d) => d < t && SS.days[d] && SS.days[d].fin).sort().pop(); return k ? SS.days[k] : null; };
   const demoStat = () => { try { return window.grPaperStat ? window.grPaperStat() : null; } catch (e) { return null; } };
   const steps = (r) => { const s = SS.cfg.steps, o = (r.qs || []).map((id) => ({ k: "q", id })); ["news", "bias", "liq", "plan"].forEach((k) => { if (s[k] !== false) o.push({ k }); }); return o; };

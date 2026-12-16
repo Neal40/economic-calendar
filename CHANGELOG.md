@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.174.0] - 2026-12-16
+
+### Ajouté
+- Checklist › Avant le trade › **Le risque** : le **%** de la marge se change (10 % par défaut). Choisis aussi le **compte** : son solde et son plancher MLL viennent de TopstepX et sont relus à chaque synchro, donc le risque max suit ton drawdown en cours.
+- « **Le plus serré de mes comptes actifs** » prend le compte qui a la plus petite marge, pratique avec le Trade copier. « Saisie manuelle » reste possible.
+- Le risque par trade proposé dans le check-in du matin fait le même calcul.
+
 ## [1.173.1] - 2026-12-16
 
 ### Corrigé

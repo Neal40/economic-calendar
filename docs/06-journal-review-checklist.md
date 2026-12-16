@@ -58,7 +58,13 @@ Un **check-in** une question à la fois : questions du jour, news (celles du Cal
 
 ### Avant le trade
 
-Contexte (gardé d'un trade à l'autre), setup et risque, avec un verdict **GO / STOP / PAS ENCORE**, l'horloge de New York et les macros (xxh50 → xxh10). Risque max proposé : 10 % de (solde − MLL).
+Contexte (gardé d'un trade à l'autre), setup et risque, avec un verdict **GO / STOP / PAS ENCORE**, l'horloge de New York et les macros (xxh50 → xxh10).
+
+**Le risque** (v1.174.0) : risque max = **ton %** de la marge avant MLL (solde − plancher MLL). Le % se change dans la ligne « Risque max = … % » (10 % par défaut).
+- **Compte :** choisis un de tes comptes TopstepX actifs. Son solde et son plancher MLL sont alors repris de TopstepX et relus à chaque synchro (toutes les 5 minutes) : le risque suit ton drawdown en cours.
+- **Le plus serré de mes comptes actifs :** le calcul prend le compte qui a la plus petite marge. C'est utile avec le Trade copier, où la même position part sur plusieurs comptes.
+- **Saisie manuelle :** tu tapes le solde et le plancher, comme avant.
+- Le risque par trade proposé dans le check-in du matin (« Ton plan ») fait le même calcul.
 
 ### Après la session
 
