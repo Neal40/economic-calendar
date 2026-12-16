@@ -835,6 +835,19 @@ try {
   eqc("bascule vue lundi 18:00", RC.frontAt("NQ", nyc("2026-12-14 17:59"), OVS[3]).code + RC.frontAt("NQ", nyc("2026-12-14 18:00"), OVS[3]).code, "Z26H27");
 } catch (e) { errors.push("rollCal : " + e.message); }
 
+// v1.179.0 : alertes ntfy / Discord : index.html (pushCore, version web) = desktop/push.js (app), mêmes réglages, requêtes et résultats
+try {
+  const PC = new Function(grab("pushCore") + "; return pushCore;")(), PJ = require("../desktop/push");
+  const HOOK = "https://discord.com/api/webhooks/123456/abcDEF-xyz_123", NT = { topic: "ict-abcdef", server: "https://ntfy.sh" };
+  const J = (x) => JSON.stringify(x), eqj = (label, a, b) => { if (J(a) !== J(b)) throw new Error(`${label} : index.html ${J(a)} ≠ push.js ${J(b)}`); };
+  for (const c of [null, {}, { via: "ntfy", topic: "ict-abcdef", server: "https://ntfy.sh/" }, { via: "discord", url: HOOK }, { ntfy: NT, discord: { url: HOOK } }, { discord: { url: "https://example.com/x" } }]) {
+    eqj("norm " + J(c), PC.norm(c), PJ.norm(c)); eqj("status " + J(c), PC.status(PC.norm(c)), PJ.status(PJ.norm(c))); }
+  for (const x of [{ via: "discord", url: " " + HOOK }, { via: "discord", url: "https://discord.com/api/webhooks/x/y" }, { via: "ntfy", topic: "ict-abcdef", server: "" }, { via: "ntfy", topic: "a b" }, { via: "x" }]) eqj("check " + J(x), PC.check(x), PJ.check(x));
+  for (const m of [{ kind: "fj", title: "*BREAKING*", body: "# titre\n- liste\nS&P_500 ||x|| @everyone", prio: "high", tag: "rotating_light" }, { kind: "chart", title: "Alerte · NQH27", body: "OB H1\nPrix : 26312.25" }, { kind: "kz", title: "Killzone" }, { kind: "news", title: "News rouge dans 5 min", body: "08:30 (New York) : CPI m/m", prio: "high" }, { kind: "test", title: "Test", body: "ok" }, { kind: "autre", title: "x".repeat(300), body: "y".repeat(3000) }, {}])
+    for (const [v, c] of [["ntfy", NT], ["discord", { url: HOOK }]]) eqj("request " + v + " " + J(m).slice(0, 40), PC.request(v, c, m), PJ.request(v, c, m));
+  for (const r of [[], [{ via: "ntfy", ok: true }], [{ via: "ntfy", ok: true }, { via: "discord", ok: false, reason: "HTTP 404" }]]) eqj("summary " + J(r), PC.summary(r), PJ.summary(r));
+} catch (e) { errors.push("pushCore : " + e.message); }
+
 // v1.171.0 : tout module local chargé par main.js (et par ses modules) doit être dans build.files de desktop/package.json, sinon l'exe ne démarre pas
 try {
   const DK = path.join(__dirname, "..", "desktop"), files = JSON.parse(fs.readFileSync(path.join(DK, "package.json"), "utf8")).build.files;

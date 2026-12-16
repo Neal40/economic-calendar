@@ -15,7 +15,7 @@
 | Historique 2010+ | Databento | ta clé Databento (payant à l'usage) |
 | Coach IA | API Claude | ta clé API Claude |
 | Trade copier | API Tradovate | tes identifiants Tradovate |
-| Alertes sur le téléphone | ntfy ou Discord | un sujet ntfy ou un webhook Discord |
+| Alertes sur le téléphone et Discord | ntfy et / ou Discord | un sujet ntfy et / ou un webhook Discord |
 
 ## Où sont rangées tes données
 

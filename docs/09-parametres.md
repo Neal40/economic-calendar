@@ -18,21 +18,25 @@ Le **Profil** s'ouvre en cliquant sur ton avatar, en haut du menu de gauche. Un 
 - **Effets allégés** : flous coupés sur les très grands écrans (automatique, toujours ou jamais).
 - **Ça rame ?** : une mesure de 10 secondes pendant que tu fais ce qui rame, puis un rapport détaillé prêt à copier.
 
-## Alertes sur le téléphone
+## Alertes sur le téléphone et Discord
 
-Reçois des notifications même loin du PC (l'app doit rester ouverte) :
+Reçois des notifications même loin du PC (l'app doit rester ouverte), sur ton téléphone avec l'appli **ntfy**, dans un **salon Discord**, ou les deux à la fois :
 
-1. Choisis **ntfy** (appli gratuite, iPhone et Android) ou un **salon Discord** (webhook).
+1. Dans « Envoyer par » (« Ajouter ou modifier » une fois une destination enregistrée), choisis **ntfy** (appli gratuite, iPhone et Android) ou **Un salon Discord** (webhook).
 2. ntfy : bouton **Générer** pour un sujet difficile à deviner, puis abonne-toi à ce sujet dans l'appli ntfy.
-3. **Envoyer un test** pour vérifier.
+3. Discord : dans le salon (ex. #alertes), Paramètres du salon › Intégrations › Webhooks › **Créer un webhook** › **Copier l'URL du webhook**, puis colle-la dans l'app. Pour être prévenu sur le téléphone, mets les notifications de ce salon sur « Tous les messages » dans l'appli Discord. Ne partage pas cette adresse : elle permet de poster dans le salon.
+4. **Enregistrer et activer**, puis **Envoyer un test** pour vérifier.
 
-| Alerte | Quand |
-|---|---|
-| Alertes du graphique | quand elles se déclenchent, avec le prix (case « Téléphone » de chaque alerte, cochée par défaut) |
-| News rouges | quelques minutes avant (5 par défaut), regroupées quand plusieurs tombent à la même heure |
-| Killzones | à leur début, du lundi au vendredi (celles choisies le matin dans la Checklist, sinon toutes) |
+Avec les deux enregistrés, chaque alerte part vers les deux. « Oublier le sujet ntfy » et « Oublier le webhook Discord » sont séparés.
 
-**Couper les alertes** à tout moment. Sur l'app Windows / Mac, le sujet ntfy ou l'adresse du webhook est chiffré sur ton PC et n'est plus affiché ensuite.
+| Alerte | Quand | Emoji dans Discord |
+|---|---|---|
+| Alertes du graphique | quand elles se déclenchent, avec le prix (case « Téléphone / Discord » de chaque alerte, cochée par défaut) | 📈 |
+| News rouges | quelques minutes avant (5 par défaut), regroupées quand plusieurs tombent à la même heure | 📅 |
+| Killzones | à leur début, du lundi au vendredi (celles choisies le matin dans la Checklist, sinon toutes) | ⏰ |
+| News rouges FinancialJuice | dès qu'elles passent en rouge (réglées sur la page FinancialJuice) | 🚨 |
+
+**Couper les alertes** à tout moment. Sur l'app Windows / Mac, le sujet ntfy et l'adresse du webhook sont chiffrés sur ton PC et ne sont plus affichés ensuite.
 
 ## Connexions
 

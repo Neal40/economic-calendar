@@ -89,10 +89,11 @@ Ouvre **Connexion Notion** (Review, ou ⚙ Notion dans le Journal) : le panneau 
 **Mes comptes prop firms ne sont pas à jour.**
 Clique **Synchroniser** dans la page de la firm (ou « Synchroniser toutes les prop firms ») et connecte-toi dans la fenêtre qui s'ouvre.
 
-**Je ne reçois pas les alertes sur mon téléphone.**
+**Je ne reçois pas les alertes sur mon téléphone ou dans Discord.**
 - L'app doit rester ouverte sur le PC.
-- **Envoyer un test** dans Paramètres › Profil › Alertes sur le téléphone.
+- **Envoyer un test** dans Paramètres › Profil › Alertes sur le téléphone et Discord : le message dit quelle destination l'a reçu et laquelle a échoué.
 - ntfy : vérifie que l'appli est abonnée au **même sujet**.
+- Discord : le message arrive dans le salon mais pas de notification ? Dans l'appli Discord, mets les notifications du salon sur « Tous les messages ». Échec « HTTP 404 » : le webhook a été supprimé dans Discord, crées-en un autre et colle sa nouvelle adresse.
 
 ## Où signaler un problème
 

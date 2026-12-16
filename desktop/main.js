@@ -206,25 +206,24 @@ ipcMain.handle("ai:ask", async (e, prompt) => { const k = getAiKey(); if (!k) re
     return { ok: true, text: (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n"), model: j.model };
   } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
 
-/* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — ntfy (sujet + serveur) ou webhook d'un salon Discord ----------
-   Réglage chiffré (secret.js) dans push.bin : le sujet / l'adresse ne repassent jamais au renderer (seulement le type et un aperçu masqué) ; l'envoi part d'ici. */
+/* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — appli ntfy et / ou salon Discord (v1.179.0 : les deux à la fois) ----------
+   Réglage chiffré (secret.js) dans push.bin = { ntfy: { topic, server }, discord: { url } } (ancien format { via, … } relu par push.norm) :
+   le sujet / l'adresse ne repassent jamais au renderer (seulement les types et des aperçus masqués) ; l'envoi part d'ici (desktop/push.js). */
+const PUSH = require("./push");
 const PUSHFILE = () => path.join(app.getPath("userData"), "push.bin");
-function getPush() { try { return JSON.parse(secRead(PUSHFILE())); } catch (e) { return null; } }
-const pushHint = (c) => (!c ? "" : c.via === "discord" ? "salon Discord (webhook …" + String(c.url).slice(-4) + ")" : "ntfy (" + String(c.server).replace(/^https:\/\//, "") + "/" + String(c.topic).slice(0, 4) + "…)");
-ipcMain.handle("push:status", async () => { const c = getPush(); return { ok: !!c, via: c ? c.via : null, hint: pushHint(c) }; });
-ipcMain.handle("push:set", async (e, c) => { c = c || {};
-  if (!c.via) { try { fs.unlinkSync(PUSHFILE()); } catch (x) { /* déjà absent */ } return { ok: false, reason: "removed" }; }
-  if (c.via === "discord") { const u = String(c.url || "").trim(); if (!/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u)) return { ok: false, reason: "format" };
-    secWrite(PUSHFILE(), JSON.stringify({ via: "discord", url: u })); return { ok: true, hint: pushHint(getPush()) }; }
-  if (c.via === "ntfy") { const t = String(c.topic || "").trim(), sv = String(c.server || "https://ntfy.sh").trim().replace(/\/+$/, ""); if (!/^[\w-]{6,64}$/.test(t) || !/^https:\/\/[^\s/?#]+$/.test(sv)) return { ok: false, reason: "format" };
-    secWrite(PUSHFILE(), JSON.stringify({ via: "ntfy", topic: t, server: sv })); return { ok: true, hint: pushHint(getPush()) }; }
-  return { ok: false, reason: "format" }; });
-ipcMain.handle("push:send", async (e, m) => { const c = getPush(); if (!c) return { ok: false, reason: "non configuré" }; m = m || {};
-  const title = String(m.title || "Inner Circle Trader").slice(0, 150), body = String(m.body || "").slice(0, 1500), hi = m.prio === "high";
-  try { const r = c.via === "discord"
-      ? await net.fetch(c.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "Inner Circle Trader", content: ("**" + title + "**\n" + body).slice(0, 1990), allowed_mentions: { parse: [] } }) })
-      : await net.fetch(c.server, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: c.topic, title, message: body || title, priority: hi ? 4 : 3, tags: [String(m.tag || "bell")] }) });
-    return r.ok ? { ok: true } : { ok: false, reason: "HTTP " + r.status }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
+function getPush() { try { return PUSH.norm(JSON.parse(secRead(PUSHFILE()))); } catch (e) { return {}; } }
+function putPush(o) { if (!o.ntfy && !o.discord) { try { fs.unlinkSync(PUSHFILE()); } catch (x) { /* déjà absent */ } return; } secWrite(PUSHFILE(), JSON.stringify(o)); }
+ipcMain.handle("push:status", async () => PUSH.status(getPush()));
+ipcMain.handle("push:set", async (e, c) => { c = c || {}; const o = getPush();
+  if (!c.via) { putPush({}); return { ok: false, reason: "removed" }; } // tout oublier
+  if (c.remove) { if (!PUSH.VIAS.includes(c.via)) return { ok: false, reason: "format" }; delete o[c.via]; putPush(o); return { ...PUSH.status(o), ok: true, removed: true }; } // une destination
+  const v = PUSH.check(c); if (!v) return { ok: false, reason: "format" };
+  o[v.via] = v.c; putPush(o); return { ...PUSH.status(o), ok: true }; }); // ajoute / remplace cette destination, garde l'autre
+ipcMain.handle("push:send", async (e, m) => { const o = getPush(), L = PUSH.VIAS.filter((v) => o[v]); if (!L.length) return { ok: false, reason: "non configuré" };
+  const res = await Promise.all(L.map(async (via) => { const q = PUSH.request(via, o[via], m || {});
+    try { const r = await net.fetch(q.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q.body) }); return r.ok ? { via, ok: true } : { via, ok: false, reason: "HTTP " + r.status }; }
+    catch (err) { return { via, ok: false, reason: String(err.message || err) }; } }));
+  return PUSH.summary(res); });
 
 /* ---------- Notion (Review) ---------- */
 const NFILE = () => path.join(app.getPath("userData"), "notion-token.bin");

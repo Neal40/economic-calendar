@@ -2908,7 +2908,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
 <section class="view" id="v-profil"><div class="page">
   <h2>Profil</h2><p class="lead">Ton nom, ton handle, ton logo, ta bio, tes stratégies et tes réseaux.</p>
   <div class="panel apv" id="apvBox"><div class="ptitle">Application</div><div id="apvBody"></div><div id="dgBody"></div></div>
-  <div class="panel" id="pushBox"><div class="ptitle">Alertes sur le téléphone</div><div id="pushBody"></div></div>
+  <div class="panel" id="pushBox"><div class="ptitle">Alertes sur le téléphone et Discord</div><div id="pushBody"></div></div>
   <div class="panel pcard" id="pCard"></div>
   <div class="panel"><div class="pform">
     <label>Nom affiché</label><input id="bName" placeholder="Neal">
@@ -6975,7 +6975,7 @@ function propSim(days, R, o) {
           <label class="fja-f fja-vol">Volume <input type="range" min="0" max="100" step="5" data-fa="vol" value="${C.vol}"><span>${C.vol} %</span></label></div>
         <label class="fja-ck"><input type="checkbox" data-fa="notif"${C.notif ? " checked" : ""}> Notification Windows</label>
         <label class="fja-ck"><input type="checkbox" data-fa="sticky"${C.sticky ? " checked" : ""}> Garder le bandeau jusqu'à ce que je le ferme</label>
-        <p class="hintd" style="margin:4px 0 0">Sur ton téléphone : Paramètres › Profil › Alertes sur le téléphone, case « les news rouges de FinancialJuice ». Relu toutes les 20 s${okAt ? " · dernière lecture " + hm(okAt) : ""}.</p>
+        <p class="hintd" style="margin:4px 0 0">Sur ton téléphone ou dans Discord : Paramètres › Profil › Alertes sur le téléphone et Discord, case « les news rouges de FinancialJuice ». Relu toutes les 20 s${okAt ? " · dernière lecture " + hm(okAt) : ""}.</p>
         <div class="fja-row"><button type="button" class="btn gray" data-fa="test">Tester l'alerte</button></div>
         ${LOG.length ? `<div class="fja-log"><b>Dernières alertes</b>${LOG.slice(0, 8).map((x) => `<div><span>${hm(x.at)}</span>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</div>`).join("")}</div>` : ""}</div>` : "");
     if (foc) { const e = b.querySelector(`[data-fa="${foc}"]`); if (e) try { e.focus({ preventScroll: true }); } catch (x) { /* */ } }
@@ -6995,38 +6995,104 @@ function propSim(days, R, o) {
   window.fjAlert = { poll, keep, isData, cfg: () => C, log: () => LOG }; // tests
 })();
 
-/* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — appli ntfy ou salon Discord ----------
+/* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — appli ntfy et / ou salon Discord (v1.179.0 : les deux à la fois) ----------
    Envoie : alertes du graphique (fireAlert → window.ictPush("chart")), news rouges N min avant (window.calEvents, heure de New York),
-   début des killzones de la Checklist (celles choisies le matin, sinon toutes ; du lundi au vendredi). Vérifié toutes les 20 s, un envoi par news / killzone et par jour.
-   localStorage « econcal-push » = { on, chart, news, newsMin, kz }, « econcal-push-sent » (clés des envois du jour), « econcal-push-last » (dernier envoi).
-   App Windows / Mac : sujet ntfy ou webhook chiffrés dans userData (desktop.pushSet / pushStatus / pushSend, main.js envoie), jamais relus ici.
-   Web : gardés dans ce navigateur (« econcal-push-sec »), envoi par fetch. Le code envoie des rappels : il ne passe aucun ordre. */
+   début des killzones de la Checklist (celles choisies le matin, sinon toutes ; du lundi au vendredi), news rouges FinancialJuice (window.ictPush("fj")).
+   Vérifié toutes les 20 s, un envoi par news / killzone et par jour ; chaque alerte part vers toutes les destinations enregistrées.
+   localStorage « econcal-push » = { on, chart, news, newsMin, kz, fj }, « econcal-push-sent » (clés des envois du jour), « econcal-push-last » (dernier envoi : { at, ok, reason, title, res: [{ via, ok, reason }] }).
+   App Windows / Mac : sujet ntfy et webhook Discord chiffrés dans userData (desktop.pushSet / pushStatus / pushSend ; main.js envoie avec desktop/push.js), jamais relus ici.
+   Web : gardés dans ce navigateur (« econcal-push-sec » = { ntfy, discord }, ancien format { via, … } relu), envoi par fetch avec pushCore.
+   Le code envoie des rappels : il ne passe aucun ordre. */
 (function () {
+  /* pushCore:start (copie de desktop/push.js sans module.exports : tools/check.js vérifie qu'ils donnent les mêmes résultats) */
+  const pushCore = (() => {
+    const VIAS = ["ntfy", "discord"];
+    const RX = { discord: /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, topic: /^[\w-]{6,64}$/, server: /^https:\/\/[^\s/?#]+$/ };
+    // Discord : un emoji par type d'alerte (ntfy affiche déjà ses tags en emoji)
+    const EMO = { chart: "📈", news: "📅", fj: "🚨", kz: "⏰", test: "✅" };
+
+    /** Réglage enregistré → { ntfy?: { topic, server }, discord?: { url } }. Relit l'ancien format (v1.146 → v1.178) { via, … }. */
+    function norm(c) {
+      const o = {}; if (!c || typeof c !== "object") return o;
+      const nt = c.ntfy || (c.via === "ntfy" ? c : null), dc = c.discord || (c.via === "discord" ? c : null);
+      if (nt && RX.topic.test(String(nt.topic || ""))) o.ntfy = { topic: String(nt.topic), server: String(nt.server || "https://ntfy.sh").replace(/\/+$/, "") };
+      if (dc && RX.discord.test(String(dc.url || ""))) o.discord = { url: String(dc.url) };
+      return o;
+    }
+
+    /** Destination saisie { via: "ntfy", topic, server } ou { via: "discord", url } → { via, c } nettoyée, ou null si le format est faux. */
+    function check(x) {
+      x = x || {};
+      if (x.via === "discord") { const u = String(x.url || "").trim(); return RX.discord.test(u) ? { via: "discord", c: { url: u } } : null; }
+      if (x.via === "ntfy") {
+        const t = String(x.topic || "").trim(), sv = String(x.server || "https://ntfy.sh").trim().replace(/\/+$/, "");
+        return RX.topic.test(t) && RX.server.test(sv) ? { via: "ntfy", c: { topic: t, server: sv } } : null; }
+      return null;
+    }
+
+    /** Aperçu masqué d'une destination (seule chose montrée dans l'app). */
+    const hint = (via, c) => (via === "discord" ? "salon Discord (webhook …" + String(c.url).slice(-4) + ")" : "ntfy (" + String(c.server).replace(/^https:\/\//, "") + "/" + String(c.topic).slice(0, 4) + "…)");
+
+    /** État pour l'app : { ok, list: [{ via, hint }], via (la 1re), hint (toutes) }. */
+    function status(o) {
+      o = o || {}; const list = VIAS.filter((v) => o[v]).map((v) => ({ via: v, hint: hint(v, o[v]) }));
+      return { ok: list.length > 0, list, via: list.length ? list[0].via : null, hint: list.map((x) => x.hint).join(" et ") };
+    }
+
+    // Discord : caractères de mise en forme rendus tels quels (un « *** » ou un « # » en début de ligne ne doit rien formater)
+    const md = (s) => String(s).replace(/[\\*_~`|]/g, "\\$&").replace(/^([#>-])(?=\s)/gm, "\\$1");
+
+    /** Requête d'envoi de l'alerte m = { kind, title, body, prio, tag } vers une destination → { url, body } (body à envoyer en JSON). */
+    function request(via, c, m) {
+      m = m || {}; const title = String(m.title || "Inner Circle Trader").slice(0, 150), body = String(m.body || "").slice(0, 1500);
+      if (via === "discord") { // texte complet dans le message : la notification du téléphone l'affiche en entier ; jamais de mention (@everyone…)
+        const e = EMO[m.kind] || "🔔";
+        return { url: c.url, body: { username: "Inner Circle Trader", content: (e + " **" + md(title) + "**" + (body ? "\n" + md(body) : "")).slice(0, 1990), allowed_mentions: { parse: [] } } }; }
+      return { url: c.server, body: { topic: c.topic, title, message: body || title, priority: m.prio === "high" ? 4 : 3, tags: [String(m.tag || "bell")] } };
+    }
+
+    /** Résultat de plusieurs envois [{ via, ok, reason }] → { ok (au moins une destination l'a reçu), res, reason (échecs) }. */
+    function summary(res) {
+      res = res || []; const bad = res.filter((x) => !x.ok);
+      return { ok: res.length > 0 && bad.length < res.length, res, reason: res.length ? bad.map((x) => (x.via === "discord" ? "Discord" : "ntfy") + " : " + (x.reason || "échec")).join(" · ") : "non configuré" };
+    }
+    return { VIAS, RX, EMO, norm, check, hint, status, md, request, summary };
+  })();
+  /* pushCore:end */
   const G = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const P0 = { on: false, chart: true, news: true, newsMin: 5, kz: true, fj: true }, pref = () => Object.assign({}, P0, G("econcal-push", {})), setPref = (o) => S("econcal-push", Object.assign(pref(), o));
   const desk = () => { const d = window.desktop; return d && d.pushSend ? d : null; };
-  const RX = { discord: /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, topic: /^[\w-]{6,64}$/, server: /^https:\/\/[^\s/?#]+$/ };
-  const hintOf = (c) => (!c ? "" : c.via === "discord" ? "salon Discord (webhook …" + String(c.url).slice(-4) + ")" : "ntfy (" + String(c.server).replace(/^https:\/\//, "") + "/" + String(c.topic).slice(0, 4) + "…)");
-  let st = { ok: false, via: null, hint: "" }, U = { via: null, msg: "", err: false };
-  async function status() { const d = desk(); if (d) { try { st = (await d.pushStatus()) || { ok: false }; } catch (e) { st = { ok: false }; } } else { const c = G("econcal-push-sec", null); st = { ok: !!c, via: c ? c.via : null, hint: hintOf(c) }; } return st; }
+  const NAME = { ntfy: "ntfy", discord: "Discord" }, NONE = { ok: false, list: [], via: null, hint: "" };
+  let st = NONE, U = { via: null, msg: "", err: false };
+  const webCfg = () => pushCore.norm(G("econcal-push-sec", null));
+  const has = (v) => (st.list || []).some((x) => x.via === v);
+  const curVia = () => U.via || ((st.list || [])[0] || {}).via || "ntfy";
+  async function status() {
+    const d = desk();
+    if (d) { try { const r = (await d.pushStatus()) || {}; st = Array.isArray(r.list) ? r : r.ok && r.via ? { ok: true, list: [{ via: r.via, hint: r.hint || "" }], via: r.via, hint: r.hint || "" } : NONE; } catch (e) { st = NONE; } }
+    else st = pushCore.status(webCfg());
+    return st; }
+  // c = { via, … } ajoute / remplace une destination (l'autre est gardée) ; { via, remove: true } l'oublie ; { via: null } oublie tout
   async function setSec(c) {
     const d = desk(); if (d) return d.pushSet(c);
-    if (!c.via) { try { localStorage.removeItem("econcal-push-sec"); } catch (e) { /* */ } return { ok: false, reason: "removed" }; }
-    if (c.via === "discord") { const u = String(c.url || "").trim(); if (!RX.discord.test(u)) return { ok: false, reason: "format" }; S("econcal-push-sec", { via: "discord", url: u }); return { ok: true }; }
-    const t = String(c.topic || "").trim(), sv = String(c.server || "https://ntfy.sh").trim().replace(/\/+$/, ""); if (!RX.topic.test(t) || !RX.server.test(sv)) return { ok: false, reason: "format" };
-    S("econcal-push-sec", { via: "ntfy", topic: t, server: sv }); return { ok: true }; }
+    const drop = () => { try { localStorage.removeItem("econcal-push-sec"); } catch (e) { /* */ } };
+    if (!c.via) { drop(); return { ok: false, reason: "removed" }; }
+    const o = webCfg();
+    if (c.remove) { delete o[c.via]; if (o.ntfy || o.discord) S("econcal-push-sec", o); else drop(); return Object.assign(pushCore.status(o), { ok: true, removed: true }); }
+    const v = pushCore.check(c); if (!v) return { ok: false, reason: "format" };
+    o[v.via] = v.c; S("econcal-push-sec", o); return Object.assign(pushCore.status(o), { ok: true }); }
   async function send(m) {
     const d = desk(); if (d) { try { return (await d.pushSend(m)) || { ok: false, reason: "pas de réponse" }; } catch (e) { return { ok: false, reason: String(e.message || e) }; } }
-    const c = G("econcal-push-sec", null); if (!c) return { ok: false, reason: "non configuré" }; const title = String(m.title || "Inner Circle Trader").slice(0, 150), body = String(m.body || "").slice(0, 1500);
-    try { const r = c.via === "discord"
-        ? await fetch(c.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "Inner Circle Trader", content: ("**" + title + "**\n" + body).slice(0, 1990), allowed_mentions: { parse: [] } }) })
-        : await fetch(c.server, { method: "POST", body: JSON.stringify({ topic: c.topic, title, message: body || title, priority: m.prio === "high" ? 4 : 3, tags: [String(m.tag || "bell")] }) });
-      return r.ok ? { ok: true } : { ok: false, reason: "HTTP " + r.status }; } catch (e) { return { ok: false, reason: String(e.message || e) }; } }
-  const note = (m, r) => { S("econcal-push-last", { at: Date.now(), ok: !!(r && r.ok), reason: (r && r.reason) || "", title: m.title }); box(); };
-  // kind = "chart" | "news" | "kz" | "test" ; rien si les alertes sont coupées, non configurées ou ce type décoché
-  window.ictPush = (kind, m) => { const p = pref(); if (kind !== "test" && (!p.on || !st.ok || !p[kind])) return Promise.resolve({ ok: false, reason: "off" }); return send(m).then((r) => { note(m, r); return r; }); };
+    const o = webCfg(), L = pushCore.VIAS.filter((v) => o[v]); if (!L.length) return { ok: false, reason: "non configuré" };
+    const res = await Promise.all(L.map(async (via) => { const q = pushCore.request(via, o[via], m); // ntfy sans en-tête : requête simple, sans pré-vérification CORS
+      try { const r = await fetch(q.url, via === "discord" ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q.body) } : { method: "POST", body: JSON.stringify(q.body) });
+        return r.ok ? { via, ok: true } : { via, ok: false, reason: "HTTP " + r.status }; } catch (e) { return { via, ok: false, reason: String(e.message || e) }; } }));
+    return pushCore.summary(res); }
+  const note = (m, r) => { S("econcal-push-last", { at: Date.now(), ok: !!(r && r.ok), reason: (r && r.reason) || "", title: m.title, res: (r && Array.isArray(r.res)) ? r.res : null }); box(); };
+  // kind = "chart" | "news" | "kz" | "fj" | "test" ; rien si les alertes sont coupées, non configurées ou ce type décoché ; envoi vers toutes les destinations
+  window.ictPush = (kind, m) => { const p = pref(); if (kind !== "test" && (!p.on || !st.ok || !p[kind])) return Promise.resolve({ ok: false, reason: "off" }); const q = Object.assign({ kind }, m); return send(q).then((r) => { note(q, r); return r; }); };
 
   // heure de New York
   const NYF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", weekday: "short" });
@@ -7045,19 +7111,26 @@ function propSim(days, R, o) {
         window.ictPush("kz", { title: `Killzone ${z.n}`, body: `${hm(z.a)} → ${hm(z.b)} (New York)`, tag: "alarm_clock" }); }); }
   }
   // panneau de Paramètres › Profil
+  const lastTxt = (L) => { if (!L) return "";
+    const when = new Date(L.at).toLocaleString("fr-FR", { timeZone: "America/New_York", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    let r; if (Array.isArray(L.res) && L.res.length) { const ok = L.res.filter((x) => x.ok).map((x) => NAME[x.via] || x.via);
+      r = [ok.length ? "reçu par " + ok.join(" et ") : "", ...L.res.filter((x) => !x.ok).map((x) => (NAME[x.via] || x.via) + " : échec, " + esc(x.reason || "erreur"))].filter(Boolean).join(" · "); }
+    else r = L.ok ? "reçu" : "échec, " + esc(L.reason);
+    return ` · dernier envoi ${when} (New York) : ${r}`; };
   function box() {
-    const b = document.getElementById("pushBody"); if (!b) return; const p = pref(), via = U.via || st.via || "ntfy", L = G("econcal-push-last", null), has = st.ok && st.via === via;
+    const b = document.getElementById("pushBody"); if (!b) return; const p = pref(), via = curVia(), L = G("econcal-push-last", null), hv = has(via), n = (st.list || []).length;
     const ck = (k, t) => `<label><input type="checkbox" data-pc="${k}"${p[k] ? " checked" : ""}> ${t}</label>`;
-    const state = !st.ok ? "Pas encore configuré." : `${p.on ? "Activées" : "Coupées"} · envoi par ${esc(st.hint)}${L ? ` · dernier envoi ${new Date(L.at).toLocaleString("fr-FR", { timeZone: "America/New_York", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} (New York) : ${L.ok ? "reçu par " + (st.via === "discord" ? "Discord" : "ntfy") : "échec, " + esc(L.reason)}` : ""}.`;
-    b.innerHTML = `<p class="hintd" style="margin-top:0">Reçois sur ton téléphone tes alertes du graphique, les news rouges quelques minutes avant et le début de tes killzones, même loin du PC (l'app doit rester ouverte).</p>
+    const state = !st.ok ? "Pas encore configuré." : `${p.on ? "Activées" : "Coupées"} · envoi par ${esc(st.hint)}${lastTxt(L)}.`;
+    const opt = (v, t) => `<option value="${v}"${via === v ? " selected" : ""}>${t}${has(v) ? " · enregistré" : ""}</option>`;
+    b.innerHTML = `<p class="hintd" style="margin-top:0">Reçois tes alertes du graphique, les news rouges quelques minutes avant, le début de tes killzones et les news rouges de FinancialJuice sur ton téléphone (appli ntfy), dans un salon Discord, ou les deux. L'app doit rester ouverte sur le PC.</p>
       <p class="pu-st${st.ok && p.on ? " on" : ""}">${state}</p>
-      <div class="pform"><label>Envoyer par</label><select data-pu="via"><option value="ntfy"${via === "ntfy" ? " selected" : ""}>ntfy (appli gratuite pour iPhone et Android)</option><option value="discord"${via === "discord" ? " selected" : ""}>Un salon Discord (webhook)</option></select>
-        ${via === "ntfy" ? `<label>Sujet ntfy</label><div class="pu-row"><input data-pu="topic" autocomplete="off" spellcheck="false" placeholder="${has ? "enregistré : laisse vide pour le garder" : "ex. ict-7k2m9x4qa1"}"><button type="button" class="btn gray" data-pub="gen">Générer</button></div>
+      <div class="pform"><label>${n ? "Ajouter ou modifier" : "Envoyer par"}</label><select data-pu="via">${opt("ntfy", "ntfy (appli gratuite pour iPhone et Android)")}${opt("discord", "Un salon Discord (webhook)")}</select>
+        ${via === "ntfy" ? `<label>Sujet ntfy</label><div class="pu-row"><input data-pu="topic" autocomplete="off" spellcheck="false" placeholder="${hv ? "enregistré : laisse vide pour le garder" : "ex. ict-7k2m9x4qa1"}"><button type="button" class="btn gray" data-pub="gen">Générer</button></div>
           <label>Serveur</label><input data-pu="server" autocomplete="off" spellcheck="false" value="https://ntfy.sh">`
-        : `<label>Webhook du salon</label><input data-pu="url" autocomplete="off" spellcheck="false" placeholder="${has ? "enregistré : laisse vide pour le garder" : "https://discord.com/api/webhooks/…"}">`}
+        : `<label>Webhook du salon</label><input data-pu="url" autocomplete="off" spellcheck="false" placeholder="${hv ? "enregistré : laisse vide pour le garder" : "https://discord.com/api/webhooks/…"}">`}
         <label>Envoyer</label><div class="pu-ck">${ck("chart", "les alertes du graphique")}<label><input type="checkbox" data-pc="news"${p.news ? " checked" : ""}> les news rouges, <input type="number" data-pc="newsMin" min="1" max="60" value="${+p.newsMin || 5}"> min avant</label>${ck("kz", "le début de mes killzones (celles choisies dans la Checklist du matin, sinon toutes)")}${ck("fj", "les news rouges de FinancialJuice (réglées sur la page FinancialJuice)")}</div></div>
-      <p class="hintd">${via === "ntfy" ? "Installe l'appli ntfy, touche « + » et abonne-toi au même sujet. Prends un sujet difficile à deviner (bouton « Générer ») : n'importe qui le connaissant pourrait lire tes alertes." : "Dans Discord : paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL du webhook. Active les notifications de ce salon dans l'appli Discord du téléphone."} ${desk() ? "Le sujet ou l'adresse est chiffré sur ton PC et ne s'affiche plus ensuite." : "Version web : le réglage reste dans ce navigateur."}</p>
-      <div class="row2"><button type="button" class="btn" data-pub="save">Enregistrer et activer</button><button type="button" class="btn gray" data-pub="test"${st.ok ? "" : " disabled"}>Envoyer un test</button>${st.ok ? `<button type="button" class="btn gray" data-pub="onoff">${p.on ? "Couper les alertes" : "Réactiver les alertes"}</button><button type="button" class="btn gray" data-pub="del">Oublier ${st.via === "discord" ? "le webhook" : "le sujet"}</button>` : ""}</div>
+      <p class="hintd">${via === "ntfy" ? "Installe l'appli ntfy, touche « + » et abonne-toi au même sujet. Prends un sujet difficile à deviner (bouton « Générer ») : n'importe qui le connaissant pourrait lire tes alertes." : "Dans Discord : paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL du webhook. Pour être prévenu sur le téléphone : notifications de ce salon sur « Tous les messages » dans l'appli Discord. Ne partage pas cette adresse : elle permet de poster dans le salon."} ${n ? "Chaque alerte part vers toutes les destinations enregistrées. " : ""}${desk() ? "Le sujet et l'adresse sont chiffrés sur ton PC et ne s'affichent plus ensuite." : "Version web : le réglage reste dans ce navigateur."}</p>
+      <div class="row2"><button type="button" class="btn" data-pub="save">Enregistrer et activer</button><button type="button" class="btn gray" data-pub="test"${st.ok ? "" : " disabled"}>Envoyer un test</button>${st.ok ? `<button type="button" class="btn gray" data-pub="onoff">${p.on ? "Couper les alertes" : "Réactiver les alertes"}</button>` : ""}${has("ntfy") ? `<button type="button" class="btn gray" data-pub="del" data-via="ntfy">Oublier le sujet ntfy</button>` : ""}${has("discord") ? `<button type="button" class="btn gray" data-pub="del" data-via="discord">Oublier le webhook Discord</button>` : ""}</div>
       <p class="hintd pu-msg${U.err ? " err" : ""}" data-pumsg>${esc(U.msg)}</p>`;
   }
   const say = (t, err) => { U.msg = t; U.err = !!err; const m = document.querySelector("[data-pumsg]"); if (m) { m.textContent = t; m.classList.toggle("err", !!err); } };
@@ -7068,15 +7141,18 @@ function propSim(days, R, o) {
       if (t.dataset.pc) { const k = t.dataset.pc; setPref({ [k]: k === "newsMin" ? Math.max(1, Math.min(60, Math.round(+t.value) || 5)) : t.checked }); say("Réglage enregistré."); } });
     b.addEventListener("click", async (e) => { const t = e.target.closest("[data-pub]"); if (!t) return; const k = t.dataset.pub, val = (x) => { const i = b.querySelector(`[data-pu="${x}"]`); return i ? i.value.trim() : ""; };
       if (k === "gen") { const a = new Uint8Array(10); crypto.getRandomValues(a); const i = b.querySelector('[data-pu="topic"]'); if (i) { i.value = "ict-" + Array.from(a, (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""); i.focus(); } say("Sujet généré : abonne-toi au même dans l'appli ntfy, puis « Enregistrer et activer »."); return; }
-      if (k === "save") { const via = U.via || st.via || "ntfy", c = via === "discord" ? { via, url: val("url") } : { via, topic: val("topic"), server: val("server") || "https://ntfy.sh" };
-        if ((via === "discord" ? !c.url : !c.topic) && st.ok && st.via === via) { setPref({ on: true }); U.via = null; box(); say("Alertes activées."); return; }
+      if (k === "save") { const via = curVia(), c = via === "discord" ? { via, url: val("url") } : { via, topic: val("topic"), server: val("server") || "https://ntfy.sh" };
+        if ((via === "discord" ? !c.url : !c.topic) && has(via)) { setPref({ on: true }); U.via = null; box(); say("Alertes activées."); return; }
         if (via === "discord" ? !c.url : !c.topic) { say(via === "discord" ? "Colle l'URL du webhook du salon." : "Choisis un sujet ntfy (ou « Générer »).", true); return; }
         t.disabled = true; let r; try { r = await setSec(c); } catch (er) { r = { ok: false, reason: String(er.message || er) }; } t.disabled = false;
         if (!r || !r.ok) { say(r && r.reason === "format" ? (via === "discord" ? "Adresse invalide : elle commence par https://discord.com/api/webhooks/." : "Sujet invalide : 6 à 64 lettres, chiffres, - ou _ ; serveur en https://.") : "Enregistrement impossible : " + ((r && r.reason) || "erreur"), true); return; }
-        await status(); setPref({ on: true }); U.via = null; box(); say("Enregistré et activé. Envoie un test pour vérifier que ton téléphone le reçoit."); return; }
-      if (k === "test") { t.disabled = true; say("Envoi du test…"); const r = await window.ictPush("test", { title: "Test · Inner Circle Trader", body: "Les alertes arrivent bien sur ton téléphone.", tag: "white_check_mark" }); t.disabled = false; say(r && r.ok ? "Test envoyé : il doit arriver sur ton téléphone dans quelques secondes." : "Échec de l'envoi : " + ((r && r.reason) || "erreur"), !(r && r.ok)); return; }
+        await status(); setPref({ on: true }); U.via = null; box(); say(`${via === "discord" ? "Salon Discord" : "Sujet ntfy"} enregistré et activé. Envoie un test pour vérifier que ça arrive.`); return; }
+      if (k === "test") { t.disabled = true; say("Envoi du test…"); const r = await window.ictPush("test", { title: "Test · Inner Circle Trader", body: "Les alertes arrivent bien.", tag: "white_check_mark" }); t.disabled = false;
+        say(r && r.ok ? "Test envoyé : il doit arriver dans quelques secondes." + (r.reason ? " Échec pour " + r.reason + "." : "") : "Échec de l'envoi : " + ((r && r.reason) || "erreur"), !(r && r.ok) || !!(r && r.reason)); return; }
       if (k === "onoff") { setPref({ on: !pref().on }); box(); say(pref().on ? "Alertes réactivées." : "Alertes coupées : rien ne sera envoyé."); return; }
-      if (k === "del") { if (!window.confirm("Oublier ce réglage ? Plus rien ne sera envoyé sur ton téléphone.")) return; await setSec({ via: null }); await status(); setPref({ on: false }); U.via = null; box(); say("Réglage oublié."); } });
+      if (k === "del") { const v = t.dataset.via === "discord" ? "discord" : "ntfy";
+        if (!window.confirm(v === "discord" ? "Oublier le webhook Discord ? Plus rien ne sera envoyé dans ce salon." : "Oublier le sujet ntfy ? Plus rien ne sera envoyé sur ton téléphone par ntfy.")) return;
+        await setSec({ via: v, remove: true }); await status(); if (!st.ok) setPref({ on: false }); U.via = null; box(); say(v === "discord" ? "Webhook Discord oublié." : "Sujet ntfy oublié."); } });
   }
   const init = () => { wire(); box(); status().then(box); setInterval(tick, 20000); setTimeout(tick, 4000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
@@ -19430,7 +19506,7 @@ function openAlert(o) {
     <div class="gr-fr"><span>Déclenchement</span><select class="gr-in" id="grAlO"><option value="1" ${a.once !== false ? "selected" : ""}>Une seule fois</option><option value="0" ${a.once === false ? "selected" : ""}>À chaque fois (15 s min.)</option></select></div>
     <div class="gr-fr"><span>Expiration</span><select class="gr-in" id="grAlE"><option value="0">Jamais</option><option value="86400">1 jour</option><option value="604800">1 semaine</option><option value="2592000">1 mois</option></select></div>
     <div class="gr-fr"><span>Message</span><input class="gr-in" id="grAlM" value="${E(a.msg)}" placeholder="${E(symCode(a.sym) + " : " + COND[a.cond])}"></div>
-    <div class="gr-fr"><label class="gr-chk"><input type="checkbox" id="grAlN" ${a.notif !== false ? "checked" : ""}><span>Notification Windows</span></label><label class="gr-chk"><input type="checkbox" id="grAlS" ${a.sound !== false ? "checked" : ""}><span>Son</span></label><label class="gr-chk" title="Paramètres › Profil › Alertes sur le téléphone (ntfy ou Discord)"><input type="checkbox" id="grAlP" ${a.push !== false ? "checked" : ""}><span>Téléphone</span></label></div>
+    <div class="gr-fr"><label class="gr-chk"><input type="checkbox" id="grAlN" ${a.notif !== false ? "checked" : ""}><span>Notification Windows</span></label><label class="gr-chk"><input type="checkbox" id="grAlS" ${a.sound !== false ? "checked" : ""}><span>Son</span></label><label class="gr-chk" title="Paramètres › Profil › Alertes sur le téléphone et Discord (ntfy, Discord ou les deux)"><input type="checkbox" id="grAlP" ${a.push !== false ? "checked" : ""}><span>Téléphone / Discord</span></label></div>
     <div class="gr-fr" id="grAlSRow"><span>Son de l'alerte</span><select class="gr-in" id="grAlSnd" style="flex:1;min-width:122px">${AL_SNDS.map(([k, n]) => `<option value="${k}" ${snd0 === k ? "selected" : ""}>${n}</option>`).join("")}</select><input type="range" min="0" max="100" step="5" id="grAlVol" value="${vol0}" class="tv-rng" style="width:80px" title="Volume"><span id="grAlVolT" style="min-width:38px;text-align:right">${vol0} %</span><button class="gr-btn" id="grAlPlay" title="Écouter">▶</button></div>
     <div class="gr-mut">${HAS_TSX || sp.src === "ff" ? "Les alertes sont vérifiées en direct tant que l'app est ouverte (même sur une autre page)." : "Sur le web, les alertes ne voient que les données chargées."}</div>`,
   { w: 500, ok: ed ? "Enregistrer" : "Créer", onOk: (x) => { a.cond = x.querySelector("#grAlC").value; const v = x.querySelector("#grAlV"); if (v) { a.val = +v.value; if (!fin(a.val)) return false; } a.once = x.querySelector("#grAlO").value === "1"; const e = +x.querySelector("#grAlE").value; if (e) a.exp = NOW() + e; else if (!ed) a.exp = 0;

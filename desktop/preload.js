@@ -91,7 +91,7 @@ contextBridge.exposeInMainWorld("desktop", {
   gpuGet: () => ipcRenderer.invoke("app:gpuGet"),
   gpuSet: (off) => ipcRenderer.invoke("app:gpuSet", !!off),
   diagMetrics: () => ipcRenderer.invoke("app:diagMetrics"), // v1.144.0 : diagnostic « Ça rame ? »
-  pushStatus: () => ipcRenderer.invoke("push:status"), // v1.146.0 : alertes sur le téléphone (ntfy / Discord) ; réglage chiffré, envoi par main.js
+  pushStatus: () => ipcRenderer.invoke("push:status"), // v1.146.0 / v1.179.0 : alertes ntfy et / ou Discord (les deux à la fois) ; réglage chiffré, envoi par main.js (desktop/push.js)
   pushSet: (c) => ipcRenderer.invoke("push:set", c),
   pushSend: (m) => ipcRenderer.invoke("push:send", m),
   appRelaunch: () => ipcRenderer.invoke("app:relaunch"),

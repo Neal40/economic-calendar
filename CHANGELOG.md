@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.179.0] - 2026-12-16
+
+### Ajouté
+- Paramètres › Profil › **Alertes sur le téléphone et Discord** : l'appli ntfy **et** un salon Discord à la fois. Chaque alerte part vers les deux. Choisis « ntfy » ou « Un salon Discord » dans « Ajouter ou modifier » pour ajouter l'autre sans perdre le premier, et oublie-les séparément.
+- Discord : un emoji par type d'alerte (📈 graphique, 📅 news rouge à venir, 🚨 news rouge FinancialJuice, ⏰ killzone, ✅ test). Le texte complet reste dans le message, pour que la notification du téléphone l'affiche en entier.
+
+### Corrigé
+- Discord : un astérisque, un tiret ou un « # » dans une news ou dans le message d'une alerte ne déforme plus le texte (gras, liste, titre). Les mentions (@everyone…) ne préviennent jamais personne.
+- Le dernier envoi indique quelle destination a reçu l'alerte et laquelle a échoué (ex. « reçu par ntfy · Discord : échec, HTTP 404 »).
+
 ## [1.178.0] - 2026-12-16
 
 ### Ajouté
