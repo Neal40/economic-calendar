@@ -77,7 +77,7 @@ Contexte (gardé d'un trade à l'autre), setup et risque, avec un verdict **GO /
   - Un choix demande au moins deux réponses (huit au plus), séparées par des virgules.
 - **Exporter / Importer** un fichier JSON de tes checklists, **Remettre le modèle ICT Kesik** et **Ajouter le modèle Neal v2**. Les coches du jour sont gardées quand tu modifies la checklist.
 
-**Modèle Neal v2** (v1.180.0), repris de ta page Notion. Ajouté tout seul une fois (si tu as déjà une checklist « Neal ») et affiché. Supprimé, il ne revient pas, sauf avec le bouton du modèle.
+**Modèle Neal v2** (v1.180.0), repris de ta page Notion. Ajouté tout seul une fois sur l'app Windows (v1.181.0), ou si tu as déjà une checklist « Neal », et affiché. Supprimé, il ne revient pas, sauf avec le bouton du modèle.
 - **Routine du matin** (gardée pour la journée) : News ; Tendance / Biais daily / Narrative / Contexte (Haussier, Baissier, Neutre : repris du biais daily de ton check-in du matin) ; AMDX / XAMD ; Analyse Top Down (PDA HTF + liquidités).
 - **Checklist** : Tendance / Biais / Narrative / Contexte ; Macro (bloquant) ; DOL (bloquant) ; SMT / Prise de liquidité (choix multiple) ; PDA HTF + Quadrant / Niveau ; 1st p.FVG / FVG / IFVG (choix multiple, bloquant) ; Quadrant / Niveau si pas de SMT (« Il y a un SMT » ou « Quadrant / Niveau OK », pour que le point compte aussi quand il y a un SMT).
 - **Règles**, avec le calcul du risque, toutes bloquantes : A+ Setup uniquement ; Pas de news à éviter pendant le trade (FOMC, NFP, CPI, PPI, PMI) ; Risque max par jour : 1 % ; 1 TP par jour. La fenêtre d'exécution Macro est le point « Macro » de la Checklist.

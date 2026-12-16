@@ -422,6 +422,10 @@ body.noir .pf-head,body.noir .pf-card{background:rgba(255,255,255,.04);border-co
 @media (max-width:760px){.pf-head{grid-template-columns:1fr}}
 .fjwrap{background:#0e1116;border:1px solid #1d1d22;border-radius:10px;overflow:hidden;height:calc(100vh - 222px);min-height:420px}
 /* v1.178.0 : alerte des news rouges FinancialJuice */
+#tcBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;max-width:min(620px,calc(100vw - 32px));background:#2a1d05;color:#ffe7b3;border:1px solid #f2a12b;border-radius:12px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px}
+#tcBanner b{display:block;font-weight:700}#tcBanner small{display:block;font-size:13px;opacity:.9;margin-top:2px}#tcBanner .tc-ic{font-size:22px}
+#tcBanner button{margin-left:auto;background:#f2a12b;color:#1a1204;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+#tcBody .tc-snd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#tcBody .tc-snd input[type=range]{width:140px}#tcBody input[type=number]{width:70px}
 .fja{margin:0 0 10px;background:#0e1116;border:1px solid #1d1d22;border-radius:10px;padding:8px 12px;font-size:13px}
 .fja-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fja-bar b{font-weight:600}.fja-s{color:#8b8d98;flex:1 1 200px}
 .fja-dot{width:9px;height:9px;border-radius:50%;background:#5b5e69}.fja-dot.on{background:#e5484d;box-shadow:0 0 0 3px rgba(229,72,77,.2)}.fja-dot.warn{background:#f2a12b}
@@ -2911,6 +2915,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <h2>Profil</h2><p class="lead">Ton nom, ton handle, ton logo, ta bio, tes stratégies et tes réseaux.</p>
   <div class="panel apv" id="apvBox"><div class="ptitle">Application</div><div id="apvBody"></div><div id="dgBody"></div></div>
   <div class="panel" id="pushBox"><div class="ptitle">Alertes sur le téléphone et Discord</div><div id="pushBody"></div></div>
+  <div class="panel" id="tcBox"><div class="ptitle">Rappel de clôture TopstepX</div><div id="tcBody"></div></div>
   <div class="panel pcard" id="pCard"></div>
   <div class="panel"><div class="pform">
     <label>Nom affiché</label><input id="bName" placeholder="Neal">
@@ -6997,6 +7002,84 @@ function propSim(days, R, o) {
   window.fjAlert = { poll, keep, isData, cfg: () => C, log: () => LOG }; // tests
 })();
 
+/* ---------- v1.181.0 : rappel de clôture TopstepX (Paramètres › Profil ; activé par défaut sur l'app Windows = Rudy, coupé ailleurs : la version Mac est celle de Woods) ----------
+   Topstep : positions fermées avant 15h10 CT = 16h10 New York chaque jour de semaine (help.topstep.com, « When and What Products Can I Trade? »), et 15 min avant une
+   clôture anticipée les jours fériés (« Topstep Holiday Trading Hours », relevé le 16/12/2026 : 12h00 CT la veille de Noël et le lendemain de Thanksgiving, 11h45 CT les
+   fériés où le CME s'arrête à 12h00 CT ; marché fermé le 1er janvier, le Vendredi saint et à Noël). Jours d'après holidays() du Calendrier (NYSE) : early = 13h00 NY,
+   closed = 12h45 NY sauf New Year's Day / Good Friday / Christmas (pas de séance). Un rappel par jour, C.min minutes avant (10 par défaut) : bandeau, son
+   (window.ictAlSound), notification Windows, téléphone / Discord (ictPush « close »). localStorage « econcal-tsxclose » = { on, min, snd, vol, notif },
+   « econcal-tsxclose-sent » = jour NY du dernier rappel. Le code rappelle l'heure : il ne ferme aucune position. */
+(function () {
+  const G = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } };
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const ME = !!(window.desktop && window.desktop.platform === "win32");
+  const C0 = { on: ME, min: 10, snd: "cloche", vol: 70, notif: true }, SNDS = [["bip", "Bip-bip"], ["ding", "Ding"], ["carillon", "Carillon"], ["cloche", "Cloche"], ["reveil", "Réveil"], ["sirene", "Sirène"], ["caisse", "Caisse"], ["douce", "Note douce"]];
+  let C = Object.assign({}, C0, G("econcal-tsxclose", {})), timer = 0, cur = null;
+  const save = () => S("econcal-tsxclose", C), mins = () => Math.max(1, Math.min(120, Math.round(+C.min) || 10));
+  const CLOSED = /^(New Year's Day|Good Friday|Christmas)$/;
+  const NAME = { "Martin Luther King Jr. Day": "Martin Luther King Day", "Independence Day eve": "veille de l'Independence Day", "Day after Thanksgiving": "lendemain de Thanksgiving", "Christmas Eve": "veille de Noël", "New Year's Day": "1er janvier", "Good Friday": "Vendredi saint", Christmas: "Noël" };
+  const FMT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const nyP = (ms) => { const p = FMT.formatToParts(new Date(ms)), g = (t) => (p.find((x) => x.type === t) || {}).value; return { ymd: `${g("year")}-${g("month")}-${g("day")}`, min: (+g("hour") % 24) * 60 + +g("minute") }; };
+  const hm = (m) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+  const addDay = (ymd, n) => { const [y, m, d] = ymd.split("-").map(Number), t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10); };
+  const dayTxt = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }); };
+  /** heure limite TopstepX d'un jour de New York : { min (minutes depuis minuit NY), why, early } ; { closed, why } = marché fermé ; null = week-end */
+  function cutoff(ymd) {
+    const [y, m, d] = ymd.split("-").map(Number), wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); if (wd === 0 || wd === 6) return null;
+    const h = typeof holidays === "function" ? holidays(y)[ymd] : null, why = h ? NAME[h.name] || h.name : "";
+    if (h && h.st === "closed") return CLOSED.test(h.name) ? { closed: true, why } : { min: 12 * 60 + 45, why, early: true };
+    if (h && h.st === "early") return { min: 13 * 60, why, early: true };
+    return { min: 16 * 60 + 10, why: "", early: false };
+  }
+  const msg = (c, left) => ({ title: `${c.early ? "Clôture anticipée" : "Clôture"} TopstepX à ${hm(c.min)} (New York)`,
+    body: `${left > 0 ? `Dans ${left} min` : "Maintenant"}${c.why ? ` (${c.why})` : ""} : ferme tes positions. TopstepX ferme d'office celles qui restent ouvertes.` });
+  function sound() { if (window.ictAlSound) { try { return window.ictAlSound(C.snd, C.vol); } catch (e) { /* */ } } }
+  function banner(m) {
+    let b = document.getElementById("tcBanner"); if (!b) { b = document.createElement("div"); b.id = "tcBanner"; b.setAttribute("role", "alert"); document.body.append(b); }
+    b.innerHTML = `<span class="tc-ic" aria-hidden="true">⏳</span><span><b>${esc(m.title)}</b><small>${esc(m.body)}</small></span><button type="button" aria-label="Fermer le rappel">OK</button>`;
+    b.querySelector("button").onclick = () => b.remove();
+  }
+  const unbanner = () => { const b = document.getElementById("tcBanner"); if (b) b.remove(); };
+  function fire(c, left, test) {
+    const m = msg(c, left); banner(m); sound();
+    if (C.notif && "Notification" in window) { try { if (Notification.permission === "granted") new Notification(m.title, { body: m.body, silent: true, requireInteraction: true, tag: "tsx-close" }); else if (Notification.permission !== "denied") Notification.requestPermission(); } catch (e) { /* */ } }
+    if (!test && window.ictPush) window.ictPush("close", { title: m.title, body: m.body, prio: "high", tag: "hourglass_flowing_sand" });
+  }
+  /** toutes les 20 s : un rappel par jour, entre (limite − C.min) et la limite ; bandeau retiré à la limite */
+  function tick(now) {
+    now = now || Date.now(); const n = nyP(now), c = cutoff(n.ymd); cur = c;
+    if (!c || c.closed || n.min >= c.min) { unbanner(); return; }
+    if (!C.on) return;
+    if (n.min >= c.min - mins() && G("econcal-tsxclose-sent", "") !== n.ymd) { S("econcal-tsxclose-sent", n.ymd); fire(c, c.min - n.min); }
+  }
+  /** jours de semaine à venir (21 jours) dont l'heure limite n'est pas 16h10 */
+  function special(from) { const out = []; for (let i = 0; i < 21; i++) { const k = addDay(from, i), c = cutoff(k); if (c && (c.closed || c.early)) out.push([k, c]); } return out; }
+  function box() {
+    const b = document.getElementById("tcBody"); if (!b) return; const n = nyP(Date.now()), c = cutoff(n.ymd), sp = special(n.ymd);
+    const today = !c ? "pas de séance aujourd'hui (week-end)" : c.closed ? `marché fermé aujourd'hui (${esc(c.why)})` : `aujourd'hui : clôture à ${hm(c.min)}, rappel à ${hm(c.min - mins())} (New York)${c.early ? ` · clôture anticipée (${esc(c.why)})` : ""}`;
+    b.innerHTML = `<p class="hintd" style="margin-top:0">Topstep : toutes les positions doivent être fermées avant 16h10 New York (15h10 à Chicago), plus tôt les jours de clôture anticipée. Sinon TopstepX les ferme d'office.</p>
+      <p class="pu-st${C.on ? " on" : ""}">${C.on ? "Activé" : "Coupé"} · ${today}.</p>
+      ${sp.length ? `<p class="hintd">À venir : ${sp.map(([k, x]) => `${esc(dayTxt(k))} ${x.closed ? "marché fermé" : "clôture à " + hm(x.min)} (${esc(x.why)})`).join(" · ")}.</p>` : ""}
+      <div class="pform"><label>Rappel</label><div class="pu-ck"><label><input type="checkbox" data-tc="on"${C.on ? " checked" : ""}> Me rappeler de fermer mes positions avant la clôture</label></div>
+        <label>Quand</label><div class="pu-ck"><label><input type="number" data-tc="min" min="1" max="120" value="${mins()}"> min avant la clôture</label></div>
+        <label>Son</label><div class="pu-row tc-snd"><select data-tc="snd" aria-label="Son du rappel">${SNDS.map(([k, t]) => `<option value="${k}"${C.snd === k ? " selected" : ""}>${t}</option>`).join("")}</select><input type="range" data-tc="vol" min="0" max="100" step="5" value="${+C.vol}" aria-label="Volume"><span class="hintd" data-tcv>${+C.vol} %</span><button type="button" class="btn gray" data-tcb="test">Tester</button></div>
+        <label>Windows</label><div class="pu-ck"><label><input type="checkbox" data-tc="notif"${C.notif ? " checked" : ""}> notification Windows (reste affichée jusqu'à ce que tu la fermes)</label></div></div>
+      <p class="hintd">Sur ton téléphone ou dans Discord : case « le rappel de clôture TopstepX » des alertes ci-dessus. Le rappel arrive une fois par jour de semaine, même si l'app est sur une autre page.</p>`;
+  }
+  function wire() {
+    const b = document.getElementById("tcBody"); if (!b || b._tc) return; b._tc = true;
+    b.addEventListener("change", (e) => { const t = e.target, k = t.dataset.tc; if (!k) return;
+      if (k === "on" || k === "notif") C[k] = t.checked; else if (k === "min") C.min = Math.max(1, Math.min(120, Math.round(+t.value) || 10)); else if (k === "snd") { C.snd = t.value; sound(); } else if (k === "vol") C.vol = Math.max(0, Math.min(100, +t.value || 0));
+      save(); box(); tick(); });
+    b.addEventListener("input", (e) => { if (e.target.dataset.tc === "vol") { C.vol = +e.target.value; const v = b.querySelector("[data-tcv]"); if (v) v.textContent = C.vol + " %"; } });
+    b.addEventListener("click", (e) => { if (e.target.closest('[data-tcb="test"]')) { const n = nyP(Date.now()), c = (cutoff(n.ymd) || {}).min ? cutoff(n.ymd) : { min: 16 * 60 + 10, why: "", early: false }; fire(c, mins(), true); } });
+  }
+  const init = () => { wire(); box(); tick(); timer = setInterval(() => { tick(); }, 20000); setInterval(box, 300000); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  window.tsxClose = { tick, cutoff, msg, special, cfg: () => C, box }; // tests
+})();
+
 /* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — appli ntfy et / ou salon Discord (v1.179.0 : les deux à la fois) ----------
    Envoie : alertes du graphique (fireAlert → window.ictPush("chart")), news rouges N min avant (window.calEvents, heure de New York),
    début des killzones de la Checklist (celles choisies le matin, sinon toutes ; du lundi au vendredi), news rouges FinancialJuice (window.ictPush("fj")).
@@ -7011,7 +7094,7 @@ function propSim(days, R, o) {
     const VIAS = ["ntfy", "discord"];
     const RX = { discord: /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, topic: /^[\w-]{6,64}$/, server: /^https:\/\/[^\s/?#]+$/ };
     // Discord : un emoji par type d'alerte (ntfy affiche déjà ses tags en emoji)
-    const EMO = { chart: "📈", news: "📅", fj: "🚨", kz: "⏰", test: "✅" };
+    const EMO = { chart: "📈", news: "📅", fj: "🚨", kz: "⏰", close: "⏳", test: "✅" };
 
     /** Réglage enregistré → { ntfy?: { topic, server }, discord?: { url } }. Relit l'ancien format (v1.146 → v1.178) { via, … }. */
     function norm(c) {
@@ -7064,7 +7147,7 @@ function propSim(days, R, o) {
   const G = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const P0 = { on: false, chart: true, news: true, newsMin: 5, kz: true, fj: true }, pref = () => Object.assign({}, P0, G("econcal-push", {})), setPref = (o) => S("econcal-push", Object.assign(pref(), o));
+  const P0 = { on: false, chart: true, news: true, newsMin: 5, kz: true, fj: true, close: true }, pref = () => Object.assign({}, P0, G("econcal-push", {})), setPref = (o) => S("econcal-push", Object.assign(pref(), o));
   const desk = () => { const d = window.desktop; return d && d.pushSend ? d : null; };
   const NAME = { ntfy: "ntfy", discord: "Discord" }, NONE = { ok: false, list: [], via: null, hint: "" };
   let st = NONE, U = { via: null, msg: "", err: false };
@@ -7130,7 +7213,7 @@ function propSim(days, R, o) {
         ${via === "ntfy" ? `<label>Sujet ntfy</label><div class="pu-row"><input data-pu="topic" autocomplete="off" spellcheck="false" placeholder="${hv ? "enregistré : laisse vide pour le garder" : "ex. ict-7k2m9x4qa1"}"><button type="button" class="btn gray" data-pub="gen">Générer</button></div>
           <label>Serveur</label><input data-pu="server" autocomplete="off" spellcheck="false" value="https://ntfy.sh">`
         : `<label>Webhook du salon</label><input data-pu="url" autocomplete="off" spellcheck="false" placeholder="${hv ? "enregistré : laisse vide pour le garder" : "https://discord.com/api/webhooks/…"}">`}
-        <label>Envoyer</label><div class="pu-ck">${ck("chart", "les alertes du graphique")}<label><input type="checkbox" data-pc="news"${p.news ? " checked" : ""}> les news rouges, <input type="number" data-pc="newsMin" min="1" max="60" value="${+p.newsMin || 5}"> min avant</label>${ck("kz", "le début de mes killzones (celles choisies dans la Checklist du matin, sinon toutes)")}${ck("fj", "les news rouges de FinancialJuice (réglées sur la page FinancialJuice)")}</div></div>
+        <label>Envoyer</label><div class="pu-ck">${ck("chart", "les alertes du graphique")}<label><input type="checkbox" data-pc="news"${p.news ? " checked" : ""}> les news rouges, <input type="number" data-pc="newsMin" min="1" max="60" value="${+p.newsMin || 5}"> min avant</label>${ck("kz", "le début de mes killzones (celles choisies dans la Checklist du matin, sinon toutes)")}${ck("fj", "les news rouges de FinancialJuice (réglées sur la page FinancialJuice)")}${ck("close", "le rappel de clôture TopstepX (réglé ci-dessous)")}</div></div>
       <p class="hintd">${via === "ntfy" ? "Installe l'appli ntfy, touche « + » et abonne-toi au même sujet. Prends un sujet difficile à deviner (bouton « Générer ») : n'importe qui le connaissant pourrait lire tes alertes." : "Dans Discord : paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL du webhook. Pour être prévenu sur le téléphone : notifications de ce salon sur « Tous les messages » dans l'appli Discord. Ne partage pas cette adresse : elle permet de poster dans le salon."} ${n ? "Chaque alerte part vers toutes les destinations enregistrées. " : ""}${desk() ? "Le sujet et l'adresse sont chiffrés sur ton PC et ne s'affichent plus ensuite." : "Version web : le réglage reste dans ce navigateur."}</p>
       <div class="row2"><button type="button" class="btn" data-pub="save">Enregistrer et activer</button><button type="button" class="btn gray" data-pub="test"${st.ok ? "" : " disabled"}>Envoyer un test</button>${st.ok ? `<button type="button" class="btn gray" data-pub="onoff">${p.on ? "Couper les alertes" : "Réactiver les alertes"}</button>` : ""}${has("ntfy") ? `<button type="button" class="btn gray" data-pub="del" data-via="ntfy">Oublier le sujet ntfy</button>` : ""}${has("discord") ? `<button type="button" class="btn gray" data-pub="del" data-via="discord">Oublier le webhook Discord</button>` : ""}</div>
       <p class="hintd pu-msg${U.err ? " err" : ""}" data-pumsg>${esc(U.msg)}</p>`;
@@ -22063,8 +22146,8 @@ const sessCalc = (() => {
     const seed = (Array.isArray(c.seed) ? c.seed : []).map(String).filter((x) => /^[\w-]{1,30}$/.test(x)).slice(0, 20); // modèles déjà ajoutés une fois
     return { v: 1, cur: lists.some((l) => l.id === c.cur) ? c.cur : lists[0].id, lists, seed };
   }
-  /* v1.180.0 : modèle « Neal v2 », repris de la page Notion de Rudy (Routine du matin, Checklist, Règles). Ajouté une seule fois (TC.seed) aux configs
-     qui ont déjà une checklist « Neal », et devient la checklist affichée ; bouton « Ajouter le modèle Neal v2 » dans l'éditeur pour tout le monde. */
+  /* v1.180.0 : modèle « Neal v2 », repris de la page Notion de Rudy (Routine du matin, Checklist, Règles). Ajouté une seule fois (TC.seed) sur l'app Windows
+     (v1.181.0) ou aux configs qui ont déjà une checklist « Neal », et devient la checklist affichée ; bouton « Ajouter le modèle Neal v2 » dans l'éditeur pour tout le monde. */
   const NEAL2 = () => ({ id: "nealv2", name: "Neal v2", sub: "NQ · Macro · A+ uniquement", secs: [
     { id: "n2rout", title: "Routine du matin", keep: true, items: [
       { id: "n2news", t: "News", d: "Calendrier du jour : FOMC, NFP, CPI, PPI, PMI à éviter." },
@@ -22086,7 +22169,9 @@ const sessCalc = (() => {
       { id: "n2tp", t: "1 TP par jour", d: "Pas encore de TP aujourd'hui.", block: true } ] } ] });
   let TC = TDEF(); try { const v = JSON.parse(localStorage.getItem(TKEY) || "null"); if (v) TC = tFix(v); } catch (e) { /* */ }
   const tSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TC)); } catch (e) { /* */ } };
-  if (!TC.seed.includes("nealv2") && TC.lists.some((l) => /^neal\b/i.test(l.name)) && !TC.lists.some((l) => l.id === "nealv2" || /^neal v2$/i.test(l.name))) {
+  // v1.181.0 : aussi sans checklist « Neal », sur l'app Windows (celle de Rudy ; la version Mac est celle de Woods)
+  const ME_RUDY = !!(window.desktop && window.desktop.platform === "win32");
+  if (!TC.seed.includes("nealv2") && (ME_RUDY || TC.lists.some((l) => /^neal\b/i.test(l.name))) && !TC.lists.some((l) => l.id === "nealv2" || /^neal v2$/i.test(l.name))) {
     TC = tFix(Object.assign({}, TC, { lists: TC.lists.concat([NEAL2()]), cur: "nealv2", seed: TC.seed.concat("nealv2") })); tSave(); }
   const curList = () => TC.lists.find((l) => l.id === TC.cur) || TC.lists[0];
   let SECTIONS = curList().secs, all = SECTIONS.flatMap((x) => x.items);

@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.181.0] - 2026-12-16
+
+### Ajouté
+- **Rappel de clôture TopstepX** (Paramètres › Profil) : 10 min avant 16h10 New York, l'app te rappelle de fermer tes positions avec un bandeau, un son et une notification Windows. Il arrive aussi sur ton téléphone ou dans Discord si tu coches « le rappel de clôture TopstepX » dans les alertes.
+  - Les jours de clôture anticipée, l'heure limite avance (13h00 la veille de Noël, le 24 décembre), et il n'y a pas de rappel les jours de marché fermé.
+  - Activé sur l'app Windows seulement : coupé par défaut sur la version Mac.
+
+### Corrigé
+- La checklist **Neal v2** n'apparaissait que si tu avais déjà une checklist nommée « Neal ». Elle est maintenant ajoutée sur l'app Windows et affichée.
+
 ## [1.180.0] - 2026-12-16
 
 ### Ajouté

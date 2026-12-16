@@ -73,6 +73,7 @@ Panneau **Actualités** (ou Réglages › **Événements**) : choisis **Traits**
 
 **Windows demande d'autoriser l'app (« Electron ») sur les réseaux publics et privés.**
 - Clique **Autoriser**. Depuis la v1.180.0, l'app se lance toujours depuis le même dossier (`%TEMP%\InnerCircleTrader`) : Windows retient ta réponse et ne redemande plus, même après les mises à jour.
+- Pourquoi `%TEMP%` : l'app est un exe « portable », sans installation. Ce fichier unique est une archive qui contient le vrai programme (Chromium + l'app, plusieurs centaines de fichiers). À chaque lancement, il les décompresse dans le dossier temporaire de Windows, lance le programme depuis là, puis efface ce dossier quand tu fermes l'app.
 - Avant, chaque version se lançait depuis un nouveau dossier, d'où la question après chaque mise à jour.
 - L'app n'a besoin d'aucune connexion entrante : même « Annuler » ne coupe ni les données ni les synchros.
 

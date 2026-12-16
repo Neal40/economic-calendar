@@ -35,8 +35,22 @@ Avec les deux enregistrés, chaque alerte part vers les deux. « Oublier le suje
 | News rouges | quelques minutes avant (5 par défaut), regroupées quand plusieurs tombent à la même heure | 📅 |
 | Killzones | à leur début, du lundi au vendredi (celles choisies le matin dans la Checklist, sinon toutes) | ⏰ |
 | News rouges FinancialJuice | dès qu'elles passent en rouge (réglées sur la page FinancialJuice) | 🚨 |
+| Rappel de clôture TopstepX | 10 min avant la clôture (réglé dans « Rappel de clôture TopstepX ») | ⏳ |
 
 **Couper les alertes** à tout moment. Sur l'app Windows / Mac, le sujet ntfy et l'adresse du webhook sont chiffrés sur ton PC et ne sont plus affichés ensuite.
+
+## Rappel de clôture TopstepX
+
+Topstep demande que toutes les positions soient fermées avant **16h10 New York** (15h10 à Chicago) chaque jour de semaine. Sinon TopstepX les ferme d'office. Les jours de clôture anticipée, l'heure limite avance :
+- **13h00** New York la veille de Noël, le lendemain de Thanksgiving et la veille de l'Independence Day ;
+- **12h45** les jours fériés où le CME s'arrête à midi (Martin Luther King Day, Presidents' Day, Memorial Day, Juneteenth, Independence Day, Labor Day, Thanksgiving) ;
+- pas de rappel le 1er janvier et à Noël (marché fermé), ni le Vendredi saint : le CME y est fermé en général, sauf les années où un NFP tombe ce jour-là (séance courte, voir l'e-mail de Topstep).
+
+Ces heures viennent de la page « Topstep Holiday Trading Hours » (2026). Topstep les confirme par e-mail avant chaque férié : en cas de doute, c'est leur e-mail qui fait foi.
+
+Le rappel arrive **une fois par jour**, 10 minutes avant l'heure limite par défaut : bandeau en haut de l'app, son (type et volume réglables, bouton **Tester**), notification Windows qui reste affichée. Pour le recevoir aussi sur le téléphone ou dans Discord, coche « le rappel de clôture TopstepX » dans les alertes ci-dessus. Le panneau affiche l'heure limite du jour et les prochaines clôtures anticipées.
+
+Activé par défaut sur l'app Windows, coupé sur la version Mac et la version web. Le rappel ne ferme aucune position.
 
 ## Connexions
 
