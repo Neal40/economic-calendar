@@ -104,10 +104,10 @@ test("v1.171.0 : bars.chart avec le cache = mêmes bougies qu'avant, une seule d
   const fetchFn = async (url) => { const u = new URL(url), q = Object.fromEntries(u.searchParams); calls.push([+q.From, +q.To, +q.Countback]);
     const bars = []; for (let t = Math.floor(Math.min(+q.To, now) / 60) * 60; t >= Math.max(+q.From, DATA0); t -= 60) if (C.cmeOpen(t)) bars.push({ t: t * 1000, o: 1, h: 2, l: 0, c: 1 + (t % 7), v: 10 });
     return { ok: true, status: 200, json: async () => (bars.length ? { code: 0, bars } : { code: 1, bars: [] }) }; };
-  const plain = C.createFetcher({ fetchFn, now: () => now }), cached = C.createFetcher({ fetchFn, now: () => now, cache: B.create({ dir, now: () => now }) });
+  const K = B.create({ dir, now: () => now }), plain = C.createFetcher({ fetchFn, now: () => now }), cached = C.createFetcher({ fetchFn, now: () => now, cache: K });
   const a = now - 6 * 86400, A = await plain.chart("tok", "NQ", "1", a, now + 60, 5000), X = await cached.chart("tok", "NQ", "1", a, now + 60, 5000);
   assert.deepStrictEqual(X, A); assert.strictEqual(A.length, 5000);
-  await new Promise((r) => setTimeout(r, 300)); calls.length = 0; now += 60;
+  await K.idle(); calls.length = 0; now += 60; // écriture du cache finie (en arrière-plan : plus lente sur la CI Windows)
   const A2 = await plain.chart("tok", "NQ", "1", a, now + 60, 5000); calls.length = 0;
   const X2 = await cached.chart("tok", "NQ", "1", a, now + 60, 5000);
   assert.deepStrictEqual(X2, A2); assert.strictEqual(calls.length, 1); assert.ok(calls[0][0] > now - 600, "fin seulement");
