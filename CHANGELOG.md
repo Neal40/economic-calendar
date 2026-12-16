@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.170.1] - 2026-12-16
+
+### Corrigé
+- Graphique : **glisser un point d'ancrage avec l'aimant** (le rond bleu d'un Fibonacci, d'une ligne…) garde son prix, là où l'aimant l'avait posé. Glissé sur le côté, le haut de la mèche à 28 550,75 reste à 28 550,75, même si la main monte ou descend un peu (moins de 20 px). Avant, il prenait le prix du curseur (28 487,50). Monté ou descendu, il se pose sur l'OHLC de l'aimant.
+- Le point tenu suit la main, pas le curseur : cliquer à côté du centre du rond ne le fait plus sauter, avec ou sans aimant.
+- Graphique TopstepX en **semaine** ou en **mois** : plus de « Données indisponibles · History v2 : code 1 ». TopstepX répond « code 1 » quand il n'a rien sur la période (avant le début de son historique, octobre 2025) : c'est maintenant « rien », plus une erreur. Avant, un défilement vers la gauche marquait la semaine et le mois comme refusés pour toujours.
+- Unités que TopstepX ne sert pas (10 s, 10 min, 45 min, 2 h, 3 h, 6 h, 8 h, 12 h) : TopstepX renvoyait des bougies d'1 minute sans prévenir. L'app ne les lui demande plus et les recalcule (45 min à partir de 15 min, 2 h à partir d'1 h…). Seules les unités qu'il sert vraiment sont demandées : 1, 5, 15, 30 s ; 1, 2, 3, 5, 15, 30 min ; 1 h ; 4 h ; jour ; semaine ; mois.
+
 ## [1.170.0] - 2026-12-15
 
 ### Corrigé

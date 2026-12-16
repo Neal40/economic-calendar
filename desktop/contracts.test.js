@@ -334,6 +334,18 @@ test("v1.168.0 : v2Bars = la série du graphique de TopstepX (la plus ancienne d
   const T = C.v2Bars({ code: 0, bars: [{ t: ms("2026-12-15 10:00"), tickTime: ms("2026-12-15 10:00") + 400, o: 1, h: 1, l: 1, c: 2, v: 100 }, { t: ms("2026-12-15 10:00"), tickTime: ms("2026-12-15 10:00") + 100, o: 1, h: 1, l: 1, c: 1, v: 100 }] }, "100T");
   assert.deepStrictEqual(T.map((x) => x[4]), [1, 2]); assert.ok(Math.abs(T[0][0] - (ny("2026-12-15 10:00") + 0.1)) < 1e-6); // ticks : heure de la 1re transaction, ordre gardé
 });
+test("v1.170.1 : History v2 code 1 = rien sur cette période (pas une erreur) ; résolution non servie (bougies d'1 minute) refusée", () => {
+  // relevé le 16/12/2026 : du 01/01/1970 au 09/03/1972 en 1D -> { code: 1, bars: [] } ; 45 min -> bougies d'1 minute, code 0
+  assert.deepStrictEqual(C.v2Bars({ code: 1, bars: [] }, "1D"), []);
+  assert.deepStrictEqual(C.v2Bars({ code: 1 }, "1W"), []);
+  assert.throws(() => C.v2Bars({ code: 1, errorMessage: "x", bars: [{ t: 1, o: 1, h: 1, l: 1, c: 1, v: 1 }] }, "1"), /History v2 : x/); // code 1 avec des bougies : erreur, comme avant
+  const t0 = ny("2026-12-15 09:00") * 1000, one = (k) => ({ t: t0 + k * 60000, o: 1, h: 2, l: 0, c: 1, v: 10 }), M = Array.from({ length: 120 }, (_, k) => one(k));
+  assert.throws(() => C.v2Bars({ code: 0, bars: M }, "45"), /résolution 45 non servie/);
+  assert.throws(() => C.v2Bars({ code: 0, bars: M }, "120"), /résolution 120 non servie/);
+  assert.strictEqual(C.v2Bars({ code: 0, bars: M }, "1").length, 120); // 1 min : ce sont bien ses bougies
+  const Q = Array.from({ length: 60 }, (_, k) => ({ t: t0 + k * 900000, o: 1, h: 2, l: 0, c: 1, v: 10 })).filter((x) => C.cmeOpen(x.t / 1000));
+  assert.ok(C.v2Bars({ code: 0, bars: Q }, "15").length >= 30); // 15 min servies : gardées
+});
 test("v1.168.0 : bars.chart lit History/v2 sur le produit (une seule série) ; v1.169.0 : jamais d'autre source à la place", async () => {
   const now = ny("2026-12-15 12:00"), from = ny("2026-12-10 00:00"), calls = [];
   let fail = false;

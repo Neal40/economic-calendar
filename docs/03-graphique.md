@@ -18,7 +18,9 @@ Pour NQ, ES, MNQ et MES, l'historique ancien vient aussi de tes fichiers de boug
 
 ## Unités de temps
 
-De **1 seconde à 12 mois**, avec tes favorites dans la barre du haut. Une unité absente chez TopstepX est recalculée à partir d'une plus fine. Les bougies sont alignées sur l'heure de New York (séance de 18:00 à 17:00).
+De **1 seconde à 12 mois**, avec tes favorites dans la barre du haut. Les bougies sont alignées sur l'heure de New York (séance de 18:00 à 17:00).
+
+TopstepX sert directement **1, 5, 15 et 30 secondes**, **1, 2, 3, 5, 15 et 30 minutes**, **1 heure**, **4 heures**, le **jour**, la **semaine** et le **mois**. Les autres unités sont recalculées à partir d'une de celles-ci : 10 secondes à partir de 5 secondes, 45 minutes à partir de 15, 2 heures à partir d'1 heure, 12 heures à partir de 4 heures… (v1.170.1 : TopstepX renvoie des bougies d'1 minute, sans prévenir, pour une unité qu'il ne sert pas ; l'app ne la lui demande plus).
 
 ### Unités personnalisées
 
@@ -114,6 +116,7 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 
 - Plus de 80 outils : lignes, rayons, canaux, Fibonacci, Gann, figures harmoniques, Elliott, positions longue / courte, mesures, formes, texte, texte ancré, images, pinceau…
 - **Aimant** faible, fort ou à intensité personnalisée (en %) ; Cmd (Mac) ou Ctrl (Windows) maintenu l'inverse le temps du geste.
+- **Déplacer un point d'ancrage avec l'aimant** (v1.170.1) : tu attrapes un point du dessin (le rond bleu) et tu le glisses sur le côté : il garde son prix, là où l'aimant l'avait posé (le haut d'une mèche à 28 550,75 reste à 28 550,75), même si ta main monte ou descend un peu (moins de 20 px). Tu le montes ou le descends : il se pose sur le plus haut, le plus bas, l'ouverture ou la clôture que l'aimant choisit. Le point suit ta main, pas le curseur : cliquer à côté du centre du rond ne le fait plus sauter.
 - **Déplacer un dessin avec l'aimant** (v1.170.0) : tu attrapes le dessin par un de ses niveaux (niveau de Fibonacci, ligne, bord de rectangle, point d'ancrage) :
   - **tu le glisses sur le côté** : il garde exactement ce niveau, même si ta main monte ou descend un peu (moins de 20 px). Un niveau à 52 444 reste à 52 444 ;
   - **tu le montes ou le descends** : le niveau tenu se pose pile sur le plus haut, le plus bas, l'ouverture ou la clôture que l'aimant choisit sous la souris. Avec l'aimant faible, loin de toute bougie, le dessin suit la souris ;

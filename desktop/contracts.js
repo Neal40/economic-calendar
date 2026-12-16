@@ -209,6 +209,8 @@ function cmeOpen(t) {
  *  d'abord) -> [[t, o, h, l, c, v]] triées : une bougie par heure (la plus échangée : TopstepX double parfois une bougie avec un volume de 3) et, en dessous
  *  du jour, sans les bougies hors séance (ex. samedi 12/12/2026 06:45, volume 6, que leur graphique n'affiche pas). Ticks : heure de la 1re transaction. */
 function v2Bars(j, res) {
+  // v1.170.1 : code 1 sans bougie = rien sur cette période (avant le début de l'historique de TopstepX, ≈ 20/10/2025), relevé le 16/12/2026 : pas une erreur
+  if (j && j.code === 1 && (!Array.isArray(j.bars) || !j.bars.length)) return [];
   if (!j || (j.code != null && j.code !== 0) || !Array.isArray(j.bars)) { const e = new Error("History v2 : " + ((j && (j.errorMessage || j.message || (j.code != null ? "code " + j.code : ""))) || "réponse invalide")); e.code = "bad"; throw e; }
   const sec = resSec(res), tick = /T$/.test(String(res)), m = new Map(), ms = (x) => { x = +x; return x > 1e11 ? x / 1000 : x; };
   const L = j.bars.length > 1 && ms(j.bars[0] && j.bars[0].t) > ms(j.bars[j.bars.length - 1] && j.bars[j.bars.length - 1].t) ? j.bars.slice().reverse() : j.bars; // la plus ancienne d'abord
@@ -217,6 +219,10 @@ function v2Bars(j, res) {
     const k = tick ? b[0] + ":" + m.size : b[0], p = m.get(k); if (!p || b[5] > p[5]) m.set(k, b); }
   let out = [...m.values()].sort((a, b) => a[0] - b[0]); // tri stable : ordre de TopstepX gardé dans une même seconde (ticks)
   if (tick || (sec > 0 && sec < DAY)) out = out.filter((b) => cmeOpen(b[0]));
+  // v1.170.1 : une résolution que TopstepX ne sert pas (10, 45, 120, 180, 360, 480, 720…) revient en bougies d'1 minute, sans erreur :
+  // refusée ici plutôt qu'affichée pour ce qu'elle n'est pas (écart médian entre deux bougies sous la moitié de la résolution demandée)
+  if (!tick && sec >= 120 && sec < DAY && out.length >= 30) { const d = []; for (let i = 1; i < out.length; i++) d.push(out[i][0] - out[i - 1][0]); d.sort((a, b) => a - b);
+    if (d[d.length >> 1] < sec / 2) { const e = new Error(`History v2 : résolution ${res} non servie par TopstepX (bougies d'1 minute à la place)`); e.code = "bad"; throw e; } }
   return out;
 }
 

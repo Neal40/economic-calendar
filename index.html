@@ -15195,8 +15195,12 @@ const symCode = (s) => { const sp = SYM(s); return sp.src === "tsx" ? frontInfo(
 
 /* ---------- bougies : [t, o, h, l, c, v] (t = heure unix réelle) ---------- */
 const CSV_TF = { "1S": "1s", "5S": "5s", "15S": "15s", "30S": "30s", "1": "m1", "2": "m2", "3": "m3", "5": "m5", "15": "m15", "60": "H1", "240": "H4", "1D": "D", "1W": "W", "1M": "M", "3M": "3M", "6M": "6M", "12M": "12M" };
-const TSX_SAFE = ["1S", "1", "2", "3", "5", "15", "60", "240", "1D"];                     // résolutions déjà utilisées par l'app (sûres)
-const TSX_TRY = ["5S", "10S", "15S", "30S", "10", "30", "45", "120", "180", "360", "480", "720", "1W", "1M"]; // essayées une fois, sinon recalculées
+/* v1.170.1 : résolutions servies par le graphique de TopstepX (History/v2, relevé le 16/12/2026). Les autres (10S, 10, 45, 120, 180, 360, 480, 720…)
+   reviennent en bougies d'1 minute sans erreur : jamais demandées, recalculées depuis une de celles-ci (45 = 3 × 15, 120 = 2 × 60, 720 = 3 × 240…).
+   Avant, 1W et 1M étaient « à essayer » : une demande d'avant l'historique de TopstepX (code 1, défilement vers la gauche) les marquait refusées pour
+   toujours, et la semaine / le mois passaient par le journalier, refusé lui aussi avant 2025 : « Données indisponibles · History v2 : code 1 ». */
+const TSX_SAFE = ["1S", "5S", "15S", "30S", "1", "2", "3", "5", "15", "30", "60", "240", "1D", "1W", "1M"];
+const TSX_TRY = []; // essayées une fois, sinon recalculées (aucune pour l'instant)
 const tsxBad = new Set(LS.get("gr-tsxbad", []));
 const FF_IV = { "1": "M1", "5": "M5", "15": "M15", "30": "M30", "60": "H1", "240": "H4", "1D": "D1", "1W": "W1", "1M": "MN1" };
 const nativeList = (src) => src === "ff" ? Object.keys(FF_IV) : src === "csv" ? [] : TSX_SAFE.concat(TSX_TRY.filter((r) => !tsxBad.has(r)));
@@ -15320,7 +15324,7 @@ function tsxSrcSet(sym, src) {
   if (STATE.panel === "det") { const c = activeCell(); if (c && c.st.sym === sym) renderDet(); }
 }
 async function tsxRes(sym, res, from, to, countback) { // essaie une résolution « à tester » une fois ; refusée -> mémorisée et recalculée depuis une plus fine
-  try { const b = await tsxFetch(sym, res, from, to, countback); if (TSX_TRY.includes(res) && !b.length && to - from > ivSec(res) * 50) throw new Error("vide"); return b; }
+  try { const b = await tsxFetch(sym, res, from, to, countback); if (TSX_TRY.includes(res) && !b.length && to - from > ivSec(res) * 50 && to > NOW() - 30 * 86400) throw new Error("vide"); return b; } // vide sur une période récente seulement (avant l'historique : rien, normal)
   catch (e) { if (e.code === "login" || !TSX_TRY.includes(res)) throw e; tsxBad.add(res); LS.set("gr-tsxbad", [...tsxBad]); return null; }
 }
 async function ffFetch(inst, ffiv, n, to) {
@@ -17588,6 +17592,8 @@ Cell.prototype.ptAt = function (x, y, G, o = {}) {
   const tick = this.spec.tick || 0.01; if (!o.raw) p = Math.round(p / tick) * tick;
   return { t: G.tOfL(l), p: +p.toFixed(8) };
 };
+/** v1.170.1 : prix exact d'une poignée (point d'ancrage, coin, entrée / objectif / stop) : celui du point du dessin à sa hauteur, sinon le prix de sa hauteur */
+Cell.prototype.handlePrice = function (d, hh, G) { if (!hh || !fin(hh.y) || d.anch) return null; for (const q of d.p) if (q && fin(q.p) && Math.abs(G.y(q.p) - hh.y) < 0.5) return q.p; const pr = G.p(hh.y); return fin(pr) ? +pr.toFixed(8) : null; };
 /** v1.170.0 : dessins que l'aimant pose sur l'OHLC quand on les déplace en entier : pas les tracés à main levée ni les textes, notes, étiquettes, émojis et images (déplacement libre, comme avant) */
 const magMove = (d) => { const t = T[d.tool]; return !!t && t.np !== -1 && t.g !== "note"; };
 /** v1.170.0 : référence d'un déplacement avec l'aimant : niveau tenu (heldLevel), sinon le prix de l'aimant au clic, sinon le prix sous la souris */
@@ -17683,7 +17689,8 @@ Cell.prototype.down = function (e) {
   if (h && TSEL.size > 1 && TSEL.has(h.d.id) && !h.h && !DS.lockAll) { stopEv(e); const M = [...TSEL].map((id) => (findD(id) || {}).d).filter((q) => q && !q.lock && !q.anch); DS.sel = h.d.id;
     DS.drag = { cell: this, d: h.d, h: null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), r0: this.magRef(h.d, x, y, G), mm: magMove(h.d), slide: !M.every((q) => q.tool === "hline"), orig: JSON.parse(JSON.stringify(h.d.p)), grp: M.map((q) => ({ d: q, o: JSON.parse(JSON.stringify(q.p)) })), moved: false }; this.capture(); return; }
   if (h) { stopEv(e); selectD(h.d, this); if (h.d.lock || DS.lockAll || (h.d.anch && h.h && h.h.k !== "isz")) return; /* v1.116 : un dessin ancré se déplace (il reste fixé à l'écran) */ if (e.altKey && !h.h) { snap(); const cp = stampD(JSON.parse(JSON.stringify(h.d)), this, true); cp.id = uid(); drawsOf(this.st.sym).push(cp); selectD(cp, this); h.d = cp; }
-    DS.drag = { cell: this, d: h.d, h: h.h || null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), r0: h.h ? null : this.magRef(h.d, x, y, G), mm: magMove(h.d), slide: h.d.tool !== "hline", orig: JSON.parse(JSON.stringify(h.d.p)), oa: h.d.anch ? JSON.parse(JSON.stringify(h.d.anch)) : null, moved: false }; this.capture(); return; }
+    DS.drag = { cell: this, d: h.d, h: h.h || null, x0: x, y0: y, l0: G.lOfX(x), p0: G.p(y), r0: h.h ? null : this.magRef(h.d, x, y, G), mm: magMove(h.d), slide: h.d.tool !== "hline", hp: h.h ? this.handlePrice(h.d, h.h, G) : null,
+      ox: h.h && fin(h.h.x) ? h.h.x - x : 0, oy: h.h && fin(h.h.y) ? h.h.y - y : 0, orig: JSON.parse(JSON.stringify(h.d.p)), oa: h.d.anch ? JSON.parse(JSON.stringify(h.d.anch)) : null, moved: false }; this.capture(); return; }
   if (DS.sel) selectD(null);
   this.panStart(e);
 };
@@ -17716,7 +17723,10 @@ Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0
     if (d.p.length > 1 && !d.s.fix) { if (d.anch && d.anch.length > 1) { const W = this.main.host.clientWidth || 1, H = this.main.host.clientHeight || 1; d.anch[1] = [(P0[0] + nw) / W, (P0[1] + nh) / H]; } else d.p[1] = this.ptAt(P0[0] + nw, P0[1] + nh, G, { mag: 0, free: true, raw: true }); }
     else { d.s.pw = nw; d.s.ph = nh; } }
   else if (g.oa && d.anch) { const w = this.main.host.clientWidth || 1, hh = this.main.host.clientHeight || 1; d.anch = g.oa.map((a) => [a[0] + (x - g.x0) / w, a[1] + (y - g.y0) / hh]); }
-  else if (g.h) { const pt = this.ptAt(x, y, G), k = g.h.k, i = g.h.i;
+  else if (g.h) { const k = g.h.k, i = g.h.i; let pt = this.ptAt(x + (g.ox || 0), y + (g.oy || 0), G); // v1.170.1 : le point tenu, pas le curseur (clic à côté du centre de la poignée)
+    // v1.170.1 : aimant actif et point glissé sur le côté (la main monte ou descend de moins de 20 px) = il garde son prix, là où l'aimant l'avait posé
+    // (le haut de la mèche à 28 550,75 reste à 28 550,75) ; monté ou descendu : posé sur l'OHLC de l'aimant sous lui, comme avant
+    if (g.mm && fin(g.hp) && magEff()) { const ax = Math.abs(x - g.x0), ay = Math.abs(y - g.y0); if (ay <= 20 && ax >= ay) pt = { t: pt.t, p: g.hp }; }
     if (k === "c10") { d.p[1].t = pt.t; d.p[0].p = pt.p; } else if (k === "c01") { d.p[0].t = pt.t; d.p[1].p = pt.p; }
     else if (k === "e0") d.p[0].p = pt.p; else if (k === "e1") d.p[1].p = pt.p; else if (k === "l0") d.p[0].t = pt.t; else if (k === "l1") d.p[1].t = pt.t;
     else if (k === "tp") d.p[1].p = pt.p; else if (k === "sl") d.p[2].p = pt.p; else if (k === "w") { d.p[1].t = pt.t; d.p[2].t = pt.t; }

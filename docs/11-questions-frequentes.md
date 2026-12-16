@@ -29,6 +29,9 @@ C'est voulu depuis la v1.156.0 : il donne le solde si les paliers puis l'objecti
 **« Connexion TopstepX nécessaire » ou graphique vide sur un contrat TopstepX.**
 Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (ou reconnecte-toi depuis Chrome avec le favori « Synchro App & TopstepX »).
 
+**« Données indisponibles · History v2 : code 1 » en semaine ou en mois.**
+Corrigé en v1.170.1. TopstepX répond « code 1 » quand il n'a rien sur la période demandée (avant le début de son historique, en octobre 2025). L'app le prenait pour une erreur : après un défilement vers la gauche, la semaine et le mois étaient marqués « refusés » et ne se chargeaient plus. Mets à jour l'app : rien d'autre à faire.
+
 **Un graphique en ticks reste vide (« Aucune bougie » ou « Données indisponibles »).**
 - Les ticks viennent de TopstepX : seulement pour ses contrats (NQ, ES, MNQ…), dans l'app Windows / Mac, connectée à TopstepX.
 - TopstepX garde environ un mois de ticks : on ne remonte pas plus loin.
