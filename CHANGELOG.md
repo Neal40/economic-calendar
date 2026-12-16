@@ -2,6 +2,19 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.178.0] - 2026-12-16
+
+### Ajouté
+- Checklist › Avant le trade : **checklist modifiable et enregistrée**, et plusieurs checklists (une par modèle). Sections et points à ajouter, renommer, réordonner, supprimer ; point bloquant, case ou choix ; section gardée pour la journée ; calcul du risque ; export / import.
+- FinancialJuice : **alerte des news rouges** (Trump, Iran, NVIDIA…), sans les chiffres économiques, avec bandeau, son et volume réglables, notification Windows, téléphone et mots à ignorer.
+- Marché : quand Forex Factory bloque la lecture (vérification anti-robot), **prix, scanners et graphiques lus chez TradingView**.
+
+### Corrigé
+- Synchro des prop firms : la page Topstep ne demande que Topstep, et **+ Ajouter un nouveau compte** demande quelle prop firm synchroniser, au lieu d'ouvrir les 5 fenêtres de connexion. Bouton « Arrêter après celle-ci ».
+- Stats TopstepX : les **challenges à 50 $** (départ 0 $, MLL −200 $) finis sous leur MLL passaient pour « challenge réussi » : ils sont **cramés**. Seul celui à +502,08 $ est réussi. Un compte archivé fini sur sa MLL est cramé, funded compris.
+- Journal de Neal : une fiche **Open Range** (7:00 → 7:40 New York) pouvait prendre le trade de l'Open Range 2 (fenêtre 9:30 → 10:00), et une fiche Long un trade Short : le 16/12, l'Open Range Long 4,26 R était relié au short de 9:36 (MFE de 23,09 R). Si la MAE / MFE ne peut plus être calculée, elle est vidée.
+- Marché : la fenêtre de vérification de Forex Factory ne touche plus à la page pendant que Cloudflare vérifie.
+
 ## [1.177.1] - 2026-12-16
 
 ### Corrigé

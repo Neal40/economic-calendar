@@ -12,6 +12,7 @@ const contracts = require("./contracts"); // v1.150.0 : bougies TopstepX contrat
 const notion = require("./notion");
 const backup = require("./backup");
 const propsync = require("./propsync");
+const fjnews = require("./fjnews"); // v1.178.0 : alertes des news rouges FinancialJuice
 const marche = require("./marche");
 const ffcal = require("./ffcal"); // v1.136.0 : news Forex Factory du Calendrier Économique
 const tradingview = require("./tradingview"); // v1.109 : bougies TradingView (contrats continus, SET / B-ADJ) via vendor/tradingview
@@ -526,6 +527,10 @@ function mdSchedule() {
 }
 // comptes prop firms (Topstep / Apex) : fichier écrit chaque mois par la tâche planifiée Claude dans Bureau/Inner Circle Trader/comptes/
 /* synchronisation d'une prop firm (Topstep / Apex / My Funded Futures) : fenêtre de connexion gardée + récupération complète → comptes\comptes.json */
+/* v1.178.0 : dernières headlines FinancialJuice (widget public, lecture seule) pour les alertes des news rouges ; au plus une lecture toutes les 10 s */
+let fjCache = null;
+ipcMain.handle("fj:headlines", async () => { if (fjCache && Date.now() - fjCache.at < 10000) return fjCache.r;
+  try { const r = { ok: true, data: await fjnews.read(net.fetch) }; fjCache = { at: Date.now(), r }; return r; } catch (e) { return { ok: false, reason: String(e.message || e) }; } });
 ipcMain.handle("propsync:run", async (e, firm) => propsync.run(String(firm || ""), { dir: path.join(ICT(), "comptes"), parent: win, onProgress: (p) => { try { if (win && !win.isDestroyed()) win.webContents.send("propsync:progress", p); } catch (x) { /* ignore */ } } }));
 ipcMain.handle("comptes:read", () => { try { const f = path.join(ICT(), "comptes", "comptes.json"); if (!fs.existsSync(f)) return { ok: false, reason: "absent" }; return { ok: true, data: JSON.parse(fs.readFileSync(f, "utf8")), mtime: fs.statSync(f).mtimeMs }; } catch (e) { return { ok: false, reason: String(e.message || e) }; } });
 // Mes scripts TradingView : export posé dans Bureau\Inner Circle Trader\tradingview-mes-scripts.json (importé dans la liste des indicateurs par index.html)

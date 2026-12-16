@@ -8,6 +8,7 @@ Tes trades **TopstepX**, relus au lancement puis toutes les 5 minutes (app Windo
 
 - Les **KPI** (P&L net, taux de réussite, profit factor, gain moyen / perte moyenne…), chacun avec une phrase qui le résume (« 3 jours verts sur 4 »).
 - **Comptes** : chaque compte TopstepX, son solde et ses chiffres.
+- **Compte archivé** (disparu de TopstepX, v1.178.0) : **cramé** s'il a fini sur sa MLL (à quelques dollars près : la liquidation peut sortir un peu au-dessus), **challenge réussi** si son plus haut solde a atteint l'objectif, sinon **archivé**. Les challenges à 50 $ (départ 0 $, MLL −200 $) finis sous −200 $ ne passent plus pour réussis.
 - Graphiques (dont la courbe de capital) et **calendrier P&L**.
 - **Tableau des trades**, avec tags et images (la fiche **Tags** de chaque trade : note de setup de S à C, raison de sortie, erreurs…).
 - **MAE / MFE** : deux colonnes du tableau des trades, en points : jusqu'où le prix est allé contre toi (MAE) et en ta faveur (MFE) pendant le trade, avec les bougies de TopstepX (5 s, ou 1 min pour un trade de plus de 20 min) du contrat du trade. Au survol, le montant en dollars. Au-dessus du tableau, les moyennes des gagnants et des perdants, et la part du MFE que tu as gardée sur les gagnants. Calculés dans l'app Windows / Mac, une seule fois par trade.
@@ -42,6 +43,7 @@ Ta review dans **Notion** : la page « What to focus on ? » et ton journal de t
   - **Contrôle** : le prix d'entrée et de sortie doivent avoir coté dans ces bougies, sinon rien n'est écrit.
   - **Corrigés tout seuls** : les MAE / MFE déjà écrits avec ces mauvaises bougies sont réécrits, sauf si tu les as changés à la main dans Notion.
   - **Détail du calcul** dans la fiche du setup : le 1 R et sa source, le plus haut et le plus bas pendant le trade, les deux formules. Un MFE plus grand que ton « RR Parfait » est signalé.
+  - **Quel trade pour quelle fiche** (v1.178.0) : une fiche Long ne prend jamais un trade Short (et inversement). La fenêtre **Open Range** est 7:00 → 7:40 (heure de New York), comme tes fiches ; avant, elle était à 9:30 → 10:00, celle d'Open Range 2. Si les trades liés changent et que la MAE / MFE ne peut plus être calculée, elles sont vidées plutôt que de garder une ancienne valeur fausse.
 - **Connexion Notion** : voir [Installer et démarrer](01-installer-et-demarrer.md#notion-review). Le panneau dit quelles pages l'app voit et lesquelles il faut partager.
 
 ## Checklist
@@ -64,6 +66,12 @@ Un **check-in** une question à la fois : questions du jour, news (celles du Cal
 ### Avant le trade
 
 Contexte (gardé d'un trade à l'autre), setup et risque, avec un verdict **GO / STOP / PAS ENCORE**, l'horloge de New York et les macros (xxh50 → xxh10).
+
+**Modifier la checklist** (v1.178.0) : le lien en haut de la liste ouvre l'éditeur. Clique sur **Enregistrer** pour garder tes changements, ou sur **Annuler**.
+- **Plusieurs checklists**, une par modèle ou par stratégie (ex. ICT Kesik, Fuck Model) : **Nouvelle checklist**, **Dupliquer**, **Supprimer**. Avec deux checklists ou plus, des boutons en haut de « Avant le trade » passent de l'une à l'autre. Le nom et le sous-titre s'affichent sous « Checklist ».
+- **Sections** : renommer, monter, descendre, supprimer, ajouter. « Gardée pour la journée » : « Nouveau trade » ne la décoche pas (comme le contexte du jour). « Calcul du risque » : le calcul du risque s'affiche dans cette section (une seule par checklist).
+- **Points** : texte, précision, **bloquant** (un point bloquant manquant donne STOP), **case à cocher** ou **choix** (ex. Haussier, Baissier, Neutre : au moins deux réponses, séparées par des virgules), monter, descendre, supprimer.
+- **Exporter / Importer** un fichier JSON de tes checklists, et **Remettre le modèle ICT Kesik**. Les coches du jour sont gardées quand tu modifies la checklist.
 
 **Le risque** (v1.174.0) : risque max = **ton %** de la marge avant MLL (solde − plancher MLL). Le % se change dans la ligne « Risque max = … % » (10 % par défaut).
 - **Compte :** choisis un de tes comptes TopstepX actifs. Son solde et son plancher MLL sont alors repris de TopstepX et relus à chaque synchro (toutes les 5 minutes) : le risque suit ton drawdown en cours.

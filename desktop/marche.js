@@ -139,6 +139,8 @@ function verify(BrowserWindow, opts = {}) {
       w.loadURL(PAGE("eurusd"), { userAgent: opts.userAgent }).catch(() => { /* la vérification redirige : normal */ });
       timer = setInterval(async () => {
         if (!w || w.isDestroyed()) return;
+        // v1.178.0 : rien n'est exécuté dans la page tant que Cloudflare l'affiche (titre « Un instant… » / « Just a moment… ») : la vérification se fait sans l'app
+        if (/just a moment|un instant|attention required|checking|vérification/i.test(w.webContents.getTitle() || "") || /\/cdn-cgi\//.test(w.webContents.getURL() || "")) return;
         const ok = await w.webContents.executeJavaScript(`!!document.querySelector(".market-instrument")`).catch(() => false);
         if (ok) { clearInterval(timer); setTimeout(() => finish(true), 1200); }
       }, 1000);

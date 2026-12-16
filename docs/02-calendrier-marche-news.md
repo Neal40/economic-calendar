@@ -47,10 +47,18 @@ La page *Market* de Forex Factory dans l'app, en heure de New York : prix de l'i
 
 - Des mises en page toutes prêtes (**Forex**, **Macro**, **Event**, **System Focused**) et les tiennes, avec les blocs de ton choix.
 - Si Forex Factory demande une vérification anti-robot, l'app ouvre une fenêtre visible pour que tu la passes toi-même ; ensuite tout reprend.
+- **Forex Factory bloque la lecture** (v1.178.0) : les prix, les scanners et les graphiques viennent alors de **TradingView** (OANDA, TVC, Bitstamp, lecture anonyme). Les actualités, positions des traders et cotations des brokers, propres à Forex Factory, restent indisponibles. La vérification devient facultative (« Essayer la vérification ») : pendant que Cloudflare vérifie, l'app ne touche plus à la page.
 
 ## FinancialJuice
 
 Le fil de news en direct de FinancialJuice, dans l'app. Sur Android, c'est l'onglet **News**, en plein écran.
+
+**Alerte news rouges** (v1.178.0, app Windows / Mac), au-dessus du fil :
+- L'app relit les dernières headlines toutes les 20 s. Une news **rouge** (fort impact) qui tombe : bandeau rouge en haut à droite (lien vers la news), son, notification Windows.
+- **Sans les chiffres économiques** par défaut (« UK Manufacturing PMI Flash Actual 51.5 (Forecast 52.9, Previous 53.0) ») : seulement les headlines du style Trump, Iran, NVIDIA. Case « Aussi les chiffres économiques » pour les avoir.
+- **Mots à ignorer** (ex. Swedish, Riksbank), **son** (les 8 sons des alertes du graphique, ▶ pour écouter) et **volume**, notification Windows, bandeau gardé jusqu'à ce que tu le fermes, **Tester l'alerte**, et la liste des dernières alertes.
+- Sur ton téléphone : Paramètres › Profil › Alertes sur le téléphone, case « les news rouges de FinancialJuice ».
+- Au lancement, les news déjà publiées ne sont pas annoncées. Une news qui passe en rouge après coup l'est.
 
 ## Les news sur le graphique
 

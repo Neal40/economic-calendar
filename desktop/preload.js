@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld("desktop", {
   comptesRead: () => ipcRenderer.invoke("comptes:read"),
   tvScriptsRead: () => ipcRenderer.invoke("tvscripts:read"), // Mes scripts TradingView (Bureau\Inner Circle Trader\tradingview-mes-scripts.json)
   propSync: (firm) => ipcRenderer.invoke("propsync:run", firm),
+  fjHeadlines: () => ipcRenderer.invoke("fj:headlines"),
   onPropSync: (cb) => ipcRenderer.on("propsync:progress", (e, p) => cb(p)),
   copierGetConfig: () => ipcRenderer.invoke("copier:getConfig"),
   copierSaveConfig: (c) => ipcRenderer.invoke("copier:saveConfig", c),

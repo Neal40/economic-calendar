@@ -420,7 +420,22 @@ table.mk-t{width:100%;border-collapse:collapse;font-size:12.5px}
 .pf-bar{height:6px;border-radius:3px;background:#1f1f25;margin-top:8px;overflow:hidden}.pf-bar i{display:block;height:100%;border-radius:3px}
 body.noir .pf-head,body.noir .pf-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
 @media (max-width:760px){.pf-head{grid-template-columns:1fr}}
-.fjwrap{background:#0e1116;border:1px solid #1d1d22;border-radius:10px;overflow:hidden;height:calc(100vh - 170px);min-height:420px}
+.fjwrap{background:#0e1116;border:1px solid #1d1d22;border-radius:10px;overflow:hidden;height:calc(100vh - 222px);min-height:420px}
+/* v1.178.0 : alerte des news rouges FinancialJuice */
+.fja{margin:0 0 10px;background:#0e1116;border:1px solid #1d1d22;border-radius:10px;padding:8px 12px;font-size:13px}
+.fja-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fja-bar b{font-weight:600}.fja-s{color:#8b8d98;flex:1 1 200px}
+.fja-dot{width:9px;height:9px;border-radius:50%;background:#5b5e69}.fja-dot.on{background:#e5484d;box-shadow:0 0 0 3px rgba(229,72,77,.2)}.fja-dot.warn{background:#f2a12b}
+.fja-set{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #1d1d22}
+.fja-ck{display:flex;align-items:center;gap:8px;cursor:pointer}.fja-ck input{width:16px;height:16px;accent-color:#e5484d}
+.fja-f{display:flex;align-items:center;gap:8px;color:#b4b7c0}.fja-f input[type=text]{flex:1;min-width:0;background:#15171c;border:1px solid #2a2e39;border-radius:8px;color:#e6e8ef;padding:7px 10px;font:inherit}
+.fja-f select{background:#15171c;border:1px solid #2a2e39;border-radius:8px;color:#e6e8ef;padding:6px 8px;font:inherit}
+.fja-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fja-vol input{width:140px;accent-color:#e5484d}.fja-vol span{min-width:42px;color:#e6e8ef}
+.fja-log{display:grid;gap:4px;margin-top:4px}.fja-log b{font-weight:600;color:#b4b7c0}.fja-log div{display:flex;gap:10px;color:#e6e8ef}.fja-log span{color:#8b8d98;flex:none}.fja-log a{color:#e6e8ef;text-decoration:none}.fja-log a:hover{text-decoration:underline}
+#fjFlash{position:fixed;top:14px;right:14px;z-index:10000;display:grid;gap:8px;width:min(440px,calc(100vw - 28px))}
+.fjf{background:#b80101;color:#fff;border-radius:10px;padding:10px 12px 12px;box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:14px;line-height:1.35}
+.fjf-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:600;opacity:.9;margin-bottom:4px}.fjf-h button{background:none;border:0;color:#fff;font-size:18px;line-height:1;cursor:pointer;padding:0 2px}
+.fjf a,.fjf b{color:#fff;font-weight:600;text-decoration:none}.fjf a:hover{text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){.fjf{animation:fjin .25s ease-out}@keyframes fjin{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}}
 .fjwrap iframe{border:0;width:100%;height:100%;display:block}
 .bar{border-bottom:1px solid #1d1d22}
 @media (max-width:1099px){.app:not(.mini) .side{position:absolute;z-index:30;height:100vh;box-shadow:12px 0 40px rgba(0,0,0,.6)}}
@@ -1537,6 +1552,9 @@ body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx,body.jt-disc-on .jt-tsx,body.jt-per
 .rv-grid .panel+.panel{margin-top:0}
 .rv-bt{width:100%;border-collapse:collapse;font-size:13px}.rv-bt th{text-align:left;color:#8b8d98;font-weight:500;font-size:11.5px;text-transform:uppercase;padding:6px;border-bottom:1px solid #1f1f25}
 .rv-bt td{padding:5px 6px;border-bottom:1px solid #16161a}
+.cp-pick{position:fixed;z-index:9000;min-width:260px;background:#15171c;color:#e6e8ef;border:1px solid #2a2e39;border-radius:12px;padding:8px;display:grid;gap:2px;box-shadow:0 18px 50px rgba(0,0,0,.45);font-family:Inter,system-ui,sans-serif}
+.cp-pick b{font-size:13px;padding:4px 8px 6px;color:#8b8d98;font-weight:600}.cp-pick button{text-align:left;background:none;border:0;color:#e6e8ef;font:500 14px Inter,system-ui,sans-serif;padding:9px 10px;border-radius:8px;cursor:pointer}
+.cp-pick button:hover,.cp-pick button:focus-visible{background:#22252e;outline:none}.cp-pick small{color:#8b8d98;font-weight:400}
 .rv-exc{display:grid;gap:5px;font-size:13px;line-height:1.45}.rv-exc b{font-variant-numeric:tabular-nums}.rv-exw{color:#f0b429}
 .rv-bar{position:relative;height:20px;min-width:90px;background:#141418;border-radius:4px;overflow:hidden}.rv-bar i{position:absolute;inset:0 auto 0 0;background:#28456c}.rv-bar span{position:relative;padding-left:7px;font-size:12px;line-height:20px}
 .up{color:var(--pnl-up,#4ccf6a)}.dn{color:var(--pnl-dn,#e5534b)}
@@ -2428,6 +2446,20 @@ body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!im
 .ck button{font:600 16px Inter,system-ui,sans-serif;min-height:48px;border-radius:12px;border:1px solid var(--ck-line);background:var(--ck-card);color:var(--ck-ink);cursor:pointer}
 .ck button.ck-main{background:var(--ck-sel,var(--ck-ink));color:var(--ck-onsel,var(--ck-bg));border-color:var(--ck-sel,var(--ck-ink))}
 .ck-note{color:var(--ck-mute);font-size:13px;margin-top:14px}
+/* v1.178.0 : checklists modifiables */
+.ck-models{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.ck-mseg{display:flex;flex-wrap:wrap;gap:6px}
+.ck .ck-mseg button{min-height:38px;font-size:14px;padding:0 14px;border-radius:999px}
+.ck .ck-mseg button.on{background:var(--ck-sel,var(--ck-ink));color:var(--ck-onsel,var(--ck-bg));border-color:var(--ck-sel,var(--ck-ink))}
+#v-checklist .ck-editbtn{margin-left:auto;min-height:38px}
+.ck-empty{color:var(--ck-mute);font-size:14px;margin:16px 0}
+.ses-qtop.ck-etop{grid-template-columns:minmax(0,1fr) auto auto auto}
+.ck-ed .ck-esec .ck-etitle{font-weight:600}
+.ck-ed .ses-grid.ck-egrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:480px){.ck-ed .ses-grid.ck-egrid{grid-template-columns:1fr}}
+#v-checklist .ck-ed .ses-qopts input.ck-echoice{flex:1 1 220px;width:auto}
+#ckTrade>[hidden]{display:none!important}
+.ck-ed .ses-chips{margin:10px 0 2px}.ck-ed .ses-row{margin-top:12px}.ck-ed .ses-row button{flex:1 1 160px}
 @media(prefers-reduced-motion:reduce){.ck *{transition:none!important}}
 /* ---------- Checklist v1.124.0 : onglets, « Avant la session », verrou des ordres démo ---------- */
 #v-checklist.view.on{min-height:100%}
@@ -2858,6 +2890,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
 <section class="view" id="v-financialjuice"><div class="page" style="max-width:1300px">
   <h2>FinancialJuice</h2>
   <p class="lead">News en direct (headlines FinancialJuice). Les lignes en rouge sont les news à fort impact.</p>
+  <div class="fja" id="fjAlert"></div>
   <div class="fjwrap" id="fjBox"></div>
   <div class="hintd">Rien ne s'affiche ? Ouvre <a href="https://www.financialjuice.com/home" target="_blank" rel="noopener" style="color:#7d9bff">financialjuice.com</a> (l'aperçu Claude bloque les contenus externes ; le site GitHub Pages et l'app .exe l'affichent).</div>
 </div></section>
@@ -2939,7 +2972,8 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
     <button class="ck-main" id="ckNewTrade" type="button">Nouveau trade</button>
     <button id="ckNewDay" type="button">Nouvelle journée</button>
   </div>
-  <p class="ck-note">« Nouveau trade » décoche le setup et le risque mais garde le contexte du jour. Les cases se remettent à zéro toutes seules chaque jour (heure de New York). Tes coches sont gardées dans l'app.</p>
+  <p class="ck-note" id="ckNote">« Nouveau trade » décoche le setup et le risque mais garde le contexte du jour. Les cases se remettent à zéro toutes seules chaque jour (heure de New York). Tes coches sont gardées dans l'app.</p>
+  <div id="ckEdit" hidden></div>
   </div>
 </div></section>
 <section class="view" id="v-saison"><div class="page" style="max-width:1300px">
@@ -5665,19 +5699,35 @@ function payoutCalc(a, fk, pays) {
   function save(d) { C = d; try { localStorage.setItem(KEYC, JSON.stringify(d)); } catch (e) {} }
   async function load() { if (window.desktop && window.desktop.comptesRead) { try { const r = await window.desktop.comptesRead(); if (r && r.ok && (!C || !C.updated || r.data.updated >= C.updated)) save(r.data); } catch (e) {} } }
   /* synchronisation depuis l'app (Windows / Mac) : bouton par prop firm ; version web : import manuel du fichier */
-  const SYNC_NAME = { topstep: "Topstep", apex: "Apex", mffu: "My Funded Futures", tradeify: "Tradeify", phidias: "Phidias", all: "toutes les prop firms" }; let syncSt = null;
+  const SYNC_NAME = { topstep: "Topstep", apex: "Apex", mffu: "My Funded Futures", tradeify: "Tradeify", phidias: "Phidias", all: "toutes les prop firms", mine: "mes prop firms" }; let syncSt = null;
+  /* v1.178.0 : « mine » = seulement les prop firms où tu as déjà des comptes, payouts ou achats (plus 5 fenêtres de connexion d'affilée) ; aucune : choix de la prop firm */
+  const usedFirms = () => FK.filter((f) => { const F = firmOf(f); return (F.accounts || []).length + (F.payouts || []).length + (F.purchases || []).length > 0; });
   const canSync = () => !!(window.desktop && window.desktop.propSync);
   const head = (title, lead, k) => `<h2>${title}</h2><p class="lead">${lead}${C && C.updated ? ` · mis à jour le ${new Date(C.updated).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}` : ""}</p>
-    <div class="row2" style="margin:0 0 14px;align-items:center;gap:10px;flex-wrap:wrap">${canSync() ? `<button class="btn cpSync" data-k="${k || "all"}"${syncSt && syncSt.running ? " disabled" : ""}>⟳ Synchroniser ${SYNC_NAME[k || "all"]}</button><span class="hintd cpSyncSt" style="margin:0">${syncSt ? esc(syncSt.text) : "Récupère tout depuis le dashboard " + (k ? (k === "apex" ? "d'Apex" : "de " + SYNC_NAME[k]) : "de chaque prop firm") + " (une fenêtre s'ouvre si tu dois te connecter). Le 1er de chaque mois, la tâche Claude le fait aussi."}</span>` : `<label class="btn gray" style="cursor:pointer">Importer comptes.json<input type="file" accept=".json,application/json" class="cpImp" hidden></label><span class="hintd" style="margin:0">Version web : importe le fichier comptes.json. Dans l'app Windows, un bouton « Synchroniser » récupère tout automatiquement.</span>`}</div>`;
-  async function propSync(k) {
-    if (!canSync() || (syncSt && syncSt.running)) return; const firms = k === "all" ? FK : [k]; const done = [];
-    const show = () => document.querySelectorAll(".cpSyncSt").forEach((e) => (e.textContent = syncSt.text)), lock = (b) => document.querySelectorAll(".cpSync").forEach((e) => (e.disabled = b));
-    syncSt = { running: true, text: "Synchronisation…" }; lock(true); show();
-    for (const f of firms) { syncSt.firm = f; const r = await window.desktop.propSync(f);
+    <div class="row2" style="margin:0 0 14px;align-items:center;gap:10px;flex-wrap:wrap">${canSync() ? `<button class="btn cpSync" data-k="${k || "mine"}"${syncSt && syncSt.running ? " disabled" : ""}>⟳ Synchroniser ${k ? SYNC_NAME[k] : usedFirms().length ? SYNC_NAME.mine + " (" + usedFirms().map((f) => SYNC_NAME[f]).join(", ") + ")" : "une prop firm"}</button><button class="btn gray cpStop"${syncSt && syncSt.running && syncSt.n > 1 ? "" : " hidden"}>Arrêter après celle-ci</button><span class="hintd cpSyncSt" style="margin:0">${syncSt ? esc(syncSt.text) : "Récupère tout depuis le dashboard " + (k ? (k === "apex" ? "d'Apex" : "de " + SYNC_NAME[k]) : "des prop firms où tu as déjà des comptes") + " (une fenêtre s'ouvre si tu dois te connecter). Le 1er de chaque mois, la tâche Claude le fait aussi."}</span>` : `<label class="btn gray" style="cursor:pointer">Importer comptes.json<input type="file" accept=".json,application/json" class="cpImp" hidden></label><span class="hintd" style="margin:0">Version web : importe le fichier comptes.json. Dans l'app Windows, un bouton « Synchroniser » récupère tout automatiquement.</span>`}</div>`;
+  async function propSync(k, anchor) {
+    if (!canSync() || (syncSt && syncSt.running)) return; const firms = k === "all" ? FK : k === "mine" ? usedFirms() : FK.includes(k) ? [k] : []; const done = [];
+    if (!firms.length) return firmPick(anchor); // aucune prop firm connue : on demande laquelle
+    const show = () => document.querySelectorAll(".cpSyncSt").forEach((e) => (e.textContent = syncSt.text)), lock = (b) => { document.querySelectorAll(".cpSync").forEach((e) => (e.disabled = b)); document.querySelectorAll(".cpStop").forEach((e) => (e.hidden = !b || firms.length < 2)); };
+    syncSt = { running: true, text: "Synchronisation…", n: firms.length }; lock(true); show();
+    for (const f of firms) { if (syncSt.stop) { done.push("arrêté avant " + firms.slice(firms.indexOf(f)).map((x) => SYNC_NAME[x]).join(", ")); break; }
+      syncSt.firm = f; const r = await window.desktop.propSync(f);
       if (r && r.ok) { save(r.data); done.push(SYNC_NAME[f] + " : " + r.counts.accounts + " comptes, " + r.counts.payouts + " payouts, " + r.counts.purchases + " achats"); }
       else done.push(SYNC_NAME[f] + " : échec — " + ((r && r.reason) || "erreur inconnue")); syncSt.text = done.join(" · "); show(); }
     syncSt = { running: false, text: "✓ Synchronisé le " + new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) + " — " + done.join(" · ") }; lock(false);
     const v = (location.hash || "").slice(1); render(v); }
+  /** v1.178.0 : choisir la prop firm à synchroniser (carte « Ajouter un nouveau compte ») : une seule fenêtre de connexion */
+  function firmPick(anchor) {
+    document.querySelectorAll(".cp-pick").forEach((e) => e.remove()); if (!canSync() || (syncSt && syncSt.running)) return;
+    const u = usedFirms(), d = document.createElement("div"); d.className = "cp-pick"; d.setAttribute("role", "menu");
+    d.innerHTML = `<b>Synchroniser quelle prop firm ?</b>${FK.map((f) => `<button type="button" role="menuitem" data-pk="${f}">${SYNC_NAME[f]}${u.includes(f) ? "" : " <small>(aucun compte encore)</small>"}</button>`).join("")}${u.length > 1 ? `<button type="button" role="menuitem" data-pk="mine">Mes prop firms <small>(${u.map((f) => SYNC_NAME[f]).join(", ")})</small></button>` : ""}`;
+    document.body.append(d); const r = (anchor && anchor.getBoundingClientRect && anchor.getBoundingClientRect()) || { left: innerWidth / 2 - 130, bottom: 120 };
+    d.style.left = Math.max(8, Math.min(innerWidth - d.offsetWidth - 8, r.left)) + "px"; d.style.top = Math.max(8, Math.min(innerHeight - d.offsetHeight - 8, r.bottom + 6)) + "px";
+    const close = () => { d.remove(); removeEventListener("mousedown", out, true); removeEventListener("keydown", esc2, true); }, out = (e) => { if (!d.contains(e.target)) close(); }, esc2 = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    setTimeout(() => { addEventListener("mousedown", out, true); addEventListener("keydown", esc2, true); }, 0);
+    d.addEventListener("click", (e) => { const b = e.target.closest("[data-pk]"); if (!b) return; close(); propSync(b.dataset.pk); }); const f0 = d.querySelector("button"); if (f0) f0.focus();
+  }
+  document.addEventListener("click", (e) => { const s = e.target.closest && e.target.closest(".cpStop"); if (!s || !syncSt || !syncSt.running) return; syncSt.stop = true; s.disabled = true; s.textContent = "Arrêt après celle-ci…"; });
   if (canSync() && window.desktop.onPropSync) window.desktop.onPropSync((p) => { if (!syncSt || !syncSt.running) return; syncSt.text = SYNC_NAME[p.firm] + " — " + p.text; document.querySelectorAll(".cpSyncSt").forEach((e) => (e.textContent = syncSt.text)); });
   function equity(days, start) { // courbe de capital (SVG)
     if (!days || !days.length) return '<div class="tsx-empty">Pas de jour de trading enregistré.</div>';
@@ -6044,7 +6094,7 @@ function payoutCalc(a, fk, pays) {
           <button class="btn ma-perf" data-go2="journal">Voir toutes mes performances !</button></div></div>
         <div class="panel ma-list"><div class="ma-tabs">${TABS.map(([k, l]) => `<button class="ma-tab${k === tab ? " on" : ""}" data-t="${k}">${l} (${cnt(k)})</button>`).join("")}${nHid ? `<button class="ma-tab ma-showh${maShowHidden ? " on" : ""}" title="Comptes masqués">${maShowHidden ? "Cacher" : "Voir"} les masqués (${nHid})</button>` : ""}</div>
           <div class="ma-grid">${SHOW.map(card).join("") || `<div class="ma-empty">Aucun compte ${tab === "soon" ? "bientôt inactif" : tab === "off" ? "inactif" : tab === "on" ? "actif" : ""} pour l'instant.</div>`}
-            <button class="ma-add ma-new">${canS ? "" : `<input type="file" accept=".json,application/json" class="cpImp" hidden>`}<span>+</span><b>Ajouter un nouveau compte</b><small${canS ? ` class="cpSyncSt"` : ""}>${canS ? syncSt && syncSt.running ? esc(syncSt.text) : "Synchronise Topstep, Apex, MFFU, Tradeify et Phidias" : "Importe le fichier comptes.json"}</small></button>
+            <button class="ma-add ma-new">${canS ? "" : `<input type="file" accept=".json,application/json" class="cpImp" hidden>`}<span>+</span><b>Ajouter un nouveau compte</b><small${canS ? ` class="cpSyncSt"` : ""}>${canS ? syncSt && syncSt.running ? esc(syncSt.text) : "Choisis la prop firm à synchroniser" : "Importe le fichier comptes.json"}</small></button>
             <button class="ma-add ma-train" data-go2="backtest">${ICO.cap}<b>Créer un compte d'entraînement</b><small>Gratuit · compte démo 50K du Backtesteur (libre ou challenge prop firm)</small></button></div></div></div>
       <div class="panel ma-prof"><div class="ma-h">Profitabilité totale <span title="Euros au taux BCE du jour de chaque achat / payout ; à défaut, dernier taux connu (estimé). Gains en comptes funded et Challenge au dernier taux connu (le P&L des challenges n'entre pas dans le résultat net).">ⓘ</span></div>
         <div class="ma-pk">
@@ -6065,7 +6115,7 @@ function payoutCalc(a, fk, pays) {
     const g = e.target.closest("[data-go2]"); if (g) { go(g.dataset.go2); return; }
     const t = e.target.closest(".ma-tab"); if (t) { if (t.classList.contains("ma-showh")) maShowHidden = !maShowHidden; else maSet(MAK.tab, t.dataset.t); comptesPage(); return; }
     const pen = e.target.closest(".ma-pen"); if (pen) { maEdit = pen.dataset.key; comptesPage(); return; }
-    const nw = e.target.closest(".ma-new"); if (nw) { if (canSync()) propSync("all"); else { const i = nw.querySelector(".cpImp"); if (i && e.target !== i) i.click(); } return; }
+    const nw = e.target.closest(".ma-new"); if (nw) { if (canSync()) firmPick(nw); else { const i = nw.querySelector(".cpImp"); if (i && e.target !== i) i.click(); } return; }
     const b = e.target.closest(".ma-b"); if (!b || b.disabled) return; const key = b.dataset.key, [k, ...rest] = key.split(":"), id = rest.join(":");
     if (b.classList.contains("ma-open")) { if (k === "demo") return go("backtest/chart"); const fk = k === "tsx" ? null : k; if (!fk) return go("journal"); state["kind_" + fk] = "Tous"; state[fk] = id; go(fk); return; }
     if (b.classList.contains("ma-sync")) { if (k === "demo") return go("backtest/chart"); propSync(k === "tsx" ? "topstep" : k); return; }
@@ -6080,7 +6130,7 @@ function payoutCalc(a, fk, pays) {
     if (e.target.classList.contains("cpSel")) { state[e.target.dataset.k] = e.target.value; render(e.target.dataset.k); }
     if (e.target.classList.contains("cpImp")) { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { try { let d = JSON.parse(t); if (!d.topstep && !d.apex) d = fromJournal(d); if (!d) throw 0; save(d); const v = (location.hash || "").slice(1); render(v); } catch (err) { alert("Fichier comptes.json invalide."); } }); }
   });
-  document.addEventListener("click", (e) => { const sb = e.target.closest(".cpSync"); if (sb) { propSync(sb.dataset.k); return; } const pb = e.target.closest(".cpProof"); if (pb) { e.preventDefault(); e.stopPropagation(); const p = (firmOf(pb.dataset.firm).payouts || []).find((x) => x.account === pb.dataset.pacc && String(x.requested || "") === pb.dataset.req); if (p && p.proof) { const ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out"; ov.innerHTML = `<img src="${p.proof}" alt="Certificat" style="max-width:90vw;max-height:90vh;border-radius:10px;box-shadow:0 10px 40px #000">`; ov.onclick = () => ov.remove(); document.body.appendChild(ov); } return; } const kb = e.target.closest(".cpKind"); if (kb) { state["kind_" + kb.dataset.k] = kb.dataset.v; render(kb.dataset.k); return; } const r = e.target.closest(".cpRow"); if (r) { state[r.dataset.k] = r.dataset.id; render(r.dataset.k); $("app").querySelector(".main").scrollTop = 0; } });
+  document.addEventListener("click", (e) => { const sb = e.target.closest(".cpSync"); if (sb) { propSync(sb.dataset.k, sb); return; } const pb = e.target.closest(".cpProof"); if (pb) { e.preventDefault(); e.stopPropagation(); const p = (firmOf(pb.dataset.firm).payouts || []).find((x) => x.account === pb.dataset.pacc && String(x.requested || "") === pb.dataset.req); if (p && p.proof) { const ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out"; ov.innerHTML = `<img src="${p.proof}" alt="Certificat" style="max-width:90vw;max-height:90vh;border-radius:10px;box-shadow:0 10px 40px #000">`; ov.onclick = () => ov.remove(); document.body.appendChild(ov); } return; } const kb = e.target.closest(".cpKind"); if (kb) { state["kind_" + kb.dataset.k] = kb.dataset.v; render(kb.dataset.k); return; } const r = e.target.closest(".cpRow"); if (r) { state[r.dataset.k] = r.dataset.id; render(r.dataset.k); $("app").querySelector(".main").scrollTop = 0; } });
 })();
 </script>
 <script>
@@ -6867,6 +6917,84 @@ function propSim(days, R, o) {
   window.diagFluid = { start, stop: () => stop(false), last: () => last && last.text }; // tests
 })();
 
+/* ---------- v1.178.0 : alerte des news rouges FinancialJuice (page FinancialJuice ; app Windows / Mac) ----------
+   Toutes les 20 s, l'app relit les dernières headlines (desktop.fjHeadlines : widget public, processus principal). Une news ROUGE (fort impact) qui n'était pas rouge au
+   lancement déclenche l'alerte : bandeau rouge, son (type et volume comme les alertes du graphique, window.ictAlSound), notification Windows, téléphone (ictPush « fj »).
+   Ignorés par défaut : les chiffres économiques publiés (« UK Manufacturing PMI Flash Actual 51.5 (Forecast 52.9, Previous 53.0) »), et tes mots à ignorer.
+   localStorage « econcal-fjalert » = réglages, « econcal-fjalert-log » = 30 dernières alertes. Lecture seule. */
+(function () {
+  const D = window.desktop, can = !!(D && D.fjHeadlines), $b = () => document.getElementById("fjAlert");
+  const G = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } };
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const SNDS = [["bip", "Bip-bip"], ["ding", "Ding"], ["carillon", "Carillon"], ["cloche", "Cloche"], ["reveil", "Réveil"], ["sirene", "Sirène"], ["caisse", "Caisse"], ["douce", "Note douce"]];
+  const C0 = { on: true, data: false, skip: "", snd: "sirene", vol: 70, notif: true, sticky: false };
+  let C = Object.assign({}, C0, G("econcal-fjalert", {})), LOG = G("econcal-fjalert-log", []), red = null, err = "", open = false, timer = 0, fails = 0, okAt = 0;
+  const save = () => S("econcal-fjalert", C);
+  /** chiffre économique publié (Actual + Forecast / Previous) : pas d'alerte sauf si « Aussi les chiffres économiques » */
+  const isData = (t) => /\bActual\b/i.test(t) && /\b(Forecast|Previous|Prior|Expected|Consensus)\b/i.test(t);
+  const words = () => String(C.skip || "").split(/[,;\n]/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+  const keep = (x) => (C.data || !isData(x.title)) && !words().some((w) => x.title.toLowerCase().includes(w));
+  function sound() { if (window.ictAlSound) return window.ictAlSound(C.snd, C.vol);
+    try { const A = sound.ctx || (sound.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = A.createOscillator(), g = A.createGain(); g.gain.value = Math.max(0, Math.min(1, C.vol / 100)) * 0.3; o.frequency.value = 880; o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime + 0.4); } catch (e) { /* audio indisponible */ } }
+  function flash(x) {
+    let st = document.getElementById("fjFlash"); if (!st) { st = document.createElement("div"); st.id = "fjFlash"; st.setAttribute("role", "alert"); document.body.append(st); }
+    const d = document.createElement("div"); d.className = "fjf";
+    d.innerHTML = `<div class="fjf-h"><span>FinancialJuice · news rouge${x.time ? " · " + esc(x.time) : ""}</span><button type="button" aria-label="Fermer">×</button></div>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : `<b>${esc(x.title)}</b>`}`;
+    d.querySelector("button").onclick = () => d.remove(); st.prepend(d); while (st.children.length > 4) st.lastChild.remove();
+    if (!C.sticky) setTimeout(() => d.remove(), 30000);
+  }
+  function fire(x, test) {
+    if (!test) { LOG.unshift({ at: Date.now(), id: x.id, title: x.title, time: x.time, url: x.url }); LOG = LOG.slice(0, 30); S("econcal-fjalert-log", LOG); }
+    flash(x); sound();
+    if (C.notif && "Notification" in window) { try { if (Notification.permission === "granted") new Notification("FinancialJuice · news rouge", { body: x.title, silent: true }); else if (Notification.permission !== "denied") Notification.requestPermission(); } catch (e) { /* */ } }
+    if (!test && window.ictPush) window.ictPush("fj", { title: "FinancialJuice · news rouge", body: x.title, prio: "high", tag: "rotating_light" });
+    render();
+  }
+  async function poll() {
+    clearTimeout(timer); timer = 0; if (!can || !C.on) { red = null; render(); return; }
+    let r = null; try { r = await D.fjHeadlines(); } catch (e) { r = null; }
+    if (r && r.ok) { fails = 0; err = ""; okAt = Date.now(); const L = r.data || [], R = L.filter((x) => x.red);
+      if (!red) red = new Set(R.map((x) => x.id)); // au lancement : rien d'ancien n'est annoncé
+      else { const now = R.filter((x) => !red.has(x.id)); now.forEach((x) => red.add(x.id)); now.filter(keep).reverse().forEach((x) => fire(x)); if (red.size > 3000) red = new Set(R.map((x) => x.id)); } }
+    else { fails++; err = (r && r.reason) || "FinancialJuice injoignable"; }
+    render(); timer = setTimeout(poll, fails ? Math.min(300000, 20000 * 2 ** Math.min(fails, 4)) : 20000);
+  }
+  const hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  function render() {
+    const b = $b(); if (!b) return; const nm = (SNDS.find(([k]) => k === C.snd) || SNDS[0])[1];
+    if (!can) { b.innerHTML = `<div class="fja-bar"><span class="fja-dot"></span><b>Alerte news rouges</b><span class="fja-s">dans l'app Windows / Mac</span></div>`; return; }
+    const stTxt = !C.on ? "coupée" : err ? `en attente (${esc(err)})` : `active · ${esc(nm)} ${C.vol} %${C.data ? "" : " · sans les chiffres économiques"}`;
+    const foc = document.activeElement && b.contains(document.activeElement) ? document.activeElement.dataset.fa : null;
+    b.innerHTML = `<div class="fja-bar"><span class="fja-dot${C.on ? err ? " warn" : " on" : ""}"></span><b>Alerte news rouges</b><span class="fja-s">${stTxt}</span><button type="button" class="btn gray" data-fa="open" aria-expanded="${open}">${open ? "Fermer" : "Réglages"}</button></div>`
+      + (open ? `<div class="fja-set">
+        <label class="fja-ck"><input type="checkbox" data-fa="on"${C.on ? " checked" : ""}> Alerte quand une news rouge (fort impact) tombe : Trump, Iran, NVIDIA…</label>
+        <label class="fja-ck"><input type="checkbox" data-fa="data"${C.data ? " checked" : ""}> Aussi les chiffres économiques (« PMI Actual 51.5 (Forecast 52.9, Previous 53.0) »)</label>
+        <label class="fja-f">Mots à ignorer <input type="text" data-fa="skip" value="${esc(C.skip)}" maxlength="300" placeholder="ex. : Swedish, Riksbank, Norway"></label>
+        <div class="fja-row"><label class="fja-f">Son <select data-fa="snd">${SNDS.map(([k, t]) => `<option value="${k}"${k === C.snd ? " selected" : ""}>${t}</option>`).join("")}</select></label><button type="button" class="btn gray" data-fa="play" title="Écouter">▶</button>
+          <label class="fja-f fja-vol">Volume <input type="range" min="0" max="100" step="5" data-fa="vol" value="${C.vol}"><span>${C.vol} %</span></label></div>
+        <label class="fja-ck"><input type="checkbox" data-fa="notif"${C.notif ? " checked" : ""}> Notification Windows</label>
+        <label class="fja-ck"><input type="checkbox" data-fa="sticky"${C.sticky ? " checked" : ""}> Garder le bandeau jusqu'à ce que je le ferme</label>
+        <p class="hintd" style="margin:4px 0 0">Sur ton téléphone : Paramètres › Profil › Alertes sur le téléphone, case « les news rouges de FinancialJuice ». Relu toutes les 20 s${okAt ? " · dernière lecture " + hm(okAt) : ""}.</p>
+        <div class="fja-row"><button type="button" class="btn gray" data-fa="test">Tester l'alerte</button></div>
+        ${LOG.length ? `<div class="fja-log"><b>Dernières alertes</b>${LOG.slice(0, 8).map((x) => `<div><span>${hm(x.at)}</span>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</div>`).join("")}</div>` : ""}</div>` : "");
+    if (foc) { const e = b.querySelector(`[data-fa="${foc}"]`); if (e) try { e.focus({ preventScroll: true }); } catch (x) { /* */ } }
+  }
+  function wire() {
+    const b = $b(); if (!b || b._w) return; b._w = true;
+    b.addEventListener("click", (e) => { const t = e.target.closest("[data-fa]"); if (!t) return; const a = t.dataset.fa;
+      if (a === "open") { open = !open; render(); } else if (a === "play") sound(); else if (a === "test") fire({ id: 0, title: "Test : Trump says he will speak on Iran at 14:00 ET", time: hm(Date.now()), url: "" }, true); });
+    b.addEventListener("change", (e) => { const t = e.target, a = t.dataset.fa; if (!a) return;
+      if (["on", "data", "notif", "sticky"].includes(a)) { C[a] = t.checked; save(); if (a === "on") { red = null; if (C.on) poll(); } render(); }
+      else if (a === "snd") { C.snd = t.value; save(); sound(); render(); } else if (a === "skip") { C.skip = t.value; save(); } });
+    b.addEventListener("input", (e) => { const t = e.target; if (t.dataset.fa === "vol") { C.vol = Math.max(0, Math.min(100, +t.value || 0)); save(); const s = t.parentElement.querySelector("span"); if (s) s.textContent = C.vol + " %"; }
+      else if (t.dataset.fa === "skip") { C.skip = t.value; save(); } });
+  }
+  const start = () => { wire(); render(); if (can && C.on) timer = setTimeout(poll, 4000); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  window.fjAlert = { poll, keep, isData, cfg: () => C, log: () => LOG }; // tests
+})();
+
 /* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — appli ntfy ou salon Discord ----------
    Envoie : alertes du graphique (fireAlert → window.ictPush("chart")), news rouges N min avant (window.calEvents, heure de New York),
    début des killzones de la Checklist (celles choisies le matin, sinon toutes ; du lundi au vendredi). Vérifié toutes les 20 s, un envoi par news / killzone et par jour.
@@ -6877,7 +7005,7 @@ function propSim(days, R, o) {
   const G = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const P0 = { on: false, chart: true, news: true, newsMin: 5, kz: true }, pref = () => Object.assign({}, P0, G("econcal-push", {})), setPref = (o) => S("econcal-push", Object.assign(pref(), o));
+  const P0 = { on: false, chart: true, news: true, newsMin: 5, kz: true, fj: true }, pref = () => Object.assign({}, P0, G("econcal-push", {})), setPref = (o) => S("econcal-push", Object.assign(pref(), o));
   const desk = () => { const d = window.desktop; return d && d.pushSend ? d : null; };
   const RX = { discord: /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, topic: /^[\w-]{6,64}$/, server: /^https:\/\/[^\s/?#]+$/ };
   const hintOf = (c) => (!c ? "" : c.via === "discord" ? "salon Discord (webhook …" + String(c.url).slice(-4) + ")" : "ntfy (" + String(c.server).replace(/^https:\/\//, "") + "/" + String(c.topic).slice(0, 4) + "…)");
@@ -6927,7 +7055,7 @@ function propSim(days, R, o) {
         ${via === "ntfy" ? `<label>Sujet ntfy</label><div class="pu-row"><input data-pu="topic" autocomplete="off" spellcheck="false" placeholder="${has ? "enregistré : laisse vide pour le garder" : "ex. ict-7k2m9x4qa1"}"><button type="button" class="btn gray" data-pub="gen">Générer</button></div>
           <label>Serveur</label><input data-pu="server" autocomplete="off" spellcheck="false" value="https://ntfy.sh">`
         : `<label>Webhook du salon</label><input data-pu="url" autocomplete="off" spellcheck="false" placeholder="${has ? "enregistré : laisse vide pour le garder" : "https://discord.com/api/webhooks/…"}">`}
-        <label>Envoyer</label><div class="pu-ck">${ck("chart", "les alertes du graphique")}<label><input type="checkbox" data-pc="news"${p.news ? " checked" : ""}> les news rouges, <input type="number" data-pc="newsMin" min="1" max="60" value="${+p.newsMin || 5}"> min avant</label>${ck("kz", "le début de mes killzones (celles choisies dans la Checklist du matin, sinon toutes)")}</div></div>
+        <label>Envoyer</label><div class="pu-ck">${ck("chart", "les alertes du graphique")}<label><input type="checkbox" data-pc="news"${p.news ? " checked" : ""}> les news rouges, <input type="number" data-pc="newsMin" min="1" max="60" value="${+p.newsMin || 5}"> min avant</label>${ck("kz", "le début de mes killzones (celles choisies dans la Checklist du matin, sinon toutes)")}${ck("fj", "les news rouges de FinancialJuice (réglées sur la page FinancialJuice)")}</div></div>
       <p class="hintd">${via === "ntfy" ? "Installe l'appli ntfy, touche « + » et abonne-toi au même sujet. Prends un sujet difficile à deviner (bouton « Générer ») : n'importe qui le connaissant pourrait lire tes alertes." : "Dans Discord : paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL du webhook. Active les notifications de ce salon dans l'appli Discord du téléphone."} ${desk() ? "Le sujet ou l'adresse est chiffré sur ton PC et ne s'affiche plus ensuite." : "Version web : le réglage reste dans ce navigateur."}</p>
       <div class="row2"><button type="button" class="btn" data-pub="save">Enregistrer et activer</button><button type="button" class="btn gray" data-pub="test"${st.ok ? "" : " disabled"}>Envoyer un test</button>${st.ok ? `<button type="button" class="btn gray" data-pub="onoff">${p.on ? "Couper les alertes" : "Réactiver les alertes"}</button><button type="button" class="btn gray" data-pub="del">Oublier ${st.via === "discord" ? "le webhook" : "le sujet"}</button>` : ""}</div>
       <p class="hintd pu-msg${U.err ? " err" : ""}" data-pumsg>${esc(U.msg)}</p>`;
@@ -7492,7 +7620,9 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   /* link a Notion setup to the TopstepX trades taken at the same time (entry within -2 / +3 min) */
   const nyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const nyParts = (iso) => { const p = Object.fromEntries(nyFmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute }; };
-  const TWIN = { "Open Range": [570, 600], "Open Range 2": [570, 630], "Silver Bullet": [600, 660] };
+  /* v1.178.0 : « Open Range » = 7:00 → 7:40 New York (tes fiches : entrées de 7:05 à 7:32 depuis janvier 2026) ; avant 9:30 → 10:00, la fenêtre
+     d'« Open Range 2 » : une fiche Open Range pouvait prendre le trade de 9:36 (16/12/2026 : Long 4,26 R relié au short de l'Open Range 2) */
+  const TWIN = { "Open Range": [420, 460], "Open Range 2": [570, 630], "Silver Bullet": [600, 660] };
   const winOf = (s) => { if (TWIN[s]) return TWIN[s]; const m = /^(\d{1,2}):(\d{2}) to (\d{1,2}):(\d{2})$/.exec(s || ""); if (!m) return null; let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; if (a < 420) { a += 0; } return [a - 2, b + 5]; };
   const TAKEN_ST = ["TP", "SL", "BE (SL)", "BE (TP)"];
   /* Un setup Notion = UN trade TopstepX : les entrées prises au même moment sur les comptes copiés (≤ 2 min d'écart) forment un trade.
@@ -7518,7 +7648,8 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     // candidats = trades proches de l'Entrée (−2 / +3 min) + trades de la fenêtre Time ; score : Status cohérent (+4, TP = gagnant, SL = perdant, BE ≈ 0)
     // > Entrée (+3) > fenêtre exacte (+2). Le Status passe avant l'Entrée : Notion arrondit les heures à la minute, une Entrée peut donc pointer le mauvais trade.
     const act = r.Actif ? String(r.Actif).toUpperCase() : null, okSym = (c) => !act || c.sym.includes(act) || c.trades.some((t) => String(t.Contract || "").toUpperCase().includes(act));
-    const CL = tsxClusters(d).filter(okSym), st = r.Status || [], taken = st.some((x) => TAKEN_ST.includes(x));
+    const sens = r.Sens === "Long" || r.Sens === "Short" ? r.Sens : null, okDir = (c) => !sens || c.trades.some((t) => t.Direction === sens); // v1.178.0 : un setup Long ne prend pas un trade Short
+    const CL = tsxClusters(d).filter((c) => okSym(c) && okDir(c)), st = r.Status || [], taken = st.some((x) => TAKEN_ST.includes(x));
     const t0 = r["Entrée"] && String(r["Entrée"]).length > 10 ? new Date(r["Entrée"]).getTime() : NaN;
     const day = r.Date ? String(r.Date).slice(0, 10) : !isNaN(t0) ? nyParts(new Date(t0).toISOString()).day : null;
     const tol = (r.Time || []).map(winOf).filter(Boolean), strict = (r.Time || []).map(strictWin).filter(Boolean);
@@ -8240,7 +8371,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
           else if (X.src === "1s") { maeE = true; mfeE = true; } // remplie par l'app pendant un rollover, sans trace de l'ancienne mesure : refaite sur les bougies 1 s du bon contrat
           exwSet(r._id); }
         if (maeE) props["MAE (R)"] = X.mae; if (mfeE) props["MFE (R)"] = X.mfe;
-      }
+      } else if (redo) { if (!empty(r["MAE (R)"])) props["MAE (R)"] = null; if (!empty(r["MFE (R)"])) props["MFE (R)"] = null; } // trades liés changés, MAE / MFE incalculables : vidés (pas d'ancienne valeur fausse)
     }
     Object.keys(props).forEach((k) => { if (!SC[k] || props[k] === r[k]) delete props[k]; }); // seulement les propriétés de la base Notion
     if (!Object.keys(props).length) return 0;
@@ -19288,6 +19419,7 @@ function alSound(kind, vol) {
   } catch (e) { /* audio indisponible */ }
 }
 function beep() { alSound("bip", 50); }
+window.ictAlSound = alSound; // v1.178.0 : même son pour l'alerte des news rouges FinancialJuice
 function openAlert(o) {
   const ed = o.edit ? ALERTS.find((a) => a.id === o.edit) : null, a = ed ? JSON.parse(JSON.stringify(ed)) : { id: uid(), sym: o.sym, cond: "cross", val: o.val, draw: o.draw || null, once: true, exp: 0, msg: "", sound: true, ...alSndDef(), notif: true, on: true, at: Date.now() };
   const snd0 = a.snd || "bip", vol0 = fin(+a.vol) ? +a.vol : 50;
@@ -21258,8 +21390,21 @@ window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) =
     } catch (e) { M.web = null; M.page = null; M.src = ""; M.err = String(e.message || e); }
     M.pageAt = Date.now();
   }
+  /* v1.178.0 : Forex Factory bloque la lecture (vérification anti-robot de Cloudflare, HTTP 403) : prix et bougies lus chez TradingView (anonyme, lecture seule) */
+  const TVM = { "EUR/USD": "OANDA:EURUSD", "GBP/USD": "OANDA:GBPUSD", "USD/JPY": "OANDA:USDJPY", "USD/CHF": "OANDA:USDCHF", "USD/CAD": "OANDA:USDCAD", "AUD/USD": "OANDA:AUDUSD", "NZD/USD": "OANDA:NZDUSD",
+    "GBP/JPY": "OANDA:GBPJPY", "EUR/GBP": "OANDA:EURGBP", "EUR/JPY": "OANDA:EURJPY", "SPX/USD": "OANDA:SPX500USD", "Nikkei225/USD": "OANDA:JP225USD", "FTSE100/USD": "OANDA:UK100GBP", "DXY/USD": "TVC:DXY",
+    "WTI/USD": "OANDA:WTICOUSD", "Gold/USD": "OANDA:XAUUSD", "XAU/USD": "OANDA:XAUUSD", "Silver/USD": "OANDA:XAGUSD", "XAG/USD": "OANDA:XAGUSD", "BTC/USD": "BITSTAMP:BTCUSD", "ETH/USD": "BITSTAMP:ETHUSD", "VIX/USD": "TVC:VIX" };
+  const TVIV = { M1: "1", M5: "5", M15: "15", M30: "30", H1: "60", H4: "240", D1: "1D", W1: "1W", MN1: "1M" };
+  const tvSym = (inst) => TVM[inst] || (/^[A-Z]{3}\/[A-Z]{3}$/.test(inst) ? "OANDA:" + inst.replace("/", "") : null);
+  const HAS_TVM = D && !!window.desktop.tvdCandles;
+  async function tvBars(inst, iv, n) { const sym = tvSym(inst); if (!sym || !TVIV[iv]) throw new Error("instrument absent de TradingView");
+    const r = await window.desktop.tvdCandles({ symbol: sym, iv: TVIV[iv], count: Math.min(2000, Math.max(2, n)) }); if (!r || !r.ok) throw new Error((r && r.reason) || "TradingView injoignable");
+    M.tv = true; return (r.data || []).map((b) => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] })); }
   async function getBars(inst, iv, n) {
-    if (D) { const r = await desktop.marcheBars(inst, iv, n); if (r && r.ok) return r.data; throw new Error((r && r.reason) || "bougies indisponibles"); }
+    if (D) { if (M.tv && HAS_TVM) { try { return await tvBars(inst, iv, n); } catch (e) { /* TradingView aussi indisponible : on retente Forex Factory */ } }
+      const r = await desktop.marcheBars(inst, iv, n); if (r && r.ok) { M.tv = false; return r.data; }
+      if (HAS_TVM) { try { return await tvBars(inst, iv, n); } catch (e) { /* message de Forex Factory gardé */ } }
+      throw new Error((r && r.reason) || "bougies indisponibles"); }
     if (M.web && M.web.instrument === inst && M.web.bars && M.web.bars[iv]) return unpack(M.web.bars[iv]).slice(-n);
     try { const r = await fetch(`https://mds-api.forexfactory.com/bars?interval=${iv}&instrument=${encodeURIComponent(inst)}&per_page=${Math.min(200, n)}&extra_fields=`); // direct si le navigateur l'autorise
       const j = await r.json(); return (j.data || []).map((b) => ({ time: b.timestamp, open: b.open, high: b.high, low: b.low, close: b.close })).sort((a, b) => a.time - b.time);
@@ -21363,6 +21508,7 @@ window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) =
     const rows = L.rows.map((r) => `<div class="mk-row${r.length > 1 ? " c2" : ""}">${r.map((c) => `<div class="mk-col">${c.map(cellHTML).join("")}</div>`).join("")}</div>`).join("");
     const when = M.web && M.web.generated_at ? nyHM(Date.parse(M.web.generated_at) / 1000) : "";
     const src = M.src === "live" ? `<i class="mk-dot live"></i>Forex Factory en direct` : M.src === "snap" ? `<i class="mk-dot snap"></i>Forex Factory · export de ${esc(when)} ET`
+      : D && M.err && !M.busy && M.tv ? `<i class="mk-dot live"></i><span title="${esc(M.err)}">Prix : TradingView (Forex Factory bloque la lecture : actualités, positions et cotations indisponibles)</span>${M.cf && window.desktop.marcheVerify ? `<button class="mk-btn" id="mkVerify" title="Facultatif : ouvre Forex Factory dans une fenêtre pour passer la vérification ; les prix viennent déjà de TradingView">Essayer la vérification</button>` : ""}`
       : D && M.err && !M.busy ? `<i class="mk-dot err"></i><span title="${esc(M.err)}">${M.cf ? "Forex Factory demande une vérification anti-robot" : "Forex Factory injoignable : " + esc(M.err)}</span>${M.cf && window.desktop.marcheVerify ? `<button class="mk-btn" id="mkVerify" title="Ouvre Forex Factory dans une fenêtre : passe la vérification, elle se ferme seule">Passer la vérification</button>` : ""}`
       : `<i class="mk-dot"></i>${M.busy ? "chargement…" : "hors ligne"}`;
     root.innerHTML = `<div class="mk-top"><h2>Marché</h2>
@@ -21676,7 +21822,7 @@ window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) =
   /* v1.147.0 : app Android = 4 pages, pas de menu latéral ; News FinancialJuice en plein écran */
   body.cap-and .app .side,body.cap-and #mback{display:none!important}
   body.cap-and #v-financialjuice .page{padding:calc(8px + env(safe-area-inset-top)) 8px 8px!important}
-  body.cap-and #v-financialjuice h2,body.cap-and #v-financialjuice .lead,body.cap-and #v-financialjuice .hintd{display:none}
+  body.cap-and #v-financialjuice h2,body.cap-and #v-financialjuice .lead,body.cap-and #v-financialjuice .hintd,body.cap-and #v-financialjuice .fja{display:none}
   body.cap-and #v-financialjuice .fjwrap{height:calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0;border-radius:12px}
   body.cap-and #v-saison .page h2{font-size:22px}body.cap-and #v-saison .page .lead{display:none}
 }
@@ -21801,7 +21947,7 @@ const sessCalc = (() => {
 })();
 /* sessCalc:end */
 (() => {
-  const SECTIONS = [
+  const DEF_SECS = [
     { id: "ctx", title: "Contexte du jour", keep: true, items: [
       { id: "news", t: "Pas de news rouge à venir", d: "FOMC, NFP, CPI, PPI, PMI : on ne trade pas.", block: true },
       { id: "bias", t: "Biais daily", choice: ["Haussier", "Baissier", "Neutre"] },
@@ -21818,7 +21964,31 @@ const sessCalc = (() => {
       { id: "sl", t: "Stop placé au bon endroit", d: "Derrière le swing qui invalide l'idée." },
       { id: "tp", t: "TP posé selon le setup", choice: ["Reversal → 3R", "Continuation → 2R"] } ] }
   ];
-  const all = SECTIONS.flatMap((x) => x.items), KEY = "econcal-checklist", $ = (id) => document.getElementById(id);
+  const KEY = "econcal-checklist", $ = (id) => document.getElementById(id);
+  /* v1.178.0 : « Avant le trade » modifiable dans l'app : plusieurs checklists (une par modèle), sections et points modifiables (texte, précision, bloquant,
+     case ou choix, ordre), section gardée pour la journée, calcul du risque. localStorage econcal-checklist-cfg = { v, cur, lists: [{ id, name, sub, secs }] } ;
+     les coches du jour restent dans econcal-checklist (par id de point : ceux du modèle ICT Kesik sont gardés). */
+  const TKEY = "econcal-checklist-cfg", tclone = (o) => JSON.parse(JSON.stringify(o)), nid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const TDEF = () => ({ v: 1, cur: "kesik", lists: [{ id: "kesik", name: "ICT Kesik", sub: "MNQ / MES · Topstep", secs: tclone(DEF_SECS) }] });
+  const cut = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
+  function tFix(c) { // nettoie une config (lue, importée ou modifiée) : ids uniques et sûrs, textes bornés, un seul calcul du risque par checklist
+    c = c && typeof c === "object" ? c : {}; const seen = new Set(), uid = (v, p) => { let id = String(v || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || nid(p); while (seen.has(id)) id = nid(p); seen.add(id); return id; };
+    const lists = (Array.isArray(c.lists) ? c.lists : []).filter((l) => l && typeof l === "object").slice(0, 30).map((l) => { let calc = false;
+      const secs = (Array.isArray(l.secs) ? l.secs : []).filter((x) => x && typeof x === "object").slice(0, 20).map((x) => {
+        const items = (Array.isArray(x.items) ? x.items : []).filter((i) => i && typeof i === "object" && cut(i.t, 140)).slice(0, 40).map((i) => {
+          const ch = (Array.isArray(i.choice) ? i.choice : []).map((o) => cut(o, 40)).filter((o, k, a) => o && a.indexOf(o) === k).slice(0, 6);
+          const o = { id: uid(i.id, "i"), t: cut(i.t, 140), d: cut(i.d, 240), block: !!i.block }; if (ch.length >= 2) o.choice = ch; return o; });
+        const sc = { id: uid(x.id, "s"), title: cut(x.title, 60) || "Section", keep: !!x.keep, items }; if (x.calc && !calc) { sc.calc = true; calc = true; } return sc; });
+      return { id: uid(l.id, "l"), name: cut(l.name, 60) || "Checklist", sub: cut(l.sub, 80), secs }; });
+    if (!lists.length) return TDEF();
+    return { v: 1, cur: lists.some((l) => l.id === c.cur) ? c.cur : lists[0].id, lists };
+  }
+  let TC = TDEF(); try { const v = JSON.parse(localStorage.getItem(TKEY) || "null"); if (v) TC = tFix(v); } catch (e) { /* */ }
+  const tSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TC)); } catch (e) { /* */ } };
+  const curList = () => TC.lists.find((l) => l.id === TC.cur) || TC.lists[0];
+  let SECTIONS = curList().secs, all = SECTIONS.flatMap((x) => x.items);
+  const tApply = () => { SECTIONS = curList().secs; all = SECTIONS.flatMap((x) => x.items); const l = curList(), sb = document.querySelector("#ckRoot .ck-sub"); if (sb) sb.textContent = [l.name, l.sub].filter(Boolean).join(" · "); };
+  tApply();
   const nyFmt = new Intl.DateTimeFormat("fr-FR", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false });
   const nyDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -21846,28 +22016,40 @@ const sessCalc = (() => {
     if (want && !opts.some(([v]) => v === want)) opts.push([want, want === "min" ? "Le plus serré de mes comptes (en attente de la synchro)" : "Compte suivi (en attente de la synchro)"]);
     const html = opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""); if (sel.dataset.h !== html) { sel.innerHTML = html; sel.dataset.h = html; } sel.value = want;
   }
-  function build() {
+  function paint() {
+    tApply(); const L0 = TC.lists.length > 1;
     const calc = `<div class="ck-risk"><label class="ck-acct">Compte<select id="ckAcct" aria-label="Compte du calcul"></select><small id="ckAcctI"></small></label><label>Solde du compte ($)<input id="ckBal" type="number" inputmode="decimal" placeholder="50000" value="${esc(st.bal)}"></label><label>Plancher MLL ($)<input id="ckMll" type="number" inputmode="decimal" placeholder="48000" value="${esc(st.mll)}"></label><div class="ck-res"><span>Risque max = <input id="ckPct" type="number" inputmode="decimal" min="0.5" max="100" step="0.5" value="${esc(st.pct == null ? "10" : st.pct)}" aria-label="Pourcentage de la marge"> % de la marge <b id="ckMarg"></b></span><strong id="ckMaxr">—</strong></div></div>`;
-    $("ckLists").innerHTML = SECTIONS.map((x) => `<section><h2>${x.title}<small id="ckc-${x.id}"></small></h2>${x.calc ? calc : ""}${x.items.map((i) => i.choice
-      ? `<div class="ck-item choice"><span class="ck-tick" id="ckk-${i.id}" aria-hidden="true"></span><span><span class="ck-t">${i.t}</span><span class="ck-seg" role="radiogroup" aria-label="${esc(i.t)}">${i.choice.map((o) => `<button type="button" role="radio" data-choice="${i.id}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</span></span></div>`
-      : `<label class="ck-item" for="ckk-${i.id}"><input type="checkbox" id="ckk-${i.id}" data-id="${i.id}" ${st.checks[i.id] ? "checked" : ""}><span><span class="ck-t">${i.t}${i.block ? "<b>bloquant</b>" : ""}</span>${i.d ? `<span class="ck-d">${i.d}</span>` : ""}</span></label>`).join("")}</section>`).join("");
+    const bar = `<div class="ck-models">${L0 ? `<div class="ck-mseg" role="radiogroup" aria-label="Checklist">${TC.lists.map((l) => `<button type="button" role="radio" data-model="${l.id}" aria-checked="${l.id === TC.cur}" class="${l.id === TC.cur ? "on" : ""}">${esc(l.name)}</button>`).join("")}</div>` : "<span></span>"}<button type="button" class="ses-link ck-editbtn" data-tact="edit">Modifier la checklist</button></div>`;
+    $("ckLists").innerHTML = bar + (all.length ? "" : `<p class="ck-empty">Cette checklist n'a encore aucun point. Ajoute-les avec « Modifier la checklist ».</p>`) + SECTIONS.map((x) => `<section><h2>${esc(x.title)}<small id="ckc-${x.id}"></small></h2>${x.calc ? calc : ""}${x.items.map((i) => i.choice
+      ? `<div class="ck-item choice"><span class="ck-tick" id="ckk-${i.id}" aria-hidden="true"></span><span><span class="ck-t">${esc(i.t)}${i.block ? "<b>bloquant</b>" : ""}</span>${i.d ? `<span class="ck-d">${esc(i.d)}</span>` : ""}<span class="ck-seg" role="radiogroup" aria-label="${esc(i.t)}">${i.choice.map((o) => `<button type="button" role="radio" data-choice="${i.id}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</span></span></div>`
+      : `<label class="ck-item" for="ckk-${i.id}"><input type="checkbox" id="ckk-${i.id}" data-id="${i.id}" ${st.checks[i.id] ? "checked" : ""}><span><span class="ck-t">${esc(i.t)}${i.block ? "<b>bloquant</b>" : ""}</span>${i.d ? `<span class="ck-d">${esc(i.d)}</span>` : ""}</span></label>`).join("")}</section>`).join("");
+    const keep = SECTIONS.filter((x) => x.keep).map((x) => "« " + x.title + " »"), nt = $("ckNote");
+    if (nt) nt.textContent = (keep.length ? `« Nouveau trade » décoche tout sauf ${keep.join(" et ")}, gardé pour la journée.` : "« Nouveau trade » décoche tous les points.") + " Les cases se remettent à zéro toutes seules chaque jour (heure de New York). Tes coches et ta checklist sont gardées dans l'app.";
+  }
+  function build() {
+    paint();
     const L = $("ckLists");
     L.addEventListener("change", (e) => { const id = e.target.dataset.id; if (id) { st.checks[id] = e.target.checked; save(); render(); } });
-    L.addEventListener("click", (e) => { const b = e.target.closest("[data-choice]"); if (!b) return; const id = b.dataset.choice; st.choices[id] = st.choices[id] === b.dataset.v ? "" : b.dataset.v; save(); render(); });
+    L.addEventListener("click", (e) => { const m = e.target.closest("[data-model]"); if (m) { TC.cur = m.dataset.model; tSave(); paint(); render(); return; }
+      if (e.target.closest('[data-tact="edit"]')) { tEdit(); return; }
+      const b = e.target.closest("[data-choice]"); if (!b) return; const id = b.dataset.choice; st.choices[id] = st.choices[id] === b.dataset.v ? "" : b.dataset.v; save(); render(); });
     L.addEventListener("input", (e) => { if ((e.target.id === "ckBal" || e.target.id === "ckMll") && !e.target.readOnly) { st[e.target.id === "ckBal" ? "bal" : "mll"] = e.target.value; save(); render(); } else if (e.target.id === "ckPct") { st.pct = e.target.value; save(); render(); } });
     L.addEventListener("change", (e) => { if (e.target.id === "ckAcct") { st.acct = e.target.value; save(); render(); } });
     addEventListener("ict-accounts", () => { if (built) render(); }); // v1.174.0 : soldes et planchers relus à chaque synchro TopstepX (jdash.load), même Journal fermé
     const clear = (ids) => { ids.forEach((id) => { delete st.checks[id]; delete st.choices[id]; const c = $("ckk-" + id); if (c) c.checked = false; }); save(); render(); const m = document.querySelector("#app .main"); if (m) m.scrollTo({ top: 0, behavior: "smooth" }); };
     $("ckNewTrade").onclick = () => clear(SECTIONS.filter((x) => !x.keep).flatMap((x) => x.items.map((i) => i.id)));
+    const E = $("ckEdit"); if (E) { E.addEventListener("click", (e) => { const t = e.target.closest("[data-tact]"); if (t && !t.disabled) edAct(t); });
+      E.addEventListener("input", (e) => { if (e.target.type === "text") edInput(e.target); }); E.addEventListener("change", (e) => { if (e.target.type !== "text") edInput(e.target); }); }
     $("ckNewDay").onclick = () => clear(all.map((i) => i.id));
     built = true;
   }
   function render() {
-    document.querySelectorAll("#ckLists [data-choice]").forEach((b) => { const on = st.choices[b.dataset.choice] === b.dataset.v; b.setAttribute("aria-checked", on); b.className = on ? "on " + b.dataset.v.toLowerCase() : ""; });
-    all.filter((i) => i.choice).forEach((i) => { const on = !!st.choices[i.id]; st.checks[i.id] = on; $("ckk-" + i.id).classList.toggle("ok", on); });
+    document.querySelectorAll("#ckLists [data-choice]").forEach((b) => { const on = st.choices[b.dataset.choice] === b.dataset.v, v = b.dataset.v.toLowerCase(); b.setAttribute("aria-checked", on); b.className = on ? "on" + (/^[a-zà-ÿ-]+$/.test(v) ? " " + v : "") : ""; });
+    all.filter((i) => i.choice).forEach((i) => { const on = !!st.choices[i.id]; st.checks[i.id] = on; const k = $("ckk-" + i.id); if (k) k.classList.toggle("ok", on); });
     const done = all.filter((i) => st.checks[i.id]).length, miss = all.filter((i) => i.block && !st.checks[i.id]), v = $("ckVerdict");
-    v.className = "ck-verdict"; $("ckCount").textContent = done + " / " + all.length; $("ckBar").style.width = (done / all.length) * 100 + "%";
-    if (done === all.length) { v.classList.add("go"); $("ckVbig").textContent = "GO"; $("ckVmsg").textContent = "Tout est validé. Exécute le plan, rien de plus."; }
+    v.className = "ck-verdict"; $("ckCount").textContent = done + " / " + all.length; $("ckBar").style.width = (all.length ? (done / all.length) * 100 : 0) + "%";
+    if (!all.length) { $("ckVbig").textContent = "VIDE"; $("ckVmsg").textContent = "Ajoute tes points avec « Modifier la checklist »."; }
+    else if (done === all.length) { v.classList.add("go"); $("ckVbig").textContent = "GO"; $("ckVmsg").textContent = "Tout est validé. Exécute le plan, rien de plus."; }
     else if (miss.length && done >= all.length - miss.length) { v.classList.add("stop"); $("ckVbig").textContent = "STOP"; $("ckVmsg").textContent = "Manque : " + miss.map((i) => i.t.toLowerCase()).join(" · "); }
     else { const n = all.length - done; $("ckVbig").textContent = "PAS ENCORE"; $("ckVmsg").textContent = n + " point" + (n > 1 ? "s" : "") + " à valider" + (miss.length ? ", dont " + miss.length + " bloquant" + (miss.length > 1 ? "s" : "") : "") + "."; }
     SECTIONS.forEach((x) => { $("ckc-" + x.id).textContent = x.items.filter((i) => st.checks[i.id]).length + "/" + x.items.length; });
@@ -21876,8 +22058,87 @@ const sessCalc = (() => {
       if (info) { const at = r.acct && r.acct["Dernière synchro"] ? new Date(r.acct["Dernière synchro"]).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
         info.textContent = r.acct ? `${st.acct === "min" ? (r.acct.Nom || r.acct["ID TopstepX"]) + " · " : ""}solde et plancher MLL de TopstepX${at ? ", synchro du " + at : ""}` : st.acct ? "Compte pas encore chargé : synchronise TopstepX (Journal de trading)." : r.A.length ? "" : "Synchronise TopstepX dans le Journal de trading pour suivre un compte."; }
       const mg = $("ckMarg"), b = r.bal, m = r.mll; if (mg) mg.textContent = isFinite(b) && isFinite(m) && b > m ? `(marge ${usd0(b - m)})` : "";
-      $("ckMaxr").textContent = mx != null ? mx.toLocaleString("fr-FR") + " $" : "—"; }
+      const mr = $("ckMaxr"); if (mr) mr.textContent = mx != null ? mx.toLocaleString("fr-FR") + " $" : "—"; }
     tabsRender();
+  }
+  /* ---------- v1.178.0 : modifier la checklist « Avant le trade » (brouillon ED.d de toutes les checklists ; Enregistrer / Annuler) ---------- */
+  const ED = { on: false, d: null, li: 0, msg: "", del: 0 };
+  function tShow() { const T = $("ckTrade"); if (!T) return; [...T.children].forEach((c) => { if (c.id !== "ckEdit") c.hidden = ED.on; }); const e = $("ckEdit"); if (e) e.hidden = !ED.on; }
+  function tEdit() { ED.on = true; ED.d = tclone(TC); ED.li = Math.max(0, ED.d.lists.findIndex((l) => l.id === TC.cur)); ED.msg = ""; ED.del = 0; tShow(); edRender(true); }
+  function edClose() { ED.on = false; ED.d = null; ED.msg = ""; tShow(); paint(); render(); const m = document.querySelector("#app .main"); if (m) m.scrollTo({ top: 0 }); }
+  function edRender(focus) {
+    const box = $("ckEdit"); if (!box || !ED.d) return; const D = ED.d, L = D.lists[ED.li] || D.lists[0]; if (!L) return;
+    const ib = (act, lab, dis, txt) => `<button type="button" class="ses-ib" data-tact="${act}" aria-label="${lab}" title="${lab}"${dis ? " disabled" : ""}>${txt}</button>`;
+    const item = (i, ii, n) => `<div class="ses-qrow ck-erow" data-ii="${ii}">
+        <div class="ses-qtop ck-etop"><input type="text" data-ti="t" value="${esc(i.t)}" maxlength="140" placeholder="Le point à vérifier" aria-label="Point à vérifier">${ib("iup", "Monter ce point", !ii, "↑")}${ib("idown", "Descendre ce point", ii === n - 1, "↓")}${ib("idel", "Supprimer ce point", false, "✕")}</div>
+        <input type="text" data-ti="d" value="${esc(i.d || "")}" maxlength="240" placeholder="Précision (facultatif)" aria-label="Précision">
+        <div class="ses-qopts"><label class="ses-ck"><input type="checkbox" data-ti="block"${i.block ? " checked" : ""}> Bloquant</label>
+          <select data-ti="kind" aria-label="Type de réponse"><option value="check"${i.choice ? "" : " selected"}>Case à cocher</option><option value="choice"${i.choice ? " selected" : ""}>Choix</option></select>
+          ${i.choice ? `<input type="text" class="ck-echoice" data-ti="choice" value="${esc(i.choice.join(", "))}" maxlength="240" placeholder="Haussier, Baissier, Neutre" aria-label="Choix, séparés par des virgules">` : ""}</div></div>`;
+    const sec = (x, si) => `<section class="ck-esec" data-si="${si}">
+        <div class="ses-qtop ck-etop"><input type="text" class="ck-etitle" data-ts="title" value="${esc(x.title)}" maxlength="60" placeholder="Nom de la section" aria-label="Nom de la section">${ib("sup", "Monter la section", !si, "↑")}${ib("sdown", "Descendre la section", si === L.secs.length - 1, "↓")}${ib("sdel", "Supprimer la section", false, "✕")}</div>
+        <label class="ses-ck"><input type="checkbox" data-ts="keep"${x.keep ? " checked" : ""}> Gardée pour la journée (« Nouveau trade » ne la décoche pas)</label>
+        <label class="ses-ck"><input type="checkbox" data-ts="calc"${x.calc ? " checked" : ""}> Calcul du risque dans cette section</label>
+        ${x.items.map((i, ii) => item(i, ii, x.items.length)).join("")}<button type="button" data-tact="iadd">Ajouter un point</button></section>`;
+    box.innerHTML = `<div class="ses-card ses-set ck-ed"><h2 class="ses-q" data-focus>Modifier la checklist</h2>
+      <section><h3>Tes checklists</h3><p class="ses-hint">Une par modèle ou par stratégie : celle choisie s'affiche dans « Avant le trade ».</p>
+        <div class="ses-chips">${D.lists.map((l, k) => `<button type="button" class="ses-chip${k === ED.li ? " on" : ""}" data-tact="pick" data-k="${k}" aria-pressed="${k === ED.li}">${esc(l.name || "Checklist")}</button>`).join("")}</div>
+        <div class="ses-grid ck-egrid"><label class="ses-f"><span class="ses-l">Nom</span><input type="text" data-tl="name" value="${esc(L.name)}" maxlength="60"></label><label class="ses-f"><span class="ses-l">Sous-titre</span><input type="text" data-tl="sub" value="${esc(L.sub || "")}" maxlength="80" placeholder="MNQ / MES · Topstep"></label></div>
+        <div class="ses-row"><button type="button" data-tact="lnew">Nouvelle checklist</button><button type="button" data-tact="ldup">Dupliquer</button>${D.lists.length > 1 ? `<button type="button" data-tact="ldel">${ED.del ? "Confirmer la suppression" : "Supprimer cette checklist"}</button>` : ""}</div></section>
+      ${L.secs.map(sec).join("")}<section><button type="button" data-tact="sadd">Ajouter une section</button><p class="ses-hint">Un choix (ex. Haussier, Baissier, Neutre) compte comme validé dès qu'une réponse est choisie ; il faut au moins deux réponses. Un point bloquant manquant donne « STOP ».</p></section>
+      <section><h3>Sauvegarde</h3><div class="ses-row"><button type="button" data-tact="export">Exporter</button><button type="button" data-tact="import">Importer</button><button type="button" data-tact="reset">Remettre le modèle ICT Kesik</button></div><p class="ses-hint">Un fichier JSON avec toutes tes checklists « Avant le trade ».</p>${ED.msg ? `<p class="ses-msg" role="status">${esc(ED.msg)}</p>` : ""}</section>
+      <div class="ses-acts ses-sticky"><button type="button" class="ck-main" data-tact="save">Enregistrer</button><button type="button" data-tact="cancel">Annuler</button></div></div>`;
+    if (focus) { const f = box.querySelector("[data-focus]"); f.setAttribute("tabindex", "-1"); try { f.focus({ preventScroll: true }); } catch (e) { /* */ } const m = document.querySelector("#app .main"); if (m) m.scrollTo({ top: 0 }); }
+  }
+  const newItem = () => ({ id: nid("i"), t: "", d: "", block: false });
+  function edAct(t) {
+    const D = ED.d; if (!D) return; const L = D.lists[ED.li], a = t.dataset.tact, sx = t.closest("[data-si]"), si = sx ? +sx.dataset.si : -1, ix = t.closest("[data-ii]"), ii = ix ? +ix.dataset.ii : -1, S = si >= 0 && L ? L.secs[si] : null;
+    const mv = (A, i, d) => { const j = i + d; if (i < 0 || j < 0 || j >= A.length) return; [A[i], A[j]] = [A[j], A[i]]; };
+    if (a !== "ldel") ED.del = 0; if (!["export", "import"].includes(a)) ED.msg = "";
+    if (a === "pick") ED.li = Math.max(0, Math.min(D.lists.length - 1, +t.dataset.k));
+    else if (a === "lnew") { D.lists.push({ id: nid("l"), name: "Nouvelle checklist", sub: "", secs: [{ id: nid("s"), title: "Le setup", keep: false, items: [newItem()] }] }); ED.li = D.lists.length - 1; }
+    else if (a === "ldup" && L) { const c = tclone(L); c.id = nid("l"); c.name = (L.name || "Checklist") + " (copie)"; c.secs.forEach((x) => { x.id = nid("s"); x.items.forEach((i) => (i.id = nid("i"))); }); D.lists.splice(ED.li + 1, 0, c); ED.li++; }
+    else if (a === "ldel" && D.lists.length > 1) { if (!ED.del) ED.del = 1; else { D.lists.splice(ED.li, 1); ED.li = Math.max(0, ED.li - 1); ED.del = 0; } }
+    else if (a === "sup" && L) mv(L.secs, si, -1); else if (a === "sdown" && L) mv(L.secs, si, 1);
+    else if (a === "sdel" && L && si >= 0) L.secs.splice(si, 1);
+    else if (a === "sadd" && L) L.secs.push({ id: nid("s"), title: "Nouvelle section", keep: false, items: [newItem()] });
+    else if (a === "iup" && S) mv(S.items, ii, -1); else if (a === "idown" && S) mv(S.items, ii, 1);
+    else if (a === "idel" && S && ii >= 0) S.items.splice(ii, 1);
+    else if (a === "iadd" && S) S.items.push(newItem());
+    else if (a === "export") return tExport();
+    else if (a === "import") return tImport();
+    else if (a === "reset") { const def = TDEF().lists[0], k = D.lists.findIndex((l) => l.id === def.id); if (k >= 0) D.lists[k] = def; else D.lists.unshift(def); ED.li = D.lists.findIndex((l) => l.id === def.id); ED.msg = "Modèle ICT Kesik remis : clique sur « Enregistrer » pour le garder."; }
+    else if (a === "save") { D.cur = (D.lists[ED.li] || D.lists[0]).id; TC = tFix(D); tSave(); edClose(); return; }
+    else if (a === "cancel") { edClose(); return; }
+    edRender();
+    const box = $("ckEdit"), last = (sel) => { const L2 = box.querySelectorAll(sel); if (L2.length) { const el = L2[L2.length - 1]; el.focus(); el.select && el.select(); } };
+    if (a === "iadd") last(`[data-si="${si}"] [data-ti="t"]`); else if (a === "sadd") last(".ck-etitle"); else if (a === "lnew" || a === "ldup") last('[data-tl="name"]');
+  }
+  function edInput(t) {
+    const D = ED.d; if (!D) return; const L = D.lists[ED.li]; if (!L) return;
+    if (t.dataset.tl) { L[t.dataset.tl] = t.value; if (t.dataset.tl === "name") { const c = $("ckEdit").querySelector(`[data-tact="pick"][data-k="${ED.li}"]`); if (c) c.textContent = t.value || "Checklist"; } return; }
+    const sx = t.closest("[data-si]"), S = sx ? L.secs[+sx.dataset.si] : null; if (!S) return;
+    if (t.dataset.ts) { const f = t.dataset.ts; if (f === "title") S.title = t.value; else if (f === "keep") S.keep = t.checked;
+      else if (f === "calc") { L.secs.forEach((x) => delete x.calc); if (t.checked) S.calc = true; $("ckEdit").querySelectorAll('[data-ts="calc"]').forEach((c) => { if (c !== t) c.checked = false; }); } return; }
+    const ix = t.closest("[data-ii]"), I = ix ? S.items[+ix.dataset.ii] : null, f = t.dataset.ti; if (!I || !f) return;
+    if (f === "t" || f === "d") I[f] = t.value; else if (f === "block") I.block = t.checked;
+    else if (f === "kind") { if (t.value === "choice") I.choice = I.choice && I.choice.length ? I.choice : ["Oui", "Non"]; else delete I.choice; edRender(); }
+    else if (f === "choice") I.choice = t.value.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+  }
+  function tExport() {
+    const blob = new Blob([JSON.stringify({ app: "Inner Circle Trader · Checklist avant le trade", v: 1, at: new Date().toISOString(), cfg: tFix(ED.d || TC) }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `checklist-avant-le-trade-${nyDay()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ED.msg = "Fichier exporté."; edRender();
+  }
+  function tImport() {
+    const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json";
+    f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; const rd = new FileReader();
+      rd.onload = () => { try { const j = JSON.parse(String(rd.result)), c = j && (j.cfg || j); if (!c || !Array.isArray(c.lists) || !c.lists.length) throw new Error("format");
+          const n = tFix(c); n.lists.forEach((l) => { const k = ED.d.lists.findIndex((x) => x.id === l.id); if (k >= 0) ED.d.lists[k] = l; else ED.d.lists.push(l); });
+          ED.d = tFix(ED.d); ED.li = Math.max(0, ED.d.lists.findIndex((x) => x.id === n.lists[0].id)); ED.msg = `Importé : ${n.lists.length} checklist${n.lists.length > 1 ? "s" : ""}. Clique sur « Enregistrer » pour les garder.`; }
+        catch (e) { ED.msg = "Ce fichier n'est pas un export de la checklist « Avant le trade »."; }
+        edRender(); };
+      rd.readAsText(file); };
+    f.click();
   }
   function tick() {
     const p = nyFmt.formatToParts(new Date()), h = +p.find((x) => x.type === "hour").value % 24, mi = +p.find((x) => x.type === "minute").value, t = h * 60 + mi;

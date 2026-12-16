@@ -4,7 +4,10 @@ Tous tes comptes **Topstep, Apex, My Funded Futures, Tradeify et Phidias** au m�
 
 ## Synchroniser
 
-Le bouton **Synchroniser** (ou « Synchroniser toutes les prop firms ») ouvre le site de chaque prop firm dans une fenêtre de l'app. Tu t'y connectes toi-même (2FA comprise) ; la connexion est gardée pour la fois suivante.
+Le bouton **Synchroniser** ouvre le site de la prop firm dans une fenêtre de l'app. Tu t'y connectes toi-même (2FA comprise) ; la connexion est gardée pour la fois suivante.
+
+- **Une seule prop firm à la fois** (v1.178.0) : sur la page Topstep, seul Topstep est demandé. La carte **+ Ajouter un nouveau compte** de Mes comptes demande quelle prop firm synchroniser (avant, elle ouvrait les 5 fenêtres de connexion d'affilée).
+- Sur les pages Payouts et Reçus, **Synchroniser mes prop firms** ne prend que celles où tu as déjà des comptes, payouts ou achats. Pendant une synchro de plusieurs, **Arrêter après celle-ci** saute les suivantes.
 
 - L'app lit seulement ce que ton tableau de bord affiche : comptes, journées, trades, payouts, achats. Elle ne modifie rien chez la prop firm.
 - Tout est fusionné dans `Bureau\Inner Circle Trader\comptes\comptes.json`. Rien n'est jamais supprimé ; les preuves (payouts, reçus) sont gardées.

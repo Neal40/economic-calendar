@@ -117,3 +117,20 @@ test("mergeDb : la mesure (Excursion, ExcOld, ExcTry) est gardée d'une synchro 
   const a = m.trades.find((t) => t.ID === "1"), b = m.trades.find((t) => t.ID === "2");
   assert.deepStrictEqual([a.Excursion, a.ExcOld, a["Plus bas (trade)"]], ["1s-c", [3, 0], 1]); assert.strictEqual(b.ExcTry, 2);
 });
+
+/* v1.178.0 : statut des comptes archivés (challenges à 50 $ : départ 0 $, MLL −200 $) */
+const { archStatut, targetOf, startGuess } = require("./topstepx");
+test("archStatut : challenge fini sur la MLL = cramé, même 0,60 $ au-dessus ; +502,08 $ = réussi", () => {
+  const ch = (bal, peak) => archStatut({ Type: "Challenge", Statut: "Passé", "Plancher MLL": -200 }, bal, peak, 0);
+  assert.strictEqual(ch(-229.7, 0), "Cramé"); assert.strictEqual(ch(-199.4, 335.3), "Cramé"); assert.strictEqual(ch(-201.6, 86.52), "Cramé");
+  assert.strictEqual(ch(502.08, 502.08), "Passé");
+  assert.strictEqual(ch(-120, 120), "Archivé", "ni MLL ni objectif");
+  assert.strictEqual(archStatut({ Type: "Challenge", Statut: "Passé", "Plancher MLL": 48000 }, 53040.1, 53040.1, 50000), "Passé");
+  assert.strictEqual(archStatut({ Type: "Funded", Statut: "Archivé", "Plancher MLL": -1956.02 }, -2006.26, 43.98, 0), "Cramé");
+  assert.strictEqual(targetOf(0, -200), 300); assert.strictEqual(targetOf(50000, 48000), 53000); assert.strictEqual(startGuess({ "Solde de départ": 0, Nom: "Topstep 50K" }), 0);
+});
+test("mergeDb : un challenge archivé « réussi » fini sur sa MLL repasse cramé dès la lecture de la base", () => {
+  const c = (id, bal, st) => ({ "ID TopstepX": id, Nom: "Topstep 0K …" + id, Type: "Challenge", Statut: st, Archivé: true, "Solde de départ": 0, "Solde TopstepX": bal, "Plancher MLL": -200, "Plus haut solde": Math.max(0, bal) });
+  const m = mergeDb({ comptes: [c("2172", -229.7, "Passé"), c("6663", -199.4, "Passé"), c("4982", 502.08, "Passé")], trades: [] }, { comptes: [], trades: [] });
+  assert.deepStrictEqual(m.comptes.map((x) => x.Statut), ["Cramé", "Cramé", "Passé"]);
+});

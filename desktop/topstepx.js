@@ -87,8 +87,19 @@ function buildAccount(a, rows, syncedAt) {
 }
 
 const TARGET = { 50000: 3000, 100000: 6000, 150000: 9000 };
-const targetOf = (start) => start + (TARGET[start] || Math.round(start * 0.06));
-const startGuess = (c) => Number(c["Solde de départ"]) || (/(\d+)K/i.exec(String(c.Nom || c["Nom TopstepX"] || "")) ? Number(/(\d+)K/i.exec(String(c.Nom || c["Nom TopstepX"]))[1]) * 1000 : 50000);
+/** objectif d'un challenge : table Topstep ; v1.178.0 : autre taille (ex. challenge à 50 $ qui part de 0 $ avec une MLL de 200 $) : 1,5 × l'écart à la MLL
+ *  quand on le connaît (avant : 6 % de 0 $ = 0 $, donc tout challenge archivé passait pour réussi), sinon 6 % du solde de départ */
+const targetOf = (start, mll) => start + (TARGET[start] || (Number.isFinite(mll) && mll < start ? Math.round((start - mll) * 1.5) : Math.round(start * 0.06)));
+const startGuess = (c) => { const v = c["Solde de départ"]; if (v !== "" && v != null && Number.isFinite(Number(v))) return Number(v); // 0 $ compris (v1.178.0)
+  const m = /(\d+)K/i.exec(String(c.Nom || c["Nom TopstepX"] || "")); return m ? Number(m[1]) * 1000 : 50000; };
+/** v1.178.0 : statut d'un compte archivé (disparu de TopstepX) : cramé s'il a fini sur sa MLL (à 2 % de l'écart près, 5 $ au moins : la liquidation
+ *  peut sortir un peu au-dessus), réussi si c'est un challenge dont le plus haut solde a atteint l'objectif, sinon archivé. Pur, testé. */
+function archStatut(c, bal, peak, start) {
+  if (c.Statut === "Cramé") return "Cramé";
+  const mll = Number(c["Plancher MLL"]), st = Number(start), fin = (v) => typeof v === "number" && Number.isFinite(v);
+  if (fin(mll) && fin(bal) && fin(st) && mll < st && bal <= mll + Math.max(5, (st - mll) * 0.02)) return "Cramé";
+  return c.Type !== "Funded" && c.Type !== "Paper" && fin(peak) && fin(st) && peak >= targetOf(st, fin(mll) ? mll : NaN) ? "Passé" : "Archivé";
+}
 
 /** Full sync with a TopstepX token. fetchFn = (url, opts) => Promise<Response>.
  *  known = accounts already in the local database (+ ids added by hand): an account that TopstepX no longer lists
@@ -126,7 +137,7 @@ async function sync(token, fetchFn, known = []) {
     const acc = buildAccount(a, rows, syncedAt);
     if (c.Nom) acc.Nom = c.Nom; if (c.Type) acc.Type = c.Type;
     acc.Archivé = true;
-    acc.Statut = c.Statut === "Cramé" ? "Cramé" : acc.Type !== "Funded" && acc.Type !== "Paper" && peak >= targetOf(st) ? "Passé" : "Archivé";
+    acc.Statut = archStatut({ Type: acc.Type, Statut: c.Statut, "Plancher MLL": c["Plancher MLL"] }, bal, peak, st);
     acc["Archivé le"] = c["Archivé le"] || syncedAt;
     comptes.push(acc); trades.push(...rows);
   }
@@ -147,6 +158,9 @@ function mergeDb(old, fresh) {
   const keepExc = (t) => { const o = oldBy.get(tk(t)); if (!o || t.Excursion || !(o.Excursion || o.ExcTry)) return t;
     const y = { ...t }; EXF.forEach((k) => { if (o[k] !== undefined) y[k] = o[k]; }); return y; };
   const trades = [...(fresh.trades || []).map(keepExc), ...(old.trades || []).filter((t) => !have.has(tk(t)))];
+  // v1.178.0 : compte archivé fini sur sa MLL = cramé (avant : « challenge réussi » pour les challenges à 0 $ de départ, ou « archivé ») ; corrigé dès la lecture de la base
+  comptes.forEach((c, i) => { if (!c.Archivé || c.Statut === "Cramé") return; const n = (v) => (v === "" || v == null ? NaN : Number(v));
+    if (archStatut(c, n(c["Solde TopstepX"]), n(c["Plus haut solde"]), n(c["Solde de départ"])) === "Cramé") comptes[i] = { ...c, Statut: "Cramé" }; });
   return { ...old, ...fresh, comptes, trades };
 }
 
@@ -234,4 +248,4 @@ async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, 
   }
   return n;
 }
-module.exports = { bars, excursions, contractId, fits, rollWeek, EXC_V, EXC_M, sync, toRow, buildAccount, acctStatut, targetOf, mergeDb };
+module.exports = { bars, excursions, contractId, fits, rollWeek, EXC_V, EXC_M, sync, toRow, buildAccount, acctStatut, targetOf, archStatut, startGuess, mergeDb };
