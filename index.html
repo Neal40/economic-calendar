@@ -925,7 +925,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 /* v1.175.0 : boutons d'un volet (survol), volet réduit (bandeau avec sa légende) et maximisé */
 .gr-pbtns{position:absolute;top:4px;right:66px;z-index:6;display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s}.gr-pane:hover>.gr-pbtns,.gr-pane.gr-col>.gr-pbtns,.gr-pane.gr-pbig>.gr-pbtns{opacity:1;pointer-events:auto}
 .gr-pbtns button{width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:var(--grbg);color:var(--gt);cursor:pointer}.gr-pbtns button:hover{background:var(--gh)}.gr-pbtns svg{width:20px;height:20px}
-.gr-pane.gr-col{flex:0 0 26px!important;min-height:26px!important}.gr-pane.gr-col>.gr-pc{visibility:hidden}.gr-pane.gr-col>.gr-pleg{max-height:22px!important;top:3px}.gr-pane.gr-col>.gr-pbtns{top:1px}.gr-split.off{pointer-events:none}.gr-cell.gr-mcol>.gr-qt,.gr-cell.gr-mcol>.gr-pov{display:none!important}
+.gr-pane.gr-col{flex:0 0 26px!important;min-height:26px!important}.gr-pane.gr-col>.gr-pc{visibility:hidden}.gr-pane.gr-col>.gr-pleg{max-height:22px!important;top:3px}.gr-pane.gr-col>.gr-pbtns{top:1px}.gr-split.off{pointer-events:none}.gr-dtbe{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-size:12.5px;color:var(--gm)}.gr-cell.gr-mcol>.gr-qt,.gr-cell.gr-mcol>.gr-pov{display:none!important}
 .gr-split{height:5px;margin:-2px 0;position:relative;z-index:4;cursor:row-resize;flex:none}.gr-split::after{content:"";position:absolute;left:0;right:0;top:2px;height:1px;background:var(--gl)}.gr-split:hover::after{background:var(--ga);height:2px}
 .gr-pc[data-cur=move] canvas,.gr-pc[data-cur=move] td{cursor:move!important}.gr-pc[data-cur=handle] canvas{cursor:grab!important}.gr-pc[data-cur=pointer] canvas{cursor:pointer!important}
 .gr-pc[data-cur=draw] canvas{cursor:crosshair!important}.gr-pc[data-cur=arrow] canvas{cursor:default!important}.gr-pc[data-cur=erase] canvas{cursor:cell!important}
@@ -17508,7 +17508,30 @@ class Cell {
   visibleD(d) { if (d.hide || DS.hideAll) return false; if (!this.syncOk(d)) return false; const dv = this.dIv(); if (d.vis && !visOk(d.vis, dv)) return false;
     if (d.visR) { const s = ivSec(dv), op = d.visR.op, iv = d.visR.iv; if ((op === "ge" && s < iv) || (op === "le" && s > iv) || (op === "eq" && s !== iv)) return false; } return true; }
   syncOk(d) { const m = syncOf(d); if (m === "global") return true; if (m === "layouts") return (d.lays || []).includes(curLay()) || (d.lay || null) === curLay(); if ((d.lay || null) !== curLay()) return false; return m !== "none" || (d.cell || 0) === this.idx; }
-  pts(d, G) { if (d.anch && d.anch.length === d.p.length) { const w = this.main.host.clientWidth, h = this.main.host.clientHeight; return d.anch.map((a) => [a[0] * w, a[1] * h]); } return d.p.map((q) => [G.x(q.t), G.y(q.p)]); } // v1.94 : dessin ancré = fixe à l'écran
+  pts(d, G) { if (d.anch && d.anch.length === d.p.length) { const w = this.main.host.clientWidth, h = this.main.host.clientHeight; return d.anch.map((a) => [a[0] * w, a[1] * h]); } // v1.94 : dessin ancré = fixe à l'écran
+    const def = T[d.tool], free = d.tool === "vline" || (def && def.np === -1); return d.p.map((q) => [free ? G.x(q.t) : G.lx(this.qLi(q, G)), G.y(q.p)]); } // v1.177.0 : points posés sur l'OHLC d'une bougie (qLi)
+  /** v1.177.0 : position (indice logique) d'un point de dessin sur l'unité de temps de ce graphique. Un point posé sur l'ouverture, le plus haut, le plus bas
+   *  ou la clôture d'une bougie (aimant) est montré sur la bougie qui porte ce prix : sur une unité plus grande, la bougie qui contient son heure (pas entre deux
+   *  bougies) ; sur une unité plus petite, la bougie où ce plus haut / plus bas / cette clôture a été fait (le haut de la mèche reste le haut de la mèche en 1m,
+   *  15m et 1h). Rien n'est enregistré : déduit de l'heure et du prix du point (anciens dessins compris). Sinon : position à l'heure exacte, comme avant. */
+  qLi(q, G) { const B = this.DB, n = B.length, li = G.li(q.t); if (!n || !fin(q.p) || !fin(q.t) || !(li >= 0 && li <= n - 1)) return li;
+    const L = B[n - 1], sig = n + ":" + B[0][0] + ":" + L[0] + ":" + L[2] + ":" + L[3] + ":" + L[4] + ":" + this.st.iv;
+    if (this._qlSig !== sig) { this._qlSig = sig; this._ql = new Map(); }
+    const k = q.t + ":" + q.p; let r = this._ql.get(k); if (r === undefined) { r = this.anchorLi(q.t, q.p); if (this._ql.size > 5000) this._ql.clear(); this._ql.set(k, r); }
+    return r == null ? li : r; }
+  anchorLi(t, p) { const B = this.DB, n = B.length, iv = this.st.iv; if (!n || !ivIntra(iv) || ivTick(iv) || t < B[0][0]) return null; const cur = ivSec(iv);
+    const eq = (a) => Math.abs(a - p) < 1e-7, ohlc = (b) => eq(b[1]) || eq(b[2]) || eq(b[3]) || eq(b[4]);
+    let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m][0] <= t) lo = m; else hi = m - 1; }
+    const b = B[lo];
+    if (b[0] !== t) { if (lo === n - 1 && t - b[0] >= cur) return null; return ohlc(b) ? lo : null; } // heure dans la bougie (point d'une unité plus petite) : sur cette bougie si c'est un de ses prix
+    if (ohlc(b)) return null; // posé sur cette bougie : position normale
+    /* heure = début de bougie ici, mais pas son prix : point d'une unité plus grande -> bougie de cette unité qui a fait ce prix (la plus petite unité qui colle) */
+    const ivs = ["2", "3", "5", "10", "15", "30", "60", "120", "240"].filter((v) => { const sc = ivSec(v); return sc > cur && sc % cur === 0 && keyFn(v).key(t) === t; });
+    const rng = ivs.map((v) => ({ end: t + ivSec(v) })); if (cur < 86400 && nyTime(sessDate(t), 9, 30) === t) { const sd = sessDate(t); let a = lo; while (a > 0 && sessDate(B[a - 1][0]) === sd) a--; let z = lo; while (z < n - 1 && sessDate(B[z + 1][0]) === sd) z++; rng.push({ a, z }); } // bougie jour : toute la séance
+    const pick = (a, z) => { let mh = -Infinity, ml = Infinity, ih = -1, il = -1; for (let i = a; i <= z; i++) { const x = B[i]; if (x[2] > mh) mh = x[2]; if (x[3] < ml) ml = x[3]; if (ih < 0 && eq(x[2])) ih = i; if (il < 0 && eq(x[3])) il = i; }
+      if (eq(mh) && ih >= 0) return ih; if (eq(ml) && il >= 0) return il; if (eq(B[z][4])) return z; return null; };
+    for (const R of rng) { let a = lo, z; if (R.a != null) { a = R.a; z = R.z; } else { z = lo; while (z < n - 1 && B[z + 1][0] < R.end) z++; } const r = pick(a, z); if (r != null) return r; }
+    return null; }
   redraw() { if (this.lay) this.lay.update(); if (this.ilay) this.ilay.update(); }
   paint(layer, c, size) {
     if (!this.DB.length) return;
@@ -17605,7 +17628,8 @@ class Cell {
     return out;
   }
   taxisViews() { const out = [], d = selD(); if (!d || undOf(this.st.sym) !== undOf(d.sym || this.st.sym) || !drawsOf(this.st.sym).includes(d)) { for (const x of drawsOf(this.st.sym)) if (toolDef(x.tool) && toolDef(x.tool).taxis && this.visibleD(x)) out.push(this.tlbl(x.p[0].t, x.s.c)); return out; }
-    d.p.forEach((q) => out.push(this.tlbl(q.t, "#2962ff"))); return out; }
+    const G = this.geo(), def = T[d.tool], free = d.tool === "vline" || (def && def.np === -1);
+    d.p.forEach((q) => { const li = free ? null : this.qLi(q, G), b = li != null && Number.isInteger(li) && Math.abs(li - G.li(q.t)) > 1e-9 ? this.DB[li] : null; out.push(this.tlbl(b ? b[0] : q.t, "#2962ff")); }); return out; } // v1.177.0 : heure de la bougie où le point est montré (qLi)
   tlbl(t, bg) { const G = this.geo(), intra = ivIntra(this.st.iv), ct = intra ? t + tzOff(dispTZ(), t) : (() => { const ds = sessDate(t); return Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 1000; })();
     return { coordinate: () => G.x(t), text: () => fmtTimeLbl(ct, intra, ivSec(this.st.iv) < 60), textColor: () => "#fff", backColor: () => bg, visible: () => true, tickVisible: () => true }; }
   /** v1.120.3 : échelle enregistrée appliquée à la création de la fenêtre (avant, le bouton « auto » pouvait rester éteint sur une fenêtre affichée en auto).
@@ -17676,8 +17700,15 @@ const SYNCS = [["none", "Pas de synchronisation", "Seulement sur ce graphique de
 /** v1.100 : position longue / courte sélectionnée avec le panneau Trading ouvert = le ticket prend son entrée, son TP et son SL (aperçu aligné) */
 function posToTicket(d, quiet) { if (!d || (d.tool !== "long" && d.tool !== "short") || d.p.length < 3 || typeof TPF === "undefined") return; const buy = d.tool === "long", s = paSym(), px = s ? paPx(s) : null, e = d.p[0].p;
   TPF.side = buy ? "buy" : "sell"; TPF.type = px ? (buy ? (e < px.ask ? "limit" : "stop") : (e > px.bid ? "limit" : "stop")) : "limit"; TPF.pxMode = "price"; TPF.px = e;
-  if (!TPF.ex || !TPF.ex.length) TPF.ex = [{ qty: 1 }]; const x = TPF.ex[0]; x.tpOn = true; x.tpM = "price"; x.tp = d.p[1].p; x.slOn = true; x.slM = "price"; x.sl = d.p[2].p; TPF.ex.length = 1;
-  PA.posLink = d.id; tpSave(); paRefresh(); if (STATE.panel === "trade") renderTrade(); if (!quiet) toast("Ticket aligné sur la position : entrée, TP et SL"); }
+  /* v1.177.0 : quantité de l'outil (risque réglé, taille du lot) et sorties partielles = niveaux du ticket (« Ajouter un niveau »), avec les contrats à sortir à chaque palier
+     et le stop au prix d'entrée après le 1er palier si l'outil l'a ; mêmes calculs que l'ordre passé depuis le dessin (paFromDraw) */
+  const st = d.s || {}, sp = s ? paSpec(s) : null, tp = d.p[1].p, sl = d.p[2].p, mic = !!(s && specMicro(SYM(s))), QS = mic ? 1 : QSTEP, risk = Math.abs(e - sl), lv = [];
+  if (sp && risk > 0) { const q0 = posQty(st, risk, sp.pv, mic), lot = +st.lot || 1, qty = Math.max(QS, qF(q0 * lot, QS)), plan = posPlan(st, q0, e, tp, sl, buy ? 1 : -1, mic); let left = qty;
+    for (const l of plan) { const q = Math.min(left, qF(l.q * lot, QS)), pp = paRound(l.p, sp.tick); if (q < QS - 1e-9 || (buy ? pp <= e : pp >= e)) continue; lv.push({ q, p: pp }); left = Math.round((left - q) * 10) / 10; }
+    if (left > 1e-9 || !lv.length) lv.push({ q: Math.max(left, QS), p: tp }); TPF.qMode = "qty"; TPF.qty = qty; }
+  else lv.push({ q: 1, p: tp });
+  TPF.ex = lv.map((l) => ({ tpOn: true, tpM: "price", tp: l.p, slOn: true, slM: "price", sl, qty: l.q })); TPF.be = lv.length > 1 && !!st.ptBe;
+  PA.posLink = d.id; tpSave(); paRefresh(); if (STATE.panel === "trade") renderTrade(); if (!quiet) toast(`Ticket aligné sur la position : ${qtyTxt(TPF.qty)} contrat(s), entrée, ${lv.length > 1 ? lv.length + " niveaux de TP" : "TP"} et SL`); }
 function selectD(d, cell) { if (!d || !TSEL.has(d.id)) TSEL.clear(); if (d && (d.tool === "long" || d.tool === "short") && STATE.panel === "trade") posToTicket(d); else if (!d || d.id !== PA.posLink) PA.posLink = null; DS.sel = d ? d.id : null; CELLS.forEach((c) => c.redraw()); if (d) showFloat(d, cell); else hideFloat(); refreshTree(); }
 function setTool(t, keep) { if (t === "img") { imgPick(activeCell()); return; } if (DS.creating) cancelCreate(); DS.tool = t; if (["cross", "dot", "arrow", "eraser"].includes(t)) { DS.cursor = t; DS.tool = t === "eraser" ? "eraser" : "cross"; CELLS.forEach((c) => c.allCharts().forEach((ch) => ch.applyOptions({ crosshair: { mode: t === "cross" ? (PR.crossMag ? 1 : 0) : 2 } }))); }
   /* v1.175.0 : l'icône d'un groupe de la barre de gauche = dernier outil choisi dans le menu du groupe (plus avec la barre de favoris, un raccourci ou la recherche) */
@@ -17781,8 +17812,8 @@ Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0
   else { const dl = Math.round(G.lOfX(x) - g.l0), pNow = G.p(y), tick = this.spec.tick || 0.01, dp = fin(pNow) && fin(g.p0) ? pNow - g.p0 : 0;
     /* v1.176.0 : comme TradingView (testé) : un dessin déplacé en entier suit la souris, sans aimant (le niveau bouge avec la main), écart arrondi au tick */
     const dpr = Math.round(dp / tick) * tick;
-    if (g.grp) { g.grp.forEach(({ d: q, o: oo }) => { q.p = oo.map((r) => ({ t: q.tool === "hline" ? r.t : G.tOfL(G.li(r.t) + dl), p: q.tool === "vline" ? r.p : +(r.p + dpr).toFixed(8) })); }); CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); }); return; }
-    d.p = o.map((q) => ({ t: d.tool === "hline" ? q.t : G.tOfL(G.li(q.t) + dl), p: d.tool === "vline" ? q.p : +(q.p + dpr).toFixed(8) })); }
+    if (g.grp) { g.grp.forEach(({ d: q, o: oo }) => { q.p = oo.map((r) => ({ t: q.tool === "hline" ? r.t : G.tOfL(this.qLi(r, G) + dl), p: q.tool === "vline" ? r.p : +(r.p + dpr).toFixed(8) })); }); CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); }); return; }
+    d.p = o.map((q) => ({ t: d.tool === "hline" ? q.t : G.tOfL(this.qLi(q, G) + dl), p: d.tool === "vline" ? q.p : +(q.p + dpr).toFixed(8) })); }
   CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); });
 };
 Cell.prototype.up = function (e) {
@@ -19937,7 +19968,7 @@ let arrowT = 0;
 function arrowMove(e) { const d = selD(), c = activeCell(); if (!d || !c || d.lock || DS.lockAll || !c.DB.length) return false; e.preventDefault(); e.stopPropagation();
   const now = Date.now(); if (now - arrowT > 800) snap(); arrowT = now; const G = c.geo(), m = e.shiftKey ? 10 : 1, tick = c.spec.tick || 0.01;
   const dl = e.key === "ArrowLeft" ? -m : e.key === "ArrowRight" ? m : 0, dp = e.key === "ArrowUp" ? m * tick : e.key === "ArrowDown" ? -m * tick : 0;
-  d.p.forEach((q) => { if (dl && d.tool !== "hline") q.t = G.tOfL(G.li(q.t) + dl); if (dp && d.tool !== "vline") q.p = +(q.p + dp).toFixed(8); }); drawChanged(d); return true; }
+  d.p.forEach((q) => { if (dl && d.tool !== "hline") q.t = G.tOfL(c.qLi(q, G) + dl); if (dp && d.tool !== "vline") q.p = +(q.p + dp).toFixed(8); }); drawChanged(d); return true; } // v1.177.0 : depuis la position montrée (qLi)
 // v1.94.4 : un clic sur un graphique lui rend le clavier (sinon l'éditeur Pine ou un champ gardait le focus et Alt+R & co. ne marchaient plus)
 document.addEventListener("pointerdown", (e) => { if (!viewOn() || !e.target.closest || !e.target.closest(".gr-cell")) return; const a = document.activeElement; if (a && a !== document.body && a.closest && a.closest("input, textarea, select, [contenteditable=true], .cm-editor, .monaco-editor") && !e.target.closest("input, textarea, select, [contenteditable=true]")) a.blur(); }, true);
 document.addEventListener("keydown", (e) => {
@@ -20377,7 +20408,7 @@ function tkLevels(qty, st) { const L = TPF.ex.map((x) => qN(x.qty, st)); const r
 function tkOrder(s, px) {
   const sp = paSpec(s), e = tkEntry(s, px), qty = tkQty(s, e), L = tkLevels(qty, qStep(s));
   const exits = TPF.ex.map((x, i) => ({ qty: L[i], tp: tkExit(x, "tp", e, sp.tick), sl: tkExit(x, "sl", e, sp.tick) })).filter((x) => x.qty > 0 && (fin(x.tp) || fin(x.sl)));
-  const o = { sym: s, side: TPF.side, type: TPF.type, qty, exits, tif: TPF.type === "market" ? null : TPF.tif, exp: TPF.type === "market" ? null : paExp(TPF.tif, PNOW()) };
+  const o = { sym: s, side: TPF.side, type: TPF.type, qty, exits, be: !!TPF.be && exits.length > 1, tif: TPF.type === "market" ? null : TPF.tif, exp: TPF.type === "market" ? null : paExp(TPF.tif, PNOW()) }; // v1.177.0 : be
   if (TPF.type === "limit") o.price = e; if (TPF.type === "stop") o.stop = e; return { o, e };
 }
 /* v1.124.0 : verrou de session (Checklist › Avant la session) : bloque les NOUVEAUX ordres du compte démo jusqu'à l'heure choisie (heure de NY).
@@ -20500,7 +20531,7 @@ function renderTrade() {
     <div class="gr-dtf${!qty ? " bad" : ""}"><input class="gr-in" id="dtQ" type="number" min="${TPF.qMode === "risk" ? 1 : QS}" step="${TPF.qMode === "risk" ? 10 : QS}"${TPF.qMode !== "risk" && QS === 1 ? ' data-int="1"' : ""} value="${TPF.qMode === "risk" ? TPF.risk : QS === 1 ? qN(TPF.qty, QS) : TPF.qty}"><em>${TPF.qMode === "risk" ? `${qty} contrat(s)` : "contrat(s)"}</em></div>
     <div class="gr-dtinfo"><div><span>Valeur du contrat</span><b>${fin(e) ? money(e * sp.pv * qty) : "—"}</b></div><div><span>Solde disponible</span><b class="gr-pv">${money(A.bal + uAll)}</b></div><div><span>Valeur du tick</span><b>${money(sp.tick * sp.pv * qty)}</b></div></div>
     <button class="gr-dtsec" data-sec="exOpen"><b>Sorties</b><span>${TPF.exOpen ? "▴" : "▾"}</span></button>
-    ${TPF.exOpen ? lvl + `<button class="gr-dtadd" id="dtAdd">+ Ajouter un niveau</button>` : ""}
+    ${TPF.exOpen ? lvl + (TPF.ex.length > 1 ? `<label class="gr-chk gr-dtbe"><input type="checkbox" id="dtBe"${TPF.be ? " checked" : ""}><span>Stop au prix d'entrée après le 1er niveau</span></label>` : "") + `<button class="gr-dtadd" id="dtAdd">+ Ajouter un niveau</button>` : ""}
     <button class="gr-dtsec" data-sec="xOpen"><b>Réglages avancés</b><span>${TPF.xOpen ? "▴" : "▾"}</span></button>
     ${TPF.xOpen ? (() => { const b = brkGet(s), k = brkKey(s); return `<div class="gr-dtlab">TP / SL automatiques · ${E(k)}${UND[k] ? "" : Object.keys(UND).filter((m) => UND[m] === k).map((m) => " et " + m).join("")}</div>
       <label class="gr-chk"><input type="checkbox" id="dtBrk"${b.on ? " checked" : ""}> À chaque entrée sans TP / SL (barre Acheter / Vendre, raccourcis, clic droit)</label>
@@ -20539,7 +20570,7 @@ function renderTrade() {
   P.querySelectorAll("[data-lq]").forEach((b) => (b.onchange = () => { TPF.ex[+b.dataset.lq].qty = qN(b.value, QS); tpSave(); renderTrade(); }));
   P.querySelectorAll("[data-ldel]").forEach((b) => (b.onclick = () => { TPF.ex.splice(+b.dataset.ldel, 1); tpSave(); renderTrade(); }));
   const add = q("#dtAdd"); if (add) add.onclick = () => { const l = TPF.ex[TPF.ex.length - 1]; TPF.ex.push({ tpOn: true, tpM: "ticks", tp: (l.tpM === "ticks" ? +l.tp : 240) * 2 || 480, slOn: l.slOn, slM: l.slM, sl: l.sl, qty: 1 }); if (TPF.qMode !== "risk" && TPF.qty < TPF.ex.length) TPF.qty = TPF.ex.length; tpSave(); renderTrade(); };
-  const tif = q("#dtTif"); if (tif) tif.onchange = () => set("tif", tif.value);
+  const tif = q("#dtTif"); if (tif) tif.onchange = () => set("tif", tif.value); { const be = q("#dtBe"); if (be) be.onchange = () => set("be", be.checked); } // v1.177.0
   q("#dtGo").onclick = tkSend; { const sw = P.querySelector("[data-ppsw]"); if (sw) sw.onclick = () => { const R = paReg(); menuAt(sw, ["h:Comptes de paper trading", ...R.list.map((x) => ({ t: x.name, on: x.id === R.cur ? true : undefined, f: () => paSwitch(x.id) })), "-", { t: "Créer un compte…", f: paNewDlg }]); }; }
   const bk = () => brkSet(s, { on: !!(q("#dtBrk") || {}).checked, tp: Math.max(0, Math.round(+(q("#dtBrkTp") || {}).value || 0)), sl: Math.max(0, Math.round(+(q("#dtBrkSl") || {}).value || 0)) }); // v1.159.0
   ["#dtBrk", "#dtBrkTp", "#dtBrkSl"].forEach((k) => { const el = q(k); if (el) el.onchange = bk; });
@@ -21049,7 +21080,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) => selectD(d, c), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

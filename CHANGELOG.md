@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.177.0] - 2026-12-16
+
+### Corrigé
+- Graphique, **dessins posés à l'aimant : la bonne bougie dans chaque unité de temps**. Un point posé sur le haut d'une mèche en 15 min se met, en 1 min, sur la bougie de 1 min qui a fait ce haut (avant : sur la 1re minute du quart d'heure, donc décalé). En 1 h, il se met sur la bougie de 1 h dont c'est le haut, le bas, l'ouverture ou la clôture. Vaut aussi pour les anciens dessins.
+
+### Ajouté
+- Graphique, **position longue / courte vers le ticket** (panneau Trading ouvert, clic sur la position) : le ticket prend la quantité de l'outil (ex. 0,4 contrat) et chaque sortie partielle devient un niveau du ticket avec ses contrats (ex. 0,3 au 2R, 0,1 à l'objectif).
+- Ticket du compte démo : case **Stop au prix d'entrée après le 1er niveau** dès qu'il y a 2 niveaux, cochée d'office si la position longue / courte a cette option.
+
 ## [1.176.1] - 2026-12-16
 
 ### Corrigé
