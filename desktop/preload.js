@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld("desktop", {
   storeSet: (d) => ipcRenderer.invoke("store:set", d),
   grBars: (sym, res, from, to, countback, cc) => ipcRenderer.invoke("gr:bars", sym, res, from, to, countback, cc),
   grTsxAct: () => ipcRenderer.invoke("gr:tsxact"),
+  grCache: (op) => ipcRenderer.invoke("gr:cache", op === "clear" ? "clear" : "stats"), // v1.171.0
   tvdSearch: (q) => ipcRenderer.invoke("tvd:search", q), // v1.109 : données TradingView (recherche, historique, direct)
   tvdCandles: (o) => ipcRenderer.invoke("tvd:candles", o),
   tvdLive: (o) => ipcRenderer.invoke("tvd:live", o),

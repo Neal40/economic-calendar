@@ -14936,6 +14936,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
 const ROOT = document.getElementById("grRoot");
 if (!ROOT || !window.LightweightCharts) return;
 const LW = window.LightweightCharts, D = window.desktop || null;
+const CSZ = { at: 0, txt: "" }; // v1.171.0 : taille du cache des bougies (panneau Détails)
 const HAS_TSX = !!(D && D.grBars), HAS_FF = !!(D && D.marcheBars), HAS_CSV = !!(D && D.dataReadTf), HAS_TV = !!(D && D.tvdCandles); // v1.109 : TradingView (desktop)
 /* session TopstepX reçue du navigateur (favori « Synchro App & TopstepX ») : même session que l'onglet TopstepX, rien n'est déconnecté -> recharger les graphiques en attente de connexion */
 if (D && D.onTsxPushed) D.onTsxPushed((r) => { if (!r || !r.ok) return; try { localStorage.setItem("econcal-tsx-mode", "chrome"); const sel = document.getElementById("tsxModeSel"); if (sel) sel.value = "chrome"; } catch (e) { /* */ }
@@ -19159,6 +19160,8 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
     if (!x) return row("Bougies", `un contrat à la fois ${why}`);
     if (x.ok) return row("Bougies", `<span title="${E(x.sym)}">${E(fi.code)} seulement ✓</span> ${why}`);
     return row("Bougies", `<span style="color:#e8a33d">⚠ produit en continu /${E(sp.s)}</span>`) + `<div class="gr-dnote warn">TopstepX a refusé ${E(fi.code)} (${E(x.why || "refusé")}) : pendant un rollover, des bougies de deux contrats peuvent se mêler. ${why}</div>`; };
+  // v1.171.0 : bougies terminées de TopstepX gardées sur ce PC (desktop/barcache.js) : taille (lue après l'affichage) et « Vider »
+  const cacheRow = () => (HAS_TSX && D.grCache ? row("Cache sur ce PC", `<span data-tsxcsz title="Bougies terminées de TopstepX gardées sur ce PC : seules la fin et les périodes jamais lues sont redemandées (150 Mo au plus)">${CSZ.txt || "…"}</span> · <a href="#" data-tsxcache="1">Vider</a>`) : "");
   // v1.155.0 : copie de secours des dessins sur le contrat au format TradingView (NQZ2026…)
   const when = (t) => new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), bkOne = (b) => `<a href="#" data-ctopen="${E(b.key)}" title="Ouvrir ${E(symCode(b.key))}">${E(symCode(b.key))}</a> · ${b.n} dessin${b.n > 1 ? "s" : ""} · ${E(when(b.at))}`;
   const bsp = ctBaseOf(s), bcode = bsp ? frontInfo(bsp).code.slice(bsp.s.length) : ""; // v1.156.1 : aussi sur NQ1! de TradingView (mêmes dessins que NQ)
@@ -19184,12 +19187,15 @@ function renderDet() { const P = $r("#grRPanel"), c = activeCell(); if (!c) retu
     ${n ? `<div class="gr-dsec">Séance</div>${row("Ouverture", fmtPx(B[n - 1][1], sp))}${row("Plus haut / bas", fmtPx(B[n - 1][2], sp) + " / " + fmtPx(B[n - 1][3], sp))}${row("Clôture précédente", fmtPx(prev, sp))}${B[n - 1][5] ? row("Volume", fmtVol(B[n - 1][5])) : ""}
     <div class="gr-dsec">Plage 52 semaines</div><div class="gr-rng"><span>${fmtPx(lo52, sp)}</span><div><i style="left:${clamp((last - lo52) / ((hi52 - lo52) || 1) * 100, 0, 100)}%"></i></div><span>${fmtPx(hi52, sp)}</span></div>
     <div class="gr-dsec">Performance</div><div class="gr-perf">${[["1S", perf(5)], ["1M", perf(21)], ["3M", perf(63)], ["6M", perf(126)], ["YTD", ytd], ["1A", perf(252)]].map(([k, v]) => `<div class="${v >= 0 ? "up" : "dn"}"><b>${fin(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + " %" : "—"}</b><span>${k}</span></div>`).join("")}</div>` : `<div class="gr-empty">${f.err ? E(f.err === "login" ? "Connexion TopstepX requise" : f.err) : "Chargement des bougies journalières…"}</div>`}
-    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + rollWhenRow() + tsxActRow() + srcRows() + rollRows() + bkRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00")
+    <div class="gr-dsec">Contrat</div>${sp.src === "tsx" ? row("Contrat en cours", E(fi.code)) + rollWhenRow() + tsxActRow() + srcRows() + cacheRow() + rollRows() + bkRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv)) + row("Horaires (NY)", "dim.–ven. 18:00 → 17:00, pause 17:00–18:00")
       : sp.ct ? row("Contrat", `${E(symCode(s))} · ${E(MOIS[sp.ct.m])} ${sp.ct.y} <small>(${E(sp.ct.tsx)} chez TopstepX)</small>`) + row("Bougies", c.feed && c.feed.ctSrc === "tsx" ? "TopstepX (ce contrat seulement)" : "TradingView") + ctRows() + row("Tick", `${sp.tick} = ${money(sp.tick * sp.pv)}`) + row("Valeur du point", money(sp.pv))
       : row("Source", sp.src === "ff" ? "Forex Factory (prix indicatifs, sans volume)" : sp.src === "tv" ? "TradingView" : "Fichier CSV importé") + bkRows()}
     ${sp.tv ? `<div class="gr-pfoot"><a href="#" data-tvopen="1">Voir ${E(sp.tv)} sur TradingView</a></div>` : ""}</div>`;
   const a = P.querySelector("[data-tvopen]"); if (a) a.onclick = (e) => { e.preventDefault(); setMode("tv"); };
   const rh = P.querySelector("[data-rollhelp]"); if (rh) rh.onclick = (e) => { e.preventDefault(); rollHelp(sp, fi); };
+  const csz = P.querySelector("[data-tsxcsz]"); if (csz && Date.now() - CSZ.at > 10e3) { CSZ.at = Date.now(); // taille relue 10 s au plus souvent (le panneau se redessine à chaque bougie)
+    D.grCache("stats").then((r) => { if (!r || !r.ok) return; CSZ.txt = r.bytes < 1048576 ? Math.round(r.bytes / 1024) + " Ko" : (r.bytes / 1048576).toFixed(1).replace(".", ",") + " Mo"; const x = P.querySelector("[data-tsxcsz]"); if (x) x.textContent = CSZ.txt; }).catch(() => {}); }
+  const ccl = P.querySelector("[data-tsxcache]"); if (ccl) ccl.onclick = async (e) => { e.preventDefault(); const r = await D.grCache("clear").catch(() => null); CSZ.at = 0; toast(r && r.ok ? "Cache vidé : les bougies seront relues chez TopstepX" : "Impossible de vider le cache des bougies", !(r && r.ok)); renderDet(); };
   const rsb = P.querySelector("[data-rollshift]"); if (rsb) rsb.onclick = (e) => { e.preventDefault(); rollDlg(c, false); };
   const cbk = P.querySelector("[data-ctbk]"); if (cbk) cbk.onclick = (e) => { e.preventDefault(); const x = bsp ? ctBackup(undOf(s), bcode) : null; if (x) toast(`${x.n} dessin${x.n > 1 ? "s" : ""} de ${undName(undOf(s))} copié${x.n > 1 ? "s" : ""} sur ${symCode(x.key)} (copie de secours)`); renderDet(); };
   P.querySelectorAll("[data-ctopen]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); applySym(a.dataset.ctopen); })); // v1.155.0

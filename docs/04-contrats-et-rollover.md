@@ -73,6 +73,10 @@ La bascule se fait **à l'ouverture de la séance** du jour de bascule, c'est-à
 - **À chaque bascule**, le prix saute de l'écart entre les deux contrats, comme sur TopstepX. Ce sont des prix **bruts, non ajustés**, comme `ES1!` sur TradingView (sans l'option B-ADJ).
 - **Rien d'autre** (v1.169.0) : un symbole TopstepX ne lit jamais tes fichiers de bougies (`data_csv`, synchro, Databento), ni une autre lecture de TopstepX. L'historique s'arrête donc là où celui de TopstepX s'arrête (octobre 2025 au 15 décembre 2026), comme sur leur graphique. Si TopstepX refuse la demande, l'app affiche l'erreur et réessaie, sans rien mettre à la place.
 - Les impressions hors séance de TopstepX (une bougie le samedi matin, volume 3 à 6) sont retirées : leur graphique ne les affiche pas.
+- **Cache sur ce PC** (v1.171.0, app Windows / Mac) : une bougie terminée ne change plus chez TopstepX, donc l'app la garde sur ton PC. À l'ouverture d'un graphique, seules la fin (les dernières minutes) et les périodes jamais lues sont redemandées. Ce sont toujours les bougies de TopstepX, rien d'autre.
+  - **Plus rapide :** un graphique 1 min avec « 1 an » d'historique faisait une trentaine de demandes à TopstepX (≈ 35 Mo) à chaque ouverture, soit 4 à 8 secondes. Maintenant, il n'en fait plus qu'une, celle de la fin.
+  - **Où :** dans le dossier de l'app (`%APPDATA%\Inner Circle Trader\tsx-cache`), 150 Mo au plus. Les morceaux les moins utilisés partent d'eux-mêmes, et ce dossier n'entre pas dans les sauvegardes du jour.
+  - **Panneau Détails › Cache sur ce PC :** taille du cache et **Vider**. Après un vidage, les bougies sont relues chez TopstepX.
 
 > Avant la v1.168.0, l'app demandait les contrats un par un et passait au contrat suivant d'après la liste de TopstepX : le jeudi 10 et le vendredi 11 décembre 2026, elle montrait `NQH27` (≈ 280 points plus haut, peu échangé) alors que le graphique de TopstepX montrait `NQZ26`.
 

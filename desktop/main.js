@@ -121,7 +121,9 @@ const tsxActStore = {
   set: (o) => { const f = tsxActFile(); fs.writeFileSync(f + ".tmp", JSON.stringify(o)); fs.renameSync(f + ".tmp", f); },
 };
 const tsxContractList = contracts.createListCache({ fetchFn: sfetch, store: tsxActStore }); // jamais plus de 4 s d'attente pour les bougies
-const tsxBars = contracts.createFetcher({ fetchFn: sfetch, list: tsxContractList, log: (m) => console.log("[contrats] " + m) });
+// v1.171.0 : bougies terminées de TopstepX gardées sur le PC (userData\tsx-cache, 150 Mo au plus) : seules la fin et les périodes jamais lues sont redemandées
+const barCache = require("./barcache").create({ dir: path.join(app.getPath("userData"), "tsx-cache"), log: (m) => console.log("[cache bougies] " + m) });
+const tsxBars = contracts.createFetcher({ fetchFn: sfetch, list: tsxContractList, log: (m) => console.log("[contrats] " + m), cache: barCache });
 
 async function doSync(interactive) {
   if (syncing) return syncing;
@@ -324,6 +326,8 @@ ipcMain.handle("gr:bars", async (e, sym, res, from, to, countback, cc) => {
   } catch (err) { return { ok: false, reason: err.code === "login" ? "login" : String(err.message || err) }; }
 });
 // v1.157.0 : contrat actif de chaque produit chez TopstepX (sa bascule réelle au rollover) pour le libellé et les dessins de la page Graphique
+// v1.171.0 : cache des bougies TopstepX (panneau Détails du graphique) : taille, vider
+ipcMain.handle("gr:cache", async (e, op) => { try { if (op === "clear") { await barCache.clear(); return { ok: true }; } return { ok: true, ...(await barCache.stats()) }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
 ipcMain.handle("gr:tsxact", async () => {
   try {
     const t = await getToken(false); if (!t) return { ok: false, reason: "login" };

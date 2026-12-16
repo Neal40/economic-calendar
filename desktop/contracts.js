@@ -265,7 +265,7 @@ function deMix(rows, o = {}) {
  *  graphique (SessionId=extended, Live=false, relevé dans leur page le 15/12/2026) : une seule série, leur bascule au rollover ; l'ancien /History sur /NQ
  *  mêle les deux contrats bougie par bougie. Refusée : erreur (v1.169.0 : jamais d'autre source à la place).
  *  bars.chartStatus(root) = { ok, why, at } de la dernière demande. */
-function createFetcher({ fetchFn, list = async () => null, now = () => Math.floor(Date.now() / 1000), log = () => {} }) {
+function createFetcher({ fetchFn, list = async () => null, now = () => Math.floor(Date.now() / 1000), log = () => {}, cache = null }) {
   const bad = new Map(), good = new Set(), why = new Map(), stat = new Map(); // contrat refusé (jusqu'à quand, ms) / déjà servi / raison du dernier refus / état par racine
   const note = (root, s, ok) => { let m = stat.get(root); if (!m) stat.set(root, (m = new Map())); m.set(s.contract, { sym: s.sym, ok, why: ok ? null : why.get(s.sym) || "refusé", at: Date.now() }); };
   async function hist(token, sym, res, a, b, cnt) {
@@ -287,7 +287,8 @@ function createFetcher({ fetchFn, list = async () => null, now = () => Math.floo
   async function chart(token, root, res, from, to, countback) {
     const R = String(root || "").toUpperCase(), n = Math.max(1, countback | 0);
     if (!RX_ROOT.test(R)) { const e = new Error("symbole inconnu"); e.code = "bad"; throw e; }
-    try { const B = await hist2(token, R, res, from, to, Math.min(25000, n)); cstat.set(R, { ok: true, why: null, at: Date.now() }); return B.slice(-n); }
+    try { const get = (a, b, cnt) => hist2(token, R, res, a, b, cnt == null ? Math.min(25000, n) : cnt); // v1.171.0 : bougies terminées gardées sur le PC (barcache.js)
+      const B = cache ? await cache.get(R, res, from, to, get) : await get(from, to, null); cstat.set(R, { ok: true, why: null, at: Date.now() }); return B.slice(-n); }
     catch (e) { cstat.set(R, { ok: false, why: e.message, at: Date.now() }); if (e.code !== "login") log(`/${R} : série du graphique (History v2) refusée (${e.message})`); throw e; }
   }
   async function bars(token, root, res, from, to, countback, force) {

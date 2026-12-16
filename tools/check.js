@@ -835,6 +835,15 @@ try {
   eqc("bascule vue lundi 18:00", RC.frontAt("NQ", nyc("2026-12-14 17:59"), OVS[3]).code + RC.frontAt("NQ", nyc("2026-12-14 18:00"), OVS[3]).code, "Z26H27");
 } catch (e) { errors.push("rollCal : " + e.message); }
 
+// v1.171.0 : tout module local chargé par main.js (et par ses modules) doit être dans build.files de desktop/package.json, sinon l'exe ne démarre pas
+try {
+  const DK = path.join(__dirname, "..", "desktop"), files = JSON.parse(fs.readFileSync(path.join(DK, "package.json"), "utf8")).build.files;
+  const inFiles = (rel) => files.some((g) => g === rel || (g.endsWith("/**/*") && rel.startsWith(g.slice(0, -4))));
+  const seen = new Set(), todo = ["main.js"];
+  while (todo.length) { const f = todo.pop(); if (seen.has(f)) continue; seen.add(f); let src = ""; try { src = fs.readFileSync(path.join(DK, f), "utf8"); } catch (e) { errors.push(`desktop : ${f} introuvable`); continue; }
+    for (const m of src.matchAll(/require\(\s*["']\.\/([^"']+)["']\s*\)/g)) { let rel = m[1]; if (!/\.(js|json)$/.test(rel)) rel += ".js"; if (!inFiles(rel)) errors.push(`desktop : « ${rel} » (chargé par ${f}) manque dans build.files de desktop/package.json : l'exe ne démarrerait pas`); else if (!rel.startsWith("vendor/") && !rel.startsWith("app/")) todo.push(rel); } }
+} catch (e) { errors.push("build.files : " + e.message); }
+
 for (const c of invoked) if (!handled.has(c)) errors.push(`IPC : preload appelle "${c}" sans ipcMain.handle dans main.js`);
 for (const c of handled) if (!invoked.has(c)) errors.push(`IPC : main.js gère "${c}" mais preload.js ne l'expose pas`);
 

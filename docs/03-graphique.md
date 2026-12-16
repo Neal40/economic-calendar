@@ -172,4 +172,6 @@ Le bouton **Partage d'écran** de la barre du bas (ou **Alt+Maj+H**) masque ton 
 
 ## Si ça rame
 
+Le chargement des bougies dépend surtout de TopstepX : 0,3 à 0,5 seconde par demande. Depuis la v1.171.0, l'app garde les bougies terminées sur ton PC et ne redemande que la fin (voir [Contrats et rollover](04-contrats-et-rollover.md#lhistorique)).
+
 **Paramètres › Profil › Application › Ça rame ?** mesure pendant 10 secondes ce qui ralentit l'app pendant que tu fais ce qui rame (images par seconde, blocages, processeur, mémoire, carte graphique, temps pris par chaque graphique et chaque indicateur). Le rapport est prêt à copier, par exemple dans une conversation avec Claude. Voir aussi [Questions fréquentes](11-questions-frequentes.md).
