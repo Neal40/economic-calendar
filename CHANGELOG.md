@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.172.0] - 2026-12-16
+
+### Ajouté
+- Alertes du graphique : **type de son et volume** pour chaque alerte (fenêtre Créer / Modifier l'alerte). Huit sons au choix : Bip-bip (celui d'avant), Ding, Carillon, Cloche, Réveil, Sirène, Caisse et Note douce. Volume de 0 à 100 %, et **▶** pour écouter.
+- Une nouvelle alerte reprend le dernier son et le dernier volume choisis. Les alertes déjà créées gardent le Bip-bip à 50 %, comme avant.
+- Quand le son de l'alerte est coché, la notification Windows est muette : un seul son, celui que tu as choisi.
+
 ## [1.171.1] - 2026-12-16
 
 ### Corrigé

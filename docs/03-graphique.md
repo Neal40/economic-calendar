@@ -143,6 +143,12 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 
 Sur un prix, un dessin ou un croisement (clic droit sur un dessin › Ajouter une alerte, ou Alt+A). Une alerte déclenchée sonne, s'affiche, s'inscrit dans le journal des alertes et part sur **ton téléphone** si tu l'as activé (case « Téléphone » de chaque alerte). Voir [Paramètres](09-parametres.md#alertes-sur-le-téléphone).
 
+**Son de l'alerte** (v1.172.0), dans la fenêtre de chaque alerte :
+- **Type de son :** Bip-bip (le son d'avant), Ding, Carillon, Cloche, Réveil, Sirène, Caisse ou Note douce. Le choisir le fait entendre, et **▶** le rejoue.
+- **Volume :** de 0 à 100 %. Les anciennes alertes gardent le Bip-bip à 50 %, comme avant.
+- **Nouvelles alertes :** elles reprennent le dernier son et le dernier volume choisis.
+- **Notification Windows :** elle est muette quand le son de l'alerte est coché, pour n'entendre qu'un seul son.
+
 ## Trading démo (paper trading)
 
 Aucun vrai ordre n'est passé depuis cette page.

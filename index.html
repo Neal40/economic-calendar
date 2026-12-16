@@ -19114,12 +19114,34 @@ function checkAlerts(sym, bar) { if (!bar || !ALERTS.length) return; const px = 
   if (ch) { saveAlerts(); if (STATE.panel === "al") renderAL(); CELLS.forEach((c) => c.redraw()); } }
 function fireAlert(a, px, lv) { a.last = Date.now(); a.n = (a.n || 0) + 1; if (a.once !== false) a.on = false; const sp = SYM(a.sym), msg = a.msg || `${symCode(a.sym)} : ${COND[a.cond]} ${fmtPx(lv, sp)}`;
   ALOG.unshift({ at: Date.now(), sym: a.sym, msg, px }); toast("⏰ " + msg + " (" + fmtPx(px, sp) + ")", false, PR.toastAuto === false);
-  if (a.notif !== false && "Notification" in window) { try { if (Notification.permission === "granted") new Notification("Alerte · " + symCode(a.sym), { body: msg + "\nPrix : " + fmtPx(px, sp) }); else if (Notification.permission !== "denied") Notification.requestPermission(); } catch (e) { /* */ } }
-  if (a.sound !== false) beep();
+  if (a.notif !== false && "Notification" in window) { try { if (Notification.permission === "granted") new Notification("Alerte · " + symCode(a.sym), { body: msg + "\nPrix : " + fmtPx(px, sp), silent: a.sound !== false }); /* v1.172.0 : un seul son, celui choisi */ else if (Notification.permission !== "denied") Notification.requestPermission(); } catch (e) { /* */ } }
+  if (a.sound !== false) alSound(a.snd || "bip", a.vol ?? 50);
   if (a.push !== false && window.ictPush) window.ictPush("chart", { title: "Alerte · " + symCode(a.sym), body: msg + "\nPrix : " + fmtPx(px, sp), prio: "high", tag: "chart_with_upwards_trend" }); } // v1.146.0 : sur le téléphone (Profil)
-function beep() { try { const A = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()); [0, 0.18, 0.36].forEach((d, i) => { const o = A.createOscillator(), g = A.createGain(); o.type = "sine"; o.frequency.value = i === 2 ? 1175 : 880; g.gain.setValueAtTime(0.0001, A.currentTime + d); g.gain.exponentialRampToValueAtTime(0.25, A.currentTime + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + d + 0.15); o.connect(g).connect(A.destination); o.start(A.currentTime + d); o.stop(A.currentTime + d + 0.16); }); } catch (e) { /* */ } }
+/* v1.172.0 : sons d'alerte (Web Audio, aucun fichier) : type et volume par alerte (a.snd, a.vol de 0 à 100 ; sans réglage = « bip » à 50 %, le son d'avant),
+   derniers choisis = réglage des nouvelles alertes (localStorage gr-alsnd) */
+const AL_SNDS = [["bip", "Bip-bip"], ["ding", "Ding"], ["carillon", "Carillon"], ["cloche", "Cloche"], ["reveil", "Réveil"], ["sirene", "Sirène"], ["caisse", "Caisse"], ["douce", "Note douce"]];
+const alSndDef = () => { const o = LS.get("gr-alsnd", {}) || {}; return { snd: AL_SNDS.some(([k]) => k === o.snd) ? o.snd : "bip", vol: fin(+o.vol) ? clamp(Math.round(+o.vol), 0, 100) : 50 }; };
+function alSound(kind, vol) {
+  const v = clamp(fin(+vol) ? +vol : 50, 0, 100) / 100; if (!v) return;
+  try { const A = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (A.state === "suspended" && A.resume) A.resume().catch(() => {});
+    const t0 = A.currentTime + 0.02, out = A.createGain(); out.gain.value = v; out.connect(A.destination);
+    const tone = (f, d, len, type, g0, f2) => { const o = A.createOscillator(), g = A.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t0 + d); if (f2) o.frequency.linearRampToValueAtTime(f2, t0 + d + len);
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(g0 || 0.5, t0 + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + len); o.connect(g).connect(out); o.start(t0 + d); o.stop(t0 + d + len + 0.05); };
+    const k = kind || "bip";
+    if (k === "ding") { tone(1318.5, 0, 1.4, "sine", 0.5); tone(2637, 0, 0.7, "sine", 0.18); tone(3951, 0, 0.35, "sine", 0.08); }
+    else if (k === "carillon") [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, i * 0.16, 0.9, "triangle", 0.42));
+    else if (k === "cloche") for (let r = 0; r < 3; r++) { const d = r * 0.42; tone(880, d, 0.9, "sine", 0.45); tone(880 * 2.76, d, 0.5, "sine", 0.16); tone(880 * 5.4, d, 0.25, "sine", 0.07); }
+    else if (k === "reveil") for (let i = 0; i < 12; i++) tone(i % 2 ? 1250 : 1000, i * 0.1, 0.085, "square", 0.16);
+    else if (k === "sirene") { tone(620, 0, 0.8, "sawtooth", 0.14, 1250); tone(1250, 0.8, 0.8, "sawtooth", 0.14, 620); }
+    else if (k === "caisse") { tone(1760, 0, 0.1, "triangle", 0.45); tone(2349, 0.1, 0.45, "triangle", 0.45); tone(4700, 0.1, 0.12, "sine", 0.1); }
+    else if (k === "douce") { tone(523.25, 0, 0.9, "sine", 0.4); tone(659.25, 0.28, 1.1, "sine", 0.35); }
+    else [0, 0.18, 0.36].forEach((d, i) => tone(i === 2 ? 1175 : 880, d, 0.15, "sine", 0.5)); // bip-bip : le son d'avant (à 50 %)
+  } catch (e) { /* audio indisponible */ }
+}
+function beep() { alSound("bip", 50); }
 function openAlert(o) {
-  const ed = o.edit ? ALERTS.find((a) => a.id === o.edit) : null, a = ed ? JSON.parse(JSON.stringify(ed)) : { id: uid(), sym: o.sym, cond: "cross", val: o.val, draw: o.draw || null, once: true, exp: 0, msg: "", sound: true, notif: true, on: true, at: Date.now() };
+  const ed = o.edit ? ALERTS.find((a) => a.id === o.edit) : null, a = ed ? JSON.parse(JSON.stringify(ed)) : { id: uid(), sym: o.sym, cond: "cross", val: o.val, draw: o.draw || null, once: true, exp: 0, msg: "", sound: true, ...alSndDef(), notif: true, on: true, at: Date.now() };
+  const snd0 = a.snd || "bip", vol0 = fin(+a.vol) ? +a.vol : 50;
   const sp = SYM(a.sym), dd = a.draw && findD(a.draw);
   const d = dlg(ed ? "Modifier l'alerte" : "Créer une alerte", `<div class="gr-fr"><span>Symbole</span><button class="gr-btn" id="grAlSym">${E(symCode(a.sym))}</button></div>
     <div class="gr-fr"><span>Condition</span><select class="gr-in" id="grAlC">${Object.entries(COND).map(([k, n]) => `<option value="${k}" ${a.cond === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
@@ -19128,10 +19150,15 @@ function openAlert(o) {
     <div class="gr-fr"><span>Expiration</span><select class="gr-in" id="grAlE"><option value="0">Jamais</option><option value="86400">1 jour</option><option value="604800">1 semaine</option><option value="2592000">1 mois</option></select></div>
     <div class="gr-fr"><span>Message</span><input class="gr-in" id="grAlM" value="${E(a.msg)}" placeholder="${E(symCode(a.sym) + " : " + COND[a.cond])}"></div>
     <div class="gr-fr"><label class="gr-chk"><input type="checkbox" id="grAlN" ${a.notif !== false ? "checked" : ""}><span>Notification Windows</span></label><label class="gr-chk"><input type="checkbox" id="grAlS" ${a.sound !== false ? "checked" : ""}><span>Son</span></label><label class="gr-chk" title="Paramètres › Profil › Alertes sur le téléphone (ntfy ou Discord)"><input type="checkbox" id="grAlP" ${a.push !== false ? "checked" : ""}><span>Téléphone</span></label></div>
+    <div class="gr-fr" id="grAlSRow"><span>Son de l'alerte</span><select class="gr-in" id="grAlSnd" style="flex:1;min-width:122px">${AL_SNDS.map(([k, n]) => `<option value="${k}" ${snd0 === k ? "selected" : ""}>${n}</option>`).join("")}</select><input type="range" min="0" max="100" step="5" id="grAlVol" value="${vol0}" class="tv-rng" style="width:80px" title="Volume"><span id="grAlVolT" style="min-width:38px;text-align:right">${vol0} %</span><button class="gr-btn" id="grAlPlay" title="Écouter">▶</button></div>
     <div class="gr-mut">${HAS_TSX || sp.src === "ff" ? "Les alertes sont vérifiées en direct tant que l'app est ouverte (même sur une autre page)." : "Sur le web, les alertes ne voient que les données chargées."}</div>`,
-  { w: 440, ok: ed ? "Enregistrer" : "Créer", onOk: (x) => { a.cond = x.querySelector("#grAlC").value; const v = x.querySelector("#grAlV"); if (v) { a.val = +v.value; if (!fin(a.val)) return false; } a.once = x.querySelector("#grAlO").value === "1"; const e = +x.querySelector("#grAlE").value; if (e) a.exp = NOW() + e; else if (!ed) a.exp = 0;
+  { w: 500, ok: ed ? "Enregistrer" : "Créer", onOk: (x) => { a.cond = x.querySelector("#grAlC").value; const v = x.querySelector("#grAlV"); if (v) { a.val = +v.value; if (!fin(a.val)) return false; } a.once = x.querySelector("#grAlO").value === "1"; const e = +x.querySelector("#grAlE").value; if (e) a.exp = NOW() + e; else if (!ed) a.exp = 0;
     a.msg = x.querySelector("#grAlM").value.trim(); a.notif = x.querySelector("#grAlN").checked; a.sound = x.querySelector("#grAlS").checked; a.push = x.querySelector("#grAlP").checked; a.on = true;
+    a.snd = x.querySelector("#grAlSnd").value; a.vol = clamp(Math.round(+x.querySelector("#grAlVol").value), 0, 100); LS.set("gr-alsnd", { snd: a.snd, vol: a.vol }); // v1.172.0
     if (ed) Object.assign(ed, a); else ALERTS.push(a); saveAlerts(); toast(ed ? "Alerte modifiée" : "Alerte créée"); if ("Notification" in window && Notification.permission === "default") try { Notification.requestPermission(); } catch (er) { /* */ } if (STATE.panel === "al") renderAL(); CELLS.forEach((c) => c.redraw()); } });
+  { const q = (id) => d.el.querySelector(id), sync = () => { const on = q("#grAlS").checked; q("#grAlSRow").style.opacity = on ? "" : ".45"; ["#grAlSnd", "#grAlVol", "#grAlPlay"].forEach((id) => (q(id).disabled = !on)); };
+    q("#grAlVol").oninput = () => { q("#grAlVolT").textContent = q("#grAlVol").value + " %"; }; q("#grAlPlay").onclick = () => alSound(q("#grAlSnd").value, +q("#grAlVol").value);
+    q("#grAlSnd").onchange = () => alSound(q("#grAlSnd").value, +q("#grAlVol").value); q("#grAlS").onchange = sync; sync(); } // v1.172.0 : écouter le son choisi
   d.el.querySelector("#grAlSym").onclick = () => openSymbolSearch((s) => { a.sym = s; a.draw = null; d.el.querySelector("#grAlSym").textContent = symCode(s); });
 }
 function renderAL() { const P = $r("#grRPanel"), tab = renderAL.tab || "a";
