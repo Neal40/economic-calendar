@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.5] - 2026-12-17
+
+### Ajouté
+- Graphique, barre d'un dessin sélectionné : bouton **taille du texte** (icône « Tт » + taille actuelle), juste après le T et avant Configurations, pour les dessins qui ont du texte (et les textes, notes, étiquettes, émojis). Tailles de 10 à 40 ; avec plusieurs dessins sélectionnés, ça change tous ceux qui ont du texte.
+
 ## [1.183.4] - 2026-12-17
 
 ### Modifié

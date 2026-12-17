@@ -1239,7 +1239,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-float .gr-fb{width:34px;height:34px;border-radius:6px;font-weight:400;color:var(--gt)}.gr-float .gr-fb svg{width:28px;height:28px}
 .gr-fcol{position:relative;width:34px;height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:var(--gt)}.gr-fcol:hover{background:var(--gh)}
 .gr-fcol svg{width:24px;height:24px;margin-top:-3px}.gr-fcol i{position:absolute;left:8px;right:8px;bottom:5px;height:3px;border-radius:2px}.gr-fcol input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.gr-fwb{height:34px;display:flex;align-items:center;gap:2px;padding:0 6px 0 2px;border-radius:6px;color:var(--gt);font-size:13px}.gr-fwb:hover{background:var(--gh)}.gr-fwb svg{width:22px;height:22px}
+.gr-fwb{height:34px;display:flex;align-items:center;gap:2px;padding:0 6px 0 2px;border-radius:6px;color:var(--gt);font-size:13px}.gr-fsz span{min-width:16px;text-align:left}.gr-menu.gr-fszm{min-width:84px}.gr-fwb:hover{background:var(--gh)}.gr-fwb svg{width:22px;height:22px}
 .gr-menu.gr-fmenu .gr-mic svg{width:28px;height:28px}
 .gr-menu.gr-dmenu{min-width:310px;font-size:14px;padding:6px 0}.gr-dmenu .gr-mi{padding:7px 14px;min-height:32px}.gr-dmenu .gr-mic{width:24px;min-width:24px;display:inline-flex;align-items:center;justify-content:center}.gr-dmenu .gr-mic svg{width:24px;height:24px}
 .gr-slogo{width:18px;height:18px;border-radius:50%;flex:none;vertical-align:middle;margin-right:6px}.gr-llg{margin-right:4px;align-self:center}.gr-ssr b .gr-slogo{margin-right:6px}
@@ -19215,6 +19215,7 @@ const FI = (() => { const v = (d) => `<svg viewBox="0 0 28 28" width="28" height
   pen: v('<path d="M7.5 19.5l.9-3.6L18 6.3l2.7 2.7-9.6 9.6z"/><path d="M16.2 8.1l2.7 2.7"/>'),
   fill: v('<path d="M12.6 5.6l7.6 7.6-6.3 6.3a1.5 1.5 0 0 1-2.1 0l-5.5-5.5a1.5 1.5 0 0 1 0-2.1z"/><path d="M6.4 13.2h13.6M10 3.5l2.6 2.1M21.8 16.6s1.7 2.2 1.7 3.3a1.7 1.7 0 0 1-3.4 0c0-1.1 1.7-3.3 1.7-3.3z"/>'),
   txt: v('<path d="M8 8.5V7h12v1.5M14 7v12.5M11.8 19.5h4.4"/>'),
+  tsz: v('<path d="M4.5 8.5V7h10v1.5M9.5 7v13M7.6 20h3.8"/><path d="M16 13.2v-1.2h7.5v1.2M19.75 12v8M18.4 20h2.7"/>'), // v1.183.5 : taille du texte
   set: v('<path d="M14 4.6l8.2 4.7v9.4L14 23.4l-8.2-4.7V9.3z"/><circle cx="14" cy="14" r="3"/>'),
   alert: v('<circle cx="14" cy="15" r="7.5"/><path d="M14 11v4l2.5 1.5M6.5 6.5l-2 2M21.5 6.5l2 2M19.5 19.5v5M17 22h5"/>'),
   layers: v('<path d="M14 5.5l9 4.5-9 4.5-9-4.5z"/><path d="M5 14l9 4.5 9-4.5M5 18l9 4.5 9-4.5"/>'),
@@ -19231,11 +19232,12 @@ function showFloat(d) {
   // v1.137.2 : plusieurs dessins sélectionnés (arborescence, Ctrl + clic, Ctrl+A) = la barre change tous ceux qui ont la propriété, plus seulement le premier cliqué
   const grp = () => { const L = selDraws(); return L.length > 1 && L.some((x) => x.id === d.id) ? [d].concat(L.filter((x) => x.id !== d.id)) : [d]; };
   const okF = (x) => !!x.s && ("f" in x.s || "tp" in x.s), okW = (x) => !!x.s && "w" in x.s && !TXT.includes(x.tool), okT = (x) => !!(x.s && ((T[x.tool] || {}).txt || x.tool === "text" || "tc" in x.s || x.txt));
-  const G = grp(), dF = G.find(okF), dW = G.find(okW), dT = G.find(okT), hasF = !!dF, hasW = !!dW, hasT = !!dT;
+  const okS = (x) => !!(x.s && (x.txt || (T[x.tool] || {}).txt || TXT.includes(x.tool))), fsOf = (x) => +x.s.fs || +(((T[x.tool] || {}).def || {}).fs) || 13; // v1.183.5 : dessins avec du texte → taille du texte
+  const G = grp(), dF = G.find(okF), dW = G.find(okW), dT = G.find(okT), dS = G.find(okS), hasF = !!dF, hasW = !!dW, hasT = !!dT;
   const col = (k, ic, v, t) => `<label class="gr-fcol" title="${t}">${ic}<i style="background:${E(v || "transparent")}"></i><input type="color" data-fk="${k}" data-v="${E(v || "")}" value="${hex6(v)}"></label>`;
   f.innerHTML = `<span class="gr-fgrip" title="Déplacer">${FI.grip}</span>
     <button class="gr-fb" data-fa="tpl" title="Modèles">${FI.tpl}</button>
-    ${col("c", FI.pen, s.c || "#2962ff", "Couleur de la ligne")}${hasF ? col("f", FI.fill, dF.s.f || dF.s.tp, "Couleur de fond") : ""}${hasT ? col("tc", FI.txt, dT.s.tc || dT.s.c, "Couleur du texte") : ""}
+    ${col("c", FI.pen, s.c || "#2962ff", "Couleur de la ligne")}${hasF ? col("f", FI.fill, dF.s.f || dF.s.tp, "Couleur de fond") : ""}${hasT ? col("tc", FI.txt, dT.s.tc || dT.s.c, "Couleur du texte") : ""}${dS ? `<button class="gr-fwb gr-fsz" data-fa="fs" title="Taille du texte">${FI.tsz}<span>${fsOf(dS)}</span></button>` : ""}
     ${hasW ? `<button class="gr-fwb" data-fa="w" title="Épaisseur de ligne">${FI.ln(Math.min(+dW.s.w || 1, 3))}<span>${+dW.s.w || 1}px</span></button><button class="gr-fwb" data-fa="d" title="Style de ligne">${FI.ln(1, DASH[(dW.s.lv ? dW.s.ld : dW.s.d) || 0])}</button>` : ""}
     <button class="gr-fb" data-fa="set" title="Configurations">${FI.set}</button><button class="gr-fb" data-fa="alert" title="Ajouter une alerte">${FI.alert}</button>
     <button class="gr-fb" data-fa="lock" title="${d.lock ? "Déverrouiller" : "Verrouiller"}">${d.lock ? ICO.lock : ICO.unlock}</button><button class="gr-fb" data-fa="del" title="Retirer (Suppr)">${ICO.trash}</button><button class="gr-fb" data-fa="more" title="Plus">${FI.more}</button>`;
@@ -19249,6 +19251,8 @@ function showFloat(d) {
     if (act === "set") openDrawSettings(d, c); if (act === "lock") { snap(); const v = !d.lock; grp().forEach((x) => (x.lock = v)); drawChanged(d); showFloat(d); } if (act === "del") deleteSel(); if (act === "alert") openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p });
     if (act === "w") menuAt(a, [1, 2, 3, 4].map((w) => ({ t: w + "px", ic: FI.ln(w), on: (+dW.s.w || 1) === w, f: () => { snap(); grp().filter(okW).forEach((x) => (x.s.w = w)); drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" });
     if (act === "d") menuAt(a, [["0", "Ligne"], ["2", "Tirets"], ["1", "Pointillés"]].map(([v, n]) => ({ t: n, ic: FI.ln(1.4, DASH[v]), on: String((dW.s.lv ? dW.s.ld : dW.s.d) || 0) === v, f: () => { snap(); grp().filter(okW).forEach((x) => (x.s[x.s.lv ? "ld" : "d"] = +v)); drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" }); // v1.106.1 : Fibonacci / niveaux = style des lignes de niveaux (s.ld)
+    if (act === "fs") { const cur = fsOf(dS), L = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40]; if (!L.includes(cur)) L.push(cur); L.sort((x, y) => x - y);
+      menuAt(a, L.map((v) => ({ t: String(v), on: cur === v, f: () => { snap(); grp().filter(okS).forEach((x) => (x.s.fs = v)); drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu gr-fszm" }); } // v1.183.5
     if (act === "more") { const r = a.getBoundingClientRect(); drawMenu(d, c, r.left, r.bottom + 4); } if (act === "tpl") menuAt(a, tplItems(d, () => showFloat(d), grp().filter((x) => x.tool === d.tool))); };
   f.querySelector(".gr-fgrip").onpointerdown = (e) => { e.preventDefault(); const r = f.getBoundingClientRect(), pr = ROOT.getBoundingClientRect(), x0 = e.clientX - r.left, y0 = e.clientY - r.top; f.style.transform = "none";
     const mv = (ev) => { f.style.left = clamp(ev.clientX - pr.left - x0, 0, pr.width - 120) + "px"; f.style.top = clamp(ev.clientY - pr.top - y0, 0, pr.height - 30) + "px"; }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); LS.set("gr-floatpos", [parseInt(f.style.left), parseInt(f.style.top)]); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); };
