@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.182.0] - 2026-12-17
+
+### Ajouté
+- Graphique, scripts Pine : un indicateur placé dans un volet peut maintenant dessiner **sur le graphique des prix** (`force_overlay`, comme sur TradingView). Utile pour les cycles de la Quarterly Theory dans le volet du bas et leurs True Opens sur les bougies.
+
+### Corrigé
+- Scripts Pine : `max_boxes_count` est bien pris en compte (les cases étaient limitées à 50).
+
 ## [1.181.1] - 2026-12-16
 
 ### Ajouté

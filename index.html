@@ -9298,7 +9298,7 @@ const PineRuntime = (() => {
     const LINE_N = ["x1", "y1", "x2", "y2", "xloc", "extend", "color", "style", "width", "force_overlay"], LINE_NP = ["first_point", "second_point", "xloc", "extend", "color", "style", "width", "force_overlay"];
     const lineNs = {
       new: (...a) => { let r; if (isPt(a[0]) || (a[a.length - 1] instanceof NamedArgs && isPt(a[a.length - 1].first_point))) { r = argsOf(a, LINE_NP); const xl = xlocOf(r.xloc); r = { ...r, x1: pX(r.first_point, xl), y1: r.first_point.price, x2: pX(r.second_point, xl), y2: r.second_point.price }; } else r = argsOf(a, LINE_N);
-        return addDraw("line", { x1: r.x1, y1: r.y1, x2: r.x2, y2: r.y2, xloc: xlocOf(r.xloc), extend: r.extend || "none", color: r.color === undefined ? "#2962ff" : r.color, style: r.style || "solid", width: r.width === undefined ? 1 : r.width }); },
+        return addDraw("line", { fo: r.force_overlay ? 1 : 0, x1: r.x1, y1: r.y1, x2: r.x2, y2: r.y2, xloc: xlocOf(r.xloc), extend: r.extend || "none", color: r.color === undefined ? "#2962ff" : r.color, style: r.style || "solid", width: r.width === undefined ? 1 : r.width }); },
       delete: delDraw, copy: (l) => (l && l.$k ? addDraw("line", { ...l, $del: false }) : NaN),
       get_x1: (l) => l?.x1 ?? NaN, get_x2: (l) => l?.x2 ?? NaN, get_y1: (l) => l?.y1 ?? NaN, get_y2: (l) => l?.y2 ?? NaN,
       get_price: (l, x) => (l && l.x2 !== l.x1 ? l.y1 + ((l.y2 - l.y1) * (x - l.x1)) / (l.x2 - l.x1) : l ? l.y1 : NaN),
@@ -9313,7 +9313,7 @@ const PineRuntime = (() => {
     const labelNs = {
       new: (...a) => { let r; if (isPt(a[0]) || (a[a.length - 1] instanceof NamedArgs && isPt(a[a.length - 1].point))) { r = argsOf(a, LABEL_NP); const xl = xlocOf(r.xloc); r = { ...r, x: pX(r.point, xl), y: r.point.price }; } else r = argsOf(a, LABEL_N);
         const yl = r.yloc || "price"; let y = r.y; if (yl === "abovebar") y = rt.s.high; else if (yl === "belowbar") y = rt.s.low;
-        return addDraw("label", { x: r.x, y, xloc: xlocOf(r.xloc), yloc: yl, text: isna(r.text) ? "" : String(tostr(r.text)), color: r.color === undefined ? "#2962ff" : r.color, style: r.style || "label_down", textcolor: r.textcolor === undefined ? "#ffffff" : r.textcolor, size: r.size || "normal", textalign: r.textalign || "center", tooltip: r.tooltip, font: r.text_font_family, text_formatting: r.text_formatting }); },
+        return addDraw("label", { fo: r.force_overlay ? 1 : 0, x: r.x, y, xloc: xlocOf(r.xloc), yloc: yl, text: isna(r.text) ? "" : String(tostr(r.text)), color: r.color === undefined ? "#2962ff" : r.color, style: r.style || "label_down", textcolor: r.textcolor === undefined ? "#ffffff" : r.textcolor, size: r.size || "normal", textalign: r.textalign || "center", tooltip: r.tooltip, font: r.text_font_family, text_formatting: r.text_formatting }); },
       delete: delDraw, copy: (l) => (l && l.$k ? addDraw("label", { ...l, $del: false }) : NaN),
       get_x: (l) => l?.x ?? NaN, get_y: (l) => l?.y ?? NaN, get_text: (l) => l?.text ?? "",
       set_x: (l, v) => { if (l && l.$k) l.x = v; }, set_y: (l, v) => { if (l && l.$k) l.y = v; }, set_xy: (l, x, y) => { if (l && l.$k) { l.x = x; l.y = y; } }, set_point: (l, p) => { if (l && l.$k) { l.x = pX(p, l.xloc); l.y = p.price; } },
@@ -9325,7 +9325,7 @@ const PineRuntime = (() => {
     const BOX_N = ["left", "top", "right", "bottom", "border_color", "border_width", "border_style", "extend", "xloc", "bgcolor", "text", "text_size", "text_color", "text_halign", "text_valign", "text_wrap", "text_font_family", "force_overlay", "text_formatting"], BOX_NP = ["top_left", "bottom_right", "border_color", "border_width", "border_style", "extend", "xloc", "bgcolor", "text", "text_size", "text_color", "text_halign", "text_valign", "text_wrap", "text_font_family", "force_overlay", "text_formatting"];
     const boxNs = {
       new: (...a) => { let r; if (isPt(a[0]) || (a[a.length - 1] instanceof NamedArgs && isPt(a[a.length - 1].top_left))) { r = argsOf(a, BOX_NP); const xl = xlocOf(r.xloc); r = { ...r, left: pX(r.top_left, xl), top: r.top_left.price, right: pX(r.bottom_right, xl), bottom: r.bottom_right.price }; } else r = argsOf(a, BOX_N);
-        return addDraw("box", { left: r.left, top: r.top, right: r.right, bottom: r.bottom, xloc: xlocOf(r.xloc), border_color: r.border_color === undefined ? "#2962ff" : r.border_color, border_width: r.border_width === undefined ? 1 : r.border_width, border_style: r.border_style || "solid", extend: r.extend || "none", bgcolor: r.bgcolor === undefined ? "#2962ff" : r.bgcolor, text: isna(r.text) ? "" : String(tostr(r.text)), text_size: r.text_size || "auto", text_color: r.text_color === undefined ? "#000000" : r.text_color, text_halign: r.text_halign || "center", text_valign: r.text_valign || "center", text_wrap: r.text_wrap }); },
+        return addDraw("box", { fo: r.force_overlay ? 1 : 0, left: r.left, top: r.top, right: r.right, bottom: r.bottom, xloc: xlocOf(r.xloc), border_color: r.border_color === undefined ? "#2962ff" : r.border_color, border_width: r.border_width === undefined ? 1 : r.border_width, border_style: r.border_style || "solid", extend: r.extend || "none", bgcolor: r.bgcolor === undefined ? "#2962ff" : r.bgcolor, text: isna(r.text) ? "" : String(tostr(r.text)), text_size: r.text_size || "auto", text_color: r.text_color === undefined ? "#000000" : r.text_color, text_halign: r.text_halign || "center", text_valign: r.text_valign || "center", text_wrap: r.text_wrap }); },
       delete: delDraw, copy: (b) => (b && b.$k ? addDraw("box", { ...b, $del: false }) : NaN),
       get_left: (b) => b?.left ?? NaN, get_right: (b) => b?.right ?? NaN, get_top: (b) => b?.top ?? NaN, get_bottom: (b) => b?.bottom ?? NaN,
       set_left: (b, v) => { if (b && b.$k) b.left = v; }, set_right: (b, v) => { if (b && b.$k) b.right = v; }, set_top: (b, v) => { if (b && b.$k) b.top = v; }, set_bottom: (b, v) => { if (b && b.$k) b.bottom = v; },
@@ -9338,7 +9338,7 @@ const PineRuntime = (() => {
     const TBL_N = ["position", "columns", "rows", "bgcolor", "frame_color", "frame_width", "border_color", "border_width", "force_overlay"], CELL_N = ["table_id", "column", "row", "text", "width", "height", "text_color", "text_halign", "text_valign", "text_size", "bgcolor", "tooltip", "text_font_family", "text_formatting"];
     const cellOf = (t, c, r) => { if (!t || !t.$k) return null; const k = c + "," + r; return t.cells[k] || (t.cells[k] = { c, r, text: "" }); };
     const tableNs = {
-      new: (...a) => { const r = argsOf(a, TBL_N); D.table.forEach((t) => { if (t.position === r.position) t.$del = true; }); D.table = D.table.filter((t) => !t.$del); return addDraw("table", { position: r.position || "top_right", columns: r.columns, rows: r.rows, bgcolor: r.bgcolor, frame_color: r.frame_color, frame_width: r.frame_width || 0, border_color: r.border_color, border_width: r.border_width || 0, cells: {}, merges: [] }); },
+      new: (...a) => { const r = argsOf(a, TBL_N); D.table.forEach((t) => { if (t.position === r.position) t.$del = true; }); D.table = D.table.filter((t) => !t.$del); return addDraw("table", { fo: r.force_overlay ? 1 : 0, position: r.position || "top_right", columns: r.columns, rows: r.rows, bgcolor: r.bgcolor, frame_color: r.frame_color, frame_width: r.frame_width || 0, border_color: r.border_color, border_width: r.border_width || 0, cells: {}, merges: [] }); },
       cell: (...a) => { const r = argsOf(a, CELL_N); const c = cellOf(r.table_id, r.column, r.row); if (!c) return; Object.assign(c, { text: isna(r.text) ? "" : tostr(r.text), width: r.width || 0, height: r.height || 0, text_color: r.text_color === undefined ? "#000000" : r.text_color, text_halign: r.text_halign || "center", text_valign: r.text_valign || "center", text_size: r.text_size || "normal", bgcolor: r.bgcolor, tooltip: r.tooltip }); },
       cell_set_text: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.text = isna(v) ? "" : tostr(v); }, cell_set_bgcolor: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.bgcolor = v; }, cell_set_text_color: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.text_color = v; }, cell_set_text_size: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.text_size = v; },
       cell_set_text_halign: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.text_halign = v; }, cell_set_text_valign: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.text_valign = v; }, cell_set_width: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.width = v; }, cell_set_height: (t, c, r, v) => { const x = cellOf(t, c, r); if (x) x.height = v; }, cell_set_tooltip: () => {}, cell_set_text_font_family: () => {}, cell_set_text_formatting: () => {},
@@ -9348,7 +9348,7 @@ const PineRuntime = (() => {
     Object.defineProperty(tableNs, "all", { get: () => D.table.slice() });
     const linefillNs = { new: (l1, l2, color) => addDraw("linefill", { l1, l2, color }), delete: delDraw, set_color: (f, v) => { if (f && f.$k) f.color = v; }, get_line1: (f) => f?.l1, get_line2: (f) => f?.l2 };
     Object.defineProperty(linefillNs, "all", { get: () => D.linefill.slice() });
-    const polylineNs = { new: (...a) => { const r = argsOf(a, ["points", "curved", "closed", "xloc", "line_color", "fill_color", "line_style", "line_width", "force_overlay"]); const xl = xlocOf(r.xloc); return addDraw("polyline", { pts: (r.points || []).map((p) => [pX(p, xl), p.price]), xloc: xl, curved: !!r.curved, closed: !!r.closed, line_color: r.line_color === undefined ? "#2962ff" : r.line_color, fill_color: r.fill_color, line_style: r.line_style || "solid", line_width: r.line_width || 1 }); }, delete: delDraw };
+    const polylineNs = { new: (...a) => { const r = argsOf(a, ["points", "curved", "closed", "xloc", "line_color", "fill_color", "line_style", "line_width", "force_overlay"]); const xl = xlocOf(r.xloc); return addDraw("polyline", { fo: r.force_overlay ? 1 : 0, pts: (r.points || []).map((p) => [pX(p, xl), p.price]), xloc: xl, curved: !!r.curved, closed: !!r.closed, line_color: r.line_color === undefined ? "#2962ff" : r.line_color, fill_color: r.fill_color, line_style: r.line_style || "solid", line_width: r.line_width || 1 }); }, delete: delDraw };
     Object.defineProperty(polylineNs, "all", { get: () => D.polyline.slice() });
     /* --- entrées --- */
     const SRC = ["open", "high", "low", "close", "hl2", "hlc3", "ohlc4", "hlcc4", "volume"];
@@ -9395,7 +9395,7 @@ const PineRuntime = (() => {
     const plotshape = (...a) => mark(argsOf(a, ["series", "title", "style", "location", "color", "offset", "text", "textcolor", "editable", "size"]), "circle");
     const plotchar = (...a) => mark(argsOf(a, ["series", "title", "char", "location", "color", "offset", "text", "textcolor", "editable", "size"]), "circle");
     const plotarrow = (...a) => { const r = argsOf(a, ["series", "title", "colorup", "colordown", "offset"]); const v = r.series; if (isna(v) || !v || rt.s !== main) return; rt.marks.push({ i: main.i + (+r.offset || 0), position: v > 0 ? "belowBar" : "aboveBar", shape: v > 0 ? "arrowUp" : "arrowDown", color: v > 0 ? (r.colorup || "#4caf50") : (r.colordown || "#f23645"), text: "" }); };
-    const meta = (...a) => { const r = argsOf(a, ["title", "shorttitle", "overlay", "format", "precision", "scale", "max_bars_back", "timeframe", "timeframe_gaps", "explicit_plot_zorder", "max_lines_count", "max_labels_count", "max_boxes_count"]); if (rt.i === 0 && rt.s === main) { rt.meta.name = r.title || rt.meta.name; if (r.overlay !== undefined) rt.meta.overlay = !!r.overlay; ["line", "label", "box", "polyline"].forEach((k) => { const v = r[`max_${k}s_count`]; if (v) rt.meta.max[k] = Math.min(500, +v); }); } };
+    const meta = (...a) => { const r = argsOf(a, ["title", "shorttitle", "overlay", "format", "precision", "scale", "max_bars_back", "timeframe", "timeframe_gaps", "explicit_plot_zorder", "max_lines_count", "max_labels_count", "max_boxes_count"]); if (rt.i === 0 && rt.s === main) { rt.meta.name = r.title || rt.meta.name; if (r.overlay !== undefined) rt.meta.overlay = !!r.overlay; ["line", "label", "box", "polyline"].forEach((k) => { const v = r[k === "box" ? "max_boxes_count" : `max_${k}s_count`]; /* v1.182.0 : « boxes », pas « boxs » */ if (v) rt.meta.max[k] = Math.min(500, +v); }); } };
     /* --- stratégie (simplifiée : ordres au marché à l'ouverture de la bougie suivante, sorties stop / limite dans la bougie) --- */
     function S0() { if (!rt.strat) rt.strat = { pos: 0, avg: NaN, open: [], queue: [], exits: [], trades: [], net: 0, wins: 0, losses: 0, gp: 0, gl: 0, peak: 0, mdd: 0, entryI: -1, capital: 100000, qty: 1, comm: 0, commType: "", slip: 0, pyr: 1 }; return rt.strat; }
     // v1.84 : plusieurs entrées ouvertes à la fois (pyramiding), chacune avec ses sorties (strategy.exit from_entry) ; position nette = somme des entrées
@@ -9610,12 +9610,12 @@ const PineRuntime = (() => {
     function xIdx(x, xl) { if (isna(x)) return NaN; if (xl !== "bt") return +x; const t = x / 1000; if (!T0.length) return NaN; if (t <= T0[0]) return (t - T0[0]) / tfs; const L2 = T0.length - 1; if (t >= T0[L2]) return L2 + (t - T0[L2]) / tfs; let lo = 0, hi = L2; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (T0[md] <= t) lo = md; else hi = md; } return lo + (t - T0[lo]) / Math.max(1, T0[hi] - T0[lo]); }
     function drawOut() {
       return {
-        lines: D.line.map((l) => ({ x1: xIdx(l.x1, l.xloc), y1: +l.y1, x2: xIdx(l.x2, l.xloc), y2: +l.y2, color: l.color, width: l.width, style: l.style, extend: l.extend })),
-        labels: D.label.map((l) => ({ x: xIdx(l.x, l.xloc), y: +l.y, text: l.text, color: l.color, style: l.style, textcolor: l.textcolor, size: l.size, textalign: l.textalign, yloc: l.yloc, tooltip: l.tooltip, text_formatting: l.text_formatting })),
-        boxes: D.box.map((b) => ({ x1: xIdx(b.left, b.xloc), y1: +b.top, x2: xIdx(b.right, b.xloc), y2: +b.bottom, border_color: b.border_color, border_width: b.border_width, border_style: b.border_style, extend: b.extend, bgcolor: b.bgcolor, text: b.text, text_size: b.text_size, text_color: b.text_color, text_halign: b.text_halign, text_valign: b.text_valign })),
-        tables: D.table.map((t) => ({ position: t.position, bgcolor: t.bgcolor, frame_color: t.frame_color, frame_width: t.frame_width, border_color: t.border_color, border_width: t.border_width, cells: Object.values(t.cells), merges: t.merges })),
+        lines: D.line.map((l) => ({ x1: xIdx(l.x1, l.xloc), y1: +l.y1, x2: xIdx(l.x2, l.xloc), y2: +l.y2, color: l.color, width: l.width, style: l.style, extend: l.extend, fo: l.fo })),
+        labels: D.label.map((l) => ({ x: xIdx(l.x, l.xloc), y: +l.y, text: l.text, color: l.color, style: l.style, textcolor: l.textcolor, size: l.size, textalign: l.textalign, yloc: l.yloc, tooltip: l.tooltip, text_formatting: l.text_formatting, fo: l.fo })),
+        boxes: D.box.map((b) => ({ x1: xIdx(b.left, b.xloc), y1: +b.top, x2: xIdx(b.right, b.xloc), y2: +b.bottom, border_color: b.border_color, border_width: b.border_width, border_style: b.border_style, extend: b.extend, bgcolor: b.bgcolor, text: b.text, text_size: b.text_size, text_color: b.text_color, text_halign: b.text_halign, text_valign: b.text_valign, fo: b.fo })),
+        tables: D.table.map((t) => ({ position: t.position, bgcolor: t.bgcolor, frame_color: t.frame_color, frame_width: t.frame_width, border_color: t.border_color, border_width: t.border_width, cells: Object.values(t.cells), merges: t.merges, fo: t.fo })),
         linefills: D.linefill.filter((f) => f.l1 && f.l2 && !f.l1.$del && !f.l2.$del).map((f) => ({ a: [xIdx(f.l1.x1, f.l1.xloc), +f.l1.y1, xIdx(f.l1.x2, f.l1.xloc), +f.l1.y2], b: [xIdx(f.l2.x1, f.l2.xloc), +f.l2.y1, xIdx(f.l2.x2, f.l2.xloc), +f.l2.y2], color: f.color })),
-        polylines: D.polyline.map((p) => ({ pts: p.pts.map(([x, y]) => [xIdx(x, p.xloc), +y]), closed: p.closed, curved: p.curved, line_color: p.line_color, fill_color: p.fill_color, line_style: p.line_style, line_width: p.line_width })),
+        polylines: D.polyline.map((p) => ({ pts: p.pts.map(([x, y]) => [xIdx(x, p.xloc), +y]), closed: p.closed, curved: p.curved, line_color: p.line_color, fill_color: p.fill_color, line_style: p.line_style, line_width: p.line_width, fo: p.fo })),
         fills: rt.fills, bgs: rt.bgs, barcolors: rt.barcolors,
       };
     }
@@ -9762,14 +9762,18 @@ const PineDraw = (() => {
       for (let i = Math.max(1, i0); i <= i1; i++) { const col = F.colors[i]; if (!okc(col)) continue; const a0 = av(i - 1), a1 = av(i), b0 = bv(i - 1), b1 = bv(i); if (![a0, a1, b0, b1].every(fin)) continue; const x0 = G.lx(i - 1), x1 = G.lx(i); c.fillStyle = col; c.beginPath(); c.moveTo(x0, G.y(a0)); c.lineTo(x1, G.y(a1)); c.lineTo(x1, G.y(b1)); c.lineTo(x0, G.y(b0)); c.closePath(); c.fill(); } });
   }
   function paint(c, G, r, opts = {}) {
-    const d = r && r.draw; if (!d) return; c.save();
+    const d0 = r && r.draw; if (!d0) return; c.save();
+    // v1.182.0 : force_overlay. opts.fo = "only" (volet du prix d'un indicateur en volet) / "skip" (son volet) / absent = tout
+    const F = opts.fo, keep = (o) => (F === "only" ? !!o.fo : F === "skip" ? !o.fo : true);
+    const d = F ? { ...d0, lines: (d0.lines || []).filter(keep), labels: (d0.labels || []).filter(keep), boxes: (d0.boxes || []).filter(keep), tables: (d0.tables || []).filter(keep), polylines: (d0.polylines || []).filter(keep), linefills: F === "only" ? [] : d0.linefills, bgs: F === "only" ? [] : d0.bgs } : d0;
+    if (F === "only") opts = { ...opts, noBg: true, noFill: true };
     try {
       const n = opts.n || 0, i0 = Math.max(0, Math.floor(G.lOfX ? G.lOfX(-20) : 0)), i1 = Math.min(n - 1, Math.ceil(G.lOfX ? G.lOfX(G.W + 20) : n - 1));
       if (!opts.noBg) (d.bgs || []).forEach((B) => { // v1.81 : plages de même couleur calculées une fois (cache sur le résultat), puis seules les plages visibles sont dessinées
         let R = B._runs; if (!R) { R = B._runs = []; const off = B.offset || 0, C = B.colors; let s0 = -1, c0 = null; for (let k = 0; k <= C.length; k++) { const col = k < C.length ? C[k] : null, ok = col != null && okc(col); if (ok && col === c0) continue; if (c0 !== null) R.push([s0 + off, k - 1 + off, c0]); c0 = ok ? col : null; s0 = k; } }
         let lo = 0, hi = R.length; while (lo < hi) { const m = (lo + hi) >> 1; if (R[m][1] < i0) lo = m + 1; else hi = m; }
         for (let k = lo; k < R.length && R[k][0] <= i1; k++) { const [a, b2, col] = R[k], x0 = Math.round(G.lx(Math.max(a, i0 - 1) - 0.5)), x1 = Math.round(G.lx(Math.min(b2, i1 + 1) + 0.5)); c.fillStyle = col; c.fillRect(x0, 0, Math.max(1, x1 - x0), G.H); } });
-      fills(c, G, r, i0, i1);
+      if (!opts.noFill) fills(c, G, r, i0, i1);
       (d.linefills || []).forEach((F) => { if (!okc(F.color)) return; const p = [[F.a[0], F.a[1]], [F.a[2], F.a[3]], [F.b[2], F.b[3]], [F.b[0], F.b[1]]].map(([x, y]) => [G.lx(x), G.y(y)]); if (!p.flat().every(fin)) return; c.fillStyle = F.color; c.beginPath(); p.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); });
       (d.boxes || []).forEach((B) => box(c, G, B));
       GAPS = (d.labels || []).map((L) => labelGap(c, G, L)).filter(Boolean);
@@ -9789,7 +9793,8 @@ const PineDraw = (() => {
     return r;
   }
   const has = (r) => { const d = r && r.draw; return !!d && (d.lines.length || d.labels.length || d.boxes.length || d.tables.length || d.linefills.length || d.polylines.length || d.fills.length || d.bgs.length); };
-  return { paint, shift, has };
+  const hasFo = (r) => { const d = r && r.draw, f = (L) => (L || []).some((o) => o.fo); return !!d && (f(d.lines) || f(d.labels) || f(d.boxes) || f(d.tables) || f(d.polylines)); }; // v1.182.0
+  return { paint, shift, has, hasFo };
 })();
 return { PineEngine, PineDraw, PineParser };
 }
@@ -17914,7 +17919,9 @@ class Cell {
       for (let i = i0; i <= i1; i++) if (sessDate(B[i][0]) !== sessDate(B[i - 1][0])) { const x = Math.round(G.lx(i - 0.5)) + 0.5; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, G.H); c.stroke(); } c.restore(); }
     // indicateurs : zones (remplissages), boîtes, niveaux, polylignes, profil de volume
     for (const x of this.st.inds) { const d = indDef(x.t), r = this.R[x.id]; if (!d || !r || x.hide || DS.hideInd) continue; const pen = new Pen(c, false), sty = x.sty || {};
-      const ov = indOv(x, d, r); if (!ov) { if (r._mseg && r._mseg.length) paintDivSegs(c, G, G.y, r._mseg); continue; } // v1.151.0 : CVD Div -> traits sur le prix
+      const ov = indOv(x, d, r); if (!ov) { if (r._mseg && r._mseg.length) paintDivSegs(c, G, G.y, r._mseg); // v1.151.0 : CVD Div -> traits sur le prix
+        if (r._pine && window.PineDraw && PineDraw.hasFo && PineDraw.hasFo(r._pine)) PineDraw.paint(c, pineG(G, r._pine, this.DB), r._pine, { n: this.DB.length, fo: "only" }); // v1.182.0 : force_overlay = dessiné sur le prix
+        continue; }
       (d.fillsOf ? d.fillsOf(indInputs(x), sty) : d.fills || []).forEach(([a, b, col]) => { if (sty[a] && sty[a].v === false || sty[b] && sty[b].v === false) return; this.fillBetween(c, G, r[a], r[b], d.fillsOf ? col : (sty._fill && sty._fill.c) || col); }); // v1.154.0 : fonds réglés dans les paramètres (Bandes VWAP)
       if (d.cloud) this.cloud(c, G, r[d.cloud[0]], r[d.cloud[1]], r._fwd);
       (r._box || []).forEach((bx) => { const x0 = G.lx(bx.i0), x1 = bx.ext ? G.W + 10 : G.lx(bx.i1), y0 = G.y(bx.p0), y1 = G.y(bx.p1); if (x1 < -5 || x0 > G.W + 5) return; pen.fl(bx.f).st(bx.c, 1, 0).rect(x0, y0, x1 - x0, y1 - y0, true, false);
@@ -17954,7 +17961,7 @@ class Cell {
     if (d.band) { const y0 = yP(d.band[0]), y1 = yP(d.band[1]); if (fin(y0) && fin(y1)) { c.fillStyle = (x.sty && x.sty._band && x.sty._band.c) || d.band[2]; c.fillRect(0, Math.min(y0, y1), G.W, Math.abs(y1 - y0)); } }
     (d.fillsOf ? d.fillsOf(indInputs(x), x.sty || {}) : d.fills || []).forEach(([a, b, col]) => this.fillBetween(c, G, r[a], r[b], col, yP));
     if (r._seg && r._seg.length) paintDivSegs(c, G, yP, r._seg); // v1.151.0 : CVD Div
-    if (r._pine && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, pineG({ ...G, y: yP }, r._pine, this.DB), r._pine, { n: this.DB.length }); }
+    if (r._pine && window.PineDraw && PineDraw.has(r._pine)) PineDraw.paint(c, pineG({ ...G, y: yP }, r._pine, this.DB), r._pine, { n: this.DB.length, fo: "skip" }); }
   fillBetween(c, G, A, Bv, col, yfn) { if (!A || !Bv) return; const y = yfn || G.y, i0 = Math.max(0, Math.floor(G.lOfX(-10))), i1 = Math.min(this.DB.length - 1, Math.ceil(G.lOfX(G.W + 10))); let seg = [];
     const flush = () => { if (seg.length > 1) { c.beginPath(); seg.forEach(([x, ya], k) => (k ? c.lineTo(x, ya) : c.moveTo(x, ya))); for (let k = seg.length - 1; k >= 0; k--) c.lineTo(seg[k][0], seg[k][2]); c.closePath(); c.fill(); } seg = []; };
     c.fillStyle = col; for (let i = i0; i <= i1; i++) { if (!fin(A[i]) || !fin(Bv[i])) { flush(); continue; } seg.push([G.lx(i), y(A[i]), y(Bv[i])]); } flush(); }
