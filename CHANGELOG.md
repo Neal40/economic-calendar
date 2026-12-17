@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.6] - 2026-12-17
+
+### Ajouté
+- Graphique › Arborescence des objets : petit **logo de synchro** à côté du nom, dans le même style que « 4h », quand un dossier est synchronisé avec d'autres mises en page. Logo seul = toutes les mises en page ; logo + nombre = mises en page choisies (leur nom au survol). Les dessins ne l'affichent que si leur synchro diffère de celle de leur dossier.
+
 ## [1.183.5] - 2026-12-17
 
 ### Ajouté
