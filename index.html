@@ -19014,7 +19014,8 @@ function openIndSettings(c, x, o = {}) {
     <div class="gr-tpane" data-p="st" ${tab0 === "st" ? "" : "hidden"}>${stH}</div>
     <div class="gr-tpane" data-p="vis" ${tab0 === "vis" ? "" : "hidden"}>${visH}</div></div>`;
   const d = dlg(indTitle(x), body, { w: 560, cls: "gr-dset gr-tvset gr-tvind", ok: "D'accord", left: `<button class="gr-btn tvi-cfg" data-cfg="1">Configurations${IXI.chev}</button>`,
-    onCancel: () => { indPut(x, snap0); if ("pane" in snap0) x.pane = snap0.pane; c.inds(true); c.legend(); c.redraw(); }, onOk: () => { saveState(); } });
+    /* v1.183.1 : comme pour les dessins, chaque changement est enregistré tout de suite : × / Échap / clic dehors gardent tout (avant : retour en arrière), « Annuler » revient à l'état d'avant l'ouverture */
+    onCancel: () => { if (!d.cancelled) { keep(); return; } indPut(x, snap0); if ("pane" in snap0) x.pane = snap0.pane; c.inds(true); c.legend(); c.redraw(); saveState(); }, onOk: () => keep() });
   if (o.pos) { d.el.style.position = "fixed"; d.el.style.margin = "0"; d.el.style.left = o.pos[0] + "px"; d.el.style.top = o.pos[1] + "px"; }
   tabs(d.el);
   const root = d.el, curTab = () => (root.querySelector(".gr-tab.on") || {}).dataset?.p || "in";
@@ -19030,10 +19031,13 @@ function openIndSettings(c, x, o = {}) {
     const r0 = root.querySelector(`[data-r0="${k}"]`), r1 = root.querySelector(`[data-r1="${k}"]`), v0 = root.querySelector(`[data-v0="${k}"]`), v1 = root.querySelector(`[data-v1="${k}"]`);
     let a = +(t.dataset.v0 ? v0.value : r0.value), b = +(t.dataset.v1 ? v1.value : r1.value); a = clamp(a || rg[0], rg[0], rg[1]); b = clamp(b || rg[1], rg[0], rg[1]); if (a > b) { if (t.dataset.r0 || t.dataset.v0) b = a; else a = b; }
     r0.value = a; r1.value = b; if (!t.dataset.v0) v0.value = a; if (!t.dataset.v1) v1.value = b; const dual = r0.parentNode, span = rg[1] - rg[0] || 1; dual.style.setProperty("--a", (a - rg[0]) / span); dual.style.setProperty("--b", (b - rg[0]) / span); }, true);
-  const apply = debounce(() => { if (!root.isConnected) return; read(); c.inds(true); c.legend(); c.redraw(); saveState(); }, 120);
-  root.addEventListener("input", apply); root.addEventListener("change", apply);
-  const reopen = (tab) => { const rc = root.getBoundingClientRect(), moved = root.style.position === "fixed"; d.close(true); /* on rouvre la même fenêtre (Annuler y revient toujours à l'état d'avant la 1re ouverture) */ c.inds(true); c.legend(); c.redraw(); saveState(); openIndSettings(c, x, { tab: tab || curTab(), snap: snap0, pos: moved ? [rc.left, rc.top] : null }); };
-  root.querySelector("[data-cfg]").onclick = (e) => { read(); const cfg = indCfgOf(x.t), tp = cfg.tpls || {}, names = Object.keys(tp).sort(natCmp), btn = e.currentTarget;
+  let dirty = false; // changement pas encore lu (apply attend 120 ms) : relu à la fermeture, sinon la dernière frappe avant Entrée ou × se perdait
+  const apply = debounce(() => { if (!root.isConnected) return; read(); dirty = false; c.inds(true); c.legend(); c.redraw(); saveState(); }, 120);
+  root.addEventListener("input", () => { dirty = true; apply(); }); root.addEventListener("change", () => { dirty = true; apply(); });
+  const keep = () => { if (dirty && root.isConnected) { read(); dirty = false; c.inds(true); c.legend(); c.redraw(); } saveState(); };
+  { const cb = root.querySelector('[data-x="cancel"]'); if (cb) cb.onclick = () => { d.cancelled = true; d.close(false); }; } // seul « Annuler » revient en arrière
+  const reopen = (tab) => { const rc = root.getBoundingClientRect(), moved = root.style.position === "fixed"; dirty = false; d.close(true); /* on rouvre la même fenêtre (Annuler y revient toujours à l'état d'avant la 1re ouverture) */ c.inds(true); c.legend(); c.redraw(); saveState(); openIndSettings(c, x, { tab: tab || curTab(), snap: snap0, pos: moved ? [rc.left, rc.top] : null }); };
+  root.querySelector("[data-cfg]").onclick = (e) => { read(); dirty = false; const cfg = indCfgOf(x.t), tp = cfg.tpls || {}, names = Object.keys(tp).sort(natCmp), btn = e.currentTarget;
     const m = menuAt(btn, [names.length ? "h:Mes modèles" : null, ...names.map((nm) => ({ t: nm, f: () => { indPut(x, tp[nm]); toast("Modèle « " + nm + " » appliqué"); reopen(); }, del: () => { indCfgSet(x.t, (q) => { delete (q.tpls || {})[nm]; return q; }); toast("Modèle « " + nm + " » supprimé"); } })), names.length ? "-" : null,
       { t: "Enregistrer sous…", f: () => askText("Nom du modèle", "Mon modèle", (nm) => { indCfgSet(x.t, (q) => { q.tpls = q.tpls || {}; q.tpls[nm] = indSnap(x); return q; }); toast("Modèle enregistré : " + nm); }) },
       "-",

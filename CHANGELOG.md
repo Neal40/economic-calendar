@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.1] - 2026-12-17
+
+### Modifié
+- Graphique, fenêtre de paramètres d'un indicateur : chaque changement est **enregistré tout de suite**, sans cliquer sur « D'accord ». Fermer par ×, Échap ou un clic dehors garde tes changements (avant, ils étaient annulés). « Annuler » revient toujours en arrière.
+
+### Corrigé
+- Une valeur tapée juste avant Entrée ou × dans les paramètres d'un indicateur pouvait se perdre.
+
 ## [1.183.0] - 2026-12-17
 
 ### Ajouté
