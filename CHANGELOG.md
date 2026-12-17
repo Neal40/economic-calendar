@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.7] - 2026-12-17
+
+### Corrigé
+- Graphique › Arborescence des objets : masquer un dossier ou un dessin dans un onglet le masquait aussi dans les autres onglets. Il n'est plus masqué que dans l'onglet (la mise en page) où tu le fais. Enregistrer ou dupliquer l'onglet garde ce qui y est masqué.
+
+### Modifié
+- Le nom d'un dossier ou d'un dessin synchronisé reste le même dans toutes les mises en page et tous les onglets (c'est le même dossier, le même dessin).
+
 ## [1.183.6] - 2026-12-17
 
 ### Ajouté
