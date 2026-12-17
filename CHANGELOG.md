@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.9] - 2026-12-18
+
+### Modifié
+- Graphique agrandi seul : le bouton pour revenir aux graphiques devient une **petite icône discrète** dans la barre du haut, juste avant l'icône de disposition (un carré avec une flèche qui rentre dans un coin). Le nombre de graphiques s'affiche au survol.
+
 ## [1.183.8] - 2026-12-18
 
 ### Ajouté
