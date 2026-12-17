@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.2] - 2026-12-17
+
+### Modifié
+- Graphique › Arborescence des objets : **Ctrl+Z / Ctrl+Y** défont et refont aussi les actions sur les dossiers : nouveau dossier ou sous-dossier, renommer, glisser un dossier, visibilité des intervalles, synchronisation, dégrouper, supprimer. Une action = un seul Ctrl+Z, même quand elle change le dossier et ses dessins. Ouvrir ou fermer un dossier ne compte pas.
+- Verrouiller / déverrouiller un dessin (arborescence, barre flottante, clic droit) se défait aussi avec Ctrl+Z.
+
 ## [1.183.1] - 2026-12-17
 
 ### Modifié

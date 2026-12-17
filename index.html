@@ -17405,7 +17405,11 @@ const saveDraw = debounce(() => LS.set("gr-draw", DRAW), 150);
 // v1.95 : deux fenêtres de l'app (même mise en page / onglet détaché) : les dessins se mettent à jour en direct dans l'autre fenêtre
 addEventListener("storage", (e) => { if (e.key !== "gr-draw" || !e.newValue) return; const go = () => { if (DS.creating || DS.drag) return setTimeout(go, 300); try { DRAW = JSON.parse(e.newValue) || {}; } catch (x) { return; } CELLS.forEach((c) => c.redraw()); refreshTree(); if (DS.sel && !selD()) DS.sel = null; }; go(); });
 const HIST = { u: [], r: [] };
-const snap = () => { HIST.u.push(JSON.stringify(DRAW)); if (HIST.u.length > 120) HIST.u.shift(); HIST.r = []; };
+/* v1.183.2 : un pas d'historique = les dessins ET les dossiers de l'arborescence ([2, DRAW, gr-dgroups]) : Ctrl+Z / Ctrl+Y défont aussi
+   nouveau dossier, sous-dossier, renommage, déplacement, visibilité, synchro, dégrouper… (un ancien pas = DRAW seul) */
+const histNow = () => JSON.stringify([2, DRAW, LS.get("gr-dgroups", {})]);
+const histBtns = () => { const a = $r("#grUndo"), b = $r("#grRedo"); if (a) a.disabled = !HIST.u.length; if (b) b.disabled = !HIST.r.length; };
+const snap = () => { HIST.u.push(histNow()); if (HIST.u.length > 120) HIST.u.shift(); HIST.r = []; histBtns(); };
 const DS = { tool: "cross", cursor: "cross", stay: LS.get("gr-stay", false), mag: LS.get("gr-mag", 0), lockAll: false, lockInd: false, hideAll: false, hideInd: false, hideOrd: false, sel: null, creating: null, drag: null, hover: null, measure: null, clip: null, last: {} };
 const selD = () => { if (!DS.sel) return null; for (const k in DRAW) { const d = DRAW[k].find((x) => x.id === DS.sel); if (d) return d; } return null; };
 const findD = (id) => { for (const k in DRAW) { const i = DRAW[k].findIndex((x) => x.id === id); if (i >= 0) return { list: DRAW[k], i, d: DRAW[k][i] }; } return null; };
@@ -18051,7 +18055,7 @@ const lastStyle = (d) => { if (DS.noLast) return; const all = LS.get("gr-tpllast
 const syncOf = (d) => d.sync || (d.lay !== undefined ? "layout" : "global");
 const stampD = (d, c, keepSync) => { if (!keepSync || !d.sync) { d.sync = (d.s && d.s._sync) || PR.drawSync || "layout"; if (d.sync === "layouts") d.lays = ((d.s && d.s._lays) || []).slice(); } d.lay = curLay(); d.cell = c ? c.idx : 0; if (d.sync === "layouts" && !(d.lays || []).includes(d.lay)) d.lays = (d.lays || []).concat(d.lay); return d; };
 /** v1.100 : synchro d'une liste de dessins (sélection multiple, dossier) : none | layout | layouts (mises en page choisies) | global */
-function setSync(list, mode, lays, c) { if (!list.length) return; snap(); const cur = curLay(); list.forEach((d) => { d.sync = mode; d.lay = cur; if (c) d.cell = c.idx; if (mode === "layouts") d.lays = (lays || []).slice(); else delete d.lays; }); drawChanged(list[0]); refreshTree(); }
+function setSync(list, mode, lays, c, noSnap) { if (!list.length) return; if (!noSnap) snap(); const cur = curLay(); list.forEach((d) => { d.sync = mode; d.lay = cur; if (c) d.cell = c.idx; if (mode === "layouts") d.lays = (lays || []).slice(); else delete d.lays; }); drawChanged(list[0]); refreshTree(); }
 /** fenêtre « Mises en page choisies » : mises en page enregistrées + l'onglet actuel s'il n'en a pas */
 function pickLays(cur, cb) { const opts = LAYOUTS.map((L) => [L.id, L.name]); if (!STATE.layoutId) opts.unshift([curLay(), "Onglet actuel (mise en page non enregistrée)"]); const sel = new Set(cur && cur.length ? cur : [curLay()]);
   const d = dlg("Synchroniser dans les mises en page choisies", `<div class="gr-mut" style="margin-bottom:8px">Le dessin apparaît dans chaque mise en page cochée (même symbole).</div>${opts.map(([id, n]) => `<label class="gr-chk" style="display:flex;margin:6px 0"><input type="checkbox" data-ly="${E(id)}" ${sel.has(id) ? "checked" : ""}><span>${E(n)}</span></label>`).join("") || `<div class="gr-empty">Aucune mise en page enregistrée.</div>`}`,
@@ -18813,7 +18817,11 @@ $r("#grSetBtn").onclick = () => openSettings();
 $r("#grFullBtn").onclick = () => toggleFull();
 $r("#grShotBtn").onclick = (e) => menuAt(e.currentTarget, [{ t: "Télécharger l'image", k: "Ctrl+Alt+S", f: () => shot(false) }, { t: "Copier l'image", k: "Alt+Maj+S", f: () => shot(true) }]);
 $r("#grMode").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); };
-function undoRedo(redo) { const from = redo ? HIST.r : HIST.u, to = redo ? HIST.u : HIST.r; if (!from.length) return; to.push(JSON.stringify(DRAW)); DRAW = JSON.parse(from.pop()); if (!selD()) { DS.sel = null; hideFloat(); } saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); refreshHeader(); }
+function undoRedo(redo) { const from = redo ? HIST.r : HIST.u, to = redo ? HIST.u : HIST.r; if (!from.length) return; to.push(histNow()); const e = JSON.parse(from.pop());
+  if (Array.isArray(e)) { DRAW = e[1] || {}; // dossiers remis comme à ce moment-là, en gardant ouverts / fermés ceux qui existent encore
+    const all = e[2] || {}, op = {}; Object.values(LS.get("gr-dgroups", {})).forEach((L) => (L || []).forEach((g) => (op[g.id] = g.open)));
+    Object.values(all).forEach((L) => (L || []).forEach((g) => { if (g.id in op) { if (op[g.id] === undefined) delete g.open; else g.open = op[g.id]; } })); LS.set("gr-dgroups", all); }
+  else DRAW = e; if (!selD()) { DS.sel = null; hideFloat(); } saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); refreshHeader(); }
 
 /* ---------- recherche de symbole (changer, comparer, watchlist) ---------- */
 function symRows() { const rows = [...SYMS.values()], seen = new Set(rows.map((r) => r.s)), add = (k) => { if (seen.has(k)) return; seen.add(k); rows.push(SYM(k)); };
@@ -19220,7 +19228,7 @@ function showFloat(d) {
     const i = e.target.parentNode.querySelector("i"); if (i) i.style.background = v; drawChanged(); };
   f.onchange = () => { delete d._snap; showFloat(d); };
   f.onclick = (e) => { const a = e.target.closest("[data-fa]"); if (!a) return; const act = a.dataset.fa, c = CELLS.find((x) => undOf(x.st.sym) === d.sym) || activeCell();
-    if (act === "set") openDrawSettings(d, c); if (act === "lock") { const v = !d.lock; grp().forEach((x) => (x.lock = v)); drawChanged(d); showFloat(d); } if (act === "del") deleteSel(); if (act === "alert") openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p });
+    if (act === "set") openDrawSettings(d, c); if (act === "lock") { snap(); const v = !d.lock; grp().forEach((x) => (x.lock = v)); drawChanged(d); showFloat(d); } if (act === "del") deleteSel(); if (act === "alert") openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p });
     if (act === "w") menuAt(a, [1, 2, 3, 4].map((w) => ({ t: w + "px", ic: FI.ln(w), on: (+dW.s.w || 1) === w, f: () => { snap(); grp().filter(okW).forEach((x) => (x.s.w = w)); drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" });
     if (act === "d") menuAt(a, [["0", "Ligne"], ["2", "Tirets"], ["1", "Pointillés"]].map(([v, n]) => ({ t: n, ic: FI.ln(1.4, DASH[v]), on: String((dW.s.lv ? dW.s.ld : dW.s.d) || 0) === v, f: () => { snap(); grp().filter(okW).forEach((x) => (x.s[x.s.lv ? "ld" : "d"] = +v)); drawChanged(d); showFloat(d); } })), { cls: "gr-fmenu" }); // v1.106.1 : Fibonacci / niveaux = style des lignes de niveaux (s.ld)
     if (act === "more") { const r = a.getBoundingClientRect(); drawMenu(d, c, r.left, r.bottom + 4); } if (act === "tpl") menuAt(a, tplItems(d, () => showFloat(d), grp().filter((x) => x.tool === d.tool))); };
@@ -19294,7 +19302,7 @@ function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [..
     // v1.94 : synchro comme TradingView (ce graphique / cette mise en page / toutes les mises en page)
     ...SYNCS.map(([k, t, tip]) => ({ t: TG.length > 1 ? `${t.replace("…", "")} (${TG.length})${k === "layouts" ? "…" : ""}` : t, tip, on: TG.length === 1 && syncOf(d) === k, f: () => { if (k === "layouts") pickLays(d.lays, (L) => { setSync(TG, k, L, c); toast(`${TG.length} dessin(s) : ${L.length} mise(s) en page`); }); else { setSync(TG, k, null, c); toast((TG.length > 1 ? TG.length + " dessins : " : "") + tip.toLowerCase()); } } })), "-",
     { t: d.anch ? "Désancrer" : "Ancrer", ic: " ", tip: "Fixe le dessin à l'écran : il ne bouge plus avec le graphique", f: () => { snap(); if (d.anch) delete d.anch; else { const G = c.geo(), P = d.p.map((q) => [G.x(q.t), G.y(q.p)]), w = c.main.host.clientWidth || 1, h = c.main.host.clientHeight || 1; d.anch = P.map((q) => [q[0] / w, q[1] / h]); } drawChanged(d); } }, "-",
-    { t: (d.lock ? "Déverrouiller" : "Verrouiller") + (TG.length > 1 ? ` (${TG.length})` : ""), ic: d.lock ? ICO.lock : ICO.unlock, f: () => { const v = !d.lock; TG.forEach((x) => (x.lock = v)); drawChanged(d); if (selD() === d) showFloat(d); } },
+    { t: (d.lock ? "Déverrouiller" : "Verrouiller") + (TG.length > 1 ? ` (${TG.length})` : ""), ic: d.lock ? ICO.lock : ICO.unlock, f: () => { snap(); const v = !d.lock; TG.forEach((x) => (x.lock = v)); drawChanged(d); if (selD() === d) showFloat(d); } },
     { t: "Cacher" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: ICO.eyeoff, f: () => { snap(); TG.forEach((x) => (x.hide = true)); selectD(null); drawChanged(); } },
     { t: "Retirer" + (TG.length > 1 ? ` (${TG.length})` : ""), k: "Del", ic: ICO.trash, f: () => { if (TG.length > 1) { snap(); TG.forEach((x) => { const f = findD(x.id); if (f) f.list.splice(f.i, 1); }); TSEL.clear(); selectD(null); drawChanged(); toast(TG.length + " dessins supprimés (Ctrl+Z pour annuler)"); } else { selectD(d, c); deleteSel(); } } }, "-",
     d.tool === "long" || d.tool === "short" ? { t: "Envoyer en ordre (compte démo)", ic: " ", f: () => paFromDraw(d, c) } : null, d.tool === "long" || d.tool === "short" ? "-" : null,
@@ -19341,7 +19349,7 @@ function editText(d, c, isNew) {
   ta.onblur = () => setTimeout(() => { if (box.isConnected) done(true); }, 120);
 }
 function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessins sélectionnés, les changements (style, visibilité…) leur sont aussi appliqués
-  const def = T[d.tool]; if (!def) return; const s = d.s, before = JSON.stringify(d), oB = Object.fromEntries(others.map((x) => [x.id, JSON.stringify(x)])), beforeAll = JSON.stringify(DRAW), lvl = Array.isArray(s.lv), isPos = d.tool === "long" || d.tool === "short", hasTxt = def.txt || ["trend", "ray", "hline", "hray", "vline", "arrowl", "rect", "arrowup", "arrowdn", "flag"].includes(d.tool);
+  const def = T[d.tool]; if (!def) return; const s = d.s, before = JSON.stringify(d), oB = Object.fromEntries(others.map((x) => [x.id, JSON.stringify(x)])), beforeAll = histNow(), lvl = Array.isArray(s.lv), isPos = d.tool === "long" || d.tool === "short", hasTxt = def.txt || ["trend", "ray", "hline", "hray", "vline", "arrowl", "rect", "arrowup", "arrowdn", "flag"].includes(d.tool);
   /* v1.183.0 : rectangle, lignes horizontales / verticales, rayons et lignes de tendance : le nom (titre de la fenêtre, arborescence) suit la 1re ligne du texte ;
      texte vidé = nom d'avant (s'il ne venait pas déjà du texte), renommage par le titre = gardé tel quel. */
   const txL1 = (t) => (String(t || "").split("\n").map((x) => x.trim()).find(Boolean) || "").slice(0, 100), nameTx = NAME_TX.includes(d.tool), nameB = d.name && d.name !== txL1(d.txt) ? d.name : null; let nameMan = false;
@@ -19907,10 +19915,10 @@ const grpVisLbl = (g) => (g.visR ? ({ ge: "≥ ", le: "≤ ", eq: "" }[g.visR.op
 /** dossiers supprimés ou dégroupés, gardés de côté : un Ctrl+Z qui ramène leurs dessins ramène aussi le dossier */
 function grpTrash(u, L) { if (!L.length) return; const TR = LS.get("gr-dgtrash", {}), ids = new Set(L.map((g) => g.id)); TR[u] = (TR[u] || []).filter((g) => !ids.has(g.id)).concat(cpJ(L)).slice(-60); LS.set("gr-dgtrash", TR); }
 /** nouveau dossier : dans par, sinon dans le dossier commun des dessins s'ils sont tous dans le même, sinon à la racine ; synchro du dossier parent reprise ; les dessins y sont rangés */
-function grpNew(u, S, par) { const G = dGroups(u); S = S || []; if (par === undefined) par = S.length && S.every((d) => (d.grp || "") === (S[0].grp || "")) ? S[0].grp || "" : "";
+function grpNew(u, S, par) { snap(); const G = dGroups(u); S = S || []; if (par === undefined) par = S.length && S.every((d) => (d.grp || "") === (S[0].grp || "")) ? S[0].grp || "" : "";
   const pg = par ? G.find((x) => x.id === par) : null, ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() };
   if (pg) { ng.parent = pg.id; if (pg.sync) ng.sync = pg.sync; if (pg.lays) ng.lays = pg.lays.slice(); pg.open = true; } G.push(ng); dGroupsSet(u, G);
-  if (S.length) { snap(); S.forEach((d) => { d.grp = ng.id; grpVisApply(G, d); }); drawChanged(); } return ng; }
+  if (S.length) { S.forEach((d) => { d.grp = ng.id; grpVisApply(G, d); }); drawChanged(); } return ng; }
 /** v1.183.0 : visibilité « par unité » d'un dossier (même formulaire que l'onglet Visibilité d'un dessin) ; onSet(V) ou onSet(null) = toutes les unités */
 function grpVisDlg(g, onSet) { const V0 = g.vis || {}, vOn = (k) => !(V0[k] === false || (V0[k] && V0[k].on === false));
   const rows = `<label class="gr-chk gr-vrow"><input type="checkbox" data-vb="tick" ${V0.tick === false ? "" : "checked"}><span>Ticks</span></label>`
@@ -19973,16 +19981,16 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
     if (r) { const d = L.find((x) => x.id === r.dataset.d); if (d) { treeRev = d.id; selectD(d, c); drawMenu(d, c, e.clientX, e.clientY); } return; }
     const g = Gd(gr.dataset.g); if (!g) return; const sub = grpDesc(G, g.id), M = membersDeep(g.id), hid = M.length && M.every((d) => d.hide), lk = M.length && M.every((d) => d.lock);
     const cur = ivSec(c.dIv()), ivl = ivLabel(c.dIv()), vr = g.visR ? (g.visR.iv === cur ? g.visR.op : "x") : g.vis ? "x" : "all";
-    menu(e.clientX, e.clientY, [{ t: "Renommer", ic: FI.ren, f: () => askText("Renommer le groupe", g.name, (n) => { g.name = n; dGroupsSet(u, G); renderTree(); }) },
+    menu(e.clientX, e.clientY, [{ t: "Renommer", ic: FI.ren, f: () => askText("Renommer le groupe", g.name, (n) => { if (!n || n === g.name) return; snap(); g.name = n; dGroupsSet(u, G); renderTree(); }) },
       { t: "Nouveau sous-dossier", ic: TVI.folderplus, f: () => { const ng = grpNew(u, [], g.id); renderTree(); toast(`« ${ng.name} » créé dans « ${g.name} » : glisse des dessins ou des dossiers dedans`); } },
-      g.parent ? { t: "Sortir du dossier", ic: " ", tip: "Remonte ce dossier d'un niveau", f: () => { const p = Gd(g.parent); if (p && p.parent) g.parent = p.parent; else delete g.parent; const G2 = G.filter((x) => x !== g); G2.splice(p ? G2.indexOf(p) + 1 : G2.length, 0, g); dGroupsSet(u, G2);
-        const M2 = A.filter((d) => d.grp === g.id || sub.has(d.grp)); if (M2.length) { snap(); M2.forEach((d) => grpVisApply(G2, d)); drawChanged(); } renderTree(); } } : null, "-",
+      g.parent ? { t: "Sortir du dossier", ic: " ", tip: "Remonte ce dossier d'un niveau", f: () => { snap(); const p = Gd(g.parent); if (p && p.parent) g.parent = p.parent; else delete g.parent; const G2 = G.filter((x) => x !== g); G2.splice(p ? G2.indexOf(p) + 1 : G2.length, 0, g); dGroupsSet(u, G2);
+        const M2 = A.filter((d) => d.grp === g.id || sub.has(d.grp)); if (M2.length) { M2.forEach((d) => grpVisApply(G2, d)); drawChanged(); } renderTree(); } } : null, "-",
       { t: lk ? "Déverrouiller" : "Verrouiller", ic: lk ? ICO.lock : ICO.unlock, dis: !M.length, f: () => { snap(); M.forEach((d) => (d.lock = !lk)); drawChanged(); renderTree(); } },
       { t: hid ? "Afficher" : "Cacher", ic: hid ? ICO.eye : ICO.eyeoff, dis: !M.length, f: () => { snap(); M.forEach((d) => (d.hide = !hid)); drawChanged(); renderTree(); } },
       // v1.183.0 : visibilité des intervalles du dossier = celle de tous ses dessins (et des sous-dossiers)
       { t: "Visibilité des intervalles", ic: " ", sub: [["ge", "Intervalle actuel et supérieur", `visible sur ${ivl} et au-dessus`], ["le", "Intervalle actuel et inférieur", `visible sur ${ivl} et en dessous`], ["eq", "Intervalle actuel uniquement", `visible sur ${ivl} uniquement`], ["all", "Tous les intervalles", "visible sur tous les intervalles"]]
         .map(([k, t, how]) => ({ t, on: vr === k, f: () => visSet(g, k === "all" ? null : { visR: { op: k, iv: cur } }, how) })).concat(["-", { t: "Personnaliser…", on: !!g.vis, f: () => grpVisDlg(g, (V) => visSet(g, V ? { vis: V } : null, V ? "visibilité par unité de temps" : "visible sur tous les intervalles")) }]) }, "-",
-      { t: "Synchronisation", ic: " ", sub: SYNCS.map(([k, t, tip]) => ({ t, tip, on: (g.sync || "") === k, f: () => { const go = (LL) => { [g, ...G.filter((x) => sub.has(x.id))].forEach((x) => { x.sync = k; if (LL) x.lays = LL.slice(); else delete x.lays; }); dGroupsSet(u, G); setSync(M, k, LL, c); toast(`Dossier « ${g.name} » : ${tip.toLowerCase()}`); }; if (k === "layouts") pickLays(g.lays, go); else go(null); } })) }, "-",
+      { t: "Synchronisation", ic: " ", sub: SYNCS.map(([k, t, tip]) => ({ t, tip, on: (g.sync || "") === k, f: () => { const go = (LL) => { snap(); [g, ...G.filter((x) => sub.has(x.id))].forEach((x) => { x.sync = k; if (LL) x.lays = LL.slice(); else delete x.lays; }); dGroupsSet(u, G); setSync(M, k, LL, c, true); renderTree(); toast(`Dossier « ${g.name} » : ${tip.toLowerCase()}`); }; if (k === "layouts") pickLays(g.lays, go); else go(null); } })) }, "-",
       { t: "Dégrouper", ic: " ", f: () => { snap(); const par = g.parent, mv = A.filter((d) => d.grp === g.id || sub.has(d.grp)); A.filter((d) => d.grp === g.id).forEach((d) => { if (par) d.grp = par; else delete d.grp; });
         G.forEach((x) => { if (x.parent === g.id) { if (par) x.parent = par; else delete x.parent; } }); grpTrash(u, [g]); const G2 = G.filter((x) => x !== g); dGroupsSet(u, G2); mv.forEach((d) => grpVisApply(G2, d)); drawChanged(); renderTree(); } },
       { t: "Retirer le groupe et ses dessins", k: "Del", ic: ICO.trash, f: () => grpDel(g, true) }].filter(Boolean), { cls: "gr-dmenu" });
@@ -20000,10 +20008,10 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
     if ((id = g("data-all"))) { if (!L.length) return; snap(); if (id === "hide") { const h = !L.every((d) => d.hide); L.forEach((d) => (d.hide = h)); } else { const k = !L.every((d) => d.lock); L.forEach((d) => (d.lock = k)); } drawChanged(); return; }
     if ((id = g("data-gt"))) { dGroupsSet(u, G.map((x) => (x.id === id ? Object.assign({}, x, { open: x.open === false }) : x))); renderTree(); return; }
     if ((id = g("data-gh"))) { const M = membersDeep(id); if (!M.length) return; snap(); const h = !M.every((d) => d.hide); M.forEach((d) => (d.hide = h)); drawChanged(); return; }
-    if ((id = g("data-gl"))) { const M = membersDeep(id); if (!M.length) return; const k = !M.every((d) => d.lock); M.forEach((d) => (d.lock = k)); drawChanged(); return; }
+    if ((id = g("data-gl"))) { const M = membersDeep(id); if (!M.length) return; snap(); const k = !M.every((d) => d.lock); M.forEach((d) => (d.lock = k)); drawChanged(); return; }
     if ((id = g("data-gx"))) { const gg = Gd(id); if (!gg) return; const n = grpDel(gg, false); toast("Groupe supprimé" + (n > 0 ? ` avec ${n} dessin(s) (Ctrl+Z pour les récupérer)` : "")); return; }
     if ((id = g("data-ts"))) { const f = findD(id); if (f) openDrawSettings(f.d, c); return; }
-    if ((id = g("data-th"))) { const f = findD(id); if (f) { snap(); f.d.hide = !f.d.hide; drawChanged(); } return; } if ((id = g("data-tl"))) { const f = findD(id); if (f) { f.d.lock = !f.d.lock; drawChanged(); } return; }
+    if ((id = g("data-th"))) { const f = findD(id); if (f) { snap(); f.d.hide = !f.d.hide; drawChanged(); } return; } if ((id = g("data-tl"))) { const f = findD(id); if (f) { snap(); f.d.lock = !f.d.lock; drawChanged(); } return; }
     if ((id = g("data-tx"))) { const f = findD(id); if (f) { snap(); f.list.splice(f.i, 1); if (DS.sel === id) selectD(null); TSEL.delete(id); drawChanged(); } return; }
     if ((id = g("data-ih"))) { const x = c.st.inds.find((y) => y.id === id); x.hide = !x.hide; c.inds(true); c.legend(); saveState(); renderTree(); return; } if ((id = g("data-is"))) { openIndSettings(c, c.st.inds.find((y) => y.id === id)); return; } if ((id = g("data-ix"))) { removeInd(c, id); return; }
     if ((id = g("data-d"))) { const f = findD(id); if (!f) return;
@@ -20014,7 +20022,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
       if (e.shiftKey && (treeLast || DS.sel)) { const rows = [...P.querySelectorAll(".gr-tdr")].map((r) => r.dataset.d), a = rows.indexOf(treeLast || DS.sel), b = rows.indexOf(id); if (a >= 0 && b >= 0) rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => TSEL.add(x)); if (!DS.sel) DS.sel = id; CELLS.forEach((cc) => cc.redraw()); renderTree(); floatSel(); return; }
       TSEL.clear(); treeLast = id; treeRev = id; selectD(f.d, c); } }; // v1.107 : un clic sélectionne seulement (aller au dessin = clic droit › Aller à)
   P.ondblclick = (e) => { if (P.querySelector(".gr-tren")) return; const tn = e.target.closest("[data-tn]"), gn = e.target.closest("[data-gn]");
-    if (gn) { const grp = Gd(gn.dataset.gn); if (grp) rename(gn, grp.name, (n) => dGroupsSet(u, dGroups(u).map((x) => (x.id === grp.id ? Object.assign({}, x, { name: n || x.name }) : x)))); return; }
+    if (gn) { const grp = Gd(gn.dataset.gn); if (grp) rename(gn, grp.name, (n) => { if (!n) return; snap(); dGroupsSet(u, dGroups(u).map((x) => (x.id === grp.id ? Object.assign({}, x, { name: n }) : x))); }); return; }
     if (tn) { const f = findD(tn.dataset.tn); if (f) rename(tn, dName(f.d), (n) => { snap(); if (n) f.d.name = n; else delete f.d.name; drawChanged(); }); } };
   /* glisser-déposer (v1.183.0) :
      - un dessin : sur une ligne de dessin = avant / après elle (prend son dossier) ; au milieu d'un en-tête de dossier = dedans (premier plan du dossier) ;
@@ -20040,8 +20048,8 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
         if (drop.rel === "before" || drop.rel === "after") { if (tgt.parent) mvg.parent = tgt.parent; else delete mvg.parent; const j = A2.indexOf(tgt); A2.splice(drop.rel === "before" ? j : j + 1, 0, mvg); }
         else { if (tgt) mvg.parent = tgt.id; else delete mvg.parent; const sib = A2.filter((x) => (x.parent || "") === (drop.id || ""));
           const j = drop.rel === "first" ? (sib.length ? A2.indexOf(sib[0]) : tgt ? A2.indexOf(tgt) + 1 : 0) : sib.length ? A2.indexOf(sib[sib.length - 1]) + 1 : tgt ? A2.indexOf(tgt) + 1 : A2.length; A2.splice(j, 0, mvg); if (tgt) tgt.open = true; }
-        dGroupsSet(u, A2); const sub = grpDesc(A2, mvg.id), M2 = A.filter((d) => d.grp === mvg.id || sub.has(d.grp)); // la visibilité du nouveau dossier parent passe à ses dessins
-        if (M2.length) { snap(); M2.forEach((d) => grpVisApply(A2, d)); drawChanged(); } renderTree(); };
+        snap(); dGroupsSet(u, A2); const sub = grpDesc(A2, mvg.id), M2 = A.filter((d) => d.grp === mvg.id || sub.has(d.grp)); // la visibilité du nouveau dossier parent passe à ses dessins
+        if (M2.length) { M2.forEach((d) => grpVisApply(A2, d)); drawChanged(); } renderTree(); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); return; }
     const r = e.target.closest(".gr-tdr"); if (!r || e.button !== 0 || e.target.closest("button,input")) return; const id = r.dataset.d, sy = e.clientY; let on = false, drop = null, ghost = null;
     const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; r.classList.add("drag"); if (tvEl) tvEl.classList.add("tdrag"); ghost = ghostOf(TSEL.has(id) && TSEL.size > 1 ? TSEL.size + " dessins" : r.querySelector(".gr-tn").textContent); }
