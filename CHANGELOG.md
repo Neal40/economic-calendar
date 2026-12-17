@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.0] - 2026-12-17
+
+### Ajouté
+- Graphique › Arborescence des objets : **dossiers dans des dossiers**. Glisse un dossier au milieu d'un autre, ou clic droit › Nouveau sous-dossier. « Sortir du dossier » le remonte d'un niveau.
+- Clic droit sur un dossier › **Visibilité des intervalles** (actuel et supérieur, et inférieur, uniquement, tous, ou Personnaliser…). Tous les dessins du dossier la prennent, ceux que tu y ranges ensuite aussi. La règle s'affiche sur le dossier (ex. « ≥ 5m »).
+- Rectangle, lignes horizontales et verticales, lignes de tendance et rayons : le **nom suit le texte**. « Premarket » avec le texte « REQH Premarket » devient « REQH Premarket », dans le titre de la fenêtre et dans l'arborescence.
+
+### Modifié
+- Un dessin sort d'un dossier quand tu le poses **hors du dossier** : en haut de l'en-tête du dossier, sur une ligne hors dossier ou dans le vide en bas. Plus besoin de la zone « Glisse ici pour sortir d'un groupe ».
+- Fenêtre de réglages d'un dessin : chaque changement est **enregistré tout de suite**, sans cliquer sur OK. « Annuler » revient toujours en arrière.
+
+### Corrigé
+- Supprimer un dossier (corbeille ou clic droit) laissait ses dessins sur le graphique. Ils sont maintenant retirés, et Ctrl+Z ramène les dessins avec leur dossier.
+- L'ordre d'un dessin glissé dans l'arborescence n'était pas gardé.
+
 ## [1.182.0] - 2026-12-17
 
 ### Ajouté

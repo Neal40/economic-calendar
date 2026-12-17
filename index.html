@@ -1086,7 +1086,10 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-tbar{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--gl)}.gr-tbar .gr-in{flex:1;min-width:0}.gr-tselc{font-size:11px;color:var(--ga);white-space:nowrap}
 .gr-tdsec{display:flex;align-items:center;gap:2px}.gr-tdsec .gr-ib{width:22px;height:22px;opacity:.7}.gr-tgr{font-weight:600;padding-left:2px}.gr-tcar{width:18px!important;font-size:11px}.gr-tcnt{font-size:11px;color:var(--gm);margin-right:2px}
 .gr-tr.ing{padding-left:28px}.gr-tdr{touch-action:none}.gr-tr.drag{opacity:.35}.gr-tr.ins-t{box-shadow:inset 0 2px 0 var(--ga)}.gr-tr.ins-b{box-shadow:inset 0 -2px 0 var(--ga)}.ins-in{background:rgba(41,98,255,.18)!important}
-.gr-tdrop{margin:2px 10px 2px 28px;padding:5px 8px;border:1px dashed var(--gl);border-radius:4px;font-size:11px;color:var(--gm)}.gr-tend{margin-left:10px;opacity:.6}
+.gr-tdrop{margin:2px 10px 2px 28px;padding:5px 8px;border:1px dashed var(--gl);border-radius:4px;font-size:11px;color:var(--gm)}
+/* v1.183.0 : zone du bas de l'arborescence = hors dossier (montrée pendant un glisser), visibilité des intervalles d'un dossier */
+.gr-tend{margin:4px 10px 10px 16px;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px dashed transparent;border-radius:4px;font-size:11px;color:transparent;user-select:none}.gr-ttv.tdrag .gr-tend{border-color:var(--gl);color:var(--gm)}.gr-ttv.tdrag .gr-tend.ins-in{color:var(--gt);border-color:var(--ga)}
+.gr-tvis{flex:none;font-size:11px;line-height:16px;padding:0 5px;border:1px solid var(--gl);border-radius:4px;color:var(--gm);white-space:nowrap}
 .gr-tren{flex:1;min-width:0;height:22px}.gr-tghost{position:fixed;z-index:9999;pointer-events:none;background:var(--ga);color:#fff;font-size:12px;padding:3px 8px;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .gr-sortl{display:flex;flex-direction:column;gap:2px;margin-top:8px;max-height:60vh;overflow:auto}.gr-sr{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:4px;background:var(--gp);user-select:none;touch-action:none}.gr-sr:hover{background:var(--gh)}
 .gr-sg{cursor:grab;color:var(--gm);letter-spacing:-2px}.gr-sn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-sb{font-size:11px;color:var(--ga)}.gr-sr.drag{opacity:.35}.gr-sr.ins-t{box-shadow:inset 0 2px 0 var(--ga)}.gr-sr.ins-b{box-shadow:inset 0 -2px 0 var(--ga)}
@@ -19273,7 +19276,7 @@ function tplItems(d, after, list) { const tpl = tplOf(d.tool), names = tplNames(
 tsxSeed();
 function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [...TSEL].map((id) => (findD(id) || {}).d).filter(Boolean) : [d]; // v1.100 : sélection multiple = l'action vaut pour tous
   const nm = dName(d), low = nm.charAt(0).toLowerCase() + nm.slice(1), names = tplNames(d.tool), tpl = tplOf(d.tool), cur = ivSec(c.dIv()), vr = d.visR && d.visR.iv === cur ? d.visR.op : d.visR ? "x" : d.vis && Object.values(d.vis).includes(false) ? "x" : "all";
-  const setVis = (op) => { snap(); delete d.vis; if (op === "all") delete d.visR; else d.visR = { op, iv: cur }; drawChanged(d); toast(op === "all" ? "Visible sur tous les intervalles" : `Visible sur l'intervalle ${ivLabel(c.dIv())}${op === "ge" ? " et supérieurs" : op === "le" ? " et inférieurs" : " uniquement"}`); };
+  const setVis = (op) => { snap(); delete d.vis; delete d.visF; if (op === "all") delete d.visR; else d.visR = { op, iv: cur }; drawChanged(d); toast(op === "all" ? "Visible sur tous les intervalles" : `Visible sur l'intervalle ${ivLabel(c.dIv())}${op === "ge" ? " et supérieurs" : op === "le" ? " et inférieurs" : " uniquement"}`); };
   const goTo = () => { try { const G = c.geo(), li = G.li(d.p[0].t), ts = c.main.chart.timeScale(), r = ts.getVisibleLogicalRange(), w = r ? r.to - r.from : 120; ts.setVisibleLogicalRange({ from: li - w / 2, to: li + w / 2 }); selectD(d, c); } catch (e) { /* */ } };
   menu(x, y, [
     { t: `Ajouter une alerte pour ${low}…`, k: "Alt + A", ic: FI.alert, f: () => openAlert({ sym: c.st.sym, draw: d.id, val: d.p[0].p }) }, "-",
@@ -19281,7 +19284,7 @@ function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [..
       names.length ? "-" : null, ...names.map((n) => ({ t: n, f: () => tplApply(d, tpl[n]) }))].filter(Boolean) },
     { t: "Ordre de visualisation", ic: FI.layers, sub: [{ t: "Mettre au premier plan", f: () => zMove(d, c, 1e9) }, { t: "Mettre au Fond", f: () => zMove(d, c, -1e9) }, { t: "Mettre en avant", f: () => zMove(d, c, 1) }, { t: "Mettre vers l'Arrière", f: () => zMove(d, c, -1) }] },
     { t: "Visibilité des intervalles", ic: " ", sub: [["ge", "Intervalle actuel et supérieur"], ["le", "Intervalle actuel et inférieur"], ["eq", "Intervalle actuel uniquement"], ["all", "Tous les intervalles"]].map(([k, t]) => ({ t, on: vr === k, f: () => setVis(k) })) }, "-",
-    { t: "Créer un groupe de dessins" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.gplus, f: () => { const u = undOf(c.st.sym), G = dGroups(u), ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); snap(); TG.forEach((x) => (x.grp = ng.id)); drawChanged(d); refreshTree(); toast("« " + ng.name + " » créé avec " + (TG.length > 1 ? TG.length + " dessins" : "ce dessin")); } }, // v1.107 : toute la sélection
+    { t: "Créer un groupe de dessins" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.gplus, f: () => { const ng = grpNew(undOf(c.st.sym), TG); refreshTree(); toast("« " + ng.name + " » créé avec " + (TG.length > 1 ? TG.length + " dessins" : "ce dessin")); } }, // v1.107 : toute la sélection ; v1.183.0 : dans leur dossier s'ils sont tous dans le même
     { t: "Cloner" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.clone, f: () => TG.forEach((x) => cloneD(x, c)) }, { t: "Copier" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: " ", k: "Ctrl + C", f: () => copyDraws(TG, c) },
     { t: "Renommer", ic: FI.ren, f: () => askText("Renommer", nm, (n) => { snap(); d.name = n; drawChanged(d); refreshTree(); }) }, "-",
     // v1.94 : synchro comme TradingView (ce graphique / cette mise en page / toutes les mises en page)
@@ -19335,6 +19338,10 @@ function editText(d, c, isNew) {
 }
 function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessins sélectionnés, les changements (style, visibilité…) leur sont aussi appliqués
   const def = T[d.tool]; if (!def) return; const s = d.s, before = JSON.stringify(d), oB = Object.fromEntries(others.map((x) => [x.id, JSON.stringify(x)])), beforeAll = JSON.stringify(DRAW), lvl = Array.isArray(s.lv), isPos = d.tool === "long" || d.tool === "short", hasTxt = def.txt || ["trend", "ray", "hline", "hray", "vline", "arrowl", "rect", "arrowup", "arrowdn", "flag"].includes(d.tool);
+  /* v1.183.0 : rectangle, lignes horizontales / verticales, rayons et lignes de tendance : le nom (titre de la fenêtre, arborescence) suit la 1re ligne du texte ;
+     texte vidé = nom d'avant (s'il ne venait pas déjà du texte), renommage par le titre = gardé tel quel. */
+  const txL1 = (t) => (String(t || "").split("\n").map((x) => x.trim()).find(Boolean) || "").slice(0, 100), nameTx = NAME_TX.includes(d.tool), nameB = d.name && d.name !== txL1(d.txt) ? d.name : null; let nameMan = false;
+  const nameSync = () => { if (!nameTx || nameMan) return; const t = txL1(d.txt); if (t) d.name = t; else if (nameB) d.name = nameB; else delete d.name; };
   const ck = (k, n) => `<label class="gr-chk"><input type="checkbox" data-b="${k}" ${s[k] ? "checked" : ""}><span>${n}</span></label>`;
   const dsel = (k, def) => `<select class="gr-in sm" data-n="${k}">${[["0", "Plein"], ["2", "Tirets"], ["1", "Pointillés"], ["3", "Longs tirets"]].map(([v, n]) => `<option value="${v}" ${String(s[k] ?? def) === v ? "selected" : ""}>${n}</option>`).join("")}</select>`; /* v1.110 : style de la ligne de tendance du Fibonacci (s.tld) */
   const FIBT = lvl && ["fib", "fibext"].includes(d.tool), opt = (L, cur) => L.map(([v, n]) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${n}</option>`).join("");
@@ -19411,13 +19418,13 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     <div class="gr-fr"><span>Précision QTY</span><select class="gr-in" data-n="qp">${[["def", "Par défaut"], ["0", "0"], ["1", "0,1"], ["2", "0,01"], ["3", "0,001"]].map(([v, n]) => `<option value="${v}" ${String(s.qp ?? "def") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>` : "";
   let dd = null; dd = dlg(dName(d), `<div class="gr-tabs">${inT ? `<button class="gr-tab on" data-p="in">Paramètres en entrée</button>` : ""}<button class="gr-tab${inT ? "" : " on"}" data-p="st">Style</button>${hasTxt ? `<button class="gr-tab" data-p="tx">Texte</button>` : ""}${lvl && !FIBT ? `<button class="gr-tab" data-p="lv">Niveaux</button>` : ""}<button class="gr-tab" data-p="co">Coordonnées</button><button class="gr-tab" data-p="vi">Visibilité</button><button class="gr-tab" data-p="sy">Synchronisation</button></div>
     ${inT ? `<div class="gr-tpane" data-p="in">${inT}</div>` : ""}<div class="gr-tpane" data-p="st"${inT ? " hidden" : ""}>${style || `<div class="gr-empty">Pas de réglage de style.</div>`}</div>${hasTxt ? `<div class="gr-tpane" data-p="tx" hidden>${textT}</div>` : ""}${lvl && !FIBT ? `<div class="gr-tpane" data-p="lv" hidden>${lvT}</div>` : ""}<div class="gr-tpane" data-p="co" hidden>${coT}</div><div class="gr-tpane gr-vis" data-p="vi" hidden>${viT}</div><div class="gr-tpane" data-p="sy" hidden>${syT}</div>`,
-  { w: FIBT ? 600 : 500, cls: "gr-dset", left: `<button class="gr-btn" data-tplb="1">Modèle ▾</button>`, onCancel: () => { if (!dd.cancelled) { if (JSON.stringify(d) !== before) { HIST.u.push(beforeAll); HIST.r = []; refreshHeader(); } drawChanged(d); return; } /* v1.96 : × / Échap / clic dehors = garder (comme TradingView) */ const f = findD(d.id); if (f) { f.list[f.i] = JSON.parse(before); } others.forEach((x) => { const g = findD(x.id); if (g) g.list[g.i] = JSON.parse(oB[x.id]); }); drawChanged(); }, onOk: () => { if (JSON.stringify(d) !== before) { HIST.u.push(beforeAll); HIST.r = []; refreshHeader(); } drawChanged(d); } });
+  { w: FIBT ? 600 : 500, cls: "gr-dset", left: `<button class="gr-btn" data-tplb="1">Modèle ▾</button>`, onCancel: () => { if (!dd.cancelled) { nameSync(); if (JSON.stringify(d) !== before) { HIST.u.push(beforeAll); HIST.r = []; refreshHeader(); } drawChanged(d); return; } /* v1.96 : × / Échap / clic dehors = garder (comme TradingView) */ const f = findD(d.id); if (f) { f.list[f.i] = JSON.parse(before); } others.forEach((x) => { const g = findD(x.id); if (g) g.list[g.i] = JSON.parse(oB[x.id]); }); drawChanged(); }, onOk: () => { nameSync(); if (JSON.stringify(d) !== before) { HIST.u.push(beforeAll); HIST.r = []; refreshHeader(); } drawChanged(d); } });
   tabs(dd.el); const root = dd.el;
   if (others.length) { const n = el("div", "gr-mut gr-dmulti"); n.textContent = `Les changements s'appliquent aussi aux ${others.length} autre(s) dessin(s) sélectionné(s) (style, visibilité…).`; const tb = root.querySelector(".gr-tabs"); if (tb) tb.after(n); }
   { // v1.104 : clic sur le titre = renommer le dessin (même nom que dans l'arborescence des objets ; vide = nom d'origine)
     const hb = root.querySelector(".gr-dh b"); hb.classList.add("gr-dren"); hb.title = "Clic pour renommer le dessin";
     hb.onclick = () => { if (root.querySelector(".gr-dh .gr-dtin")) return; const inp = el("input", "gr-in gr-dtin"); inp.value = dName(d); inp.placeholder = def.n; hb.replaceWith(inp); inp.focus(); inp.select(); let done = false;
-      const fin2 = (ok) => { if (done) return; done = true; if (ok) { const n = inp.value.trim(); if (n && n !== def.n) d.name = n; else delete d.name; drawChanged(d); if (STATE.panel === "tree") renderTree(); } hb.textContent = dName(d); inp.replaceWith(hb); };
+      const fin2 = (ok) => { if (done) return; done = true; if (ok) { nameMan = true; const n = inp.value.trim(); if (n && n !== def.n) d.name = n; else delete d.name; drawChanged(d); if (STATE.panel === "tree") renderTree(); } hb.textContent = dName(d); inp.replaceWith(hb); };
       inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); fin2(true); } if (e.key === "Escape") { e.preventDefault(); fin2(false); } }; inp.onblur = () => fin2(true); };
   }
   { const cb = root.querySelector('[data-x="cancel"]'); if (cb) cb.addEventListener("pointerdown", () => (dd.cancelled = true)); }
@@ -19435,12 +19442,15 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     { const V = {}; let any = false; root.querySelectorAll("[data-vb]").forEach((e) => { if (!e.checked) { V[e.dataset.vb] = false; any = true; } });
       VIS_U.forEach(([k, , a, b]) => { const on = root.querySelector(`[data-vk="${k}"]`), lo = +(root.querySelector(`[data-vmin="${k}"]`) || {}).value, hi = +(root.querySelector(`[data-vmax="${k}"]`) || {}).value; if (!on) return;
         const o = { on: on.checked, min: fin(lo) ? clamp(lo, a, b) : a, max: fin(hi) ? clamp(hi, a, b) : b }; if (!o.on || o.min !== a || o.max !== b) { V[k] = o; any = true; } });
-      if (any) d.vis = V; else delete d.vis; }
+      const vb0 = JSON.stringify(d.vis || null); if (any) d.vis = V; else delete d.vis; if (JSON.stringify(d.vis || null) !== vb0) delete d.visF; }
     if (others.length) { const b0 = JSON.parse(before), J = (v) => JSON.stringify(v), cp = (v) => (v === undefined ? undefined : JSON.parse(J(v)));
       others.forEach((x) => { const o = JSON.parse(oB[x.id]), dx = (T[x.tool] || {}).def || {};
         Object.keys(Object.assign({}, b0.s, d.s)).forEach((k) => { if (k === "_sync" || k === "_lays") return; if (J(d.s[k]) !== J(b0.s[k])) { if (k in o.s || k in dx) x.s[k] = cp(d.s[k]); } else if (k in o.s) x.s[k] = cp(o.s[k]); });
         const vv = J(d.vis) !== J(b0.vis) ? d.vis : o.vis; if (vv) x.vis = cp(vv); else delete x.vis; }); }
-    CELLS.forEach((x) => x.redraw()); };
+    CELLS.forEach((x) => x.redraw());
+    // v1.183.0 : chaque changement est enregistré aussitôt (fermer par ×, Échap ou un clic dehors garde tout ; « Annuler » revient en arrière)
+    if (!root.querySelector(".gr-dtin")) { nameSync(); const hb2 = root.querySelector(".gr-dh b"); if (hb2) hb2.textContent = dName(d); }
+    saveDraw(); treeSoon(); };
   root.addEventListener("input", (e) => { const t = e.target, k = t.dataset;
     if (k.vr1 || k.vr2) { const u = k.vr1 || k.vr2, r1 = root.querySelector(`[data-vr1="${u}"]`), r2 = root.querySelector(`[data-vr2="${u}"]`); if (+r1.value > +r2.value) { if (k.vr1) r1.value = r2.value; else r2.value = r1.value; } root.querySelector(`[data-vmin="${u}"]`).value = r1.value; root.querySelector(`[data-vmax="${u}"]`).value = r2.value; }
     if (k.vmin || k.vmax) { const u = k.vmin || k.vmax; root.querySelector(`[data-vr1="${u}"]`).value = root.querySelector(`[data-vmin="${u}"]`).value; root.querySelector(`[data-vr2="${u}"]`).value = root.querySelector(`[data-vmax="${u}"]`).value; }
@@ -19511,6 +19521,8 @@ function refreshPanels(light) {
   const k = STATE.panel; if (k === "tx") { renderTx(); return; } if (k === "wl") renderWL(); else if (k === "al") renderAL(); else if (k === "news") renderNews(); else if (k === "det") renderDet(); else if (k === "tree") renderTree(); else if (k === "trade") renderTrade(); else if (k === "dw") { const c = activeCell(); refreshDataWin(null, c); }
 }
 const refreshTree = () => { if (STATE.panel === "tree") renderTree(); };
+const treeSoon = debounce(refreshTree, 120); // v1.183.0 : fenêtre de réglages d'un dessin, l'arborescence suit la frappe
+const NAME_TX = ["rect", "hline", "hray", "vline", "trend", "ray"]; // v1.183.0 : outils dont le nom suit la 1re ligne du texte
 /* v1.96 : icônes façon TradingView de l'arborescence */
 const TVI = { eye: sv('<path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3"/>'), eyeoff: sv('<path d="M5 5l18 18M11 8.4A11 11 0 0 1 14 8c7 0 11 6 11 6a17 17 0 0 1-3.3 3.8M8.2 9.6C5 11.4 3 14 3 14s4 7 11 7c1.6 0 3-.3 4.3-.9"/>'),
   folder: sv('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H11l2 2h9.5A1.5 1.5 0 0 1 24 10.5v10A1.5 1.5 0 0 1 22.5 22h-17A1.5 1.5 0 0 1 4 20.5z"/>'), folderplus: sv('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H11l2 2h9.5A1.5 1.5 0 0 1 24 10.5v10A1.5 1.5 0 0 1 22.5 22h-17A1.5 1.5 0 0 1 4 20.5zM14 12.5v6M11 15.5h6"/>'),
@@ -19731,8 +19743,9 @@ function ctBackup(und, code, o = {}) {
   const copies = (DRAW[und] || []).filter((d) => !d.bk && (!d.at || d.at < lim || (sh && sh.has(d.id)))).map((d) => {
     const c2 = JSON.parse(JSON.stringify(d)); c2.id = uid(); c2.sym = key; c2.bk = { u: und, c: code, id: d.id, at, ly: 1 }; // v1.156.2 : synchro du dessin gardée telle quelle (sync / lay / lays / cell)
     if (sh && sh.has(d.id)) (c2.p || []).forEach((q) => { if (q && fin(q.p)) q.p = +(q.p - o.unshift.S).toFixed(8); });
-    if (d.grp) { if (!gmap.has(d.grp)) { const g = G.find((x) => x.id === d.grp); gmap.set(d.grp, g ? Object.assign(JSON.parse(JSON.stringify(g)), { id: uid(), bk: und, bkg: g.id }) : null); }
-      const g2 = gmap.get(d.grp); if (g2) c2.grp = g2.id; else delete c2.grp; }
+    if (d.grp) { const cpG = (id) => { if (gmap.has(id)) return gmap.get(id); const g = G.find((x) => x.id === id), g2 = g ? Object.assign(JSON.parse(JSON.stringify(g)), { id: uid(), bk: und, bkg: g.id }) : null; gmap.set(id, g2);
+        if (g2 && g.parent) { const p2 = cpG(g.parent); if (p2) g2.parent = p2.id; else delete g2.parent; } return g2; }; // v1.183.0 : dossiers parents copiés aussi (sous-dossiers)
+      const g2 = cpG(d.grp); if (g2) c2.grp = g2.id; else delete c2.grp; }
     return c2; });
   snap(); DRAW[key] = (DRAW[key] || []).filter((d) => !(d.bk && d.bk.u === und)).concat(copies);
   dGroupsSet(key, dGroups(key).filter((g) => g.bk !== und).concat([...gmap.values()].filter(Boolean)));
@@ -19865,57 +19878,126 @@ function rollHelp(sp, fi) {
   <p><a href="https://github.com/Neal40/economic-calendar/blob/main/docs/04-contrats-et-rollover.md" target="_blank" rel="noopener">Documentation complète : contrats et rollover</a></p></div>`, { w: 560, cancel: false });
 }
 // ----- arborescence des objets -----
-/* arborescence des objets (façon TopstepX) : groupes (gr-dgroups = { sous-jacent: [{ id, name, open }] }, d.grp), glisser-déposer = ordre d'affichage (premier plan en haut) et rangement dans un groupe,
-   renommer (double-clic sur le nom → d.name), sélection multiple (Ctrl / Maj), masquer / verrouiller / supprimer par ligne, par groupe ou pour la sélection, recherche */
+/* arborescence des objets (façon TopstepX) : dossiers (gr-dgroups = { sous-jacent: [{ id, name, open, parent?, visR?, vis? }] }, d.grp), glisser-déposer = ordre d'affichage (premier plan en haut) et rangement dans un dossier,
+   renommer (double-clic sur le nom → d.name), sélection multiple (Ctrl / Maj), masquer / verrouiller / supprimer par ligne, par dossier ou pour la sélection, recherche.
+   v1.183.0 : dossiers dans des dossiers (g.parent) ; visibilité des intervalles d'un dossier (g.visR / g.vis) recopiée sur tous ses dessins (d.visF = venue du dossier),
+   ceux qu'on y range ensuite compris ; un dessin sort d'un dossier quand on le pose n'importe où hors du dossier (haut de l'en-tête, ligne hors dossier, vide du bas). */
 const TSEL = new Set(); let treeQ = "", treeLast = null, treeClk = {}, treeScr = { u: "", top: 0 }, treeRev = null;
 const dGroups = (u) => { const all = LS.get("gr-dgroups", {}); return all[u] || []; }, dGroupsSet = (u, L) => { const all = LS.get("gr-dgroups", {}); all[u] = L; LS.set("gr-dgroups", all); };
 const dName = (d) => d.name || (d.txt ? d.txt.split("\n")[0] : T[d.tool] ? T[d.tool].n : d.tool);
-function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || STATE.panel !== "tree") return; const u = undOf(c.st.sym), L = drawsOf(c.st.sym).filter((d) => c.syncOk(d)), G = dGroups(u), GV = G.filter((g) => g.lay === curLay() || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(curLay())) || L.some((d) => d.grp === g.id)), gid = new Set(G.map((g) => g.id));
-  L.forEach((d) => { if (d.grp && !gid.has(d.grp)) delete d.grp; }); [...TSEL].forEach((id) => { if (!L.some((d) => d.id === id)) TSEL.delete(id); });
+/** v1.183.0 : dossier dont le parent n'existe plus, ou boucle (A dans B dans A) : il repasse à la racine ; true si quelque chose a changé */
+function grpFix(G) { const by = new Map(G.map((g) => [g.id, g])); let ch = false;
+  G.forEach((g) => { if (g.parent && (!by.has(g.parent) || g.parent === g.id)) { delete g.parent; ch = true; } });
+  G.forEach((g) => { const seen = new Set([g.id]); for (let x = g.parent ? by.get(g.parent) : null; x; x = x.parent ? by.get(x.parent) : null) { if (seen.has(x.id)) { delete g.parent; ch = true; break; } seen.add(x.id); } });
+  return ch; }
+/** sous-dossiers d'un dossier, à tous les niveaux (ids) */
+const grpDesc = (G, id) => { const out = new Set(), st = [id]; while (st.length) { const k = st.pop(); G.forEach((g) => { if (g.parent === k && g.id !== id && !out.has(g.id)) { out.add(g.id); st.push(g.id); } }); } return out; };
+/** règle de visibilité valable dans un dossier : la sienne, sinon celle du dossier parent le plus proche (null = toutes les unités) */
+const grpRule = (G, gid) => { for (let g = G.find((x) => x.id === gid), n = 0; g && n < 40; g = g.parent ? G.find((x) => x.id === g.parent) : null, n++) if (g.visR || g.vis) return g; return null; };
+/** recopie sur un dessin la règle de son dossier (d.visF) ; hors de tout dossier à règle, un dessin qui tenait la sienne d'un dossier revient sur toutes les unités */
+function grpVisApply(G, d) { const r = d.grp ? grpRule(G, d.grp) : null;
+  if (r) { if (r.visR) d.visR = cpJ(r.visR); else delete d.visR; if (r.vis) d.vis = cpJ(r.vis); else delete d.vis; d.visF = 1; }
+  else if (d.visF) { delete d.vis; delete d.visR; delete d.visF; } }
+const secIv = (s) => (s % 2629800 === 0 ? s / 2629800 + "M" : s % 604800 === 0 ? s / 604800 + "W" : s % 86400 === 0 ? s / 86400 + "D" : s % 60 === 0 ? String(s / 60) : s + "S");
+const grpVisLbl = (g) => (g.visR ? ({ ge: "≥ ", le: "≤ ", eq: "" }[g.visR.op] || "") + ivLabel(secIv(g.visR.iv)) : g.vis ? "UT choisies" : "");
+/** dossiers supprimés ou dégroupés, gardés de côté : un Ctrl+Z qui ramène leurs dessins ramène aussi le dossier */
+function grpTrash(u, L) { if (!L.length) return; const TR = LS.get("gr-dgtrash", {}), ids = new Set(L.map((g) => g.id)); TR[u] = (TR[u] || []).filter((g) => !ids.has(g.id)).concat(cpJ(L)).slice(-60); LS.set("gr-dgtrash", TR); }
+/** nouveau dossier : dans par, sinon dans le dossier commun des dessins s'ils sont tous dans le même, sinon à la racine ; synchro du dossier parent reprise ; les dessins y sont rangés */
+function grpNew(u, S, par) { const G = dGroups(u); S = S || []; if (par === undefined) par = S.length && S.every((d) => (d.grp || "") === (S[0].grp || "")) ? S[0].grp || "" : "";
+  const pg = par ? G.find((x) => x.id === par) : null, ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() };
+  if (pg) { ng.parent = pg.id; if (pg.sync) ng.sync = pg.sync; if (pg.lays) ng.lays = pg.lays.slice(); pg.open = true; } G.push(ng); dGroupsSet(u, G);
+  if (S.length) { snap(); S.forEach((d) => { d.grp = ng.id; grpVisApply(G, d); }); drawChanged(); } return ng; }
+/** v1.183.0 : visibilité « par unité » d'un dossier (même formulaire que l'onglet Visibilité d'un dessin) ; onSet(V) ou onSet(null) = toutes les unités */
+function grpVisDlg(g, onSet) { const V0 = g.vis || {}, vOn = (k) => !(V0[k] === false || (V0[k] && V0[k].on === false));
+  const rows = `<label class="gr-chk gr-vrow"><input type="checkbox" data-vb="tick" ${V0.tick === false ? "" : "checked"}><span>Ticks</span></label>`
+    + VIS_U.map(([k, n, a, b]) => { const e = V0[k] && typeof V0[k] === "object" ? V0[k] : {}, lo = fin(+e.min) ? +e.min : a, hi = fin(+e.max) ? +e.max : b;
+      return `<div class="gr-vrow"><label class="gr-chk"><input type="checkbox" data-vk="${k}" ${vOn(k) ? "checked" : ""}><span>${n}</span></label><input class="gr-in sm" type="number" min="${a}" max="${b}" data-vmin="${k}" value="${lo}"><div class="gr-dbl"><i class="gr-drt"></i><input type="range" min="${a}" max="${b}" value="${lo}" data-vr1="${k}"><input type="range" min="${a}" max="${b}" value="${hi}" data-vr2="${k}"></div><input class="gr-in sm" type="number" min="${a}" max="${b}" data-vmax="${k}" value="${hi}"></div>`; }).join("")
+    + `<label class="gr-chk gr-vrow"><input type="checkbox" data-vb="range" ${V0.range === false ? "" : "checked"}><span>Ranges</span></label>`;
+  const dd = dlg(`Visibilité du dossier « ${g.name} »`, `<div class="gr-mut" style="margin-bottom:8px">Tous les dessins du dossier et de ses sous-dossiers prennent cette visibilité, ceux qu'on y range ensuite aussi.</div><div class="gr-vis">${rows}</div>`, { w: 500, cls: "gr-dset gr-gvis", ok: "OK",
+    onOk: (x) => { const V = {}; let any = false; x.querySelectorAll("[data-vb]").forEach((e) => { if (!e.checked) { V[e.dataset.vb] = false; any = true; } });
+      VIS_U.forEach(([k, , a, b]) => { const on = x.querySelector(`[data-vk="${k}"]`), lo = +x.querySelector(`[data-vmin="${k}"]`).value, hi = +x.querySelector(`[data-vmax="${k}"]`).value; const o = { on: on.checked, min: fin(lo) ? clamp(lo, a, b) : a, max: fin(hi) ? clamp(hi, a, b) : b }; if (!o.on || o.min !== a || o.max !== b) { V[k] = o; any = true; } });
+      onSet(any ? V : null); } });
+  const root = dd.el;
+  root.addEventListener("input", (e) => { const k = e.target.dataset; if (k.vr1 || k.vr2) { const v = k.vr1 || k.vr2, r1 = root.querySelector(`[data-vr1="${v}"]`), r2 = root.querySelector(`[data-vr2="${v}"]`); if (+r1.value > +r2.value) { if (k.vr1) r1.value = r2.value; else r2.value = r1.value; } root.querySelector(`[data-vmin="${v}"]`).value = r1.value; root.querySelector(`[data-vmax="${v}"]`).value = r2.value; }
+    if (k.vmin || k.vmax) { const v = k.vmin || k.vmax; root.querySelector(`[data-vr1="${v}"]`).value = root.querySelector(`[data-vmin="${v}"]`).value; root.querySelector(`[data-vr2="${v}"]`).value = root.querySelector(`[data-vmax="${v}"]`).value; } }, true); }
+function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || STATE.panel !== "tree") return;
+  const u = undOf(c.st.sym), A = drawsOf(c.st.sym), L = A.filter((d) => c.syncOk(d)), G = dGroups(u), lay = curLay(); // A = tous les dessins du sous-jacent (ordre d'affichage), L = ceux visibles sur ce graphique (un extrait de A)
+  { const ids = new Set(G.map((g) => g.id)), miss = [...new Set(L.filter((d) => d.grp && !ids.has(d.grp)).map((d) => d.grp))]; // v1.183.0 : dossier supprimé puis Ctrl+Z : il revient avec ses dessins
+    if (miss.length) { const TR = LS.get("gr-dgtrash", {}), tr = TR[u] || []; let back = 0; const pull = (id) => { if (!id || ids.has(id)) return; const k = tr.findIndex((x) => x.id === id); if (k < 0) return; const g = tr.splice(k, 1)[0]; G.push(g); ids.add(g.id); back++; pull(g.parent); };
+      miss.forEach(pull); if (back) { TR[u] = tr; LS.set("gr-dgtrash", TR); dGroupsSet(u, G); } } }
+  if (grpFix(G)) dGroupsSet(u, G);
+  const byId = new Map(G.map((g) => [g.id, g])), seen0 = (g) => g.lay === lay || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(lay)) || L.some((d) => d.grp === g.id);
+  const vis = new Set(); G.forEach((g) => { if (seen0(g)) for (let x = g, n = 0; x && n < 40 && !vis.has(x.id); x = x.parent ? byId.get(x.parent) : null, n++) vis.add(x.id); }); // un dossier visible montre aussi ses parents
+  const GV = G.filter((g) => vis.has(g.id)), kids = (pid) => GV.filter((g) => (g.parent || "") === pid);
+  L.forEach((d) => { if (d.grp && !byId.has(d.grp)) delete d.grp; }); [...TSEL].forEach((id) => { if (!L.some((d) => d.id === id)) TSEL.delete(id); });
   const q = treeQ.trim().toLowerCase(), match = (d) => !q || dName(d).toLowerCase().includes(q) || (T[d.tool] && T[d.tool].n.toLowerCase().includes(q));
   // v1.96 : arborescence façon TradingView (onglets, barre d'icônes, ligne du symbole, indicateurs, dessins, groupes-dossiers)
   const act = (id, k, on, icOn, icOff, tip) => `<button class="gr-ib${on ? " keep" : ""}" data-${k}="${id}" title="${tip}">${on ? icOn : icOff}</button>`;
-  const row = (d, inG) => `<div class="gr-tr gr-tdr${DS.sel === d.id || TSEL.has(d.id) ? " on" : ""}${d.hide ? " off" : ""}${inG ? " ing" : ""}" data-d="${d.id}"><span class="gr-tic">${ICO[d.tool] || ""}</span><span class="gr-tn" data-tn="${d.id}" title="Double-clic pour renommer">${E(dName(d))}</span><span class="gr-tact">${act(d.id, "tl", d.lock, ICO.lock, ICO.unlock, d.lock ? "Déverrouiller" : "Verrouiller")}${act(d.id, "th", d.hide, TVI.eyeoff, TVI.eye, d.hide ? "Afficher" : "Masquer")}<button class="gr-ib" data-tx="${d.id}" title="Supprimer">${ICO.trash}</button></span></div>`;
-  const rev = L.slice().reverse(), groups = GV.map((g) => { const M = rev.filter((d) => d.grp === g.id), V = M.filter(match); if (q && !V.length) return ""; const allHide = M.length && M.every((d) => d.hide), allLock = M.length && M.every((d) => d.lock), open = g.open !== false;
-    return `<div class="gr-tr gr-tgr${allHide ? " off" : ""}" data-g="${g.id}"><button class="gr-ib gr-tcar${open ? " open" : ""}" data-gt="${g.id}">${TVI.chev}</button><span class="gr-tic">${TVI.folder}</span><span class="gr-tn" data-gn="${g.id}" title="Double-clic pour renommer">${E(g.name)}</span><span class="gr-tact">${act(g.id, "gl", allLock, ICO.lock, ICO.unlock, "Verrouiller le groupe")}${act(g.id, "gh", allHide, TVI.eyeoff, TVI.eye, "Masquer / afficher le groupe")}<button class="gr-ib" data-gx="${g.id}" title="Supprimer le groupe et ses dessins">${ICO.trash}</button></span></div>${!open && !q ? "" : V.map((d) => row(d, true)).join("") || `<div class="gr-tdrop" data-g="${g.id}">Glisse des dessins ici</div>`}`; }).join("");
-  const free = rev.filter((d) => !d.grp && match(d));
+  const pad = (dep) => (dep ? ` style="padding-left:${16 + 28 * Math.min(dep, 8)}px"` : ""); // v1.183.0 : retrait par niveau de dossier
+  const row = (d, dep) => `<div class="gr-tr gr-tdr${DS.sel === d.id || TSEL.has(d.id) ? " on" : ""}${d.hide ? " off" : ""}${dep ? " ing" : ""}" data-d="${d.id}"${pad(dep)}><span class="gr-tic">${ICO[d.tool] || ""}</span><span class="gr-tn" data-tn="${d.id}" title="Double-clic pour renommer">${E(dName(d))}</span><span class="gr-tact">${act(d.id, "tl", d.lock, ICO.lock, ICO.unlock, d.lock ? "Déverrouiller" : "Verrouiller")}${act(d.id, "th", d.hide, TVI.eyeoff, TVI.eye, d.hide ? "Afficher" : "Masquer")}<button class="gr-ib" data-tx="${d.id}" title="Supprimer">${ICO.trash}</button></span></div>`;
+  const rev = L.slice().reverse();
+  const folder = (g, dep) => { const sub = grpDesc(G, g.id), D = rev.filter((d) => d.grp === g.id), V = D.filter(match), deep = rev.filter((d) => d.grp === g.id || sub.has(d.grp)), K = kids(g.id), inner = K.map((x) => folder(x, dep + 1)).join("");
+    if (q && !V.length && !inner) return "";
+    const allHide = deep.length && deep.every((d) => d.hide), allLock = deep.length && deep.every((d) => d.lock), open = g.open !== false, vl = grpVisLbl(g);
+    return `<div class="gr-tr gr-tgr${allHide ? " off" : ""}" data-g="${g.id}"${pad(dep)}><button class="gr-ib gr-tcar${open ? " open" : ""}" data-gt="${g.id}">${TVI.chev}</button><span class="gr-tic">${TVI.folder}</span><span class="gr-tn" data-gn="${g.id}" title="Double-clic pour renommer">${E(g.name)}</span>${vl ? `<span class="gr-tvis" title="Visibilité des intervalles du dossier (clic droit pour la changer)">${E(vl)}</span>` : ""}<span class="gr-tact">${act(g.id, "gl", allLock, ICO.lock, ICO.unlock, "Verrouiller le groupe")}${act(g.id, "gh", allHide, TVI.eyeoff, TVI.eye, "Masquer / afficher le groupe")}<button class="gr-ib" data-gx="${g.id}" title="Supprimer le groupe et ses dessins">${ICO.trash}</button></span></div>`
+      + (!open && !q ? "" : (V.map((d) => row(d, dep + 1)).join("") + inner) || (D.length || K.length ? "" : `<div class="gr-tdrop" data-g="${g.id}" style="margin-left:${28 + 28 * Math.min(dep, 8)}px">Glisse des dessins ici</div>`)); };
+  const free = rev.filter((d) => !d.grp && match(d)), groups = kids("").map((g) => folder(g, 0)).join("");
   P.innerHTML = objTabs() + `<div class="gr-otb"><button class="gr-ib" data-tgnew="1" title="Créer un groupe de dessins">${TVI.folderplus}</button><button class="gr-ib" data-tcopy="1" title="Cloner, Copier">${TVI.copy}</button><button class="gr-ib" data-tmove="1" title="Déplacer vers">${TVI.updown}</button><span class="gr-fill"></span><button class="gr-ib" data-tman="1" title="Gérer les dessins de la mise en page">${TVI.folderchk}</button></div>` +
     `<div class="gr-tree gr-ttv"><div class="gr-tr gr-tsym"><span class="gr-tic">${ICO.candles || ICO.fx}</span><span class="gr-tn"><b>${E(symCode(c.st.sym))} · ${E(ivLabel(c.st.iv))}</b></span></div>`
     + c.st.inds.map((x) => `<div class="gr-tr${x.hide ? " off" : ""}" data-i="${x.id}"><span class="gr-tic">${TVI.wave}</span><span class="gr-tn">${E(indTitle(x))}</span><span class="gr-tact"><button class="gr-ib" data-is="${x.id}" title="Paramètres">${ICO.gear}</button>${act(x.id, "ih", x.hide, TVI.eyeoff, TVI.eye, x.hide ? "Afficher" : "Masquer")}<button class="gr-ib" data-ix="${x.id}" title="Supprimer">${ICO.trash}</button></span></div>`).join("")
-    + `${free.map((d) => row(d, false)).join("")}${groups}${!L.length && !GV.length ? `<div class="gr-empty">Aucun dessin.</div>` : ""}${GV.length ? `<div class="gr-tdrop gr-tend gr-tdsec" data-g="">Glisse ici pour sortir d'un groupe</div>` : ""}</div>`;
+    + `${free.map((d) => row(d, 0)).join("")}${groups}${!L.length && !GV.length ? `<div class="gr-empty">Aucun dessin.</div>` : `<div class="gr-tend" data-g="">Hors dossier</div>`}</div>`; // v1.183.0 : zone du bas = hors dossier (montrée pendant un glisser seulement)
   /* v1.120.2 : l'arborescence garde sa position de défilement quand elle se redessine (un clic sur un dessin la faisait remonter en haut).
      Un dessin sélectionné sur le graphique est amené dans la zone visible ; un clic dans l'arborescence ne la fait pas bouger. */
   { const tv = P.querySelector(".gr-ttv"); if (tv) { if (treeScr.u !== u) treeScr = { u, top: 0 }; tv.scrollTop = treeScr.top; tv.onscroll = () => { treeScr.top = tv.scrollTop; };
       if (!DS.sel) treeRev = null; else if (DS.sel !== treeRev) { treeRev = DS.sel; const r = tv.querySelector(`[data-d="${CSS.escape(DS.sel)}"]`);
         if (r) { const a = r.getBoundingClientRect(), b = tv.getBoundingClientRect(); if (a.bottom <= b.top || a.top >= b.bottom) tv.scrollTop += a.top + a.height / 2 - (b.top + b.height / 2); else if (a.top < b.top) tv.scrollTop -= b.top - a.top; else if (a.bottom > b.bottom) tv.scrollTop += a.bottom - b.bottom; treeScr.top = tv.scrollTop; } } } }
-  const members = (g) => L.filter((d) => d.grp === g), selList = () => L.filter((d) => TSEL.has(d.id));
+  const tvEl = P.querySelector(".gr-ttv"), Gd = (id) => G.find((x) => x.id === id);
+  const membersDeep = (id) => { const sub = grpDesc(G, id); return L.filter((d) => d.grp === id || sub.has(d.grp)); }, selList = () => L.filter((d) => TSEL.has(d.id));
+  const delDraws = (S) => S.forEach((d) => { const i = A.indexOf(d); if (i >= 0) A.splice(i, 1); TSEL.delete(d.id); }); // v1.183.0 : retirés du vrai tableau (L n'en est qu'un extrait : avant, la suppression d'un dossier ne retirait pas ses dessins)
+  const grpDel = (g, ask) => { const sub = grpDesc(G, g.id), inG = (d) => d.grp === g.id || sub.has(d.grp), M = L.filter(inG);
+    if (ask && M.length && !window.confirm(`Supprimer « ${g.name} » et ses ${M.length} dessin(s) ?`)) return -1; snap(); delDraws(M);
+    A.filter(inG).forEach((d) => { if (g.parent) d.grp = g.parent; else delete d.grp; }); // dessins d'autres mises en page (pas affichés ici) : remontés d'un niveau
+    const gone = G.filter((x) => x === g || sub.has(x.id)); grpTrash(u, gone); dGroupsSet(u, G.filter((x) => !gone.includes(x)));
+    if (M.some((d) => d.id === DS.sel)) selectD(null); drawChanged(); renderTree(); return M.length; };
+  const visSet = (g, rule, how) => { snap(); const sub = grpDesc(G, g.id); [g, ...G.filter((x) => sub.has(x.id))].forEach((x) => { delete x.visR; delete x.vis; }); if (rule) Object.assign(g, cpJ(rule)); dGroupsSet(u, G);
+    const M = A.filter((d) => d.grp === g.id || sub.has(d.grp)); M.forEach((d) => { if (rule) grpVisApply(G, d); else { delete d.vis; delete d.visR; delete d.visF; } }); drawChanged(); renderTree();
+    toast(`Dossier « ${g.name} » : ${how}` + (M.length ? ` (${M.length} dessin${M.length > 1 ? "s" : ""})` : "")); };
   const rename = (el, cur, cb) => { const inp = document.createElement("input"); inp.className = "gr-in sm gr-tren"; inp.value = cur; el.replaceWith(inp); inp.focus(); inp.select(); let done = false; const fin2 = (ok) => { if (done) return; done = true; if (ok && inp.value.trim() !== cur) cb(inp.value.trim()); renderTree(); };
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") fin2(true); if (e.key === "Escape") fin2(false); }; inp.onblur = () => fin2(true); inp.onpointerdown = (e) => e.stopPropagation(); };
   P.oncontextmenu = (e) => { // v1.90 : clic droit dans l'arborescence = même menu que sur le graphique (façon TradingView)
     const r = e.target.closest("[data-d]"), gr = !r && e.target.closest("[data-g]"); if (!r && !gr) return; e.preventDefault();
     if (r) { const d = L.find((x) => x.id === r.dataset.d); if (d) { treeRev = d.id; selectD(d, c); drawMenu(d, c, e.clientX, e.clientY); } return; }
-    const g = G.find((x) => x.id === gr.dataset.g); if (!g) return; const M = L.filter((d) => d.grp === g.id), hid = M.length && M.every((d) => d.hide), lk = M.length && M.every((d) => d.lock);
-    menu(e.clientX, e.clientY, [{ t: "Renommer", ic: FI.ren, f: () => askText("Renommer le groupe", g.name, (n) => { g.name = n; dGroupsSet(u, G); renderTree(); }) }, "-",
+    const g = Gd(gr.dataset.g); if (!g) return; const sub = grpDesc(G, g.id), M = membersDeep(g.id), hid = M.length && M.every((d) => d.hide), lk = M.length && M.every((d) => d.lock);
+    const cur = ivSec(c.dIv()), ivl = ivLabel(c.dIv()), vr = g.visR ? (g.visR.iv === cur ? g.visR.op : "x") : g.vis ? "x" : "all";
+    menu(e.clientX, e.clientY, [{ t: "Renommer", ic: FI.ren, f: () => askText("Renommer le groupe", g.name, (n) => { g.name = n; dGroupsSet(u, G); renderTree(); }) },
+      { t: "Nouveau sous-dossier", ic: TVI.folderplus, f: () => { const ng = grpNew(u, [], g.id); renderTree(); toast(`« ${ng.name} » créé dans « ${g.name} » : glisse des dessins ou des dossiers dedans`); } },
+      g.parent ? { t: "Sortir du dossier", ic: " ", tip: "Remonte ce dossier d'un niveau", f: () => { const p = Gd(g.parent); if (p && p.parent) g.parent = p.parent; else delete g.parent; const G2 = G.filter((x) => x !== g); G2.splice(p ? G2.indexOf(p) + 1 : G2.length, 0, g); dGroupsSet(u, G2);
+        const M2 = A.filter((d) => d.grp === g.id || sub.has(d.grp)); if (M2.length) { snap(); M2.forEach((d) => grpVisApply(G2, d)); drawChanged(); } renderTree(); } } : null, "-",
       { t: lk ? "Déverrouiller" : "Verrouiller", ic: lk ? ICO.lock : ICO.unlock, dis: !M.length, f: () => { snap(); M.forEach((d) => (d.lock = !lk)); drawChanged(); renderTree(); } },
-      { t: hid ? "Afficher" : "Cacher", ic: hid ? ICO.eye : ICO.eyeoff, dis: !M.length, f: () => { snap(); M.forEach((d) => (d.hide = !hid)); drawChanged(); renderTree(); } }, "-",
-      { t: "Synchronisation", ic: " ", sub: SYNCS.map(([k, t, tip]) => ({ t, tip, on: (g.sync || "") === k, f: () => { const go = (L) => { g.sync = k; if (L) g.lays = L; else delete g.lays; dGroupsSet(u, G); setSync(M, k, L, c); toast(`Dossier « ${g.name} » : ${tip.toLowerCase()}`); }; if (k === "layouts") pickLays(g.lays, go); else go(null); } })) }, "-",
-      { t: "Dégrouper", ic: " ", f: () => { snap(); M.forEach((d) => delete d.grp); dGroupsSet(u, G.filter((x) => x !== g)); drawChanged(); renderTree(); } },
-      { t: "Retirer le groupe et ses dessins", k: "Del", ic: ICO.trash, f: () => { if (M.length && !window.confirm(`Supprimer « ${g.name} » et ses ${M.length} dessin(s) ?`)) return; snap(); M.forEach((d) => { const k = L.indexOf(d); if (k >= 0) L.splice(k, 1); }); dGroupsSet(u, G.filter((x) => x !== g)); selectD(null); drawChanged(); renderTree(); } }], { cls: "gr-dmenu" });
+      { t: hid ? "Afficher" : "Cacher", ic: hid ? ICO.eye : ICO.eyeoff, dis: !M.length, f: () => { snap(); M.forEach((d) => (d.hide = !hid)); drawChanged(); renderTree(); } },
+      // v1.183.0 : visibilité des intervalles du dossier = celle de tous ses dessins (et des sous-dossiers)
+      { t: "Visibilité des intervalles", ic: " ", sub: [["ge", "Intervalle actuel et supérieur", `visible sur ${ivl} et au-dessus`], ["le", "Intervalle actuel et inférieur", `visible sur ${ivl} et en dessous`], ["eq", "Intervalle actuel uniquement", `visible sur ${ivl} uniquement`], ["all", "Tous les intervalles", "visible sur tous les intervalles"]]
+        .map(([k, t, how]) => ({ t, on: vr === k, f: () => visSet(g, k === "all" ? null : { visR: { op: k, iv: cur } }, how) })).concat(["-", { t: "Personnaliser…", on: !!g.vis, f: () => grpVisDlg(g, (V) => visSet(g, V ? { vis: V } : null, V ? "visibilité par unité de temps" : "visible sur tous les intervalles")) }]) }, "-",
+      { t: "Synchronisation", ic: " ", sub: SYNCS.map(([k, t, tip]) => ({ t, tip, on: (g.sync || "") === k, f: () => { const go = (LL) => { [g, ...G.filter((x) => sub.has(x.id))].forEach((x) => { x.sync = k; if (LL) x.lays = LL.slice(); else delete x.lays; }); dGroupsSet(u, G); setSync(M, k, LL, c); toast(`Dossier « ${g.name} » : ${tip.toLowerCase()}`); }; if (k === "layouts") pickLays(g.lays, go); else go(null); } })) }, "-",
+      { t: "Dégrouper", ic: " ", f: () => { snap(); const par = g.parent, mv = A.filter((d) => d.grp === g.id || sub.has(d.grp)); A.filter((d) => d.grp === g.id).forEach((d) => { if (par) d.grp = par; else delete d.grp; });
+        G.forEach((x) => { if (x.parent === g.id) { if (par) x.parent = par; else delete x.parent; } }); grpTrash(u, [g]); const G2 = G.filter((x) => x !== g); dGroupsSet(u, G2); mv.forEach((d) => grpVisApply(G2, d)); drawChanged(); renderTree(); } },
+      { t: "Retirer le groupe et ses dessins", k: "Del", ic: ICO.trash, f: () => grpDel(g, true) }].filter(Boolean), { cls: "gr-dmenu" });
   };
   P.onclick = (e) => { const g = (k) => { const b = e.target.closest(`[${k}]`); return b && b.getAttribute(k); }; let id; if (Date.now() - treeDragAt < 300) return; if (e.target.closest(".gr-tren")) return;
-    if (g("data-tgnew")) { const name = "Groupe " + (G.length + 1), ng = { id: uid(), name, open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); const sel = selList().length ? selList() : DS.sel ? L.filter((d) => d.id === DS.sel) : []; if (sel.length) { snap(); sel.forEach((d) => (d.grp = ng.id)); drawChanged(); } TSEL.clear(); renderTree(); toast("« " + name + " » créé : glisse des dessins dedans, double-clic pour renommer"); return; }
+    if (g("data-tgnew")) { const sel = selList().length ? selList() : DS.sel ? L.filter((d) => d.id === DS.sel) : []; const ng = grpNew(u, sel); TSEL.clear(); renderTree(); toast("« " + ng.name + " » créé : glisse des dessins dedans, double-clic pour renommer"); return; }
     if (g("data-tman")) { drawManager(); return; }
     if (g("data-tcopy")) { const S = selDraws(); const b = e.target.closest("[data-tcopy]");
       menuAt(b, [{ t: "Cloner", dis: !S.length, f: () => S.forEach((d) => cloneD(d, c)) }, { t: "Copier" + (S.length > 1 ? ` (${S.length})` : ""), k: "Ctrl+C", dis: !S.length, f: () => copyDraws(S, c) }]); return; }
-    if (g("data-tmove")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tmove]"), one = S.length === 1 ? S[0] : null, mvG = (gid) => { snap(); S.forEach((d) => { if (gid) d.grp = gid; else delete d.grp; }); drawChanged(); renderTree(); };
-      menuAt(b, [{ t: "Nouveau groupe", dis: !S.length, f: () => { const ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() }; dGroupsSet(u, G.concat(ng)); mvG(ng.id); } }, ...GV.map((x) => ({ t: x.name, ic: TVI.folder, dis: !S.length, f: () => mvG(x.id) })), { t: "Hors groupe", dis: !S.length, f: () => mvG(null) }, "-",
+    if (g("data-tmove")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tmove]"), one = S.length === 1 ? S[0] : null, mvG = (gid) => { snap(); S.forEach((d) => { if (gid) d.grp = gid; else delete d.grp; grpVisApply(G, d); }); drawChanged(); renderTree(); };
+      const order = [], walk = (pid, dep) => kids(pid).forEach((x) => { order.push([x, dep]); walk(x.id, dep + 1); }); walk("", 0); // v1.183.0 : sous-dossiers en retrait
+      menuAt(b, [{ t: "Nouveau groupe", dis: !S.length, f: () => { grpNew(u, S); renderTree(); } }, ...order.map(([x, dep]) => ({ t: "\u2003".repeat(Math.min(dep, 6)) + x.name, ic: TVI.folder, dis: !S.length, f: () => mvG(x.id) })), { t: "Hors groupe", dis: !S.length, f: () => mvG(null) }, "-",
         { t: "Mettre au premier plan", dis: !one, f: () => zMove(one, c, 1e9) }, { t: "Avancer d'un niveau", dis: !one, f: () => zMove(one, c, 1) }, { t: "Reculer d'un niveau", dis: !one, f: () => zMove(one, c, -1) }, { t: "Mettre en arrière-plan", dis: !one, f: () => zMove(one, c, -1e9) }]); return; }
-    if ((id = g("data-sa"))) { const S = selList(); if (id === "clr") { TSEL.clear(); renderTree(); return; } if (!S.length) return; snap(); if (id === "hide") { const h = !S.every((d) => d.hide); S.forEach((d) => (d.hide = h)); } if (id === "lock") { const k = !S.every((d) => d.lock); S.forEach((d) => (d.lock = k)); } if (id === "del") { S.forEach((d) => { const i = L.indexOf(d); if (i >= 0) L.splice(i, 1); }); TSEL.clear(); selectD(null); toast(S.length + " dessin(s) supprimé(s) (Ctrl+Z pour annuler)"); } drawChanged(); return; }
+    if ((id = g("data-sa"))) { const S = selList(); if (id === "clr") { TSEL.clear(); renderTree(); return; } if (!S.length) return; snap(); if (id === "hide") { const h = !S.every((d) => d.hide); S.forEach((d) => (d.hide = h)); } if (id === "lock") { const k = !S.every((d) => d.lock); S.forEach((d) => (d.lock = k)); } if (id === "del") { delDraws(S); TSEL.clear(); selectD(null); toast(S.length + " dessin(s) supprimé(s) (Ctrl+Z pour annuler)"); } drawChanged(); return; }
     if ((id = g("data-all"))) { if (!L.length) return; snap(); if (id === "hide") { const h = !L.every((d) => d.hide); L.forEach((d) => (d.hide = h)); } else { const k = !L.every((d) => d.lock); L.forEach((d) => (d.lock = k)); } drawChanged(); return; }
     if ((id = g("data-gt"))) { dGroupsSet(u, G.map((x) => (x.id === id ? Object.assign({}, x, { open: x.open === false }) : x))); renderTree(); return; }
-    if ((id = g("data-gh"))) { const M = members(id); if (!M.length) return; snap(); const h = !M.every((d) => d.hide); M.forEach((d) => (d.hide = h)); drawChanged(); return; }
-    if ((id = g("data-gl"))) { const M = members(id); if (!M.length) return; const k = !M.every((d) => d.lock); M.forEach((d) => (d.lock = k)); drawChanged(); return; }
-    if ((id = g("data-gx"))) { const M = members(id); snap(); M.forEach((d) => { const i = L.indexOf(d); if (i >= 0) L.splice(i, 1); }); dGroupsSet(u, G.filter((x) => x.id !== id)); if (M.some((d) => d.id === DS.sel)) selectD(null); drawChanged(); toast("Groupe supprimé" + (M.length ? ` avec ${M.length} dessin(s) (Ctrl+Z pour les récupérer)` : "")); return; }
+    if ((id = g("data-gh"))) { const M = membersDeep(id); if (!M.length) return; snap(); const h = !M.every((d) => d.hide); M.forEach((d) => (d.hide = h)); drawChanged(); return; }
+    if ((id = g("data-gl"))) { const M = membersDeep(id); if (!M.length) return; const k = !M.every((d) => d.lock); M.forEach((d) => (d.lock = k)); drawChanged(); return; }
+    if ((id = g("data-gx"))) { const gg = Gd(id); if (!gg) return; const n = grpDel(gg, false); toast("Groupe supprimé" + (n > 0 ? ` avec ${n} dessin(s) (Ctrl+Z pour les récupérer)` : "")); return; }
     if ((id = g("data-ts"))) { const f = findD(id); if (f) openDrawSettings(f.d, c); return; }
     if ((id = g("data-th"))) { const f = findD(id); if (f) { snap(); f.d.hide = !f.d.hide; drawChanged(); } return; } if ((id = g("data-tl"))) { const f = findD(id); if (f) { f.d.lock = !f.d.lock; drawChanged(); } return; }
     if ((id = g("data-tx"))) { const f = findD(id); if (f) { snap(); f.list.splice(f.i, 1); if (DS.sel === id) selectD(null); TSEL.delete(id); drawChanged(); } return; }
@@ -19928,34 +20010,53 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
       if (e.shiftKey && (treeLast || DS.sel)) { const rows = [...P.querySelectorAll(".gr-tdr")].map((r) => r.dataset.d), a = rows.indexOf(treeLast || DS.sel), b = rows.indexOf(id); if (a >= 0 && b >= 0) rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => TSEL.add(x)); if (!DS.sel) DS.sel = id; CELLS.forEach((cc) => cc.redraw()); renderTree(); floatSel(); return; }
       TSEL.clear(); treeLast = id; treeRev = id; selectD(f.d, c); } }; // v1.107 : un clic sélectionne seulement (aller au dessin = clic droit › Aller à)
   P.ondblclick = (e) => { if (P.querySelector(".gr-tren")) return; const tn = e.target.closest("[data-tn]"), gn = e.target.closest("[data-gn]");
-    if (gn) { const grp = G.find((x) => x.id === gn.dataset.gn); if (grp) rename(gn, grp.name, (n) => dGroupsSet(u, dGroups(u).map((x) => (x.id === grp.id ? Object.assign({}, x, { name: n || x.name }) : x)))); return; }
+    if (gn) { const grp = Gd(gn.dataset.gn); if (grp) rename(gn, grp.name, (n) => dGroupsSet(u, dGroups(u).map((x) => (x.id === grp.id ? Object.assign({}, x, { name: n || x.name }) : x)))); return; }
     if (tn) { const f = findD(tn.dataset.tn); if (f) rename(tn, dName(f.d), (n) => { snap(); if (n) f.d.name = n; else delete f.d.name; drawChanged(); }); } };
-  /* glisser-déposer : ligne de dessin -> avant / après une autre ligne (prend son groupe), sur un en-tête de groupe (dedans, au premier plan du groupe), sur « Dessins » ou la zone du bas (hors groupe) */
-  P.onpointerdown = (e) => { const gh = e.target.closest(".gr-tgr"); if (gh && e.button === 0 && !e.target.closest("button,input")) { // v1.107 : glisser un dossier pour le déplacer parmi les dossiers
-      const gid0 = gh.dataset.g, sy = e.clientY; let on = false, drop = null, ghost = null; const clear = () => P.querySelectorAll(".ins-t,.ins-b").forEach((x) => x.classList.remove("ins-t", "ins-b"));
-      const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; gh.classList.add("drag"); ghost = document.createElement("div"); ghost.className = "gr-tghost"; ghost.textContent = gh.querySelector(".gr-tn").textContent; document.body.append(ghost); }
-        ghost.style.left = ev.clientX + 12 + "px"; ghost.style.top = ev.clientY + 6 + "px"; clear(); drop = null; const t = document.elementFromPoint(ev.clientX, ev.clientY); if (!t || !P.contains(t)) return;
-        const tg = t.closest(".gr-tgr"), te = t.closest(".gr-tend");
-        if (tg && tg.dataset.g !== gid0) { const b = tg.getBoundingClientRect(), before = ev.clientY < b.top + b.height / 2; tg.classList.add(before ? "ins-t" : "ins-b"); drop = { id: tg.dataset.g, before }; }
-        else if (te) { te.classList.add("ins-t"); drop = { end: true }; } };
-      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (ghost) ghost.remove(); if (!on) return; treeDragAt = Date.now(); gh.classList.remove("drag"); clear(); if (!drop) return;
-        const A = dGroups(u).slice(), i0 = A.findIndex((x) => x.id === gid0); if (i0 < 0) return; const [mvg] = A.splice(i0, 1);
-        if (drop.end) A.push(mvg); else { const j = A.findIndex((x) => x.id === drop.id); A.splice(drop.before ? j : j + 1, 0, mvg); }
-        dGroupsSet(u, A); renderTree(); };
+  /* glisser-déposer (v1.183.0) :
+     - un dessin : sur une ligne de dessin = avant / après elle (prend son dossier) ; au milieu d'un en-tête de dossier = dedans (premier plan du dossier) ;
+       haut d'un en-tête (ou bas d'un dossier fermé / vide) = à côté du dossier, donc hors de lui ; zone vide du bas = hors dossier ; ligne du symbole ou d'un indicateur = hors dossier, en haut ;
+     - un dossier : haut / bas d'un en-tête = avant / après ce dossier (même niveau) ; milieu = dedans (dernier) ; bas d'un dossier ouvert = dedans (premier) ; zone du bas = racine. */
+  const tgtOf = (ev) => { const t = document.elementFromPoint(ev.clientX, ev.clientY); if (!t || !P.contains(t)) return null;
+    return { t, tr: t.closest(".gr-tdr"), th: t.closest(".gr-tgr"), tz: t.closest(".gr-tdrop"), te: t.closest(".gr-tend") || (t === tvEl ? P.querySelector(".gr-tend") : null), ts: t.closest(".gr-tsym,[data-i]") }; };
+  const edge = (el, ev) => { const b = el.getBoundingClientRect(), y = (ev.clientY - b.top) / (b.height || 1); return y < 0.3 ? "top" : y > 0.7 ? "bot" : "mid"; };
+  const full = (g) => g && g.open !== false && (L.some((d) => d.grp === g.id) || GV.some((x) => x.parent === g.id));
+  const ghostOf = (txt) => { const gh = document.createElement("div"); gh.className = "gr-tghost"; gh.textContent = txt; document.body.append(gh); return gh; };
+  const clear = () => P.querySelectorAll(".ins-t,.ins-b,.ins-in").forEach((x) => x.classList.remove("ins-t", "ins-b", "ins-in"));
+  P.onpointerdown = (e) => { const gh = e.target.closest(".gr-tgr"); if (gh && e.button === 0 && !e.target.closest("button,input")) { // v1.107 : glisser un dossier ; v1.183.0 : dans un autre dossier
+      const gid0 = gh.dataset.g, sy = e.clientY, bad = new Set([gid0, ...grpDesc(G, gid0)]); let on = false, drop = null, ghost = null;
+      const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; gh.classList.add("drag"); if (tvEl) tvEl.classList.add("tdrag"); ghost = ghostOf(gh.querySelector(".gr-tn").textContent); }
+        ghost.style.left = ev.clientX + 12 + "px"; ghost.style.top = ev.clientY + 6 + "px"; clear(); drop = null; const T2 = tgtOf(ev); if (!T2) return;
+        if (T2.th) { const gg = byId.get(T2.th.dataset.g); if (!gg || bad.has(gg.id)) return; const k = edge(T2.th, ev);
+          if (k === "top") { T2.th.classList.add("ins-t"); drop = { rel: "before", id: gg.id }; } else if (k === "bot") { T2.th.classList.add("ins-b"); drop = { rel: full(gg) ? "first" : "after", id: gg.id }; } else { T2.th.classList.add("ins-in"); drop = { rel: "last", id: gg.id }; } }
+        else if (T2.tz && !bad.has(T2.tz.dataset.g)) { T2.tz.classList.add("ins-in"); drop = { rel: "last", id: T2.tz.dataset.g }; }
+        else if (T2.te) { T2.te.classList.add("ins-in"); drop = { rel: "last", id: "" }; }
+        else if (T2.ts) { T2.ts.classList.add("ins-b"); drop = { rel: "first", id: "" }; } };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (ghost) ghost.remove(); if (tvEl) tvEl.classList.remove("tdrag"); if (!on) return; treeDragAt = Date.now(); gh.classList.remove("drag"); clear(); if (!drop) return;
+        const A2 = dGroups(u).slice(), mvg = A2.find((x) => x.id === gid0); if (!mvg) return; A2.splice(A2.indexOf(mvg), 1); const tgt = drop.id ? A2.find((x) => x.id === drop.id) : null; if (drop.id && !tgt) return;
+        if (drop.rel === "before" || drop.rel === "after") { if (tgt.parent) mvg.parent = tgt.parent; else delete mvg.parent; const j = A2.indexOf(tgt); A2.splice(drop.rel === "before" ? j : j + 1, 0, mvg); }
+        else { if (tgt) mvg.parent = tgt.id; else delete mvg.parent; const sib = A2.filter((x) => (x.parent || "") === (drop.id || ""));
+          const j = drop.rel === "first" ? (sib.length ? A2.indexOf(sib[0]) : tgt ? A2.indexOf(tgt) + 1 : 0) : sib.length ? A2.indexOf(sib[sib.length - 1]) + 1 : tgt ? A2.indexOf(tgt) + 1 : A2.length; A2.splice(j, 0, mvg); if (tgt) tgt.open = true; }
+        dGroupsSet(u, A2); const sub = grpDesc(A2, mvg.id), M2 = A.filter((d) => d.grp === mvg.id || sub.has(d.grp)); // la visibilité du nouveau dossier parent passe à ses dessins
+        if (M2.length) { snap(); M2.forEach((d) => grpVisApply(A2, d)); drawChanged(); } renderTree(); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); return; }
     const r = e.target.closest(".gr-tdr"); if (!r || e.button !== 0 || e.target.closest("button,input")) return; const id = r.dataset.d, sy = e.clientY; let on = false, drop = null, ghost = null;
-    const clear = () => P.querySelectorAll(".ins-t,.ins-b,.ins-in").forEach((x) => x.classList.remove("ins-t", "ins-b", "ins-in"));
-    const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; r.classList.add("drag"); ghost = document.createElement("div"); ghost.className = "gr-tghost"; ghost.textContent = (TSEL.has(id) && TSEL.size > 1 ? TSEL.size + " dessins" : r.querySelector(".gr-tn").textContent); document.body.append(ghost); }
-      ghost.style.left = ev.clientX + 12 + "px"; ghost.style.top = ev.clientY + 6 + "px"; clear(); drop = null; const t = document.elementFromPoint(ev.clientX, ev.clientY); if (!t || !P.contains(t)) return;
-      const tr = t.closest(".gr-tdr"), tg = t.closest(".gr-tgr,.gr-tdrop,.gr-tdsec");
-      if (tr && tr.dataset.d !== id) { const b = tr.getBoundingClientRect(), before = ev.clientY < b.top + b.height / 2; tr.classList.add(before ? "ins-t" : "ins-b"); drop = { kind: "row", id: tr.dataset.d, before }; }
-      else if (tg) { tg.classList.add("ins-in"); drop = { kind: "grp", g: tg.dataset.g || "" }; } };
-    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (ghost) ghost.remove(); if (!on) return; treeDragAt = Date.now(); r.classList.remove("drag"); clear(); if (!drop) return;
+    const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; r.classList.add("drag"); if (tvEl) tvEl.classList.add("tdrag"); ghost = ghostOf(TSEL.has(id) && TSEL.size > 1 ? TSEL.size + " dessins" : r.querySelector(".gr-tn").textContent); }
+      ghost.style.left = ev.clientX + 12 + "px"; ghost.style.top = ev.clientY + 6 + "px"; clear(); drop = null; const T2 = tgtOf(ev); if (!T2) return;
+      if (T2.tr) { if (T2.tr.dataset.d === id) return; const b = T2.tr.getBoundingClientRect(), before = ev.clientY < b.top + b.height / 2; T2.tr.classList.add(before ? "ins-t" : "ins-b"); drop = { kind: "row", id: T2.tr.dataset.d, before }; }
+      else if (T2.th) { const gg = byId.get(T2.th.dataset.g); if (!gg) return; const k = edge(T2.th, ev);
+        if (k === "top" || (k === "bot" && !full(gg))) { T2.th.classList.add(k === "top" ? "ins-t" : "ins-b"); drop = { kind: "lvl", g: gg.parent || "", end: "back" }; } // à côté du dossier = hors de lui
+        else { T2.th.classList.add(k === "bot" ? "ins-b" : "ins-in"); drop = { kind: "lvl", g: gg.id, end: "front" }; } }
+      else if (T2.tz) { T2.tz.classList.add("ins-in"); drop = { kind: "lvl", g: T2.tz.dataset.g, end: "front" }; }
+      else if (T2.te) { T2.te.classList.add("ins-in"); drop = { kind: "lvl", g: "", end: "back" }; }
+      else if (T2.ts) { T2.ts.classList.add("ins-b"); drop = { kind: "lvl", g: "", end: "front" }; } };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (ghost) ghost.remove(); if (tvEl) tvEl.classList.remove("tdrag"); if (!on) return; treeDragAt = Date.now(); r.classList.remove("drag"); clear(); if (!drop) return;
       const moving = (TSEL.has(id) && TSEL.size > 1 ? L.filter((d) => TSEL.has(d.id)) : L.filter((d) => d.id === id)); if (drop.kind === "row" && moving.some((d) => d.id === drop.id)) return; snap();
-      moving.forEach((d) => L.splice(L.indexOf(d), 1));
-      if (drop.kind === "row") { const tgt = L.find((d) => d.id === drop.id); const i = L.indexOf(tgt); L.splice(drop.before ? i + 1 : i, 0, ...moving); moving.forEach((d) => { if (tgt.grp) d.grp = tgt.grp; else delete d.grp; }); }
-      else { const g2 = drop.g; let i = L.length; if (g2) { const M = L.map((d, k) => (d.grp === g2 ? k : -1)).filter((k) => k >= 0); i = M.length ? Math.max(...M) + 1 : L.length; } L.splice(i, 0, ...moving); moving.forEach((d) => { if (g2) d.grp = g2; else delete d.grp; }); }
-      drawChanged(); };
+      if (drop.kind === "row") { moving.forEach((d) => A.splice(A.indexOf(d), 1)); const tgt = A.find((d) => d.id === drop.id), i = A.indexOf(tgt); A.splice(drop.before ? i + 1 : i, 0, ...moving); moving.forEach((d) => { if (tgt.grp) d.grp = tgt.grp; else delete d.grp; }); }
+      else { const g2 = drop.g || "", lvl = L.filter((d) => (d.grp || "") === g2 && !moving.includes(d)); // ordre : premier plan du dossier (en haut) ou arrière (en bas) ; niveau vide = ordre inchangé
+        if (lvl.length) { moving.forEach((d) => A.splice(A.indexOf(d), 1)); const ix = lvl.map((d) => A.indexOf(d)); A.splice(drop.end === "front" ? Math.max(...ix) + 1 : Math.min(...ix), 0, ...moving); }
+        moving.forEach((d) => { if (g2) d.grp = g2; else delete d.grp; });
+        if (g2 && drop.end === "front") { const tg = Gd(g2); if (tg && tg.open === false) { tg.open = true; dGroupsSet(u, G); } } } // posé dans un dossier fermé : il s'ouvre pour le montrer
+      moving.forEach((d) => grpVisApply(G, d)); drawChanged(); };
     addEventListener("pointermove", mv); addEventListener("pointerup", up); }; }
 let treeDragAt = 0;
 /** v1.96 : « Gérer les dessins de la mise en page » (TradingView) : par synchro, par symbole, date de création, suppression */
