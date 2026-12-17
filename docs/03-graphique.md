@@ -57,6 +57,7 @@ Bouton du type, à droite des unités de temps. La liste est rangée en groupes 
 ## Plusieurs graphiques, onglets et fenêtres
 
 - **1 à 8 graphiques** par mise en page, avec symbole, mire, heure ou dessins synchronisés au choix.
+- **Agrandir un graphique** : Alt + clic dans un graphique (ou Alt+Entrée) l'affiche seul. Un bouton **« Revenir aux N graphiques »** apparaît alors en haut à droite du graphique (v1.183.8) pour revenir à la disposition ; Alt+Entrée fait pareil.
 - **Onglets** (comme un navigateur), groupés et liés entre eux, et **fenêtres détachées**.
 - **Mises en page** enregistrées, et **modèles de fenêtre** (ex. un top-down M / W / D / H4 en un clic).
 - **Recherche rapide** : Ctrl+K (Cmd+K sur Mac).

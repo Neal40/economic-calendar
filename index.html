@@ -934,6 +934,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-lg:hover .gr-lx{opacity:1}.gr-lsep{width:26px;height:1px;background:var(--gl);margin:4px 0;flex:none}
 .gr-center{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
 .gr-grid{flex:1;display:grid;gap:1px;background:var(--gl);min-height:0;position:relative}
+.gr-unmax{position:absolute;top:8px;z-index:25;display:flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 7px;border-radius:15px;background:var(--gp);color:var(--gt);border:1px solid var(--gl);box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:13px;cursor:pointer;white-space:nowrap}.gr-unmax:hover{background:var(--gh)}.gr-unmax svg{flex:none}.gr-unmax[hidden]{display:none} /* v1.183.8 */
 .gr-gut{position:absolute;z-index:25;background:transparent;transition:background .1s}.gr-gut.v{top:0;bottom:0;width:7px;cursor:col-resize}.gr-gut.h{left:0;right:0;height:7px;cursor:row-resize}.gr-gut:hover,.gr-gut.on{background:rgba(41,98,255,.45)}
 .gr-grid.max>.gr-cell:not(.on){display:none}.gr-grid.max>.gr-cell.on{grid-area:1/1/-1/-1!important}
 .gr-cell{position:relative;background:var(--grbg);min-width:0;min-height:0;display:flex;flex-direction:column;outline:1px solid transparent;outline-offset:-1px}
@@ -18635,7 +18636,7 @@ ROOT.innerHTML = `
 <div class="gr-body">
   <div class="gr-left" id="grLeft"></div>
   <div class="gr-center">
-    <div class="gr-grid" id="grGrid"></div>
+    <div class="gr-grid" id="grGrid"></div><button class="gr-unmax" id="grUnmax" hidden></button>
     <div class="gr-tvhost" id="grTvHost" hidden></div>
     <div class="gr-bot" id="grBot"></div>
     <div class="gr-ppanel" id="grPaperP" hidden></div>
@@ -18789,7 +18790,7 @@ function renderGrid() { const gb = $r("#grGridBtn"); if (gb && typeof gridIco ==
   gridTpl(host, g); host.classList.toggle("max", !!STATE.max); host.classList.toggle("multi", n > 1);
   STATE.active = clamp(STATE.active, 0, n - 1);
   for (let i = 0; i < n; i++) { const c = new Cell(STATE.cells[i], i), [x, y, w, h] = g.a[i]; c.el.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`; host.append(c.el); CELLS.push(c); }
-  gridGutters(host, g); setActive(STATE.active, true); refreshHeader(); saveState();
+  gridGutters(host, g); setActive(STATE.active, true); refreshHeader(); saveState(); unmaxBtn();
   // v1.94 : données déjà en cache (changement d'onglet / de mise en page) posées avant la mise en place du graphique → vue écrasée : on recentre
   [250, 900].forEach((ms) => setTimeout(() => CELLS.forEach((c) => { try { const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (c.st.vr && performance.now() < (c.vrUntil || 0)) c.applyVR(); else if (r && c.DB.length > 50 && r.from < -20 && r.to - r.from > 400) resetChart(c); } catch (e) { /* */ } }), ms));
 }
@@ -20296,7 +20297,12 @@ function gridMenu(btn) {
     const dv = e.target.closest("[data-dv]"); if (dv) { const on = !CELLS.some((c) => c.st.div); CELLS.forEach((c) => { if (on) c.st.div = c.st.div || c.st.iv; else delete c.st.div; c.legend(); c.redraw(); }); dv.classList.toggle("on", on); saveState(); // v1.117.1
       toast(on ? `Dessins gardés : ${CELLS.map((c) => "écran " + (c.idx + 1) + " = " + ivLabel(c.st.div)).join(", ")}. Tu peux passer les bougies en 1m.` : "Chaque écran montre de nouveau les dessins de sa propre unité de temps"); } }) }], { cls: "gr-laymenu" });
 }
-function toggleMax() { if (CELLS.length < 2) return; STATE.max = !STATE.max; $r("#grGrid").classList.toggle("max", STATE.max); saveState(); refreshHeader(); requestAnimationFrame(() => CELLS.forEach((c) => c.redraw())); }
+function toggleMax() { if (CELLS.length < 2) return; STATE.max = !STATE.max; $r("#grGrid").classList.toggle("max", STATE.max); saveState(); refreshHeader(); unmaxBtn(); requestAnimationFrame(() => CELLS.forEach((c) => c.redraw())); }
+/* v1.183.8 : un graphique agrandi seul (Alt + clic, Alt+Entrée) dans une disposition à plusieurs graphiques : bouton en haut à droite pour revenir à la disposition */
+function unmaxBtn() { const b = $r("#grUnmax"); if (!b) return; const on = !!STATE.max && CELLS.length > 1; b.hidden = !on; if (!on) return;
+  b.innerHTML = `${gridIco(GRIDS[STATE.grid] ? STATE.grid : "1", 20)}<span>Revenir aux ${CELLS.length} graphiques</span>`; b.title = "Revenir à la disposition (Alt+Entrée)";
+  let sw = 64; try { const c = CELLS[STATE.active]; sw = PR.left ? 0 : (c && c.main.chart.priceScale("right").width()) || 64; } catch (e) {} b.style.right = sw + 12 + "px"; // à gauche de l'échelle de prix
+  b.onclick = () => { if (STATE.max) toggleMax(); }; }
 // v1.94 : dessins « mise en page » / « ce graphique » : passent à la nouvelle mise en page (copiés si on part d'une mise en page enregistrée)
 function layDrawsTo(from, to, copy) { let n = 0; for (const k in DRAW) { const add = []; DRAW[k].forEach((d) => { if (d.lay === undefined || syncOf(d) === "global" || (d.lay || null) !== (from || null)) return; if (copy) { const c2 = JSON.parse(JSON.stringify(d)); c2.id = uid(); c2.lay = to; add.push(c2); } else d.lay = to; n++; }); DRAW[k].push(...add); } hidRemap(from, to, copy); saveDraw(); }
 function saveLayout(as) { const L = LAYOUTS.find((x) => x.id === STATE.layoutId);

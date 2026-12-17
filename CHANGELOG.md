@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.8] - 2026-12-18
+
+### Ajouté
+- Graphique : quand un graphique est agrandi seul dans une disposition à plusieurs (Alt + clic, Alt+Entrée), un bouton **« Revenir aux 2 graphiques »** (ou 3, 4…) apparaît en haut à droite pour revenir à la disposition.
+
 ## [1.183.7] - 2026-12-17
 
 ### Corrigé
