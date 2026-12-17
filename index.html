@@ -16902,6 +16902,10 @@ function hitShapes(sh, x, y, tol = 5) {
   } }
   return false;
 }
+/** v1.183.4 : partie d'un segment comprise dans [mx, W − mx] × [my, H − my] (Liang-Barsky), null s'il n'y passe pas */
+const segClip = (x1, y1, x2, y2, W, H, mx, my) => { let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1, P = [-dx, dx, -dy, dy], Q = [x1 - mx, W - mx - x1, y1 - my, H - my - y1];
+  for (let i = 0; i < 4; i++) { if (!P[i]) { if (Q[i] < 0) return null; continue; } const r = Q[i] / P[i]; if (P[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; } }
+  return t1 - t0 > 1e-9 ? [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy] : null; };
 const extL = (x1, y1, x2, y2, L, R, W, H) => { const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, k = (W + H) * 3 / len; return [L ? x1 - dx * k : x1, L ? y1 - dy * k : y1, R ? x2 + dx * k : x2, R ? y2 + dy * k : y2]; };
 const alpha = (c, a) => { if (!c) return c; let m = /^#([0-9a-f]{6})/i.exec(c); if (m) { const v = parseInt(m[1], 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; } m = /^rgba?\(([^,]+),([^,]+),([^,)]+)/.exec(c); return m ? `rgba(${m[1]},${m[2]},${m[3]},${a})` : c; };
 const hex6 = (c) => { if (/^#[0-9a-f]{6}/i.test(c || "")) return c.slice(0, 7); const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c || ""); return m ? "#" + [m[1], m[2], m[3]].map((v) => (+v).toString(16).padStart(2, "0")).join("") : "#2962ff"; };
@@ -16990,7 +16994,10 @@ const T = {
   // curseurs
   cross: { n: "Croix", g: "cur", np: -9 }, dot: { n: "Point", g: "cur", np: -9 }, arrow: { n: "Flèche", g: "cur", np: -9 }, eraser: { n: "Gomme", g: "cur", np: -9 },
   // lignes
-  trend: { n: "Ligne de tendance", g: "lines", np: 2, key: "Alt+T", def: S0(), draw(pen, P, d, G) { gapFor(pen, d, P[0], P[1]); const [x1, y1, x2, y2] = extL(P[0][0], P[0][1], P[1][0], P[1][1], d.s.el, d.s.er, G.W, G.H); pen.st(d.s.c, d.s.w, d.s.d).seg(x1, y1, x2, y2); if (d.s.al) pen.arrow(P[0][0], P[0][1], P[1][0], P[1][1]); if (d.s.a0) pen.arrow(P[1][0], P[1][1], P[0][0], P[0][1]); if (!lineTxt(pen, d, P[0], P[1])) pTxt(pen, d, (P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2 - 4); lineLabel(pen, G, d, P[0], P[1]); } },
+  trend: { n: "Ligne de tendance", g: "lines", np: 2, key: "Alt+T", def: S0(), draw(pen, P, d, G) { const [x1, y1, x2, y2] = extL(P[0][0], P[0][1], P[1][0], P[1][1], d.s.el, d.s.er, G.W, G.H);
+    /* v1.183.4 : prolongée = le texte se place sur la partie visible de la ligne prolongée (à droite = au bord droit, centré = au milieu de ce qu'on voit), plus entre les 2 points */
+    const V = (d.s.el || d.s.er) && d.txt ? segClip(x1, y1, x2, y2, G.W, G.H, 4, (d.s.fs || 13) + 8) : null, A = V ? [V[0], V[1]] : P[0], B = V ? [V[2], V[3]] : P[1];
+    gapFor(pen, d, A, B); pen.st(d.s.c, d.s.w, d.s.d).seg(x1, y1, x2, y2); if (d.s.al) pen.arrow(P[0][0], P[0][1], P[1][0], P[1][1]); if (d.s.a0) pen.arrow(P[1][0], P[1][1], P[0][0], P[0][1]); if (!lineTxt(pen, d, A, B)) pTxt(pen, d, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - 4); lineLabel(pen, G, d, P[0], P[1]); } },
   ray: { n: "Rayon", g: "lines", np: 2, def: S0(), draw(pen, P, d, G) { gapFor(pen, d, P[0], P[1]); const [x1, y1, x2, y2] = extL(P[0][0], P[0][1], P[1][0], P[1][1], false, true, G.W, G.H); pen.st(d.s.c, d.s.w, d.s.d).seg(x1, y1, x2, y2); if (!lineTxt(pen, d, P[0], P[1])) pTxt(pen, d, P[1][0], P[1][1] - 4); } },
   info: { n: "Ligne d'info", g: "lines", np: 2, def: S0({ stats: true }), draw(pen, P, d, G) { pen.st(d.s.c, d.s.w, d.s.d).seg(P[0][0], P[0][1], P[1][0], P[1][1]); const a = Math.atan2(-(P[1][1] - P[0][1]), P[1][0] - P[0][0]) * 180 / Math.PI;
     lineLabel(pen, G, Object.assign({}, d, { s: Object.assign({}, d.s, { stats: true }) }), P[0], P[1]); pen.text(P[1][0] + 8, P[1][1] + 26, `Angle ${nf(a, 1)}°`, { col: "#fff", bg: alpha(d.s.c, 0.85), fs: 11, al: "left", bl: "middle" }); } },

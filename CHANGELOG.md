@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.4] - 2026-12-17
+
+### Modifié
+- Graphique, ligne de tendance **prolongée** (à droite ou à gauche) : le texte suit la ligne prolongée. Aligné à droite, il va au bout de la ligne au bord du graphique ; centré, au milieu de la partie visible. Il reste visible quand les deux points de la ligne sont hors de l'écran.
+
 ## [1.183.3] - 2026-12-17
 
 ### Modifié
