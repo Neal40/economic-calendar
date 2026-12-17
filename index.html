@@ -929,6 +929,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-left::-webkit-scrollbar{display:none}
 .gr-lg{position:relative;display:flex;align-items:center}
 .gr-lt{width:36px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:4px;color:var(--gt)}.gr-lt:hover{background:var(--gh)}.gr-lt.on{color:var(--ga);background:rgba(41,98,255,.12)}
+.gr-lt.inv,.gr-lt.inv:hover{color:var(--gb);background:var(--gt)} /* v1.183.3 : masquage appliqué = couleurs inversées */
 .gr-lx{position:absolute;right:-6px;width:10px;height:22px;display:flex;align-items:center;justify-content:center;opacity:0;color:var(--gm)}.gr-lx svg{width:14px;transform:rotate(-90deg)}
 .gr-lg:hover .gr-lx{opacity:1}.gr-lsep{width:26px;height:1px;background:var(--gl);margin:4px 0;flex:none}
 .gr-center{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
@@ -19091,7 +19092,7 @@ function buildLeft() {
   L.innerHTML = groups + `<i class="gr-lsep"></i>` + toolBtn("measure", "Règle (Maj + clic)") + toolBtn("zoom", "Zoom avant (rectangle)") +
     `<i class="gr-lsep"></i><div class="gr-lg"><button class="gr-lt" id="grMag" title="Aimant (Alt+M) — maintenir Ctrl pendant le dessin">${ICO.magnet}</button><button class="gr-lx" id="grMagX" title="Aimant faible / fort">${ICO.chev}</button></div>
     <button class="gr-lt" id="grStay" title="Rester en mode dessin">${ICO.stay}</button><div class="gr-lg"><button class="gr-lt" id="grLock" title="Verrouiller tous les dessins (Alt+Maj+L)">${ICO.unlock}</button><button class="gr-lx" id="grLockX" title="Verrouiller…">${ICO.chev}</button></div>
-    <div class="gr-lg"><button class="gr-lt" id="grHide" title="Masquer tous les dessins (Ctrl+Alt+H)">${ICO.eye}</button><button class="gr-lx" id="grHideX" title="Masquer…">${ICO.chev}</button></div>
+    <div class="gr-lg"><button class="gr-lt" id="grHide" title="Masquer tous les dessins (Ctrl+Alt+H)">${hideIco(hideMode(), false)}</button><button class="gr-lx" id="grHideX" title="Masquer…">${ICO.chev}</button></div>
     <div class="gr-lg"><button class="gr-lt" id="grDel" title="Supprimer les dessins">${ICO.trash}</button><button class="gr-lx" id="grDelX" title="Supprimer…">${ICO.chev}</button></div>
     <span class="gr-fill"></span><button class="gr-lt" id="grFavT" title="Barre d'outils favoris">${ICO.favbar}</button>`;
   refreshTools();
@@ -19100,7 +19101,7 @@ function refreshTools() {
   $$r("#grLeft [data-tool]").forEach((b) => { const t = b.dataset.tool; b.classList.toggle("on", t === DS.tool && t !== "cross" || (["cross", "dot", "arrow", "eraser"].includes(t) && DS.tool === "cross" && DS.cursor === t) || (t === "eraser" && DS.tool === "eraser")); });
   const m = $r("#grMag"); if (m) { m.classList.toggle("on", !!DS.mag); m.title = DS.mag ? `Aimant ${DS.mag === 2 ? "fort" : DS.mag === 3 ? `personnalisé (${DS.magPct || 25} %)` : "faible"} activé (Alt+M)` : "Aimant (Alt+M) — maintenir Ctrl pendant le dessin"; }
   const s = $r("#grStay"); if (s) s.classList.toggle("on", !!DS.stay); const l = $r("#grLock"); if (l) { const lk = DS.lockAll || DS.lockInd; l.classList.toggle("on", lk); l.innerHTML = lk ? ICO.lock : ICO.unlock; l.title = DS.lockAll ? "Déverrouiller les dessins (Alt+Maj+L)" : "Verrouiller tous les dessins (Alt+Maj+L)"; }
-  const h = $r("#grHide"); if (h) { h.classList.toggle("on", DS.hideAll || DS.hideInd || DS.hideOrd); h.innerHTML = DS.hideAll ? ICO.eyeoff : ICO.eye; } const f = $r("#grFavT"); if (f) f.classList.toggle("on", !!STATE.favbar);
+  const h = $r("#grHide"); if (h) { const m = hideMode(), on = hideOn(m); h.classList.toggle("inv", on); h.classList.toggle("on", !on && (DS.hideAll || DS.hideInd || DS.hideOrd)); h.innerHTML = hideIco(m, on); h.title = HIDE_T[m][on ? 1 : 0] + (m === "draw" ? " (Ctrl+Alt+H)" : ""); } const f = $r("#grFavT"); if (f) f.classList.toggle("on", !!STATE.favbar);
   renderFavBar();
 }
 $r("#grLeft").addEventListener("click", (e) => {
@@ -19108,9 +19109,8 @@ $r("#grLeft").addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tool]"); if (tb) { const t = tb.dataset.tool; if (t === "emoji") { emojiPick(tb); return; } setTool(DS.tool === t && t !== "cross" && !["dot", "arrow", "eraser"].includes(t) ? "cross" : t); return; }
   const id = e.target.closest("button") && e.target.closest("button").id;
   if (id === "grMag") magToggle(); if (id === "grMagX") menuAt(e.target.closest("button"), [{ t: "Aimant faible", on: DS.mag === 1, f: () => magSet(1) }, { t: "Aimant fort", on: DS.mag === 2, f: () => magSet(2) }, { t: `Intensité personnalisée (${DS.magPct || 25} %)…`, on: DS.mag === 3, f: magPctDlg }, { t: "Désactivé", on: !DS.mag, f: () => magSet(0) }]);
-  if (id === "grStay") { DS.stay = !DS.stay; LS.set("gr-stay", DS.stay); refreshTools(); } if (id === "grLock") toggleLockAll(); if (id === "grHide") toggleHideAll();
-  if (id === "grHideX") menuAt(e.target.closest("button"), [{ t: "Masquer les dessins", on: DS.hideAll, f: toggleHideAll }, { t: "Masquer les indicateurs", on: DS.hideInd, f: toggleHideInd }, { t: "Masquer les ordres et positions", on: DS.hideOrd, f: toggleHideOrd }, // v1.175.0
-    { t: "Tout masquer / afficher", on: DS.hideAll && DS.hideInd && DS.hideOrd, f: () => { const v = !(DS.hideAll && DS.hideInd && DS.hideOrd); DS.hideAll = DS.hideInd = DS.hideOrd = v; CELLS.forEach((c) => { c.inds(true); c.legend(); c.redraw(); }); paLines(); refreshTools(); } }]);
+  if (id === "grStay") { DS.stay = !DS.stay; LS.set("gr-stay", DS.stay); refreshTools(); } if (id === "grLock") toggleLockAll(); if (id === "grHide") hideSet(hideMode());
+  if (id === "grHideX") { const r = e.target.closest(".gr-lg").getBoundingClientRect(); menu(r.right + 4, r.top, Object.keys(HIDE_T).map((m) => { const on = hideOn(m); return { t: HIDE_T[m][on ? 1 : 0], ic: hideIco(m, on), on, k: m === "draw" ? "Ctrl+Alt+H" : "", f: () => hideSet(m) }; }), { cls: "gr-dmenu gr-hmenu" }); } // v1.175.0 ; v1.183.3 : logos, dernier choix retenu
   if (id === "grLockX") menuAt(e.target.closest("button"), [{ t: "Verrouiller les dessins", on: DS.lockAll, k: "Alt+Maj+L", f: toggleLockAll }, { t: "Verrouiller les indicateurs", on: DS.lockInd, f: toggleLockInd }, { t: "Verrouiller tout", on: DS.lockAll && DS.lockInd, f: lockEverything }]); // v1.175.0
   if (id === "grDel" || id === "grDelX") menuAt(e.target.closest("button"), [{ t: "Supprimer les dessins de " + undOf(activeCell().st.sym), f: () => removeAllDrawings(activeCell().st.sym) }, { t: "Supprimer les indicateurs", f: () => { if (indLocked()) return; const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); refreshTree(); } }, { t: "Tout supprimer (dessins + indicateurs)", f: () => { removeAllDrawings(activeCell().st.sym); if (indLocked()) return; const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); } }]);
   if (id === "grFavT") { STATE.favbar = !STATE.favbar; saveState(); refreshTools(); } if (id === "grTreeT") openPanel("tree");
@@ -19186,6 +19186,17 @@ function qsOpen() {
   ov.onmousedown = (e) => { if (e.target === ov) close(); }; draw(); inp.focus(); void c0;
 }
 function toggleHideAll() { DS.hideAll = !DS.hideAll; CELLS.forEach((c) => c.redraw()); refreshTools(); }
+/* v1.183.3 : bouton « Masquer » façon TradingView. L'œil porte le petit logo du dernier choix : pinceau = dessins, fx = indicateurs,
+   flèches = positions et ordres, œil seul = tout. Couleurs inversées quand ce choix est appliqué. Le choix est gardé (localStorage gr-hidemode). */
+const HIDE_T = { draw: ["Masquer tous les dessins", "Afficher tous les dessins"], ind: ["Masquer tous les indicateurs", "Afficher tous les indicateurs"], ord: ["Masquer toutes les positions et ordres", "Afficher toutes les positions et ordres"], all: ["Masquer tout", "Tout afficher"] };
+const HIDE_G = { draw: '<path d="M25.6 17.2l-5 5"/><path d="M20.6 22.2c-1.3-.5-2.7.3-2.9 1.6-.2 1.1-.8 1.8-1.8 2.1 2 .7 4.2.2 5.1-1.2.5-.9.3-1.9-.4-2.5z"/>',
+  ind: '<path d="M21.4 17.4c-1.1 0-1.8.6-2 1.8l-1.1 5.6c-.2 1.1-.8 1.7-1.7 1.7M18.3 20.6h3.4"/><path d="M22.4 21.3l3.2 4M25.6 21.3l-3.2 4"/>',
+  ord: '<path d="M16.6 25.2l2.4-2.4 2.4 2.4M21.4 20.2l2.4 2.4 2.4-2.4"/>', all: "" };
+const hideIco = (m, off) => (!HIDE_G[m] ? (off ? ICO.eyeoff : ICO.eye) : sv(`<path d="M2.5 12s4-6.5 10.5-6.5S23.5 12 23.5 12s-4 6.5-10.5 6.5S2.5 12 2.5 12z"/><circle cx="13" cy="12" r="2.8"/>${off ? '<path d="M4.5 20.5L21.5 3.5"/>' : ""}${HIDE_G[m]}`));
+const hideMode = () => { const m = LS.get("gr-hidemode", "draw"); return HIDE_T[m] ? m : "draw"; };
+const hideOn = (m) => (m === "draw" ? DS.hideAll : m === "ind" ? DS.hideInd : m === "ord" ? DS.hideOrd : DS.hideAll && DS.hideInd && DS.hideOrd);
+function hideSet(m) { LS.set("gr-hidemode", m); if (m === "draw") toggleHideAll(); else if (m === "ind") toggleHideInd(); else if (m === "ord") toggleHideOrd();
+  else { const v = !hideOn("all"); DS.hideAll = DS.hideInd = DS.hideOrd = v; CELLS.forEach((c) => { c.inds(true); c.legend(); c.redraw(); }); paLines(); refreshTools(); } }
 function toggleHideInd() { DS.hideInd = !DS.hideInd; CELLS.forEach((c) => { c.inds(true); c.legend(); }); refreshTools(); }
 function toggleHideOrd() { DS.hideOrd = !DS.hideOrd; paLines(); refreshTools(); } // v1.175.0 : lignes et étiquettes des ordres et positions (Paper Trading)
 function removeAllDrawings(sym) { const L = drawsOf(sym), c = activeCell(), keep = c ? L.filter((d) => !c.syncOk(d)) : []; if (L.length === keep.length) return; snap(); L.splice(0, L.length, ...keep); /* v1.94 : seulement les dessins de cette mise en page */ selectD(null); drawChanged(); toast("Dessins de " + undOf(sym) + " supprimés (Ctrl+Z pour annuler)"); }

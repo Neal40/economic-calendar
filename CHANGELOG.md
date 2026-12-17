@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.3] - 2026-12-17
+
+### Modifié
+- Graphique, bouton **œil** de la barre de gauche, comme sur TradingView : le menu propose Masquer tous les dessins (pinceau), tous les indicateurs (fx), toutes les positions et ordres (flèches) et Masquer tout (œil seul), chacun avec son petit logo.
+- L'œil affiche le logo du **dernier choix**, gardé même après une relance. Un clic dessus masque ou réaffiche ce choix. Quand c'est masqué, le bouton passe en **couleurs inversées** (fond noir en thème clair) avec l'œil barré.
+
 ## [1.183.2] - 2026-12-17
 
 ### Modifié
