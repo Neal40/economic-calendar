@@ -27,6 +27,24 @@ try {
   if (btStats([], { type: "classic" }).n !== 0) errors.push("btStats : liste vide");
 } catch (e) { errors.push("btStats : " + e.message); }
 
+// v1.183.11 : Backtesteur, décalage de New York gardé par heure UTC : juste aussi après le changement d'heure (1/11/2026, 14/3/2027),
+// quel que soit l'ordre des appels (avant : gardé par jour UTC, -4 h au lieu de -5 h le soir du 1/11 si le matin était lu d'abord)
+try {
+  const m = /(const offFmt = new Intl\.DateTimeFormat\("en-US", \{ timeZone: "America\/New_York", timeZoneName: "shortOffset" \}\), \w+ = new Map\(\);)\n(\s*const nyOff = \(t\) => \{[^\n]*)\n/.exec(html);
+  if (!m) errors.push("Backtesteur nyOff : définition introuvable (offFmt)");
+  else {
+    const mk = () => new Function(m[1] + "\n" + m[2] + "\nreturn nyOff;")(), U = (s) => Date.parse(s) / 1000, h = (v) => v / 3600, bad = [];
+    for (const [a, b, wa, wb] of [["2026-11-01T04:00:00Z", "2026-11-01T23:00:00Z", -4, -5], ["2026-11-01T23:00:00Z", "2026-11-01T04:00:00Z", -5, -4],
+      ["2027-03-14T05:00:00Z", "2027-03-14T22:00:00Z", -5, -4], ["2027-03-14T22:00:00Z", "2027-03-14T05:00:00Z", -4, -5], ["2026-11-01T05:59:59Z", "2026-11-01T06:00:00Z", -4, -5]]) {
+      const f = mk(), ga = h(f(U(a))), gb = h(f(U(b))); if (ga !== wa || gb !== wb) bad.push(`${a} -> ${ga} (attendu ${wa}), ${b} -> ${gb} (attendu ${wb})`); }
+    if (bad.length) errors.push("Backtesteur nyOff (changement d'heure) : " + bad.join(" ; "));
+  }
+} catch (e) { errors.push("Backtesteur nyOff : " + e.message); }
+
+// v1.183.11 : la poignée de l'Éditeur Pine (pineGrip) n'appelle pas peMini directement (définie dans renderPine : « peMini is not defined »)
+{ const m = /\nfunction pineGrip\(P\) \{\n([\s\S]*?)\n\}\n/.exec(html);
+  if (!m) errors.push("pineGrip : fonction introuvable"); else if (/(^|[^.\w])peMini\(/.test(m[1])) errors.push("pineGrip : appelle peMini() hors de renderPine (utiliser peMiniOf(P))"); }
+
 // moteur Pine Script v5 / v6 (pineEngine, extrait d'index.html) : syntaxe v6, historique, var, fonctions, UDT / méthodes, tableaux, dessins, request.security
 try {
   const src = /\/\* pineEngine:start[^\n]*\n([\s\S]*?)\/\* pineEngine:end \*\//.exec(html)[1], win = {};

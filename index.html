@@ -10428,9 +10428,9 @@ window.PFR = PFR;
   /* ---------------- v1.6 : préférences, sessions de backtest, mises en page ---------------- */
   const PDEF = { syncCross: true, splitDir: "v", syncSym: false, syncTf: true, syncTime: true, syncRange: true, tf2: 15, sec: true, rth: false, line: false, invert: false, body: true, up: "#4caf50", down: "#000000", border: true, bUp: "#000000", bDn: "#000000", wick: true, wUp: "#000000", wDn: "#000000", title: true, ohlc: true, chg: true, lastLbl: true, lastLine: true, txt: "#000000", fs: 12, right: 15, bg: "#e8e3d1", grid: "none", gridC: "#c9c3ae", cross: "#000000", mTop: 8, mBot: 8, titleMode: "both", mkt: true, vol: false, indTitles: true, indInputs: false, indValues: false, slBg: false, slBgOp: 50, prevColor: false, prec: "def", scaleAL: "hover", noOverlap: true, plusBtn: true, countdown: true, symLbl: "vl", prevClose: "l", pcColor: "#555555", hiLo: "hidden", hlColor: "#7a3e48", bgType: "solid", bg2: "#ffffff", sessBreaks: false, sbColor: "#3d6bb3", crossStyle: 3, wm: false, wmColor: "#000000", lines: "#000000", navBtns: "hover", paneBtns: "hover", dow: true, h24: true, allowBack: true };
   let P = { ...PDEF, ...LS.get("bt-prefs", {}) };
-  // décalage UTC de New York (UTC-5 / UTC-4) et clé de séance (18h NY -> 17h NY)
-  const offFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", timeZoneName: "shortOffset" }), offDay = new Map();
-  const nyOff = (t) => { const d = Math.floor(t / 86400); let v = offDay.get(d); if (v == null) { const z = (offFmt.formatToParts(new Date(t * 1000)).find((p) => p.type === "timeZoneName") || {}).value || "GMT-5", m = /([+-]\d+)/.exec(z); v = (m ? +m[1] : -5) * 3600; offDay.set(d, v); } return v; };
+  // décalage UTC de New York (UTC-5 / UTC-4) et clé de séance (18h NY -> 17h NY) — v1.183.11 : décalage gardé par heure UTC (avant : par jour UTC, faux après le changement d'heure jusqu'à minuit UTC)
+  const offFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", timeZoneName: "shortOffset" }), offHr = new Map();
+  const nyOff = (t) => { const d = Math.floor(t / 3600); let v = offHr.get(d); if (v == null) { const z = (offFmt.formatToParts(new Date(t * 1000)).find((p) => p.type === "timeZoneName") || {}).value || "GMT-5", m = /([+-]\d+)/.exec(z); v = (m ? +m[1] : -5) * 3600; offHr.set(d, v); } return v; };
   const utcOff = (t) => "UTC" + (nyOff(t) / 3600 >= 0 ? "+" : "") + nyOff(t) / 3600;
   const sessK = (t) => Math.floor((t + nyOff(t) + 6 * 3600) / 86400);
   let hlLines = [], hlRaf = 0;
@@ -20580,13 +20580,15 @@ const peLog = (msg, kind) => { const d = new Date(); PE.log.push({ t: `${String(
 const peKind = (x) => (x && x.lang === "pine" ? (/^\s*strategy\s*\(/m.test(x.code) ? "Stratégie" : /^\s*library\s*\(/m.test(x.code) ? "Bibliothèque" : "Indicateur") : "TypeScript");
 const peVer = (code) => { const m = /\/\/\s*@version\s*=\s*(\d+)/.exec(code || ""); return m ? m[1] : "5"; };
 
+/* v1.183.11 : la mini-carte de l'éditeur vit dans renderPine : la poignée l'appelle par le panneau (avant : « peMini is not defined » à chaque mouvement) */
+const peMiniOf = (P) => { if (P && typeof P._peMini === "function") P._peMini(); };
 function pineGrip(P) {
   P.querySelectorAll(".gr-pgrip").forEach((g) => g.remove()); const bottom = peDock() === "bottom", g = document.createElement("div"); g.className = "gr-pgrip" + (bottom ? " h" : ""); g.title = "Glisser pour agrandir"; P.prepend(g);
   if (bottom) { P.style.width = ""; P.style.height = clamp(LS.get("gr-pineh", 340), 160, Math.max(200, ROOT.clientHeight - 200)) + "px"; } else { P.style.height = ""; P.style.width = clamp(LS.get("gr-pinew", 560), 320, Math.max(340, ROOT.clientWidth - 360)) + "px"; }
   g.onpointerdown = (e) => { e.preventDefault(); const x0 = e.clientX, y0 = e.clientY, w0 = P.offsetWidth, h0 = P.offsetHeight; g.classList.add("on");
-    const mv = (ev) => { if (bottom) P.style.height = clamp(h0 + (y0 - ev.clientY), 160, Math.max(200, ROOT.clientHeight - 200)) + "px"; else P.style.width = clamp(w0 + (x0 - ev.clientX), 320, Math.max(340, ROOT.clientWidth - 360)) + "px"; peMini(); };
+    const mv = (ev) => { if (bottom) P.style.height = clamp(h0 + (y0 - ev.clientY), 160, Math.max(200, ROOT.clientHeight - 200)) + "px"; else P.style.width = clamp(w0 + (x0 - ev.clientX), 320, Math.max(340, ROOT.clientWidth - 360)) + "px"; peMiniOf(P); };
     const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); g.classList.remove("on"); if (bottom) LS.set("gr-pineh", P.offsetHeight); else LS.set("gr-pinew", P.offsetWidth); CELLS.forEach((c) => c.redraw && c.redraw()); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); };
-  g.ondblclick = () => { if (bottom) { P.style.height = (P.offsetHeight < ROOT.clientHeight * 0.5 ? ROOT.clientHeight - 200 : 340) + "px"; LS.set("gr-pineh", P.offsetHeight); } else { P.style.width = (P.offsetWidth < ROOT.clientWidth * 0.55 ? Math.max(340, ROOT.clientWidth - 360) : 560) + "px"; LS.set("gr-pinew", P.offsetWidth); } peMini(); };
+  g.ondblclick = () => { if (bottom) { P.style.height = (P.offsetHeight < ROOT.clientHeight * 0.5 ? ROOT.clientHeight - 200 : 340) + "px"; LS.set("gr-pineh", P.offsetHeight); } else { P.style.width = (P.offsetWidth < ROOT.clientWidth * 0.55 ? Math.max(340, ROOT.clientWidth - 360) : 560) + "px"; LS.set("gr-pinew", P.offsetWidth); } peMiniOf(P); };
 }
 // place du panneau : à droite du graphique ou sous le graphique (« Déplacer le script vers le bas »)
 function pePlace(P) { const bottom = peDock() === "bottom", host = bottom ? ROOT.querySelector(".gr-center") : ROOT.querySelector(".gr-body"), ref = bottom ? null : ROOT.querySelector("#grRPanel"); if (P.parentNode !== host) host.insertBefore(P, ref); P.classList.toggle("bottom", bottom); P.classList.toggle("max", PE.max); P.classList.toggle("col", PE.col); }
@@ -20609,7 +20611,7 @@ function renderPine() {
     <div class="pe-con" ${PE.con ? "" : "hidden"}><div class="pe-conh"><b>Console Pine</b><span class="gr-fill"></span><button class="pe-ib" data-pe="clr" title="Effacer">${PEI.trash}</button><button class="pe-ib" data-pe="con" title="Fermer">${PEI.x}</button></div><div class="pe-conb"></div></div>
     <div class="pe-sb"><button class="pe-ib ${PE.con ? "on" : ""}" data-pe="con" title="Console Pine">${PEI.con}</button><span class="gr-fill"></span><span class="pe-pos">Droite 1, Col 1</span><span class="pe-ver">${x && x.lang !== "pine" ? "TypeScript" : `Pine Script® v${peVer(x && x.code)}`}</span></div>`;
   const ta = P.querySelector(".pe-ta"), pre = P.querySelector(".pe-pre"), gin = P.querySelector(".pe-gin"), cur = P.querySelector(".pe-cur"), hl = P.querySelector(".pe-hl"), saveB = P.querySelector("[data-pe=save]");
-  ta.value = x ? x.code : ""; setTimeout(() => pineGrip(P), 0);
+  ta.value = x ? x.code : ""; P._peMini = peMini; setTimeout(() => pineGrip(P), 0);
   const lh = () => Math.round(o.fs * 1.5);
   const dirty = () => !!x && ta.value !== x.code;
   const conRender = () => { const b = P.querySelector(".pe-conb"); if (!b) return; b.innerHTML = PE.log.length ? PE.log.map((l) => `<div class="pe-cl ${l.kind}"><span class="pe-ct">${l.t}</span><span>${E(l.msg)}</span></div>`).join("") : `<div class="pe-cl pe-mut">Aucun message.</div>`; b.scrollTop = b.scrollHeight; };

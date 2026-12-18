@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.11] - 2026-12-18
+
+### Corrigé
+- Éditeur Pine : agrandir l'éditeur en tirant son bord (ou double-clic sur le bord) met de nouveau à jour la mini-carte du code à droite. Avant, une erreur partait à chaque mouvement.
+- Backtesteur : les dimanches de changement d'heure (1er novembre 2026, 14 mars 2027…), la réouverture de 18h (heure de New York) pouvait être décalée d'une heure jusqu'à 19h ou 20h, et ses bougies comptées dans la mauvaise séance. L'heure est maintenant juste toute la soirée.
+
 ## [1.183.10] - 2026-12-18
 
 ### Ajouté
