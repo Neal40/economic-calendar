@@ -63,8 +63,10 @@ async function check(fetch, platform, current) {
   };
 }
 
-/* télécharge dl.url vers dest (en passant par dest + ".part"), vérifie la taille et le SHA-256, puis renomme ; onProgress({ got, total }) */
+/* télécharge dl.url vers dest (en passant par dest + ".part"), vérifie la taille et le SHA-256, puis renomme ; onProgress({ got, total })
+   v1.185.4 : refusé (code NOSHA) si la release ne donne pas le SHA-256 du fichier : un fichier qu'on ne peut pas vérifier n'est jamais installé */
 async function download(fetch, dl, dest, onProgress) {
+  if (!dl || !/^[0-9a-f]{64}$/.test(String(dl.sha256 || ""))) throw Object.assign(new Error("la release ne donne pas l'empreinte SHA-256 du fichier : mise à jour refusée"), { code: "NOSHA" });
   const part = dest + ".part", fail = (m, code) => { fs.rmSync(part, { force: true }); return Object.assign(new Error(m), { code }); };
   fs.rmSync(part, { force: true });
   const r = await fetch(dl.url);
@@ -81,7 +83,7 @@ async function download(fetch, dl, dest, onProgress) {
   if (onProgress) try { onProgress({ got, total }); } catch (e) { /* ignore */ }
   if (dl.size && got !== dl.size) throw fail(`fichier incomplet (${got} / ${dl.size} octets)`, "SIZE");
   const sha256 = hash.digest("hex");
-  if (dl.sha256 && sha256 !== dl.sha256) throw fail("le fichier téléchargé ne correspond pas à la release", "SHA");
+  if (sha256 !== dl.sha256) throw fail("le fichier téléchargé ne correspond pas à la release", "SHA");
   fs.rmSync(dest, { force: true }); fs.renameSync(part, dest);
   return { path: dest, size: got, sha256 };
 }

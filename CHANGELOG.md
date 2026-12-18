@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.4] - 2026-12-18
+
+### Sécurité
+- Mise à jour de l'app : une version publiée sans empreinte de vérification (SHA-256) est maintenant refusée, avec un message clair. Avant, le fichier était quand même installé, contrôlé seulement par sa taille. Les versions publiées par le build de l'app ont toujours cette empreinte : rien ne change pour tes mises à jour habituelles
+
 ## [1.185.3] - 2026-12-18
 
 ### Amélioré

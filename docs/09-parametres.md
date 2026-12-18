@@ -12,7 +12,7 @@ Le **Profil** s'ouvre en cliquant sur ton avatar, en haut du menu de gauche. Un 
 
 ## Application (Windows / Mac)
 
-- **Version** installée et **Mettre à jour maintenant**. L'app vérifie au lancement puis toutes les 3 heures.
+- **Version** installée et **Mettre à jour maintenant**. L'app vérifie au lancement puis toutes les 3 heures. Le fichier téléchargé est contrôlé (taille et empreinte SHA-256 données par GitHub) avant d'être installé ; depuis la v1.185.4, une version sans empreinte est refusée au lieu d'être installée sans contrôle.
 - **Quoi de neuf** : les nouveautés de ta version, aussi affichées une fois après chaque mise à jour.
 - **Accélération graphique** : à couper si l'écran clignote ou si l'app est lente avec ta carte graphique (redémarrage de l'app).
 - **Effets allégés** : flous coupés sur les très grands écrans (automatique, toujours ou jamais).

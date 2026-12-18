@@ -738,7 +738,7 @@ ipcMain.handle("app:updInstall", async () => {
     updBusy = true;
     spawn("/bin/sh", updater.macSwapArgs(bundle, st.stage, st.app, process.pid, MAC_UPDLOG(), true), { detached: true, stdio: "ignore" }).unref();
     updQuit(); return { ok: true };
-  } catch (err) { return { ok: false, reason: err.code === "SHA" ? "publishing" : String(err.message || err) }; }
+  } catch (err) { return { ok: false, reason: err.code === "SHA" ? "publishing" : err.code === "NOSHA" ? "nosha" : String(err.message || err) }; }
   finally { updDl = false; }
 });
 

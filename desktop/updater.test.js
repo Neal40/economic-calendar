@@ -67,8 +67,13 @@ test("download : progression, taille et SHA-256 vérifiés, .part retiré", asyn
   assert.deepStrictEqual(seen[seen.length - 1], { got: data.length, total: data.length });
   const dest2 = path.join(dir, "b.exe");
   await assert.rejects(u.download(fetch, { url: "https://x/y", size: data.length, sha256: "0".repeat(64) }, dest2), (e) => e.code === "SHA");
-  await assert.rejects(u.download(fetch, { url: "https://x/y", size: data.length + 1, sha256: "" }, dest2), (e) => e.code === "SIZE");
-  await assert.rejects(u.download(async () => new Response("x", { status: 404 }), { url: "https://x/y" }, dest2), (e) => e.code === "HTTP");
+  await assert.rejects(u.download(fetch, { url: "https://x/y", size: data.length + 1, sha256 }, dest2), (e) => e.code === "SIZE");
+  await assert.rejects(u.download(async () => new Response("x", { status: 404 }), { url: "https://x/y", sha256 }, dest2), (e) => e.code === "HTTP");
+  // v1.185.4 : sans SHA-256 dans la release, rien n'est téléchargé ni installé
+  let called = 0; const spy = async () => { called++; return new Response(data, { status: 200 }); };
+  for (const bad of [{ url: "https://x/y", size: data.length }, { url: "https://x/y", size: data.length, sha256: "" }, { url: "https://x/y", sha256: "abc" }, null])
+    await assert.rejects(u.download(spy, bad, dest2), (e) => e.code === "NOSHA");
+  assert.strictEqual(called, 0);
   assert.ok(!fs.existsSync(dest2) && !fs.existsSync(dest2 + ".part"));
   fs.rmSync(dir, { recursive: true, force: true });
 });
