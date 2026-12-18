@@ -55,7 +55,10 @@ function check(o) {
   const symbol = String((o && o.symbol) || "").toUpperCase(), tf = tfOf(o && o.iv);
   if (!SYM_RE.test(symbol)) throw new Error("symbole invalide");
   if (!TF_RE.test(tf)) throw new Error("unité invalide");
-  return { symbol, tf, set: o.set !== false, badj: !!o.badj };
+  // v1.183.14 : « settlement comme clôture » = série EOD de TradingView (CME_MINI_EOD:NQ1!), servie en jour et plus seulement :
+  // en intrajournalier (240, 60…) TradingView répondait « unsupported resolution » → toujours le dernier prix (LTP) sous le jour
+  const daily = /^\d{0,2}[DWM]$/.test(tf);
+  return { symbol, tf, set: daily && o.set !== false, badj: !!o.badj };
 }
 const toBars = (c) => (c || []).filter((b) => b && Number.isFinite(b.time) && Number.isFinite(b.close)).map((b) => [b.time, +b.open, +b.high, +b.low, +b.close, +b.volume || 0]);
 

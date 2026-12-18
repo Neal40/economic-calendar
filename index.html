@@ -17409,7 +17409,7 @@ class Layer {
 /* ---------- dessins : stockage par sous-jacent (NQ = MNQ…), annuler / rétablir ---------- */
 let DRAW = LS.get("gr-draw", {});
 const drawsOf = (sym) => (DRAW[undOf(sym)] = DRAW[undOf(sym)] || []);
-const saveDraw = debounce(() => LS.set("gr-draw", DRAW), 150);
+const saveDraw = debounce(() => { LS.set("gr-draw", DRAW); try { alertsDrawSync(); } catch (e) { /* */ } }, 150); // v1.183.14 : alertes des dessins supprimés / revenus
 { let mv = 0; Object.keys(DRAW).forEach((k) => { if (!k.startsWith("TV:") || !Array.isArray(DRAW[k])) return; const u = undOf(k); if (u !== k) { DRAW[u] = (DRAW[u] || []).concat(DRAW[k]); delete DRAW[k]; mv++; } }); if (mv) LS.set("gr-draw", DRAW); } // v1.155.0 : contrat micro (MNQZ2026) rangé avec son mini (NQZ2026)
 // v1.95 : deux fenêtres de l'app (même mise en page / onglet détaché) : les dessins se mettent à jour en direct dans l'autre fenêtre
 addEventListener("storage", (e) => { if (e.key !== "gr-draw" || !e.newValue) return; const go = () => { if (DS.creating || DS.drag) return setTimeout(go, 300); try { DRAW = JSON.parse(e.newValue) || {}; } catch (x) { return; } CELLS.forEach((c) => c.redraw()); refreshTree(); if (DS.sel && !selD()) DS.sel = null; }; go(); });
@@ -17419,6 +17419,15 @@ const HIST = { u: [], r: [] };
 const histNow = () => JSON.stringify([2, DRAW, LS.get("gr-dgroups", {})]);
 const histBtns = () => { const a = $r("#grUndo"), b = $r("#grRedo"); if (a) a.disabled = !HIST.u.length; if (b) b.disabled = !HIST.r.length; };
 const snap = () => { HIST.u.push(histNow()); if (HIST.u.length > 120) HIST.u.shift(); HIST.r = []; histBtns(); };
+/* v1.183.14 : les indicateurs aussi dans Ctrl+Z / Ctrl+Y : un pas = [3, onglet, n° du graphique, { inds, pord }] pris AVANT le changement
+   (ajouter, retirer, régler, masquer, déplacer, ordre, modèle, coller) ; undoRedo le remet sur ce graphique (ou dans l'onglet enregistré s'il n'est plus affiché) */
+const indHistNow = (c) => (c && c.st ? JSON.stringify([3, TABS.cur, c.idx, { inds: c.st.inds || [], pord: c.st.pord || null }]) : null);
+const snapInd = (c, h) => { const s = h || indHistNow(c); if (!s) return; HIST.u.push(s); if (HIST.u.length > 120) HIST.u.shift(); HIST.r = []; histBtns(); };
+function indHistOf(tab, idx) { if (tab === TABS.cur) { const c = CELLS[idx]; return c ? { inds: c.st.inds || [], pord: c.st.pord || null } : null; }
+  const t = TABS.list.find((x) => x.id === tab), cs = t && t.state && (t.state.cells || [])[idx]; return cs ? { inds: cs.inds || [], pord: cs.pord || null } : null; }
+function indHistApply(e) { const tab = e[1], idx = e[2], v = e[3] || {}, put = (st) => { st.inds = JSON.parse(JSON.stringify(v.inds || [])); if (v.pord) st.pord = v.pord.slice(); else delete st.pord; };
+  if (tab === TABS.cur) { const c = CELLS[idx]; if (!c) return false; put(c.st); Object.keys(c.R || {}).forEach((k) => { if (!c.st.inds.some((x) => x.id === k)) delete c.R[k]; }); c.inds(true); c.legend(); c.redraw(); saveState(); refreshTree(); return true; }
+  const t = TABS.list.find((x) => x.id === tab), cs = t && t.state && (t.state.cells || [])[idx]; if (!cs) return false; put(cs); LS.set(TABKEY(), TABS); toast(`Indicateurs remis dans l'onglet « ${tabTitle(t)} »`); return true; }
 const DS = { tool: "cross", cursor: "cross", stay: LS.get("gr-stay", false), mag: LS.get("gr-mag", 0), lockAll: false, lockInd: false, hideAll: false, hideInd: false, hideOrd: false, sel: null, creating: null, drag: null, hover: null, measure: null, clip: null, last: {} };
 const selD = () => { if (!DS.sel) return null; for (const k in DRAW) { const d = DRAW[k].find((x) => x.id === DS.sel); if (d) return d; } return null; };
 const findD = (id) => { for (const k in DRAW) { const i = DRAW[k].findIndex((x) => x.id === id); if (i >= 0) return { list: DRAW[k], i, d: DRAW[k][i] }; } return null; };
@@ -17521,7 +17530,7 @@ class Cell {
   paneMax(p) { if (!this.panes.length) return; const id = p === this.main ? "main" : p.id, st = this.st; if (st.pmax === id) delete st.pmax; else { st.pmax = id; const x = st.inds.find((i) => i.id === id); if (x) delete x.col; } this.relayout(); saveState(); }
   paneCol(p) { const st = this.st; if (p === this.main) { if (st.pmax && st.pmax !== "main") { delete st.pmax; this.relayout(); saveState(); } return; }
     const x = st.inds.find((i) => i.id === p.id); if (!x) return; if (st.pmax) { delete st.pmax; delete x.col; } else if (x.col) delete x.col; else x.col = true; this.relayout(); saveState(); }
-  paneMove(p, dir) { const ids = this.panes.map((q) => q.id), i = ids.indexOf(p.id), j = i + dir; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; this.st.pord = ids; this.relayout(); saveState(); }
+  paneMove(p, dir) { const ids = this.panes.map((q) => q.id), i = ids.indexOf(p.id), j = i + dir; if (i < 0 || j < 0 || j >= ids.length) return; snapInd(this); [ids[i], ids[j]] = [ids[j], ids[i]]; this.st.pord = ids; this.relayout(); saveState(); }
   /** double clic dans un volet : vide du tracé seulement (pas l'échelle, pas la légende ni un bouton), curseur sans outil de dessin ; graphique principal : deux appuis dans le vide (rien de sélectionné, créé, déplacé) */
   paneDbl(p, e) { if (!this.panes.length || e.defaultPrevented) return; const t = e.target; if (t && t.closest && t.closest(".gr-pbtns, .gr-pleg button, .gr-lind, .gr-pov")) return;
     if (!p.col) { if (DS.creating || DS.tool !== "cross" || DS.box || VPPICK) return;
@@ -17859,7 +17868,7 @@ class Cell {
       const b = e.target.closest(".gr-lind button, .gr-lind .gr-ln"); if (!b) return; const row = b.closest(".gr-lind"); if (row.dataset.cmp) { this.st.cmp = this.st.cmp.filter((c) => c.s !== row.dataset.cmp); const s = this.cmpS.get(row.dataset.cmp); if (s) { this.main.chart.removeSeries(s); this.cmpS.delete(row.dataset.cmp); } this.scaleMode(); this.legend(); saveState(); return; }
       if (row.dataset.tog) { this.st.legCol = !this.st.legCol; this.legend(); saveState(); return; }
       const x = this.st.inds.find((y) => y.id === row.dataset.ind); if (!x) return; const a = b.dataset.a || "set";
-      if (a === "eye") { x.hide = !x.hide; this.inds(true); this.legend(); saveState(); } else if (a === "del") removeInd(this, x.id); else if (a === "set") openIndSettings(this, x); else if (a === "code") openIndCode(x); else if (a === "more") { const r = b.getBoundingClientRect(); indMenu(this, x, r.left, r.bottom); } });
+      if (a === "eye") { snapInd(this); x.hide = !x.hide; this.inds(true); this.legend(); saveState(); } else if (a === "del") removeInd(this, x.id); else if (a === "set") openIndSettings(this, x); else if (a === "code") openIndCode(x); else if (a === "more") { const r = b.getBoundingClientRect(); indMenu(this, x, r.left, r.bottom); } });
   }
   wirePane(p) { try { p.host.addEventListener("pointerenter", () => (p.hov = true)); p.host.addEventListener("pointerleave", () => (p.hov = false)); } catch (e) { /* */ }
     p.chart.subscribeCrosshairMove((q) => { if (this.dead || this.xs || !p.hov) return; /* v1.94.1 : mise à jour des données d'un panneau = plus d'effacement de la ligne horizontale du graphique */ this.xs = true; try { const i = q && q.logical != null && q.point ? Math.round(q.logical) : null; this.legend(i); this.hoverPanes(p, q); if (q && q.point) { try { this.main.chart.setCrosshairPosition(NaN, q.time, this.series); } catch (e) { /* */ } } else this.main.chart.clearCrosshairPosition(); } finally { this.xs = false; } });
@@ -18833,11 +18842,14 @@ $r("#grSetBtn").onclick = () => openSettings();
 $r("#grFullBtn").onclick = () => toggleFull();
 $r("#grShotBtn").onclick = (e) => menuAt(e.currentTarget, [{ t: "Télécharger l'image", k: "Ctrl+Alt+S", f: () => shot(false) }, { t: "Copier l'image", k: "Alt+Maj+S", f: () => shot(true) }]);
 $r("#grMode").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); };
-function undoRedo(redo) { const from = redo ? HIST.r : HIST.u, to = redo ? HIST.u : HIST.r; if (!from.length) return; to.push(histNow()); const e = JSON.parse(from.pop());
+function undoRedo(redo) { const from = redo ? HIST.r : HIST.u, to = redo ? HIST.u : HIST.r; if (!from.length) return;
+  { let e3 = null; try { e3 = JSON.parse(from[from.length - 1]); } catch (x) { /* */ } // v1.183.14 : pas « indicateurs »
+    if (Array.isArray(e3) && e3[0] === 3) { from.pop(); const cur = indHistOf(e3[1], e3[2]), back = cur ? JSON.stringify([3, e3[1], e3[2], cur]) : null; if (back && indHistApply(e3)) to.push(back); histBtns(); return; } }
+  to.push(histNow()); const e = JSON.parse(from.pop());
   if (Array.isArray(e)) { DRAW = e[1] || {}; // dossiers remis comme à ce moment-là, en gardant ouverts / fermés ceux qui existent encore
     const all = e[2] || {}, op = {}; Object.values(LS.get("gr-dgroups", {})).forEach((L) => (L || []).forEach((g) => (op[g.id] = g.open)));
     Object.values(all).forEach((L) => (L || []).forEach((g) => { if (g.id in op) { if (op[g.id] === undefined) delete g.open; else g.open = op[g.id]; } })); LS.set("gr-dgroups", all); }
-  else DRAW = e; if (!selD()) { DS.sel = null; hideFloat(); } saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); refreshHeader(); }
+  else DRAW = e; if (!selD()) { DS.sel = null; hideFloat(); } saveDraw(); CELLS.forEach((c) => c.redraw()); refreshTree(); refreshHeader(); histBtns(); }
 
 /* ---------- recherche de symbole (changer, comparer, watchlist) ---------- */
 function symRows() { const rows = [...SYMS.values()], seen = new Set(rows.map((r) => r.s)), add = (k) => { if (seen.has(k)) return; seen.add(k); rows.push(SYM(k)); };
@@ -18905,8 +18917,8 @@ function askText(title, v, cb, ph) { const d = dlg(title, `<input class="gr-in" 
 /* ---------- indicateurs : fenêtre, réglages, modèles ---------- */
 let INDFAV = LS.get("gr-indfav", ["ema", "vwap", "rsi", "sessions", "levels", "fvg"]);
 function addInd(c, t, inp) { if (!c) return; const d = indDef(t); if (!d) return; const x = { id: uid(), t, inp: inp ? JSON.parse(JSON.stringify(inp)) : {} }; if (!inp && indCfgOf(t).def) indPut(x, indCfgOf(t).def); if (t === "vpfr" && !inp && !(+x.inp.from > 0)) { try { const G = c.geo(), B = c.DB; if (B.length) x.inp.from = B[clamp(Math.ceil(G.lOfX(0)), 0, B.length - 1)][0]; } catch (e) { /* */ } } // v1.166.0 : plage proposée = partie visible
-  c.st.inds.push(x); c.inds(true); c.legend(); saveState(); refreshTree(); if (d.intra && !ivIntra(c.st.iv)) toast(`« ${d.sh} » s'affiche sur les unités intraday.`); if (t === "vpfr" && !inp) vpPickStart(c, x); return x; }
-function removeInd(c, id) { if (indLocked()) return; c.st.inds = c.st.inds.filter((x) => x.id !== id); delete c.R[id]; c.inds(true); c.legend(); saveState(); refreshTree(); }
+  snapInd(c); c.st.inds.push(x); c.inds(true); c.legend(); saveState(); refreshTree(); if (d.intra && !ivIntra(c.st.iv)) toast(`« ${d.sh} » s'affiche sur les unités intraday.`); if (t === "vpfr" && !inp) vpPickStart(c, x); return x; }
+function removeInd(c, id) { if (indLocked() || !c.st.inds.some((x) => x.id === id)) return; snapInd(c); c.st.inds = c.st.inds.filter((x) => x.id !== id); delete c.R[id]; c.inds(true); c.legend(); saveState(); refreshTree(); }
 function openIndicators() {
   const c = activeCell(); let cat = "Favoris";
   const d = dlg("Indicateurs, métriques et stratégies", `<div class="gr-indd"><div class="gr-inds" id="grIndS"></div><div class="gr-indm"><label class="gr-ssin">${ICO.search}<input id="grIndQ" placeholder="Rechercher (RSI, VWAP, FVG, sessions…)"></label><div class="gr-indl" id="grIndL"></div></div></div>`, { w: 780, h: 560, foot: false, cls: "gr-dind" });
@@ -18928,7 +18940,7 @@ function openIndicators() {
   q.oninput = draw; draw(); setTimeout(() => q.focus(), 0);
 }
 function saveIndTpl() { const c = activeCell(); if (!c || !c.st.inds.length) { toast("Aucun indicateur sur le graphique actif."); return; } askText("Nom du modèle d'indicateurs", "Mon modèle", (n) => { const T2 = LS.get("gr-indtpl", []); T2.push({ name: n, inds: c.st.inds.map((x) => ({ t: x.t, inp: x.inp || {}, sty: x.sty || {} })) }); LS.set("gr-indtpl", T2); toast("Modèle « " + n + " » enregistré"); }); }
-function applyIndTpl(t) { const c = activeCell(); if (!c || !t || indLocked()) return; c.st.inds = t.inds.map((x) => ({ id: uid(), t: x.t, inp: JSON.parse(JSON.stringify(x.inp || {})), sty: JSON.parse(JSON.stringify(x.sty || {})) })); c.inds(true); c.legend(); saveState(); refreshTree(); toast("Modèle « " + t.name + " » appliqué"); }
+function applyIndTpl(t) { const c = activeCell(); if (!c || !t || indLocked()) return; snapInd(c); c.st.inds = t.inds.map((x) => ({ id: uid(), t: x.t, inp: JSON.parse(JSON.stringify(x.inp || {})), sty: JSON.parse(JSON.stringify(x.sty || {})) })); c.inds(true); c.legend(); saveState(); refreshTree(); toast("Modèle « " + t.name + " » appliqué"); }
 function tplMenu(btn) { const T2 = LS.get("gr-indtpl", []); menuAt(btn, ["h:Modèles d'indicateurs", ...T2.map((t) => ({ t: t.name, f: () => applyIndTpl(t) })), T2.length ? "-" : null, { t: "Enregistrer le modèle actuel…", f: saveIndTpl }, { t: "Retirer tous les indicateurs", f: () => { const c = activeCell(); c.st.inds = []; c.inds(true); c.legend(); saveState(); } }]); }
 /* ---------- v1.92 : indicateur façon TradingView — menu ⋯ de la légende, fenêtre de paramètres (Paramètres en entrée / Style / Visibilité), Configurations (modèles par indicateur, défaut) ---------- */
 // panneau effectif : x.pane = "main" / "new" (Déplacer vers) sinon celui du script
@@ -18961,10 +18973,11 @@ const IXI = {
 };
 function openIndCode(x) { if (!x || !String(x.t).startsWith("pine:")) { toast("Indicateur intégré à l'app : pas de code Pine à afficher."); return; } pineCur = x.t.slice(5); STATE.bpanel = "pine"; renderPine(); renderStrip(); saveState(); }
 function indLastVal(c, x) { const r = c.R[x.id] || {}, d = indDef(x.t), n = c.DB.length; const arrs = r._pine ? r._pine.plots.map((p) => p.data) : d ? d.pl.map((p) => r[p.k]) : []; for (const a of arrs) { if (!a) continue; for (let i = Math.min(n, a.length) - 1; i >= Math.max(0, n - 5); i--) if (fin(a[i])) return a[i]; } const b = c.DB[n - 1]; return b ? b[4] : NaN; }
-function pasteInd(c, src) { if (!c || !src) return; const y = JSON.parse(JSON.stringify(src)); y.id = uid(); c.st.inds.push(y); c.inds(true); c.legend(); saveState(); refreshTree(); toast("Indicateur collé : " + indTitle(y)); }
+function pasteInd(c, src) { if (!c || !src) return; snapInd(c); const y = JSON.parse(JSON.stringify(src)); y.id = uid(); c.st.inds.push(y); c.inds(true); c.legend(); saveState(); refreshTree(); toast("Indicateur collé : " + indTitle(y)); }
 function indMenu(c, x, px, py) {
   const d = indDef(x.t), r = c.R[x.id] || {}, nm = indTitle(x), isP = String(x.t).startsWith("pine:"), fav = INDFAV.includes(x.t), ov = indOv(x, d, r), L = c.st.inds, i = L.indexOf(x), n = L.length;
-  const done = () => { c.inds(true); c.legend(); c.redraw(); saveState(); refreshTree(); };
+  const h0 = indHistNow(c); let hd = false; // v1.183.14 : un seul pas d'annulation par action du menu, pris avant le changement
+  const done = () => { if (!hd) { hd = true; snapInd(c, h0); } c.inds(true); c.legend(); c.redraw(); saveState(); refreshTree(); };
   const mv = (j) => { L.splice(i, 1); L.splice(clamp(j, 0, L.length), 0, x); done(); };
   const hasDraw = !!(r._pine && window.PineDraw && PineDraw.has(r._pine)), sc = x.scale || (PR.left ? "left" : "right"), iv = c.st.iv, [vk, vn] = ivVisKey(iv);
   menu(px, py, [
@@ -18993,7 +19006,7 @@ function indMenu(c, x, px, py) {
   ], { cls: "gr-dmenu gr-tvm" });
 }
 function openIndSettings(c, x, o = {}) {
-  const d0 = indDef(x.t); if (!d0) return; const snap0 = o.snap || indSnap(x), r = c.R[x.id] || {}, pine = r._pine, I = indInputs(x);
+  const d0 = indDef(x.t); if (!d0) return; const snap0 = o.snap || indSnap(x), h0 = o.h0 || indHistNow(c), r = c.R[x.id] || {}, pine = r._pine, I = indInputs(x); let reop = false;
   const inp = pine ? (pine.inputs || []).map((f) => ({ k: f.key, n: f.title === "" ? "" : String(f.key).replace(/ \(\d+\)$/, ""), d: f.def, t: f.options ? "sel" : f.tm ? "dtms" : f.type === "timeframe" ? "tf" : f.type === "bool" ? "bool" : f.type === "color" ? "color" : f.type === "source" ? "sel" : f.area ? "area" : typeof f.def === "number" ? (Number.isInteger(f.def) && f.type !== "float" ? "int" : "float") : "text", o: f.options || (f.type === "source" ? SRC_O : null), min: f.min, max: f.max, step: f.step, g: f.group, il: f.inline, tip: f.tooltip })) : d0.inp.map((f) => ({ ...f, g: f.g, il: f.il, tip: f.tip }));
   const val = (f) => (x.inp && f.k in x.inp ? x.inp[f.k] : pine ? f.d : I[f.k]);
   const ctl = (f, lbl) => { const v = val(f), tip = f.tip ? ` title="${E(f.tip)}"` : "";
@@ -19058,9 +19071,10 @@ function openIndSettings(c, x, o = {}) {
   let dirty = false; // changement pas encore lu (apply attend 120 ms) : relu à la fermeture, sinon la dernière frappe avant Entrée ou × se perdait
   const apply = debounce(() => { if (!root.isConnected) return; read(); dirty = false; c.inds(true); c.legend(); c.redraw(); saveState(); }, 120);
   root.addEventListener("input", () => { dirty = true; apply(); }); root.addEventListener("change", () => { dirty = true; apply(); });
-  const keep = () => { if (dirty && root.isConnected) { read(); dirty = false; c.inds(true); c.legend(); c.redraw(); } saveState(); };
+  const keep = () => { if (dirty && root.isConnected) { read(); dirty = false; c.inds(true); c.legend(); c.redraw(); } saveState();
+    if (!reop && (JSON.stringify(indSnap(x)) !== JSON.stringify(indSnap(snap0)) || ("pane" in snap0 && x.pane !== snap0.pane))) snapInd(c, h0); }; // v1.183.14 : Ctrl+Z revient à l'état d'avant la fenêtre
   { const cb = root.querySelector('[data-x="cancel"]'); if (cb) cb.onclick = () => { d.cancelled = true; d.close(false); }; } // seul « Annuler » revient en arrière
-  const reopen = (tab) => { const rc = root.getBoundingClientRect(), moved = root.style.position === "fixed"; dirty = false; d.close(true); /* on rouvre la même fenêtre (Annuler y revient toujours à l'état d'avant la 1re ouverture) */ c.inds(true); c.legend(); c.redraw(); saveState(); openIndSettings(c, x, { tab: tab || curTab(), snap: snap0, pos: moved ? [rc.left, rc.top] : null }); };
+  const reopen = (tab) => { const rc = root.getBoundingClientRect(), moved = root.style.position === "fixed"; dirty = false; reop = true; d.close(true); /* on rouvre la même fenêtre (Annuler y revient toujours à l'état d'avant la 1re ouverture) */ c.inds(true); c.legend(); c.redraw(); saveState(); openIndSettings(c, x, { tab: tab || curTab(), snap: snap0, h0, pos: moved ? [rc.left, rc.top] : null }); };
   root.querySelector("[data-cfg]").onclick = (e) => { read(); dirty = false; const cfg = indCfgOf(x.t), tp = cfg.tpls || {}, names = Object.keys(tp).sort(natCmp), btn = e.currentTarget;
     const m = menuAt(btn, [names.length ? "h:Mes modèles" : null, ...names.map((nm) => ({ t: nm, f: () => { indPut(x, tp[nm]); toast("Modèle « " + nm + " » appliqué"); reopen(); }, del: () => { indCfgSet(x.t, (q) => { delete (q.tpls || {})[nm]; return q; }); toast("Modèle « " + nm + " » supprimé"); } })), names.length ? "-" : null,
       { t: "Enregistrer sous…", f: () => askText("Nom du modèle", "Mon modèle", (nm) => { indCfgSet(x.t, (q) => { q.tpls = q.tpls || {}; q.tpls[nm] = indSnap(x); return q; }); toast("Modèle enregistré : " + nm); }) },
@@ -19605,6 +19619,19 @@ function watchTick() { // liste de surveillance + alertes des symboles hors grap
 let ALERTS = LS.get("gr-alerts", []), ALOG = LS.get("gr-alertlog", []);
 const ALERTS_ON = () => ALERTS.some((a) => a.on);
 const saveAlerts = () => { LS.set("gr-alerts", ALERTS); LS.set("gr-alertlog", ALOG.slice(0, 300)); };
+/* v1.183.14 : une alerte posée sur un dessin vit avec lui. Dessin supprimé (Suppr, corbeille, dossier, onglet…) = alerte retirée et gardée de côté
+   (localStorage « gr-altrash », 60 au plus, 30 jours) ; dessin revenu (Ctrl+Z) = alerte remise telle quelle. Appelé après chaque enregistrement des dessins (saveDraw)
+   et une fois au lancement (alertes dont le dessin n'existe déjà plus). */
+const altLabel = (a) => `${symCode(a.sym)} ${COND[a.cond] || ""}${a.msg ? " · " + a.msg : ""}`.trim();
+function alertsDrawSync(boot) { let TR = LS.get("gr-altrash", []); if (!Array.isArray(TR)) TR = []; if (!TR.length && !ALERTS.some((a) => a.draw)) return;
+  const gone = [], back = [], now = Date.now(); ALERTS = ALERTS.filter((a) => { if (!a.draw || findD(a.draw)) return true; gone.push(a); return false; });
+  for (let i = TR.length - 1; i >= 0; i--) { const a = TR[i]; if (!a || !a.draw) { TR.splice(i, 1); continue; } if (findD(a.draw) && !ALERTS.some((x) => x.id === a.id)) { const b = Object.assign({}, a); delete b._tr; ALERTS.push(b); back.push(b); TR.splice(i, 1); } }
+  gone.forEach((a) => TR.push(Object.assign({}, a, { _tr: now }))); const keep = TR.filter((a) => now - (a._tr || 0) < 30 * 864e5).slice(-60), trCh = keep.length !== TR.length || gone.length || back.length;
+  if (trCh) LS.set("gr-altrash", keep); if (!gone.length && !back.length) return; saveAlerts(); if (STATE.panel === "al") renderAL(); CELLS.forEach((c) => c.redraw());
+  const one = (L) => (L.length === 1 ? `Alerte « ${altLabel(L[0])} »` : `${L.length} alertes`);
+  if (gone.length) toast(boot ? `${one(gone)} retirée${gone.length > 1 ? "s" : ""} : ${gone.length > 1 ? "leur dessin n'existe" : "son dessin n'existe"} plus` : `${one(gone)} supprimée${gone.length > 1 ? "s" : ""} avec ${gone.length > 1 ? "leur dessin" : "son dessin"} (Ctrl+Z pour annuler)`);
+  if (back.length) toast(`${one(back)} remise${back.length > 1 ? "s" : ""} avec ${back.length > 1 ? "leur dessin" : "son dessin"}`); }
+setTimeout(() => { try { alertsDrawSync(true); } catch (e) { /* */ } }, 2500);
 const LASTPX = new Map();
 const COND = { cross: "Croisement", up: "Croisement à la hausse", down: "Croisement à la baisse", gt: "Supérieur à", lt: "Inférieur à" };
 function alertLevel(a) { if (!a.draw) return a.val; const f = findD(a.draw); if (!f) return NaN; const d = f.d; if (d.tool === "hline" || d.tool === "hray") return d.p[0].p; const p0 = d.p[0], p1 = d.p[1]; if (!p1 || p1.t === p0.t) return p0.p;
@@ -20066,7 +20093,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
     if ((id = g("data-ts"))) { const f = findD(id); if (f) openDrawSettings(f.d, c); return; }
     if ((id = g("data-th"))) { const f = findD(id); if (f) { snap(); setHid(f.d, !isHid(f.d)); drawChanged(); } return; } if ((id = g("data-tl"))) { const f = findD(id); if (f) { snap(); f.d.lock = !f.d.lock; drawChanged(); } return; }
     if ((id = g("data-tx"))) { const f = findD(id); if (f) { snap(); f.list.splice(f.i, 1); if (DS.sel === id) selectD(null); TSEL.delete(id); drawChanged(); } return; }
-    if ((id = g("data-ih"))) { const x = c.st.inds.find((y) => y.id === id); x.hide = !x.hide; c.inds(true); c.legend(); saveState(); renderTree(); return; } if ((id = g("data-is"))) { openIndSettings(c, c.st.inds.find((y) => y.id === id)); return; } if ((id = g("data-ix"))) { removeInd(c, id); return; }
+    if ((id = g("data-ih"))) { const x = c.st.inds.find((y) => y.id === id); if (!x) return; snapInd(c); x.hide = !x.hide; c.inds(true); c.legend(); saveState(); renderTree(); return; } if ((id = g("data-is"))) { openIndSettings(c, c.st.inds.find((y) => y.id === id)); return; } if ((id = g("data-ix"))) { removeInd(c, id); return; }
     if ((id = g("data-d"))) { const f = findD(id); if (!f) return;
       // v1.104 : double-clic sur le nom = renommer (le 1er clic redessine l'arborescence, donc le dblclick natif se perdait)
       const now = Date.now(); if (!e.ctrlKey && !e.metaKey && !e.shiftKey && treeClk.id === id && now - treeClk.t < 500 && e.target.closest("[data-tn]")) { treeClk = {}; const tn = P.querySelector(`[data-tn="${id}"]`); if (tn) rename(tn, dName(f.d), (n) => { snap(); if (n && n !== (T[f.d.tool] || {}).n) f.d.name = n; else delete f.d.name; drawChanged(); }); return; }
@@ -21612,7 +21639,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) => selectD(d, c), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, checkAlerts, alerts: () => ALERTS, pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) => selectD(d, c), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, checkAlerts, alerts: () => ALERTS, alertsDrawSync, undoRedo: (r) => undoRedo(r), histLen: () => [HIST.u.length, HIST.r.length], pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

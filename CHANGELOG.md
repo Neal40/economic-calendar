@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.14] - 2026-12-18
+
+### Corrigé
+- Graphique : une alerte posée sur un dessin est maintenant supprimée avec lui (avant, elle restait dans la liste sans plus jamais sonner). Un message le dit, et **Ctrl+Z** remet le dessin et son alerte. Au lancement, une alerte dont le dessin n'existe déjà plus est retirée.
+- Graphique : **Ctrl+Z / Ctrl+Y** défont et refont aussi les indicateurs : retirer, ajouter, régler, masquer, déplacer, changer l'ordre, appliquer un modèle, coller. Ctrl+Z défait toujours la dernière action, dessin ou indicateur.
+- Graphique : un graphique TradingView en intrajournalier (4h, 1h…) réglé sur la clôture « settlement » affichait « Données indisponibles · unsupported resolution ». Cette clôture n'existe qu'en jour et plus : en dessous, le graphique prend le dernier prix.
+
 ## [1.183.13] - 2026-12-18
 
 ### Ajouté

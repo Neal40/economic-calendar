@@ -70,6 +70,7 @@ Bouton du type, à droite des unités de temps. La liste est rangée en groupes 
 - **Profils de volume** : **VPVR** (plage visible) et **VPFR** (plage fixe, v1.166.0). À l'ajout du VPFR, le graphique propose la partie visible ; clique sur la bougie de début puis sur celle de fin (Échap garde la plage proposée). Le profil se dessine sur la plage, avec le POC, et le POC, la VAH et la VAL sont prolongés à droite avec leur prix. Début et fin se changent dans ses réglages (date et heure de New York, fin vide = jusqu'à la dernière bougie).
 - **Script Pine « Value Area · jour, hier, semaine, mois »** (`pine/value-area-jour-hier-semaine-mois.pine`) : POC, VAH et VAL du jour en cours, d'hier, de la semaine et du mois (semaine et mois précédents en option), en lignes prolongées avec étiquettes. Pour TradingView (éditeur Pine, coller, ajouter au graphique) ou pour l'app (Indicateurs › Mes scripts › ＋ Pine Script, coller). Plus l'unité est petite (1 min), plus le profil est précis ; si l'historique chargé commence après le début du mois, ses niveaux sont marqués « incomplet ».
 - Indicateurs en direct : seule la fin est recalculée, pour rester fluide même avec un an d'historique.
+- **Ctrl+Z / Ctrl+Y sur les indicateurs** (v1.183.14) : ajouter, retirer, régler (à la fermeture de la fenêtre de réglages), masquer, déplacer, changer l'ordre, appliquer un modèle ou coller un indicateur se défait avec Ctrl+Z, dans le même historique que les dessins : Ctrl+Z défait toujours la dernière action, qu'elle porte sur un dessin ou sur un indicateur.
 - **Volets** (v1.175.0), comme sur TradingView : au survol d'un volet, des boutons apparaissent en haut à droite.
   - **Monter / descendre** le volet d'un indicateur, ou le **supprimer** (l'indicateur avec).
   - **Réduire le volet** : il ne garde qu'un bandeau avec sa légende. **Restaurer le volet** le remet à sa hauteur. Raccourci : **Ctrl + double clic** dans le volet (Cmd + double clic sur Mac).
@@ -178,6 +179,7 @@ Sur un prix, un dessin ou un croisement (clic droit sur un dessin › Ajouter un
 - **Supprimer à la main :** la corbeille d'une alerte déclenchée n'est plus grisée, et « Supprimer les alertes déclenchées (N) » en bas de la liste les enlève toutes d'un coup.
 - **Son des alertes** (Réglages › Alertes) : décoché, aucune alerte ne sonne ; le son choisi dans chaque alerte revient quand tu recoches.
 - **Notification Windows :** elle est muette quand le son de l'alerte est coché, pour n'entendre qu'un seul son.
+- **Alerte d'un dessin** (v1.183.14) : une alerte posée sur un dessin est supprimée avec lui (Suppr, corbeille, dossier supprimé…). Un message le dit, et **Ctrl+Z** remet le dessin et son alerte. Au lancement, une alerte dont le dessin n'existe déjà plus est retirée.
 
 ## Trading démo (paper trading)
 
