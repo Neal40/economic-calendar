@@ -17,6 +17,7 @@ const marche = require("./marche");
 const ffcal = require("./ffcal"); // v1.136.0 : news Forex Factory du Calendrier Économique
 const SAFE = require("./safefs"); // v1.183.12 : écriture sûre des petits fichiers (temporaire puis renommage)
 const NAV = require("./navguard"); // v1.183.12 : liens externes (http / https / mailto seulement) et fenêtre qui ne quitte jamais l'app
+const JSONDB = require("./jsondb"); // v1.185.1 : journal-db.json (copie de secours jamais écrasée par un fichier abîmé)
 const tradingview = require("./tradingview"); // v1.109 : bougies TradingView (contrats continus, SET / B-ADJ) via vendor/tradingview
 const updater = require("./updater");
 app.setPath("userData", backup.migrate(path.join(app.getPath("appData"), "Economic Calendar"), path.join(app.getPath("appData"), "Inner Circle Trader")));
@@ -59,7 +60,8 @@ const DB = () => path.join(app.getPath("userData"), "journal-db.json");
 let win = null, loginWin = null, syncing = null;
 
 /* ---------- local database (comptes + trades) ---------- */
-function readDb() { try { return JSON.parse(fs.readFileSync(DB(), "utf8")); } catch (e) { return { comptes: [], trades: [], syncedAt: null }; } }
+const JDB = JSONDB.create(() => DB()); // v1.185.1 : fichier abîmé = copie de secours relue ; écriture d'un bloc
+function readDb() { return JDB.read(() => ({ comptes: [], trades: [], syncedAt: null })); }
 /* comptes.json / trades.json (format de l'export Stats TopstepX) : lus et fusionnés dans la base, puis réécrits à chaque synchro.
    Dossier : Bureau\Inner Circle Trader\data (hors du dépôt git, couvert par les sauvegardes quotidiennes). */
 const JDIR = () => path.join(ICT(), "data");
@@ -74,7 +76,7 @@ function exportFiles(d) {
 // base locale + fichiers : rien de ce qui est dans l'un ou l'autre n'est perdu (la base est prioritaire sur les fichiers)
 function loadDb() { const db = readDb(), m = topstepx.mergeDb(readFiles(), { comptes: [], trades: [], ...db });
   if (m.comptes.length > (db.comptes || []).length || m.trades.length > (db.trades || []).length) { writeDb(m); exportFiles(m); } return m; }
-function writeDb(d) { try { if (fs.existsSync(DB())) fs.copyFileSync(DB(), DB().replace(/\.json$/, ".backup.json")); } catch (e) {} const tmp = DB() + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(d)); fs.renameSync(tmp, DB()); }
+function writeDb(d) { JDB.write(d); }
 
 /* ---------- TopstepX session token ---------- */
 function tsxWindow(show) {
@@ -119,6 +121,9 @@ async function getToken(interactive) {
   return null;
 }
 const sfetch = (url, opts) => session.fromPartition(PART).fetch(url, opts);
+/** v1.185.1 : demande de bougies coupée au bout de 30 s (après une mise en veille, une demande restée sans réponse pouvait figer le direct d'un graphique) */
+const withTimeout = (opts, ms) => { const t = AbortSignal.timeout(ms), s = opts && opts.signal; return Object.assign({}, opts, { signal: s ? AbortSignal.any([s, t]) : t }); };
+const tfetch = (url, opts) => sfetch(url, withTimeout(opts, 30000));
 /* v1.150.0 : contrats de TopstepX (liste de la plateforme : code du produit dans l'identifiant du contrat, contrat actif),
    relue au plus toutes les 2 h et à chaque nouvelle séance (10 min après un échec : on garde alors la table et le calendrier de contracts.js).
    v1.157.0 : suivi du contrat actif (bascule réelle de TopstepX) gardé dans userData/tsx-contracts.json d'un lancement à l'autre */
@@ -130,7 +135,7 @@ const tsxActStore = {
 const tsxContractList = contracts.createListCache({ fetchFn: sfetch, store: tsxActStore }); // jamais plus de 4 s d'attente pour les bougies
 // v1.171.0 : bougies terminées de TopstepX gardées sur le PC (userData\tsx-cache, 150 Mo au plus) : seules la fin et les périodes jamais lues sont redemandées
 const barCache = require("./barcache").create({ dir: path.join(app.getPath("userData"), "tsx-cache"), log: (m) => console.log("[cache bougies] " + m) });
-const tsxBars = contracts.createFetcher({ fetchFn: sfetch, list: tsxContractList, log: (m) => console.log("[contrats] " + m), cache: barCache });
+const tsxBars = contracts.createFetcher({ fetchFn: tfetch, list: tsxContractList, log: (m) => console.log("[contrats] " + m), cache: barCache });
 
 async function doSync(interactive) {
   if (syncing) return syncing;
@@ -681,6 +686,20 @@ ipcMain.handle("app:gpuGet", () => ({ off: gpuOff(), active: app.isHardwareAccel
 ipcMain.handle("app:diagMetrics", (e) => { let self = 0, gpu = null; try { self = e.sender.getOSProcessId(); } catch (er) { /* ignore */ } try { gpu = app.getGPUFeatureStatus(); } catch (er) { /* ignore */ }
   let procs = []; try { procs = app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type, name: m.name || m.serviceName || "", cpu: m.cpu ? m.cpu.percentCPUUsage : 0, mem: m.memory ? m.memory.workingSetSize : 0 })); } catch (er) { /* ignore */ }
   return { self, gpu, procs, cores: require("os").cpus().length, cpuModel: (require("os").cpus()[0] || {}).model || "", ram: require("os").totalmem() }; });
+/* v1.185.1 : journal des erreurs de l'app (userData\logs\erreurs.log, 1 Mo puis erreurs.1.log) : erreurs JavaScript non rattrapées de la page
+   (window error / unhandledrejection, via app:logErr) et promesses rejetées du processus principal. Rien qui ressemble à un secret : masqué par scrub. */
+const LOG_FILE = () => path.join(app.getPath("userData"), "logs", "erreurs.log"), LOGQ = { n: 0, t: 0 };
+const scrub = (v) => String(v == null ? "" : v).replace(/(Bearer\s+)[\w.~+/=-]{6,}/gi, "$1***").replace(/eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,}/g, "***")
+  .replace(/((?:token|key|secret|password|passwd|pwd|auth|sig|cookie|session|sec)[\w-]*["']?\s*[=:]\s*["']?)[^\s"'&,;}]{4,}/gi, "$1***")
+  .replace(/discord(?:app)?\.com\/api\/webhooks\/\S+/gi, "discord.com/api/webhooks/***").replace(/ntfy\.sh\/[\w-]+/gi, "ntfy.sh/***");
+function logErr(o) { try { const now = Date.now(); if (now - LOGQ.t > 60000) { LOGQ.t = now; LOGQ.n = 0; } if (++LOGQ.n > 60) return; const f = LOG_FILE(); fs.mkdirSync(path.dirname(f), { recursive: true });
+    try { if (fs.statSync(f).size > 1e6) fs.renameSync(f, f.replace(/\.log$/, ".1.log")); } catch (e) { /* pas encore de fichier */ }
+    const x = o && typeof o === "object" ? o : { msg: o }, cut = (v, n) => scrub(v).slice(0, n);
+    fs.appendFileSync(f, `${new Date(now).toISOString()} [${cut(x.kind || "erreur", 20)}] v${app.getVersion()} ${cut(x.msg, 600)}${x.src ? ` (${cut(x.src, 160)}${x.line ? ":" + (Math.floor(+x.line) || 0) : ""})` : ""}${x.view ? ` #${cut(x.view, 40)}` : ""}${x.stack ? "\n    " + cut(x.stack, 1500).replace(/\n/g, "\n    ") : ""}\n`);
+  } catch (e) { /* le journal ne doit jamais gêner l'app */ } }
+ipcMain.handle("app:logErr", (e, o) => { logErr(o); return true; });
+ipcMain.handle("app:openLog", async () => { try { const f = LOG_FILE(); fs.mkdirSync(path.dirname(f), { recursive: true }); if (!fs.existsSync(f)) fs.writeFileSync(f, ""); const err = await shell.openPath(f); if (err) shell.showItemInFolder(f); return { ok: true }; } catch (e) { return { ok: false, error: String((e && e.message) || e) }; } });
+process.on("unhandledRejection", (r) => logErr({ kind: "principal", msg: r && r.message ? r.message : String(r), stack: r && r.stack }));
 ipcMain.handle("app:gpuSet", (e, off) => { try { SAFE.writeAtomic(GPU_CFG(), JSON.stringify({ off: !!off })); return { ok: true, off: !!off }; } catch (er) { return { ok: false, error: String(er.message || er) }; } });
 ipcMain.handle("app:relaunch", () => { const exe = process.env.PORTABLE_EXECUTABLE_FILE; if (exe) app.relaunch({ execPath: exe }); else app.relaunch(); app.exit(0); }); // exe portable Windows : relancer le vrai .exe
 ipcMain.handle("app:updCheck", async (e, force) => updPublic(await updCheck(!!force)));

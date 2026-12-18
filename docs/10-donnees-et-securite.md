@@ -43,6 +43,9 @@
 - L'app ne saisit jamais tes mots de passe à ta place : tu te connectes toi-même dans les fenêtres de connexion (2FA comprise).
 - Ces fichiers (et l'état de la synchro des bougies) sont enregistrés d'un bloc : écrits à côté, puis mis à la place de l'ancien. Si le PC s'éteint pendant l'enregistrement, l'ancienne version reste entière.
 - Les liens ouverts depuis l'app ne partent vers ton navigateur que si ce sont des liens web (http, https) ou une adresse e-mail. La fenêtre de l'app ne peut pas être remplacée par une autre page.
+- **Journal des erreurs** (app Windows / Mac) : les erreurs de l'app sont notées dans un fichier sur ton PC (`logs\erreurs.log` dans le dossier de l'app). Tout ce qui ressemble à un mot de passe, une clé, un jeton ou un webhook y est masqué. Paramètres › Profil › Application › « Ouvrir le journal des erreurs ».
+- **Stockage plein** : si le stockage de l'app est plein, un bandeau le dit tout de suite (avant, l'enregistrement échouait sans rien dire). Ce qui n'a pas pu être enregistré sera perdu à la fermeture ; tes sauvegardes du jour restent dans `Bureau\Inner Circle Trader\backups`.
+- **Journal de trading** : si son fichier est abîmé (coupure en pleine écriture), l'app lit la copie de secours au lieu d'un journal vide, et cette copie n'est jamais remplacée par un fichier abîmé.
 
 ## Ce qui part de ton PC
 

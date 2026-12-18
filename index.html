@@ -439,6 +439,7 @@ body.noir .pf-head,body.noir .pf-card{background:rgba(255,255,255,.04);border-co
 #rpBody .rp-log{margin-top:14px;padding-top:10px;border-top:1px solid rgba(127,127,127,.22)}#rpBody .rp-lh{display:flex;align-items:center;gap:10px;justify-content:space-between}
 #rpBody .rp-log ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:13px}#rpBody .rp-log li span{display:inline-block;min-width:150px;opacity:.75}
 #rpBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;max-width:min(620px,calc(100vw - 32px));background:#0b2537;color:#d6ecff;border:1px solid #3d9be9;border-radius:12px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px}
+#quotaBanner{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:12px;max-width:min(640px,calc(100vw - 32px));background:#3a0f0d;color:#ffdcd6;border:1px solid #e5534b;border-radius:12px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px}#quotaBanner b{display:block}#quotaBanner small{display:block;font-size:13px;opacity:.9;margin-top:2px}#quotaBanner>span:first-child{font-size:20px}#quotaBanner button{margin-left:auto;background:#e5534b;color:#1d0605;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
 #rpBanner.low{top:86px}#rpBanner b{display:block;font-weight:700}#rpBanner small{display:block;font-size:13px;opacity:.9;margin-top:2px}#rpBanner .rp-ic{font-size:22px}
 #rpBanner button{margin-left:auto;background:#3d9be9;color:#06192a;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
 #tcBody .tc-snd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#tcBody .tc-snd input[type=range]{width:140px}#tcBody input[type=number]{width:70px}
@@ -2826,6 +2827,25 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 </head>
 <body>
+<script>/* v1.185.1 : (1) erreurs JavaScript non rattrapées notées dans le journal des erreurs de l'app (app Windows / Mac : userData\logs\erreurs.log,
+   Paramètres › Profil › Application › « Ouvrir le journal des erreurs ») ; (2) stockage du navigateur plein : un bandeau le dit une fois (avant, chaque
+   enregistrement échouait sans rien dire et le changement était perdu à la fermeture). Storage.prototype.setItem relance l'erreur : rien d'autre ne change. */
+(function () {
+  const D = window.desktop; let n = 0, shown = false;
+  const log = (o) => { if (!D || !D.logErr || ++n > 200) return; try { const p = D.logErr(Object.assign({ view: String(location.hash || "").slice(1, 40) }, o)); if (p && p.catch) p.catch(() => {}); } catch (e) { /* */ } };
+  window.ictLogErr = log;
+  addEventListener("error", (e) => { if (!e || (e.target && e.target !== window)) return; log({ kind: "page", msg: e.message, src: String(e.filename || "").split("/").pop(), line: e.lineno, stack: e.error && e.error.stack }); });
+  addEventListener("unhandledrejection", (e) => { const r = e && e.reason; log({ kind: "promesse", msg: r && r.message ? r.message : String(r), stack: r && r.stack }); });
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  window.ictQuota = (key) => { log({ kind: "stockage", msg: "stockage plein : " + key }); if (shown) return; shown = true;
+    const show = () => { const b = document.createElement("div"); b.id = "quotaBanner"; b.setAttribute("role", "alert");
+      b.innerHTML = `<span aria-hidden="true">⚠</span><span><b>Stockage de l'app plein</b><small>Le dernier changement n'a pas été enregistré (${esc(key)}) : il sera perdu à la fermeture de l'app.${D ? " Tes sauvegardes du jour sont dans Bureau › Inner Circle Trader › backups." : ""}</small></span><button type="button">OK</button>`;
+      b.querySelector("button").onclick = () => b.remove(); document.body.append(b); };
+    if (document.body) show(); else addEventListener("DOMContentLoaded", show); };
+  try { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { try { return set.call(this, k, v); } catch (e) {
+    if (e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014)) { try { window.ictQuota(String(k)); } catch (x) { /* */ } } throw e; } }; } catch (e) { /* */ }
+})();
+</script>
 <script>/* v1.116.6 : effets allégés sur les écrans 4K (les flous transparents « backdrop-filter » demandent une copie de l'écran à chaque image : en 4K la mémoire graphique sature et des morceaux de l'interface clignotent). localStorage econcal-litefx = auto (défaut) | on | off */
 (function () { const big = () => Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 3200, apply = () => { let m = "auto"; try { m = localStorage.getItem("econcal-litefx") || "auto"; } catch (e) { /* */ } document.body.classList.toggle("litefx", m === "on" || (m === "auto" && big())); };
   window.liteFxApply = apply; apply(); try { matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)").addEventListener("change", apply); } catch (e) { /* */ } addEventListener("resize", () => { clearTimeout(apply.t); apply.t = setTimeout(apply, 400); }); setInterval(apply, 5000); /* fenêtre passée sur un autre écran */ })();</script>
@@ -6741,12 +6761,15 @@ function propSim(days, R, o) {
     const hint = avail() && !ST.phase ? (can && can.ok ? "L'app se ferme, installe la nouvelle version et se relance toute seule. Tes données sont gardées." : can ? reasonText(can.reason) : "") : "";
     const lu = ST.info && ST.info.lastUpd, luTxt = lu && !lu.ok ? `<p class="hintd apv-msg err">Dernière mise à jour (${esc(lu.at)}) bloquée : ${lu.step === "ancienne-app" ? "macOS a refusé de remplacer l'app. Ouvre Réglages Système › Confidentialité et sécurité › Gestion des apps, autorise Inner Circle Trader, puis relance la mise à jour." : "la nouvelle version n'a pas pu être copiée, l'ancienne a été gardée."} <span style="opacity:.6">(${esc(lu.detail || "")})</span></p>` : "";
     b.innerHTML = head() + status() + luTxt + news() + curNews() + actions() + (ST.msg ? `<p class="hintd apv-msg ${ST.msgKind}">${esc(ST.msg)}</p>` : "") + (hint ? `<p class="hintd">${esc(hint)}</p>` : "")
-      + (D.platform === "win32" && !ST.phase && !(can && can.reason === "installed") ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "") + gpuBox() + docLink();
+      + (D.platform === "win32" && !ST.phase && !(can && can.reason === "installed") ? `<p class="hintd">La mise à jour automatique reste active.</p>` : D.platform === "darwin" && !ST.phase ? `<p class="hintd">Mise à jour automatique : l'app télécharge les nouvelles versions en arrière-plan et les installe quand tu la fermes (ou si le Mac reste inactif 10 min).</p>` : "") + gpuBox() + logBox() + docLink();
     b.onclick = async (e) => { const lf = e.target.closest("[data-litefx]"); if (lf) { try { localStorage.setItem("econcal-litefx", lf.dataset.litefx); } catch (er) { /* */ } if (window.liteFxApply) window.liteFxApply(); render(); return; }
+      if (e.target.closest("[data-applog]")) { if (D.openLog) D.openLog(); return; }
       const t = e.target.closest("[data-gpu]"); if (!t || !D.gpuSet) return; const off = t.dataset.gpu === "off"; const r = await D.gpuSet(off); if (r && r.ok) { ST.gpu = Object.assign({}, ST.gpu, { off }); render(); } if (t.dataset.restart && D.appRelaunch) D.appRelaunch(); };
     if (!ST.gpu && D.gpuGet) { ST.gpu = { off: false, active: false }; D.gpuGet().then((g) => { ST.gpu = g || ST.gpu; render(); }).catch(() => {}); }
   }
   /* v1.112 : accélération graphique (GPU) — à couper si l'app clignote sur un écran 4K / externe ; pris en compte au prochain lancement */
+  /** v1.185.1 : journal des erreurs de l'app sur le PC (jamais de mot de passe ni de clé : masqués) */
+  function logBox() { if (!D || !D.openLog) return ""; return `<div class="apv-log" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line,rgba(128,128,128,.25));display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Journal des erreurs</b><span class="hintd" style="margin:0;flex:1 1 260px">Les erreurs de l'app sont notées dans un fichier sur ton PC (sans mots de passe ni clés). Utile pour décrire un bug.</span><button class="btn gray" data-applog="1">Ouvrir le journal des erreurs</button></div>`; }
   function gpuBox() { if (!D || !D.gpuSet || !ST.gpu) return ""; const g = ST.gpu, pend = g.off !== g.active;
     return `<div class="apv-gpu" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line,rgba(128,128,128,.25))"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Accélération graphique</b><span class="hintd" style="margin:0">${g.active ? "coupée (rendu logiciel)" : "activée"}</span>
       ${g.off ? `<button class="btn gray" data-gpu="on" ${pend ? "" : 'data-restart="1"'}>Réactiver${pend ? "" : " et redémarrer"}</button>` : `<button class="btn gray" data-gpu="off" data-restart="1">Couper et redémarrer</button>`}
@@ -11057,7 +11080,7 @@ window.PFR = PFR;
     vs = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false, visible: false });
     ws = chart.addLineSeries({ visible: false, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); // v1.67.1 : créneaux à venir (points vides)
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
-    if (!btWsc) btWsc = ictWheelScale({ el: $("btChart"), chart: () => chart, series: () => [cs, ls], scaleId: () => "right", onManual: (on) => { const b = $("btAuto"); if (b) b.classList.toggle("on", !on); if (typeof alSync === "function") alSync(); } }); else btWsc.attach();
+    if (!btWsc) btWsc = ictWheelScale({ el: $("btChart"), chart: () => chart, series: () => [cs, ls], scaleId: () => "right", onManual: (on) => { const b = $("btAuto"); if (b) b.classList.toggle("on", !on); } }); else btWsc.attach();
     chart.subscribeCrosshairMove((p) => { const d = p && p.time ? p.seriesData.get(cs) : null; if (d && vs) { const v = p.seriesData.get(vs); d.vol = v ? v.value : 0; } legend(d); });
     chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (!hlRaf) hlRaf = requestAnimationFrame(() => { hlRaf = 0; hiLo(); }); });
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && r.from < 30 && !olderBusy) setTimeout(loadOlder, 0); }); // hors du rendu du chart // bord gauche atteint -> historique plus ancien

@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.1] - 2026-12-18
+
+### Corrigé
+- Stockage plein : si le stockage de l'app est plein, un bandeau le dit tout de suite. Avant, l'enregistrement de tes dessins ou de tes réglages échouait sans rien dire et le changement était perdu à la fermeture.
+- Graphique en direct : une demande de bougies à TopstepX restée sans réponse (après une mise en veille, une coupure de connexion) est arrêtée au bout de 30 s puis relancée. Avant, elle pouvait figer le direct d'un graphique jusqu'au redémarrage.
+- Journal de trading : si son fichier est abîmé (coupure en pleine écriture), l'app lit sa copie de secours au lieu d'afficher un journal vide, et cette copie n'est plus remplacée par le fichier abîmé.
+
+### Ajouté
+- Paramètres › Profil › Application › **Ouvrir le journal des erreurs** : les erreurs de l'app sont notées dans un fichier sur ton PC (sans mots de passe, clés ni webhooks), utile pour décrire un bug.
+
 ## [1.185.0] - 2026-12-18
 
 ### Ajouté

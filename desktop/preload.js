@@ -95,6 +95,8 @@ contextBridge.exposeInMainWorld("desktop", {
   pushSet: (c) => ipcRenderer.invoke("push:set", c),
   pushSend: (m) => ipcRenderer.invoke("push:send", m),
   appRelaunch: () => ipcRenderer.invoke("app:relaunch"),
+  logErr: (o) => ipcRenderer.invoke("app:logErr", o), // v1.185.1 : journal des erreurs (userData\logs\erreurs.log)
+  openLog: () => ipcRenderer.invoke("app:openLog"),
   appUpdInstall: () => ipcRenderer.invoke("app:updInstall"),
   onAppUpd: (cb) => ipcRenderer.on("app:updProgress", (e, p) => cb(p)),
 });
