@@ -46,6 +46,7 @@ test("request : ntfy inchangé, Discord = texte complet avec l'emoji du type, sa
   assert.equal(d.body.username, "Inner Circle Trader");
   assert.equal(P.request("discord", { url: HOOK }, { kind: "chart", title: "Alerte · NQH27", body: "OB H1\nPrix : 26312.25" }).body.content, "📈 **Alerte · NQH27**\nOB H1\nPrix : 26312.25");
   assert.equal(P.request("discord", { url: HOOK }, { kind: "kz", title: "Killzone NY AM", body: "" }).body.content, "⏰ **Killzone NY AM**");
+  assert.ok(P.request("discord", { url: HOOK }, { kind: "rappel", title: "Opening Bell · 9h30 New York" }).body.content.startsWith("🔔 **Opening Bell"), "v1.185.0 : rappels à heure fixe");
   assert.ok(P.request("discord", { url: HOOK }, { kind: "close", title: "Clôture TopstepX à 16h10 (New York)" }).body.content.startsWith("⏳ **Clôture TopstepX"), "v1.181.0 : rappel de clôture");
   assert.ok(P.request("discord", { url: HOOK }, { kind: "?", title: "x" }).body.content.startsWith("🔔 "));
   assert.equal(P.request("ntfy", { topic: "ict-abcdef", server: "https://ntfy.sh" }, { title: "Killzone" }).body.priority, 3);

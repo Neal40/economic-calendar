@@ -7,7 +7,7 @@
 const VIAS = ["ntfy", "discord"];
 const RX = { discord: /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, topic: /^[\w-]{6,64}$/, server: /^https:\/\/[^\s/?#]+$/ };
 // Discord : un emoji par type d'alerte (ntfy affiche déjà ses tags en emoji)
-const EMO = { chart: "📈", news: "📅", fj: "🚨", kz: "⏰", close: "⏳", test: "✅" };
+const EMO = { chart: "📈", news: "📅", fj: "🚨", kz: "⏰", close: "⏳", rappel: "🔔", test: "✅" };
 
 /** Réglage enregistré → { ntfy?: { topic, server }, discord?: { url } }. Relit l'ancien format (v1.146 → v1.178) { via, … }. */
 function norm(c) {

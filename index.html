@@ -425,6 +425,22 @@ body.noir .pf-head,body.noir .pf-card{background:rgba(255,255,255,.04);border-co
 #tcBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;max-width:min(620px,calc(100vw - 32px));background:#2a1d05;color:#ffe7b3;border:1px solid #f2a12b;border-radius:12px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px}
 #tcBanner b{display:block;font-weight:700}#tcBanner small{display:block;font-size:13px;opacity:.9;margin-top:2px}#tcBanner .tc-ic{font-size:22px}
 #tcBanner button{margin-left:auto;background:#f2a12b;color:#1a1204;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+#rpBody .rp-it{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid rgba(127,127,127,.22)}#rpBody .rp-list .rp-it:first-child{border-top:0}
+#rpBody .rp-on{padding-top:2px}#rpBody .rp-on input{width:18px;height:18px;cursor:pointer}#rpBody .rp-it.off .rp-tx{opacity:.55}
+#rpBody .rp-tx{flex:1;min-width:0}#rpBody .rp-tx b{display:block;font-weight:700}#rpBody .rp-tx small{display:block;font-size:12.5px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}#rpBody .rp-nx{color:#26a69a}#rpBody .rp-it.off .rp-nx{color:inherit}
+#rpBody .rp-bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#rpBody .rp-ed{margin:0 0 12px 28px;padding:12px 14px;border:1px solid rgba(127,127,127,.3);border-radius:10px;grid-template-columns:120px 1fr}
+#rpBody .rp-ed input[type=text]{width:100%}#rpBody .rp-tm{align-items:center;flex-wrap:wrap}#rpBody .rp-tm input[type=time]{flex:0 0 auto;width:auto}#rpBody .rp-tm select{flex:0 1 auto;width:auto}#rpBody .rp-tm .hintd{margin:0}
+#rpBody .tc-snd{align-items:center;flex-wrap:wrap}#rpBody .tc-snd select{flex:0 1 230px;width:auto;min-width:0}#rpBody .tc-snd input[type=range]{flex:0 0 140px;width:140px}#rpBody .tc-snd .hintd{white-space:nowrap;margin:0}
+#rpBody .rp-days{display:flex;gap:6px;flex-wrap:wrap}#rpBody .rp-days label{position:relative;display:inline-flex}
+#rpBody .rp-days input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}#rpBody .rp-days span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid rgba(127,127,127,.45);font-size:12px;font-weight:700}
+#rpBody .rp-days input:checked+span{background:#2962ff;color:#fff;border-color:#2962ff}#rpBody .rp-days input:focus-visible+span{outline:2px solid #2962ff;outline-offset:2px}
+#rpBody .rp-act,#rpBody .rp-add{flex-wrap:wrap}#rpBody .rp-add{margin-top:8px}#rpBody .rp-del{background:#c62828;color:#fff;border-color:#c62828}
+#rpBody .rp-log{margin-top:14px;padding-top:10px;border-top:1px solid rgba(127,127,127,.22)}#rpBody .rp-lh{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#rpBody .rp-log ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:13px}#rpBody .rp-log li span{display:inline-block;min-width:150px;opacity:.75}
+#rpBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;max-width:min(620px,calc(100vw - 32px));background:#0b2537;color:#d6ecff;border:1px solid #3d9be9;border-radius:12px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px}
+#rpBanner.low{top:86px}#rpBanner b{display:block;font-weight:700}#rpBanner small{display:block;font-size:13px;opacity:.9;margin-top:2px}#rpBanner .rp-ic{font-size:22px}
+#rpBanner button{margin-left:auto;background:#3d9be9;color:#06192a;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
 #tcBody .tc-snd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#tcBody .tc-snd input[type=range]{width:140px}#tcBody input[type=number]{width:70px}
 .fja{margin:0 0 10px;background:#0e1116;border:1px solid #1d1d22;border-radius:10px;padding:8px 12px;font-size:13px}
 .fja-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fja-bar b{font-weight:600}.fja-s{color:#8b8d98;flex:1 1 200px}
@@ -2921,6 +2937,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <div class="panel apv" id="apvBox"><div class="ptitle">Application</div><div id="apvBody"></div><div id="dgBody"></div></div>
   <div class="panel" id="pushBox"><div class="ptitle">Alertes sur le téléphone et Discord</div><div id="pushBody"></div></div>
   <div class="panel" id="tcBox"><div class="ptitle">Rappel de clôture TopstepX</div><div id="tcBody"></div></div>
+  <div class="panel" id="rpBox"><div class="ptitle">Rappels à heure fixe</div><div id="rpBody"></div></div>
   <div class="panel pcard" id="pCard"></div>
   <div class="panel"><div class="pform">
     <label>Nom affiché</label><input id="bName" placeholder="Neal">
@@ -7086,6 +7103,146 @@ function propSim(days, R, o) {
   window.tsxClose = { tick, cutoff, msg, special, cfg: () => C, box }; // tests
 })();
 
+/* ---------- v1.185.0 : rappels à heure fixe (Paramètres › Profil, sous le rappel de clôture TopstepX) ----------
+   Liste de rappels { id, on, name, msg, t "HH:MM", tz "ny" (heure de New York) | "local" (heure du PC), lead (min avant, 0 = à l'heure pile),
+   days [0 = dim … 6 = sam], bourse (jours de bourse de Wall Street seulement, d'après holidays() du Calendrier), snd, vol, notif, push }
+   dans localStorage « econcal-rappels » = { v: 1, list } ; départ = « Opening Bell » 9h30 New York (15h30 à Paris), activé sur l'app Windows (Rudy).
+   Toutes les 20 s : un rappel part une fois par jour (« econcal-rappels-sent » = { id: jour }) entre son heure (moins lead) et 15 min après
+   (app ouverte en retard) : bandeau #rpBanner, son (window.ictAlSound, « bell » = cloche électrique de Wall Street), notification Windows,
+   téléphone / Discord (ictPush « rappel », case du panneau des alertes), journal « econcal-rappels-log » (100 derniers). Le code rappelle l'heure : il ne passe aucun ordre. */
+(function () {
+  const G = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } };
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const ME = !!(window.desktop && window.desktop.platform === "win32");
+  const SNDS = [["bell", "Opening Bell (Wall Street)"], ["cloche", "Cloche"], ["ding", "Ding"], ["carillon", "Carillon"], ["bip", "Bip-bip"], ["reveil", "Réveil"], ["sirene", "Sirène"], ["caisse", "Caisse"], ["douce", "Note douce"]];
+  const DAYS = [[1, "L", "lundi"], [2, "M", "mardi"], [3, "M", "mercredi"], [4, "J", "jeudi"], [5, "V", "vendredi"], [6, "S", "samedi"], [0, "D", "dimanche"]];
+  const uidR = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const BELL = () => ({ id: "bell", on: ME, name: "Opening Bell", msg: "Wall Street ouvre : début de la séance de New York.", t: "09:30", tz: "ny", lead: 0, days: [1, 2, 3, 4, 5], bourse: true, snd: "bell", vol: 80, notif: true, push: true });
+  const NEW = () => ({ id: uidR(), on: true, name: "Nouveau rappel", msg: "", t: "08:30", tz: "ny", lead: 0, days: [1, 2, 3, 4, 5], bourse: true, snd: "ding", vol: 70, notif: true, push: true });
+  const int = (v, a, b, d) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+  function fix(r) {
+    if (!r || typeof r !== "object") return null; const o = Object.assign(NEW(), r);
+    o.id = String(o.id || "").slice(0, 40) || uidR(); o.on = !!o.on; o.name = String(o.name == null ? "" : o.name).slice(0, 60) || "Rappel"; o.msg = String(o.msg == null ? "" : o.msg).slice(0, 200);
+    o.t = /^([01]\d|2[0-3]):[0-5]\d$/.test(o.t) ? o.t : "09:30"; o.tz = o.tz === "local" ? "local" : "ny"; o.lead = int(o.lead, 0, 120, 0);
+    o.days = [...new Set((Array.isArray(o.days) ? o.days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+    o.bourse = o.bourse !== false; o.snd = SNDS.some(([k]) => k === o.snd) ? o.snd : "ding"; o.vol = int(o.vol, 0, 100, 70); o.notif = o.notif !== false; o.push = o.push !== false; return o;
+  }
+  let R = (() => { const o = G("econcal-rappels", null), L = o && Array.isArray(o.list) ? o.list : [BELL()]; return L.map(fix).filter(Boolean); })();
+  let editId = null, delAsk = null;
+  const save = () => S("econcal-rappels", { v: 1, list: R });
+
+  // ----- heures -----
+  const NYF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" });
+  const WD = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const nyP = (ms) => { const o = {}; NYF.formatToParts(new Date(ms)).forEach((x) => (o[x.type] = x.value)); return { ymd: `${o.year}-${o.month}-${o.day}`, min: (+o.hour % 24) * 60 + +o.minute, wd: WD[o.weekday] }; };
+  const pad = (n) => String(n).padStart(2, "0");
+  const locP = (ms) => { const d = new Date(ms); return { ymd: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, min: d.getHours() * 60 + d.getMinutes(), wd: d.getDay() }; };
+  const tMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const hm = (m) => `${Math.floor(m / 60)}h${pad(m % 60)}`;
+  const addDay = (ymd, n) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+  const wdOf = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+  /** heure murale de New York (jour, minutes) → instant en ms (changement d'heure compris) */
+  function nyMs(ymd, min) { const [y, m, d] = ymd.split("-").map(Number), want = Date.UTC(y, m - 1, d, 0, min); let t = want + 5 * 3600e3;
+    for (let i = 0; i < 3; i++) { const p = nyP(t), [a, b, c] = p.ymd.split("-").map(Number), wall = Date.UTC(a, b - 1, c, 0, p.min), dt = want - wall; if (!dt) break; t += dt; } return t; }
+  const locMs = (ymd, min) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(y, m - 1, d, 0, min).getTime(); };
+  /** jour de bourse de Wall Street (New York) : en semaine et pas un jour férié où le NYSE est fermé (les clôtures anticipées ouvrent bien à 9h30) */
+  function tradingDay(ymd) { const wd = wdOf(ymd); if (wd === 0 || wd === 6) return false; const y = +ymd.slice(0, 4), h = typeof holidays === "function" ? (holidays(y) || {})[ymd] : null; return !(h && h.st === "closed"); }
+  const evAt = (r, ymd) => (r.tz === "ny" ? nyMs : locMs)(ymd, tMin(r.t));
+  /** le rappel compte ce jour-là (jour de son fuseau) : jour coché et, si « jours de bourse », Wall Street ouvert ce jour-là à New York */
+  const dayOk = (r, ymd) => r.days.includes(wdOf(ymd)) && (!r.bourse || tradingDay(nyP(evAt(r, ymd)).ymd));
+  const today = (r, now) => (r.tz === "ny" ? nyP(now) : locP(now)).ymd;
+  /** prochain rappel (dans les 14 jours) : { ymd, at (heure du rappel), ev (heure prévue) } */
+  function next(r, now) { const t0 = today(r, now); for (let i = 0; i < 15; i++) { const k = addDay(t0, i); if (!dayOk(r, k)) continue; const ev = evAt(r, k), at = ev - r.lead * 60e3; if (at + 15 * 60e3 > now && G("econcal-rappels-sent", {})[r.id] !== k) return { ymd: k, at, ev }; } return null; }
+  const locHm = (ms) => { const d = new Date(ms); return hm(d.getHours() * 60 + d.getMinutes()); };
+  const sameTz = () => { const now = Date.now(); return nyP(now).min === locP(now).min; };
+  function whenTxt(r, ms) { // « 9h30 New York (15h30 chez toi) » ou « 15h30 (heure de ton PC) »
+    if (r.tz === "local") return `${hm(tMin(r.t))} (heure de ton PC)`;
+    const local = ms ? locHm(ms) : null; return `${hm(tMin(r.t))} New York${local && !sameTz() ? ` (${local} chez toi)` : ""}`; }
+  const dayTxt = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }); };
+  const daysTxt = (r) => { const s = r.days.slice().sort().join(); if (s === "1,2,3,4,5") return "du lundi au vendredi"; if (r.days.length === 7) return "tous les jours"; if (!r.days.length) return "aucun jour coché"; return DAYS.filter(([d]) => r.days.includes(d)).map(([, , n]) => n).join(", "); };
+
+  // ----- déclenchement -----
+  function sound(r) { if (window.ictAlSound) { try { window.ictAlSound(r.snd, r.vol); } catch (e) { /* */ } } }
+  const msgOf = (r, ev, left) => ({ title: `${r.name} · ${whenTxt(r, ev)}`, body: `${left > 0 ? `Dans ${left} min` : "Maintenant"}${r.msg ? " : " + r.msg : ""}` });
+  function banner(m) {
+    let b = document.getElementById("rpBanner"); if (!b) { b = document.createElement("div"); b.id = "rpBanner"; b.setAttribute("role", "alert"); document.body.append(b); }
+    b.classList.toggle("low", !!document.getElementById("tcBanner")); // sous le rappel de clôture s'il est affiché
+    b.innerHTML = `<span class="rp-ic" aria-hidden="true">🔔</span><span><b>${esc(m.title)}</b><small>${esc(m.body)}</small></span><button type="button" aria-label="Fermer le rappel">OK</button>`;
+    b.querySelector("button").onclick = () => b.remove(); clearTimeout(banner.t); banner.t = setTimeout(() => { const x = document.getElementById("rpBanner"); if (x) x.remove(); }, 180000);
+  }
+  function fire(r, ev, left, test) {
+    const m = msgOf(r, ev, left); banner(m); sound(r);
+    if (r.notif && "Notification" in window) { try { if (Notification.permission === "granted") new Notification(m.title, { body: m.body, silent: true, tag: "rappel-" + r.id }); else if (Notification.permission !== "denied") Notification.requestPermission(); } catch (e) { /* */ } }
+    if (test) return;
+    if (r.push && window.ictPush) window.ictPush("rappel", { title: m.title, body: m.body, prio: "high", tag: "bell" });
+    const L = G("econcal-rappels-log", []); L.unshift({ at: Date.now(), id: r.id, name: r.name, title: m.title }); S("econcal-rappels-log", L.slice(0, 100));
+    const b = document.getElementById("rpBody"); if (b && !editId) box();
+  }
+  /** toutes les 20 s : chaque rappel actif part une fois par jour, de son heure (moins « min avant ») à 15 min après */
+  function tick(now) {
+    now = now || Date.now(); const sent = G("econcal-rappels-sent", {}); let ch = false;
+    for (const r of R) { if (!r.on) continue; const k = today(r, now); if (sent[r.id] === k || !dayOk(r, k)) continue;
+      const ev = evAt(r, k), at = ev - r.lead * 60e3; if (now >= at && now < at + 15 * 60e3) { sent[r.id] = k; ch = true; fire(r, ev, Math.max(0, Math.ceil((ev - now) / 60e3))); } }
+    if (ch) S("econcal-rappels-sent", sent);
+  }
+
+  // ----- panneau du Profil -----
+  function row(r, now) { const nx = r.on ? next(r, now) : null;
+    return `<div class="rp-it${r.on ? "" : " off"}${editId === r.id ? " ed" : ""}" data-rid="${esc(r.id)}">
+      <label class="rp-on" title="${r.on ? "Couper" : "Activer"} ce rappel"><input type="checkbox" data-rp="on"${r.on ? " checked" : ""} aria-label="${r.on ? "Couper" : "Activer"} « ${esc(r.name)} »"></label>
+      <div class="rp-tx"><b>${esc(r.name)}</b><small>${esc(whenTxt(r, nx ? nx.ev : evAt(r, today(r, now))))}${r.lead ? ` · prévenu ${r.lead} min avant` : ""} · ${esc(daysTxt(r))}${r.bourse ? ", jours de bourse" : ""}</small>${r.msg ? `<small>${esc(r.msg)}</small>` : ""}
+        <small class="rp-nx">${!r.on ? "Coupé" : nx ? `Prochain : ${esc(dayTxt(nx.ymd))}` : "Aucun jour prévu dans les 2 semaines"}</small></div>
+      <div class="rp-bt"><button type="button" class="btn gray" data-rpb="test">Tester</button><button type="button" class="btn gray" data-rpb="edit" aria-expanded="${editId === r.id}">${editId === r.id ? "Fermer" : "Modifier"}</button></div></div>${editId === r.id ? form(r) : ""}`; }
+  function form(r) { const ev = evAt(r, today(r, Date.now())), other = r.tz === "ny" ? (sameTz() ? "" : `= ${locHm(ev)} chez toi aujourd'hui`) : `= ${hm(nyP(ev).min)} à New York aujourd'hui`;
+    return `<div class="rp-ed pform" data-rid="${esc(r.id)}">
+      <label for="rpN-${esc(r.id)}">Nom</label><div><input id="rpN-${esc(r.id)}" type="text" data-rp="name" maxlength="60" value="${esc(r.name)}"></div>
+      <label for="rpM-${esc(r.id)}">Message</label><div><input id="rpM-${esc(r.id)}" type="text" data-rp="msg" maxlength="200" value="${esc(r.msg)}" placeholder="Texte affiché avec le rappel (facultatif)"></div>
+      <label>Heure</label><div class="pu-row rp-tm"><input type="time" data-rp="t" value="${r.t}" aria-label="Heure du rappel"><select data-rp="tz" aria-label="Fuseau de l'heure"><option value="ny"${r.tz === "ny" ? " selected" : ""}>heure de New York</option><option value="local"${r.tz === "local" ? " selected" : ""}>heure de mon PC</option></select><span class="hintd">${esc(other)}</span></div>
+      <label>Prévenir</label><div class="pu-ck"><label><input type="number" data-rp="lead" min="0" max="120" value="${r.lead}"> min avant (0 = à l'heure pile)</label></div>
+      <label>Jours</label><div class="rp-days" role="group" aria-label="Jours du rappel">${DAYS.map(([d, l, n]) => `<label title="${n}"><input type="checkbox" data-rpd="${d}"${r.days.includes(d) ? " checked" : ""} aria-label="${n}"><span>${l}</span></label>`).join("")}</div>
+      <span></span><div class="pu-ck"><label><input type="checkbox" data-rp="bourse"${r.bourse ? " checked" : ""}> seulement les jours où Wall Street est ouvert (pas les jours fériés)</label></div>
+      <label>Son</label><div class="pu-row tc-snd"><select data-rp="snd" aria-label="Son du rappel">${SNDS.map(([k, t]) => `<option value="${k}"${r.snd === k ? " selected" : ""}>${t}</option>`).join("")}</select><input type="range" data-rp="vol" min="0" max="100" step="5" value="${r.vol}" aria-label="Volume"><span class="hintd" data-rpv>${r.vol} %</span><button type="button" class="btn gray" data-rpb="play" aria-label="Écouter le son">▶</button></div>
+      <label>Prévenir par</label><div class="pu-ck"><label><input type="checkbox" data-rp="notif"${r.notif ? " checked" : ""}> notification Windows</label><label><input type="checkbox" data-rp="push"${r.push ? " checked" : ""}> téléphone / Discord (case « les rappels à heure fixe » des alertes ci-dessus)</label></div>
+      <span></span><div class="pu-row rp-act"><button type="button" class="btn" data-rpb="edit">Fermer</button><button type="button" class="btn gray${delAsk === r.id ? " rp-del" : ""}" data-rpb="del">${delAsk === r.id ? "Confirmer la suppression" : "Supprimer ce rappel"}</button></div></div>`; }
+  function box() {
+    const b = document.getElementById("rpBody"); if (!b) return; const now = Date.now(), log = G("econcal-rappels-log", []);
+    const logH = log.slice(0, 8).map((l) => `<li><span>${esc(new Date(l.at).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span> ${esc(l.title || l.name)}</li>`).join("");
+    b.innerHTML = `<p class="hintd" style="margin-top:0">Des rappels qui sonnent à heure fixe, comme celui de la clôture : l'ouverture de Wall Street (Opening Bell à 9h30 New York, 15h30 à Paris), une news, une pause… Chaque rappel arrive une fois par jour, même si l'app est sur une autre page.</p>
+      <div class="rp-list">${R.length ? R.map((r) => row(r, now)).join("") : `<p class="hintd">Aucun rappel. Ajoute-en un ci-dessous.</p>`}</div>
+      <div class="pu-row rp-add"><button type="button" class="btn" data-rpb="add">+ Ajouter un rappel</button>${R.some((r) => r.id === "bell") ? "" : `<button type="button" class="btn gray" data-rpb="bell">Remettre l'Opening Bell</button>`}</div>
+      <div class="rp-log"><div class="rp-lh"><b>Derniers rappels envoyés</b>${log.length ? `<button type="button" class="btn gray" data-rpb="clrlog">Vider</button>` : ""}</div>${logH ? `<ul>${logH}</ul>` : `<p class="hintd">Aucun rappel envoyé pour l'instant.</p>`}${log.length > 8 ? `<p class="hintd">${log.length - 8} plus anciens gardés.</p>` : ""}</div>`;
+  }
+  const byEl = (el) => { const w = el.closest("[data-rid]"); return w ? R.find((r) => r.id === w.dataset.rid) : null; };
+  function set(r, k, t) {
+    if (k === "on" || k === "bourse" || k === "notif" || k === "push") r[k] = t.checked; else if (k === "name") r.name = t.value.slice(0, 60) || "Rappel"; else if (k === "msg") r.msg = t.value.slice(0, 200);
+    else if (k === "t") { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) r.t = t.value; } else if (k === "tz") r.tz = t.value === "local" ? "local" : "ny"; else if (k === "lead") r.lead = int(t.value, 0, 120, 0);
+    else if (k === "snd") { r.snd = t.value; sound(r); } else if (k === "vol") r.vol = int(t.value, 0, 100, 70);
+  }
+  function wire() {
+    const b = document.getElementById("rpBody"); if (!b || b._rp) return; b._rp = true;
+    b.addEventListener("change", (e) => { const t = e.target, r = byEl(t); if (!r) return;
+      if (t.dataset.rpd !== undefined) { const d = +t.dataset.rpd; r.days = t.checked ? [...new Set(r.days.concat(d))] : r.days.filter((x) => x !== d); }
+      else if (t.dataset.rp) set(r, t.dataset.rp, t); else return;
+      save(); const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.rp : null; box(); if (f) { const n = b.querySelector(`[data-rid="${CSS.escape(r.id)}"].rp-ed [data-rp="${f}"]`); if (n) n.focus(); } });
+    b.addEventListener("input", (e) => { const t = e.target, r = byEl(t); if (!r) return; if (t.dataset.rp === "vol") { r.vol = int(t.value, 0, 100, 70); const v = t.parentElement.querySelector("[data-rpv]"); if (v) v.textContent = r.vol + " %"; save(); }
+      else if (t.dataset.rp === "name" || t.dataset.rp === "msg") { set(r, t.dataset.rp, t); save(); } });
+    b.addEventListener("click", (e) => { const btn = e.target.closest("[data-rpb]"); if (!btn) return; const k = btn.dataset.rpb, r = byEl(btn);
+      if (k === "add") { const n = NEW(); R.push(n); editId = n.id; delAsk = null; save(); box(); const f = b.querySelector(`.rp-ed[data-rid="${CSS.escape(n.id)}"] [data-rp="name"]`); if (f) { f.focus(); f.select(); } return; }
+      if (k === "bell") { R.unshift(Object.assign(BELL(), { on: true })); save(); box(); return; }
+      if (k === "clrlog") { S("econcal-rappels-log", []); box(); return; }
+      if (!r) return;
+      if (k === "edit") { editId = editId === r.id ? null : r.id; delAsk = null; box(); const f = b.querySelector(`[data-rid="${CSS.escape(r.id)}"] [data-rpb="edit"]`); if (f) f.focus(); }
+      else if (k === "test") fire(r, evAt(r, today(r, Date.now())), r.lead, true);
+      else if (k === "play") sound(r);
+      else if (k === "del") { if (delAsk !== r.id) { delAsk = r.id; box(); const f = b.querySelector(`.rp-ed[data-rid="${CSS.escape(r.id)}"] [data-rpb="del"]`); if (f) f.focus(); return; }
+        R = R.filter((x) => x !== r); editId = null; delAsk = null; save(); box(); } });
+  }
+  const init = () => { wire(); box(); tick(); setInterval(() => tick(), 20000); setInterval(() => { if (!editId) box(); }, 300000); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  window.ictRappels = { tick, next, list: () => R, nyMs, tradingDay, box }; // tests
+})();
+
 /* ---------- v1.146.0 : alertes sur le téléphone (Paramètres › Profil) — appli ntfy et / ou salon Discord (v1.179.0 : les deux à la fois) ----------
    Envoie : alertes du graphique (fireAlert → window.ictPush("chart")), news rouges N min avant (window.calEvents, heure de New York),
    début des killzones de la Checklist (celles choisies le matin, sinon toutes ; du lundi au vendredi), news rouges FinancialJuice (window.ictPush("fj")).
@@ -7100,7 +7257,7 @@ function propSim(days, R, o) {
     const VIAS = ["ntfy", "discord"];
     const RX = { discord: /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/, topic: /^[\w-]{6,64}$/, server: /^https:\/\/[^\s/?#]+$/ };
     // Discord : un emoji par type d'alerte (ntfy affiche déjà ses tags en emoji)
-    const EMO = { chart: "📈", news: "📅", fj: "🚨", kz: "⏰", close: "⏳", test: "✅" };
+    const EMO = { chart: "📈", news: "📅", fj: "🚨", kz: "⏰", close: "⏳", rappel: "🔔", test: "✅" };
 
     /** Réglage enregistré → { ntfy?: { topic, server }, discord?: { url } }. Relit l'ancien format (v1.146 → v1.178) { via, … }. */
     function norm(c) {
@@ -7153,7 +7310,7 @@ function propSim(days, R, o) {
   const G = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage plein */ } };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const P0 = { on: false, chart: true, news: true, newsMin: 5, kz: true, fj: true, close: true }, pref = () => Object.assign({}, P0, G("econcal-push", {})), setPref = (o) => S("econcal-push", Object.assign(pref(), o));
+  const P0 = { on: false, chart: true, news: true, newsMin: 5, kz: true, fj: true, close: true, rappel: true }, pref = () => Object.assign({}, P0, G("econcal-push", {})), setPref = (o) => S("econcal-push", Object.assign(pref(), o));
   const desk = () => { const d = window.desktop; return d && d.pushSend ? d : null; };
   const NAME = { ntfy: "ntfy", discord: "Discord" }, NONE = { ok: false, list: [], via: null, hint: "" };
   let st = NONE, U = { via: null, msg: "", err: false };
@@ -7219,7 +7376,7 @@ function propSim(days, R, o) {
         ${via === "ntfy" ? `<label>Sujet ntfy</label><div class="pu-row"><input data-pu="topic" autocomplete="off" spellcheck="false" placeholder="${hv ? "enregistré : laisse vide pour le garder" : "ex. ict-7k2m9x4qa1"}"><button type="button" class="btn gray" data-pub="gen">Générer</button></div>
           <label>Serveur</label><input data-pu="server" autocomplete="off" spellcheck="false" value="https://ntfy.sh">`
         : `<label>Webhook du salon</label><input data-pu="url" autocomplete="off" spellcheck="false" placeholder="${hv ? "enregistré : laisse vide pour le garder" : "https://discord.com/api/webhooks/…"}">`}
-        <label>Envoyer</label><div class="pu-ck">${ck("chart", "les alertes du graphique")}<label><input type="checkbox" data-pc="news"${p.news ? " checked" : ""}> les news rouges, <input type="number" data-pc="newsMin" min="1" max="60" value="${+p.newsMin || 5}"> min avant</label>${ck("kz", "le début de mes killzones (celles choisies dans la Checklist du matin, sinon toutes)")}${ck("fj", "les news rouges de FinancialJuice (réglées sur la page FinancialJuice)")}${ck("close", "le rappel de clôture TopstepX (réglé ci-dessous)")}</div></div>
+        <label>Envoyer</label><div class="pu-ck">${ck("chart", "les alertes du graphique")}<label><input type="checkbox" data-pc="news"${p.news ? " checked" : ""}> les news rouges, <input type="number" data-pc="newsMin" min="1" max="60" value="${+p.newsMin || 5}"> min avant</label>${ck("kz", "le début de mes killzones (celles choisies dans la Checklist du matin, sinon toutes)")}${ck("fj", "les news rouges de FinancialJuice (réglées sur la page FinancialJuice)")}${ck("close", "le rappel de clôture TopstepX (réglé ci-dessous)")}${ck("rappel", "les rappels à heure fixe, comme l'Opening Bell (réglés ci-dessous)")}</div></div>
       <p class="hintd">${via === "ntfy" ? "Installe l'appli ntfy, touche « + » et abonne-toi au même sujet. Prends un sujet difficile à deviner (bouton « Générer ») : n'importe qui le connaissant pourrait lire tes alertes." : "Dans Discord : paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL du webhook. Pour être prévenu sur le téléphone : notifications de ce salon sur « Tous les messages » dans l'appli Discord. Ne partage pas cette adresse : elle permet de poster dans le salon."} ${n ? "Chaque alerte part vers toutes les destinations enregistrées. " : ""}${desk() ? "Le sujet et l'adresse sont chiffrés sur ton PC et ne s'affichent plus ensuite." : "Version web : le réglage reste dans ce navigateur."}</p>
       <div class="row2"><button type="button" class="btn" data-pub="save">Enregistrer et activer</button><button type="button" class="btn gray" data-pub="test"${st.ok ? "" : " disabled"}>Envoyer un test</button>${st.ok ? `<button type="button" class="btn gray" data-pub="onoff">${p.on ? "Couper les alertes" : "Réactiver les alertes"}</button>` : ""}${has("ntfy") ? `<button type="button" class="btn gray" data-pub="del" data-via="ntfy">Oublier le sujet ntfy</button>` : ""}${has("discord") ? `<button type="button" class="btn gray" data-pub="del" data-via="discord">Oublier le webhook Discord</button>` : ""}</div>
       <p class="hintd pu-msg${U.err ? " err" : ""}" data-pumsg>${esc(U.msg)}</p>`;
@@ -19664,7 +19821,7 @@ function fireAlert(a, px, lv) { a.last = Date.now(); a.n = (a.n || 0) + 1; if (a
   if (a.push !== false && window.ictPush) window.ictPush("chart", { title: "Alerte · " + symCode(a.sym), body: msg + "\nPrix : " + fmtPx(px, sp), prio: "high", tag: "chart_with_upwards_trend" }); } // v1.146.0 : sur le téléphone (Profil)
 /* v1.172.0 : sons d'alerte (Web Audio, aucun fichier) : type et volume par alerte (a.snd, a.vol de 0 à 100 ; sans réglage = « bip » à 50 %, le son d'avant),
    derniers choisis = réglage des nouvelles alertes (localStorage gr-alsnd) */
-const AL_SNDS = [["bip", "Bip-bip"], ["ding", "Ding"], ["carillon", "Carillon"], ["cloche", "Cloche"], ["reveil", "Réveil"], ["sirene", "Sirène"], ["caisse", "Caisse"], ["douce", "Note douce"]];
+const AL_SNDS = [["bip", "Bip-bip"], ["ding", "Ding"], ["carillon", "Carillon"], ["cloche", "Cloche"], ["reveil", "Réveil"], ["sirene", "Sirène"], ["caisse", "Caisse"], ["douce", "Note douce"], ["bell", "Opening Bell (Wall Street)"]];
 const alSndDef = () => { const o = LS.get("gr-alsnd", {}) || {}; return { snd: AL_SNDS.some(([k]) => k === o.snd) ? o.snd : "bip", vol: fin(+o.vol) ? clamp(Math.round(+o.vol), 0, 100) : 50 }; };
 function alSound(kind, vol) {
   const v = clamp(fin(+vol) ? +vol : 50, 0, 100) / 100; if (!v) return;
@@ -19680,6 +19837,7 @@ function alSound(kind, vol) {
     else if (k === "sirene") { tone(620, 0, 0.8, "sawtooth", 0.14, 1250); tone(1250, 0.8, 0.8, "sawtooth", 0.14, 620); }
     else if (k === "caisse") { tone(1760, 0, 0.1, "triangle", 0.45); tone(2349, 0.1, 0.45, "triangle", 0.45); tone(4700, 0.1, 0.12, "sine", 0.1); }
     else if (k === "douce") { tone(523.25, 0, 0.9, "sine", 0.4); tone(659.25, 0.28, 1.1, "sine", 0.35); }
+    else if (k === "bell") { const n = 52; for (let i = 0; i < n; i++) { const d = i * 0.055, a = i > n - 12 ? (n - i) / 12 : 1; tone(1108, d, 0.16, "sine", 0.22 * a); tone(1108 * 2.32, d, 0.09, "sine", 0.07 * a); tone(1108 * 4.07, d, 0.05, "sine", 0.03 * a); } tone(1108, n * 0.055, 1.3, "sine", 0.16); } // v1.185.0 : Opening Bell, la cloche électrique de Wall Street (≈ 3 s)
     else [0, 0.18, 0.36].forEach((d, i) => tone(i === 2 ? 1175 : 880, d, 0.15, "sine", 0.5)); // bip-bip : le son d'avant (à 50 %)
   } catch (e) { /* audio indisponible */ }
 }

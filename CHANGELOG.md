@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.0] - 2026-12-18
+
+### Ajouté
+- Paramètres › Profil › **Rappels à heure fixe** : des rappels qui sonnent à une heure précise, comme celui de la clôture TopstepX. Au départ : **Opening Bell**, l'ouverture de Wall Street à 9h30 New York (15h30 à Paris), avec une cloche comme celle de Wall Street, les jours de bourse seulement. Tu peux en ajouter, les modifier (nom, message, heure de New York ou de ton PC, minutes avant, jours, son), les couper, les tester, les supprimer, et relire les derniers rappels envoyés.
+- Les rappels arrivent aussi sur ton téléphone et dans Discord (🔔), avec la case « les rappels à heure fixe » des alertes.
+- Nouveau son « Opening Bell (Wall Street) », aussi pour les alertes du graphique.
+
 ## [1.184.0] - 2026-12-18
 
 ### Amélioré

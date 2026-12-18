@@ -36,6 +36,7 @@ Avec les deux enregistrés, chaque alerte part vers les deux. « Oublier le suje
 | Killzones | à leur début, du lundi au vendredi (celles choisies le matin dans la Checklist, sinon toutes) | ⏰ |
 | News rouges FinancialJuice | dès qu'elles passent en rouge (réglées sur la page FinancialJuice) | 🚨 |
 | Rappel de clôture TopstepX | 10 min avant la clôture (réglé dans « Rappel de clôture TopstepX ») | ⏳ |
+| Rappels à heure fixe | à l'heure de chaque rappel, comme l'Opening Bell (réglés dans « Rappels à heure fixe ») | 🔔 |
 
 **Couper les alertes** à tout moment. Sur l'app Windows / Mac, le sujet ntfy et l'adresse du webhook sont chiffrés sur ton PC et ne sont plus affichés ensuite.
 
@@ -51,6 +52,17 @@ Ces heures viennent de la page « Topstep Holiday Trading Hours » (2026). Topst
 Le rappel arrive **une fois par jour**, 10 minutes avant l'heure limite par défaut : bandeau en haut de l'app, son (type et volume réglables, bouton **Tester**), notification Windows qui reste affichée. Pour le recevoir aussi sur le téléphone ou dans Discord, coche « le rappel de clôture TopstepX » dans les alertes ci-dessus. Le panneau affiche l'heure limite du jour et les prochaines clôtures anticipées.
 
 Activé par défaut sur l'app Windows, coupé sur la version Mac et la version web. Le rappel ne ferme aucune position.
+
+## Rappels à heure fixe
+
+Des rappels qui sonnent à une heure précise, comme celui de la clôture (v1.185.0). Au départ, il y en a un : **Opening Bell**, l'ouverture de Wall Street à **9h30 New York** (15h30 à Paris, 14h30 les deux ou trois semaines où les heures d'été des États-Unis et de l'Europe ne changent pas en même temps). Il est activé sur l'app Windows et sonne avec une cloche comme celle de Wall Street.
+
+- **Ajouter** : « + Ajouter un rappel », puis donne-lui un nom, un message, une heure (de New York ou de ton PC), combien de minutes avant prévenir, les jours et le son. Tout est enregistré dès que tu changes quelque chose.
+- **Modifier** : bouton « Modifier » de chaque rappel. **Couper** : la case à gauche. **Tester** : bandeau, son et notification tout de suite (sans téléphone ni journal).
+- **Supprimer** : dans la fiche du rappel, deux clics (« Supprimer ce rappel » puis « Confirmer la suppression »). « Remettre l'Opening Bell » le recrée s'il a été supprimé.
+- **Jours de bourse** : coché, le rappel ne sonne pas les jours fériés où Wall Street est fermé (Noël, 1er janvier…). Les jours de clôture anticipée, l'ouverture est normale.
+- **Où il arrive** : bandeau en haut de l'app, son, notification Windows et, si la case « les rappels à heure fixe » est cochée dans « Alertes sur le téléphone et Discord », sur ton téléphone et dans Discord. Une fois par jour, même si l'app est sur une autre page ; ouverte jusqu'à 15 min en retard, l'app le donne quand même.
+- **Lire les rappels envoyés** : « Derniers rappels envoyés » en bas du panneau (les 100 derniers sont gardés, « Vider » efface la liste).
 
 ## Connexions
 
