@@ -10034,7 +10034,7 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
     return { ...o, hist: H };
   }
   /* v1.184.0 : en direct, un script n'est plus recalculé à chaque tick : au plus toutes les max(2 s, 4 × son temps de calcul),
-     et jamais pendant un glisser / zoom du graphique (PineAsync.busy, posé par la page Graphique). Réglages, symbole, unité, script modifié = tout de suite. */
+     et jamais pendant un glisser / zoom du graphique (PineAsync.busy, posé par la page Graphique). Réglages, symbole, unité, script modifié = tout de suite ; v1.185.3 : nouvelle bougie aussi (unités ≥ 1 min). */
   const stableOf = (code, bars, o) => [hashOf(code), bars[0] ? bars[0][0] : 0, JSON.stringify(o.inputs || {}), o.tfSec, o.sym, o.pv, o.root || ""].join("|");
   function later(id, j) {
     if (!j.want || j.running) return; clearTimeout(j.timer); j.timer = 0;
@@ -10060,7 +10060,7 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
     const w = worker();
     if (!w) { j.res = runSync(code, bars, o); j.resSig = sig; return j.res; }
     if (j.running === sig) return j.res || null;
-    const st = stableOf(code, bars, o), urgent = j.stable !== st; j.stable = st;
+    const st = stableOf(code, bars, o), lt = bars[bars.length - 1][0], nb = j.lastT !== undefined && lt !== j.lastT && (o.tfSec || 0) >= 60, urgent = j.stable !== st || nb; j.stable = st; j.lastT = lt; // v1.185.3 : nouvelle bougie (unité ≥ 1 min) = recalcul tout de suite
     j.want = { sig, code, bars, o, urgent: urgent || (j.want && j.want.urgent) }; if (!j.running) later(id, j);
     return j.res || null;
   }

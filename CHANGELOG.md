@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.3] - 2026-12-18
+
+### Amélioré
+- Graphique : dès qu'une nouvelle bougie s'ouvre (unités d'1 minute et plus), les scripts Pine se recalculent tout de suite, en direct comme en replay. Tu vois donc l'état exact de l'indicateur à chaque clôture. Le rythme espacé de la v1.184.0 ne s'applique plus qu'à l'intérieur d'une bougie, et le graphique reste fluide quand tu le déplaces.
+
 ## [1.185.2] - 2026-12-18
 
 ### Corrigé
