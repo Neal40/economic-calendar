@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.184.0] - 2026-12-18
+
+### Amélioré
+- Graphique : les scripts Pine lourds (iFVG, Killzones, Quarterly Theory…) ne ralentissent plus le déplacement du graphique. En direct, un script n'est plus recalculé à chaque tick, mais au plus toutes les 2 secondes (plus espacé pour un script long à calculer), et jamais pendant que tu glisses ou zoomes : il se met à jour juste après. Un changement de réglage, de symbole ou d'unité de temps reste pris en compte tout de suite.
+
 ## [1.183.14] - 2026-12-18
 
 ### Corrigé

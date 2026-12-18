@@ -9832,7 +9832,7 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
   } catch (err) { r = { error: "Erreur : " + (err && err.message || err), meta: { name: "", overlay: true }, plots: [], hlines: [], marks: [], inputs: [], warns: [], draw: null }; }
   self.postMessage({ id, sig, r }); };`;
       W = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
-      W.onmessage = (e) => { const { id, sig, r } = e.data, j = jobs.get(id); if (!j) return; j.running = null; if (r) r.t0 = +String(sig).split("|")[2] || 0; j.res = r; j.resSig = sig; if (j.want) send(id, j); if (j.cb) try { j.cb(r); } catch (er) { console.error(er); } };
+      W.onmessage = (e) => { const { id, sig, r } = e.data, j = jobs.get(id); if (!j) return; j.running = null; j.done = performance.now(); j.ms = j.done - (j.t0 || j.done); if (r) r.t0 = +String(sig).split("|")[2] || 0; j.res = r; j.resSig = sig; if (j.want) later(id, j); if (j.cb) try { j.cb(r); } catch (er) { console.error(er); } };
       W.onerror = (e) => { console.warn("Pine : worker indisponible, calcul sur le fil principal", e && e.message); W = false; jobs.forEach((j) => (j.running = null)); };
     } catch (e) { W = false; }
     return W;
@@ -9853,8 +9853,19 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
       if (L && L[0] === k) { L[2] = Math.max(L[2], b[2]); L[3] = Math.min(L[3], b[3]); L[4] = b[4]; L[5] = (L[5] || 0) + (b[5] || 0); } else H.push([k, b[1], b[2], b[3], b[4], b[5] || 0]); }
     return { ...o, hist: H };
   }
+  /* v1.184.0 : en direct, un script n'est plus recalculé à chaque tick : au plus toutes les max(2 s, 4 × son temps de calcul),
+     et jamais pendant un glisser / zoom du graphique (PineAsync.busy, posé par la page Graphique). Réglages, symbole, unité, script modifié = tout de suite. */
+  const stableOf = (code, bars, o) => [hashOf(code), bars[0] ? bars[0][0] : 0, JSON.stringify(o.inputs || {}), o.tfSec, o.sym, o.pv, o.root || ""].join("|");
+  function later(id, j) {
+    if (!j.want || j.running) return; clearTimeout(j.timer); j.timer = 0;
+    const now = performance.now(), busy = typeof api.busy === "function" && api.busy();
+    let wait = busy ? 400 : 0;
+    if (!j.want.urgent && j.res && j.done) wait = Math.max(wait, j.done + Math.max(2000, 4 * (j.ms || 0)) - now);
+    if (wait > 0) { j.timer = setTimeout(() => { j.timer = 0; later(id, j); }, wait); return; }
+    send(id, j);
+  }
   function send(id, j) {
-    let { sig, code, bars, o } = j.want; j.want = null; j.running = sig;
+    let { sig, code, bars, o } = j.want; j.want = null; j.running = sig; j.t0 = performance.now();
     const n = bars.length, off = Math.max(0, n - limOf(code, o)), m = n - off, flat = new Float64Array(m * 6); o = extCut(histFill(o, bars, off), bars, off);
     for (let i = 0; i < m; i++) { const b = bars[i + off], k = i * 6; flat[k] = b[0]; flat[k + 1] = b[1]; flat[k + 2] = b[2]; flat[k + 3] = b[3]; flat[k + 4] = b[4]; flat[k + 5] = b[5]; }
     const oo = {}, tr = [flat.buffer]; for (const k in o) if (typeof o[k] !== "function" && k !== "ext") oo[k] = o[k]; if (isStrat(code) && !oo.timeLimit) oo.timeLimit = 120000; if (!oo.timeLimit) oo.timeLimit = pineCfg().sec * 1000; // calcul dans le Worker : l'app ne gèle pas pendant ce temps
@@ -9869,7 +9880,8 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
     const w = worker();
     if (!w) { j.res = runSync(code, bars, o); j.resSig = sig; return j.res; }
     if (j.running === sig) return j.res || null;
-    j.want = { sig, code, bars, o }; if (!j.running) send(id, j);
+    const st = stableOf(code, bars, o), urgent = j.stable !== st; j.stable = st;
+    j.want = { sig, code, bars, o, urgent: urgent || (j.want && j.want.urgent) }; if (!j.running) later(id, j);
     return j.res || null;
   }
   // overlay=true / false sans attendre le calcul (indicateur masqué ou en cours de calcul : il garde sa place sur le graphique)
@@ -9878,7 +9890,8 @@ self.onmessage = (e) => { const { id, sig, code, flat, m, off, n, o } = e.data; 
     try { const c = PineEngine.compile(code); if (c.error) v = true; else { const t = 1794000000, b = [[t, 1, 2, 0.5, 1.5, 1], [t + 60, 1.5, 2, 1, 1.2, 1]]; const r = PineEngine.run(c, b, { ny: (x) => x, tfSec: 60, timeLimit: 300 }); v = r.meta.overlay !== false; } } catch (e) { v = true; }
     if (ovCache.size > 100) ovCache.clear(); ovCache.set(code, v); return v;
   }
-  return { request, overlayOf, lim: limOf, forget: (id) => jobs.delete(id), pending: (id) => { const j = jobs.get(id); return !!(j && (j.running || j.want)); } };
+  const api = { request, overlayOf, lim: limOf, busy: null, forget: (id) => { const j = jobs.get(id); if (j) clearTimeout(j.timer); jobs.delete(id); }, pending: (id) => { const j = jobs.get(id); return !!(j && (j.running || j.want)); } };
+  return api;
 })();
 window.PineEngine = PineEngine; window.PineDraw = PineDraw; window.PineAsync = PineAsync;
 /* pineEngine:end */
@@ -16001,6 +16014,7 @@ addEventListener("pointerup", () => { uiDown = false; uiBusyAt = performance.now
 addEventListener("pointermove", (e) => { if (e.buttons) uiBusyAt = performance.now(); }, { capture: true, passive: true });
 addEventListener("wheel", () => { uiBusyAt = performance.now(); }, { capture: true, passive: true });
 const uiBusy = () => uiDown || performance.now() - uiBusyAt < 1500;
+if (window.PineAsync) PineAsync.busy = () => uiDown || performance.now() - uiBusyAt < 600; // v1.184.0 : scripts Pine recalculés après le glisser / zoom
 let warmT = null, warmOn = false;
 function warmFeeds(delay) { // préchargement des onglets (application Windows / Mac) : une demande à la fois, petite pause entre deux
   if (!D) return; clearTimeout(warmT);
