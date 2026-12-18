@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.5] - 2026-12-18
+
+### Sécurité
+- App PC : moteur Electron mis à jour de la 45.2.3 à la 45.8.2 (même version majeure : correctifs de sécurité de Chromium et corrections de bugs, sans changement de fonctionnement). Rien à faire de ton côté : la mise à jour habituelle suffit, tes données sont gardées
+
 ## [1.185.4] - 2026-12-18
 
 ### Sécurité
