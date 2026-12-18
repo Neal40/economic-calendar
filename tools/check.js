@@ -30,7 +30,7 @@ try {
 // v1.183.11 : Backtesteur, décalage de New York gardé par heure UTC : juste aussi après le changement d'heure (1/11/2026, 14/3/2027),
 // quel que soit l'ordre des appels (avant : gardé par jour UTC, -4 h au lieu de -5 h le soir du 1/11 si le matin était lu d'abord)
 try {
-  const m = /(const offFmt = new Intl\.DateTimeFormat\("en-US", \{ timeZone: "America\/New_York", timeZoneName: "shortOffset" \}\), \w+ = new Map\(\);)\n(\s*const nyOff = \(t\) => \{[^\n]*)\n/.exec(html);
+  const m = /(const offFmt = new Intl\.DateTimeFormat\("en-US", \{ timeZone: "America\/New_York", timeZoneName: "shortOffset" \}\), \w+ = new Map\(\);)\r?\n(\s*const nyOff = \(t\) => \{[^\r\n]*)\r?\n/.exec(html); // \r? : extraction Windows en CRLF (CI)
   if (!m) errors.push("Backtesteur nyOff : définition introuvable (offFmt)");
   else {
     const mk = () => new Function(m[1] + "\n" + m[2] + "\nreturn nyOff;")(), U = (s) => Date.parse(s) / 1000, h = (v) => v / 3600, bad = [];
@@ -42,7 +42,7 @@ try {
 } catch (e) { errors.push("Backtesteur nyOff : " + e.message); }
 
 // v1.183.11 : la poignée de l'Éditeur Pine (pineGrip) n'appelle pas peMini directement (définie dans renderPine : « peMini is not defined »)
-{ const m = /\nfunction pineGrip\(P\) \{\n([\s\S]*?)\n\}\n/.exec(html);
+{ const m = /\r?\nfunction pineGrip\(P\) \{\r?\n([\s\S]*?)\r?\n\}\r?\n/.exec(html);
   if (!m) errors.push("pineGrip : fonction introuvable"); else if (/(^|[^.\w])peMini\(/.test(m[1])) errors.push("pineGrip : appelle peMini() hors de renderPine (utiliser peMiniOf(P))"); }
 
 // moteur Pine Script v5 / v6 (pineEngine, extrait d'index.html) : syntaxe v6, historique, var, fonctions, UDT / méthodes, tableaux, dessins, request.security
