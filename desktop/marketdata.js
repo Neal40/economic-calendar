@@ -8,6 +8,7 @@
  * Les CSV sont lus une seule fois (en flux, sans bloquer l'app) puis gardés en mémoire en tableaux typés : voir bank().
  */
 const fs = require("fs");
+const SAFE = require("./safefs"); // v1.183.12
 const path = require("path");
 
 const SYMS = ["NQ", "ES"];               // symboles synchronisés depuis TopstepX
@@ -236,7 +237,7 @@ function create(baseDir, opts = {}) {
   const stateFile = path.join(dir, "data-state.json");
   fs.mkdirSync(dir, { recursive: true });
   const readState = () => { try { return JSON.parse(fs.readFileSync(stateFile, "utf8")); } catch (e) { return {}; } };
-  const writeState = (s) => fs.writeFileSync(stateFile, JSON.stringify(s, null, 2));
+  const writeState = (s) => SAFE.writeAtomic(stateFile, JSON.stringify(s, null, 2)); // v1.183.12 : état illisible = synchro repartie de juillet 2023
   const fileM1 = (sym, year) => path.join(dir, `${sym}_m1_${year}.csv`);
   const fileS1 = (sym, ym) => path.join(dir, `${sym}_1s_${ym}.csv`);
 

@@ -41,6 +41,11 @@ try {
   }
 } catch (e) { errors.push("Backtesteur nyOff : " + e.message); }
 
+// v1.183.12 : aucun lien ouvert vers Windows sans contrôle (desktop/navguard.js : http, https, mailto seulement)
+{ const mj = read("desktop/main.js");
+  if (/setWindowOpenHandler\(\(\{ url(?::\s*\w+)? \}\) => \{\s*shell\.openExternal\(/.test(mj)) errors.push("main.js : setWindowOpenHandler passe un lien à shell.openExternal sans contrôle (utiliser NAV.guard ou tester http/https)");
+  if ((mj.match(/NAV\.guard\(/g) || []).length < 2) errors.push("main.js : la fenêtre principale et « Ouvrir une nouvelle fenêtre » doivent passer par NAV.guard"); }
+
 // v1.183.11 : la poignée de l'Éditeur Pine (pineGrip) n'appelle pas peMini directement (définie dans renderPine : « peMini is not defined »)
 { const m = /\r?\nfunction pineGrip\(P\) \{\r?\n([\s\S]*?)\r?\n\}\r?\n/.exec(html);
   if (!m) errors.push("pineGrip : fonction introuvable"); else if (/(^|[^.\w])peMini\(/.test(m[1])) errors.push("pineGrip : appelle peMini() hors de renderPine (utiliser peMiniOf(P))"); }

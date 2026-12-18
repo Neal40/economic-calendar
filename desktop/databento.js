@@ -8,6 +8,7 @@
  * API : https://hist.databento.com/v0/ (authentification HTTP Basic, clé = utilisateur, mot de passe vide). */
 "use strict";
 const fs = require("fs");
+const SAFE = require("./safefs"); // v1.183.12
 const path = require("path");
 
 const HOST = "https://hist.databento.com/v0/";
@@ -78,7 +79,7 @@ function create(dir, opts = {}) {
   const fetchFn = opts.fetch || ((u, o) => fetch(u, o));
   const stateFile = path.join(dir, "databento-state.json");
   const readState = () => { try { return JSON.parse(fs.readFileSync(stateFile, "utf8")); } catch (e) { return {}; } };
-  const writeState = (s) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(stateFile, JSON.stringify(s, null, 2)); };
+  const writeState = (s) => { fs.mkdirSync(dir, { recursive: true }); SAFE.writeAtomic(stateFile, JSON.stringify(s, null, 2)); }; // v1.183.12 : écriture sûre
   const auth = (key) => ({ Authorization: "Basic " + Buffer.from(String(key) + ":").toString("base64") });
   let running = false;
 

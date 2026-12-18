@@ -41,6 +41,8 @@
 - Le token Notion, la configuration du Trade copier, la clé Claude, la clé Databento, ta session TopstepX venue de Chrome et la destination des alertes téléphone sont **chiffrés** sur ton PC : par Windows (safeStorage), ou par une clé rangée dans le trousseau sur Mac.
 - Ils ne sont jamais écrits dans les journaux de l'app, et la page de l'app ne les voit pas : les appels qui en ont besoin partent du cœur de l'app (processus principal).
 - L'app ne saisit jamais tes mots de passe à ta place : tu te connectes toi-même dans les fenêtres de connexion (2FA comprise).
+- Ces fichiers (et l'état de la synchro des bougies) sont enregistrés d'un bloc : écrits à côté, puis mis à la place de l'ancien. Si le PC s'éteint pendant l'enregistrement, l'ancienne version reste entière.
+- Les liens ouverts depuis l'app ne partent vers ton navigateur que si ce sont des liens web (http, https) ou une adresse e-mail. La fenêtre de l'app ne peut pas être remplacée par une autre page.
 
 ## Ce qui part de ton PC
 

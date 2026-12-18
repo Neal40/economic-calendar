@@ -15,6 +15,8 @@ const propsync = require("./propsync");
 const fjnews = require("./fjnews"); // v1.178.0 : alertes des news rouges FinancialJuice
 const marche = require("./marche");
 const ffcal = require("./ffcal"); // v1.136.0 : news Forex Factory du Calendrier Économique
+const SAFE = require("./safefs"); // v1.183.12 : écriture sûre des petits fichiers (temporaire puis renommage)
+const NAV = require("./navguard"); // v1.183.12 : liens externes (http / https / mailto seulement) et fenêtre qui ne quitte jamais l'app
 const tradingview = require("./tradingview"); // v1.109 : bougies TradingView (contrats continus, SET / B-ADJ) via vendor/tradingview
 const updater = require("./updater");
 app.setPath("userData", backup.migrate(path.join(app.getPath("appData"), "Economic Calendar"), path.join(app.getPath("appData"), "Inner Circle Trader")));
@@ -96,8 +98,8 @@ async function readToken(w) {
 }
 /* Secrets (desktop/secret.js) : safeStorage sur Windows ; sur macOS clé AES du trousseau lisible sans fenêtre (plus de mot de passe demandé à chaque lancement / mise à jour) */
 const SECRET = require("./secret").make({ safeStorage, run: (args) => require("child_process").execFileSync("/usr/bin/security", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000 }) });
-function secRead(file) { const b = fs.readFileSync(file), r = SECRET.open(b); if (r.old) { try { fs.writeFileSync(file, SECRET.seal(r.s)); } catch (e) { /* ignore */ } } return r.s; }
-function secWrite(file, s) { fs.writeFileSync(file, SECRET.seal(s)); }
+function secRead(file) { const b = fs.readFileSync(file), r = SECRET.open(b); if (r.old) { try { SAFE.writeAtomic(file, SECRET.seal(r.s)); } catch (e) { /* ignore */ } } return r.s; }
+function secWrite(file, s) { SAFE.writeAtomic(file, SECRET.seal(s)); } // v1.183.12 : une coupure pendant l'écriture garde l'ancienne clé entière
 /* Jeton TopstepX envoyé depuis Chrome (favori « Synchro App & TopstepX » sur topstepx.com) : chiffré avec safeStorage, jamais loggué ni renvoyé au renderer */
 const TSXFILE = () => path.join(app.getPath("userData"), "tsx-token.bin");
 function getChromeToken() { try { return secRead(TSXFILE()); } catch (e) { return null; } }
@@ -171,7 +173,7 @@ const XFILE = () => path.join(app.getPath("userData"), "tsx-extra-ids.json");
 function readExtra() { try { return JSON.parse(fs.readFileSync(XFILE(), "utf8")) || []; } catch (e) { return []; } }
 ipcMain.handle("journal:addIds", async (e, ids) => {
   const L = new Set(readExtra().map(String)); (ids || []).map((x) => String(x).replace(/\D/g, "")).filter((x) => x.length >= 5).forEach((x) => L.add(x));
-  fs.writeFileSync(XFILE(), JSON.stringify([...L])); return doSync(true);
+  SAFE.writeAtomic(XFILE(), JSON.stringify([...L])); return doSync(true);
 });
 ipcMain.handle("journal:sync", (e, interactive) => doSync(!!interactive));
 /* import manuel de comptes.json / trades.json : fusionné dans la base locale (rien d'existant n'est remplacé ni supprimé) */
@@ -484,6 +486,8 @@ ipcMain.handle("excali:postX", async (e, text, b64) => {
 });
 ipcMain.handle("tsx:chromeLinked", () => !!getChromeToken());
 
+/** adresse file:// de la page de l'app (navguard : rechargement et #vues permis, toute autre page refusée) */
+const APP_URL = () => require("url").pathToFileURL(path.join(__dirname, "app", "index.html")).href;
 function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 1000, minWidth: 900, minHeight: 600,
@@ -495,7 +499,7 @@ function createWindow() {
   win.maximize(); win.show(); // toujours en plein écran (fenêtre agrandie) au lancement
   win.loadFile(path.join(__dirname, "app", "index.html"));
   win.on("closed", () => { app.isQuitting = true; app.quit(); });
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  NAV.guard(win.webContents, shell, APP_URL()); // v1.183.12 : avant, tout lien (file:, ms-msdt:…) partait vers Windows et la fenêtre pouvait quitter l'app
 }
 
 // Backtesteur › ⋯ › Ouvrir une nouvelle fenêtre : même page, même préchargement, vue choisie par le hash
@@ -504,7 +508,7 @@ ipcMain.handle("app:newWindow", (e, view) => {
     icon: WIN_ICON, autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") } });
   w.loadFile(path.join(__dirname, "app", "index.html"), { hash: /^[a-z]+(\/[a-z0-9-]+)*$/.test(view || "") ? view : "backtest" }); // v1.67 : sous-page (ex. backtest/chart)
-  w.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  NAV.guard(w.webContents, shell, APP_URL());
   return true;
 });
 
@@ -545,7 +549,7 @@ const cleanFile = () => path.join(app.getPath("userData"), "data-clean.json");
 let dataClean = null;
 const cleanOn = () => { if (dataClean === null) { try { dataClean = JSON.parse(fs.readFileSync(cleanFile(), "utf8")).on !== false; } catch (e) { dataClean = true; } } return dataClean; };
 ipcMain.handle("data:cleanGet", () => ({ ok: true, on: cleanOn() }));
-ipcMain.handle("data:cleanSet", (e, on) => { dataClean = !!on; try { fs.writeFileSync(cleanFile(), JSON.stringify({ on: dataClean })); } catch (x) { /* ignore */ } return { ok: true, on: dataClean }; });
+ipcMain.handle("data:cleanSet", (e, on) => { dataClean = !!on; try { SAFE.writeAtomic(cleanFile(), JSON.stringify({ on: dataClean })); } catch (x) { /* ignore */ } return { ok: true, on: dataClean }; });
 ipcMain.handle("data:repair", async () => { const token = await getToken(true); if (!token) return { ok: false, reason: "login" }; const r = await md().repair(token, sfetch, (p) => { try { win && win.webContents.send("data:progress", p); } catch (x) { /* ignore */ } }); try { win && win.webContents.send("data:done", r); } catch (x) { /* ignore */ } return r; });
 ipcMain.handle("data:read", async (e, sym, from, to, res) => { try { return { ok: true, data: await md().read(sym, from, to, res, cleanOn()) }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
 // v1.67 : actifs ayant des bougies (data_csv puis data) et leurs bornes, pour la fenêtre « Nouvelle session » des pages du Backtesteur (lecture légère : début et fin des CSV)
@@ -677,7 +681,7 @@ ipcMain.handle("app:gpuGet", () => ({ off: gpuOff(), active: app.isHardwareAccel
 ipcMain.handle("app:diagMetrics", (e) => { let self = 0, gpu = null; try { self = e.sender.getOSProcessId(); } catch (er) { /* ignore */ } try { gpu = app.getGPUFeatureStatus(); } catch (er) { /* ignore */ }
   let procs = []; try { procs = app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type, name: m.name || m.serviceName || "", cpu: m.cpu ? m.cpu.percentCPUUsage : 0, mem: m.memory ? m.memory.workingSetSize : 0 })); } catch (er) { /* ignore */ }
   return { self, gpu, procs, cores: require("os").cpus().length, cpuModel: (require("os").cpus()[0] || {}).model || "", ram: require("os").totalmem() }; });
-ipcMain.handle("app:gpuSet", (e, off) => { try { fs.writeFileSync(GPU_CFG(), JSON.stringify({ off: !!off })); return { ok: true, off: !!off }; } catch (er) { return { ok: false, error: String(er.message || er) }; } });
+ipcMain.handle("app:gpuSet", (e, off) => { try { SAFE.writeAtomic(GPU_CFG(), JSON.stringify({ off: !!off })); return { ok: true, off: !!off }; } catch (er) { return { ok: false, error: String(er.message || er) }; } });
 ipcMain.handle("app:relaunch", () => { const exe = process.env.PORTABLE_EXECUTABLE_FILE; if (exe) app.relaunch({ execPath: exe }); else app.relaunch(); app.exit(0); }); // exe portable Windows : relancer le vrai .exe
 ipcMain.handle("app:updCheck", async (e, force) => updPublic(await updCheck(!!force)));
 ipcMain.handle("app:updInstall", async () => {

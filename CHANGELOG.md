@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.12] - 2026-12-18
+
+### Sécurité
+- Un lien ouvert depuis l'app (Notion, news, Forex Factory, coach IA) ne part vers ton navigateur que si c'est un lien web (http, https) ou une adresse e-mail. Un lien d'un autre type (fichier du PC, programme de Windows) est ignoré.
+- La fenêtre de l'app ne peut plus être remplacée par une autre page, par exemple en lâchant un fichier sur la fenêtre en dehors d'une zone d'import : l'app reste affichée.
+
+### Corrigé
+- Si l'app est coupée pendant un enregistrement (PC éteint, app fermée de force), tes clés enregistrées (TopstepX, Notion, Claude, Databento, alertes), l'état de la synchro des bougies et quelques réglages ne peuvent plus être abîmés : l'ancienne version du fichier reste entière.
+
 ## [1.183.11] - 2026-12-18
 
 ### Corrigé
