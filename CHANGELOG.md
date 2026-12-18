@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.10] - 2026-12-18
+
+### Ajouté
+- Graphique › Alertes : une alerte **déclenchée est supprimée de la liste** dès qu'elle a sonné (le Journal la garde). Case à cocher dans Réglages › Alertes pour remettre l'ancien fonctionnement (elle reste « Déclenchée » et ▶ la relance).
+- Réglages › Alertes › **Son des alertes** : une case pour couper ou remettre le son de toutes les alertes.
+- Bouton « Supprimer les alertes déclenchées (N) » en bas de la liste.
+
+### Modifié
+- Les boutons d'une alerte déclenchée (corbeille, ▶) ne sont plus grisés.
+
 ## [1.183.9] - 2026-12-18
 
 ### Modifié

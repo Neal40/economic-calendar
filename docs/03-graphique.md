@@ -173,6 +173,9 @@ Sur un prix, un dessin ou un croisement (clic droit sur un dessin › Ajouter un
 - **Type de son :** Bip-bip (le son d'avant), Ding, Carillon, Cloche, Réveil, Sirène, Caisse ou Note douce. Le choisir le fait entendre, et **▶** le rejoue.
 - **Volume :** de 0 à 100 %. Les anciennes alertes gardent le Bip-bip à 50 %, comme avant.
 - **Nouvelles alertes :** elles reprennent le dernier son et le dernier volume choisis.
+- **Alerte déclenchée** (v1.183.10) : par défaut, elle est retirée de la liste dès qu'elle s'est déclenchée (après le son et la notification ; le Journal la garde). Pour la garder dans la liste et la relancer avec ▶, décoche Réglages › Alertes › « Supprimer une alerte dès qu'elle s'est déclenchée ». Une alerte « à chaque fois » reste active.
+- **Supprimer à la main :** la corbeille d'une alerte déclenchée n'est plus grisée, et « Supprimer les alertes déclenchées (N) » en bas de la liste les enlève toutes d'un coup.
+- **Son des alertes** (Réglages › Alertes) : décoché, aucune alerte ne sonne ; le son choisi dans chaque alerte revient quand tu recoches.
 - **Notification Windows :** elle est muette quand le son de l'alerte est coché, pour n'entendre qu'un seul son.
 
 ## Trading démo (paper trading)
