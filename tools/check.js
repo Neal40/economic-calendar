@@ -861,6 +861,14 @@ try {
   eqc("TopstepX encore sur Z26 lundi 12:00", RC.frontAt("NQ", nyc("2026-12-14 12:00"), OVS[1]).code, "Z26");
   eqc("en attente de TopstepX", RC.frontAt("NQ", nyc("2026-12-14 12:00"), OVS[1]).late, true);
   eqc("bascule vue lundi 18:00", RC.frontAt("NQ", nyc("2026-12-14 17:59"), OVS[3]).code + RC.frontAt("NQ", nyc("2026-12-14 18:00"), OVS[3]).code, "Z26H27");
+  // v1.185.2 : Backtesteur : nom du contrat (NQZ26 / NQH27…) d'après la date du replay ; son repli local donne les mêmes contrats que rollCal
+  const BL = new Function(grab("btCtr") + "; return ctrCodeLocal;")();
+  const blSame = (t) => { const a = RC.frontAt("NQ", t).code, b = BL(t); if (a !== b) throw new Error(`Backtesteur ${new Date(t * 1000).toISOString()} : ${b} au lieu de ${a}`); };
+  for (let t = nyc("2025-01-01 00:00"); t < nyc("2030-01-01 00:00"); t += 3 * 3600 + 17 * 60) blSame(t);
+  for (let y = 2025; y <= 2029; y++) for (const qm of [2, 5, 8, 11]) { const r = RC.rollTime("idx", y, qm); for (let t = r - 2 * 86400; t < r + 2 * 86400; t += 1800) blSame(t); blSame(r - 1); blSame(r); }
+  eqc("Backtesteur dimanche 13/12/2026 17:59 puis 18:00", BL(nyc("2026-12-13 17:59")) + BL(nyc("2026-12-13 18:00")), "Z26H27");
+  eqc("Backtesteur heure d'été : dimanche 14/03/2027 17:59 puis 18:00", BL(nyc("2027-03-14 17:59")) + BL(nyc("2027-03-14 18:00")), "H27M27");
+  if (/const CTR = \{[^\n]*Z26|const SYMNAME = \{[^\n]*Z26/.test(html)) throw new Error("Backtesteur : contrat écrit en dur (Z26) dans CTR ou SYMNAME");
 } catch (e) { errors.push("rollCal : " + e.message); }
 
 // v1.179.0 : alertes ntfy / Discord : index.html (pushCore, version web) = desktop/push.js (app), mêmes réglages, requêtes et résultats

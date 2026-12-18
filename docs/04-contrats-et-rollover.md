@@ -87,6 +87,7 @@ Le Backtesteur et le replay lisent aussi des bougies enregistrées sur ton PC (N
 - **Synchro du soir** (23:01) : depuis la v1.168.0, elle lit la même série que le graphique de TopstepX. À la première synchro après la mise à jour, les **21 derniers jours** sont retirés puis retéléchargés de cette façon, une seule fois.
 - **Page Graphique** : un symbole TopstepX ne lit jamais ces fichiers (v1.169.0). **Replay** : bougies de TopstepX si le replay (ou la session) commence dans leur historique (≈ 14 mois) ; plus ancien, **tout** le replay vient de ces fichiers (une seule source, jamais les deux mêlées).
 - **Filtre « Écarter les données douteuses »** (activé par défaut) : il retire les bougies d'un autre contrat qui se seraient glissées dans des fichiers plus anciens. Ses seuils sont maintenant propres à chaque produit : ceux du NQ (120 points) laissaient passer l'écart de l'ES.
+- **Nom affiché dans le Backtesteur** (v1.185.2) : le contrat de la date du replay (NQZ26 jusqu'au dimanche 13/12/2026 17:59 New York, NQH27 ensuite), même calendrier que la page Graphique. Avant, il était toujours écrit NQZ26.
 - **Historique Databento** (`ES.v.0`, `NQ.v.0`) : Databento passe au contrat suivant selon le volume, parfois un jour avant ou après le jour de roll du CME.
 
 ## Tes dessins au rollover

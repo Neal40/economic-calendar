@@ -29,6 +29,7 @@ Les bougies s'arrêtent à l'heure choisie, puis avancent avec la **barre de rep
 
 ## Trader sur le replay
 
+- **Nom du contrat** (v1.185.2) : il suit la date du replay, avec le même calendrier que la page Graphique (roll du CME le lundi avant le 3e vendredi, bascule la veille à 18:00 New York). Un replay du vendredi 11/12/2026 affiche **NQZ26**, celui du lundi 14/12/2026 **NQH27**. Liste des symboles, liste Contract, titre et filigrane du graphique, liste de surveillance : tout suit. Un trade du journal garde le contrat de son heure d'entrée. Seul le nom change : les bougies lues restent les mêmes.
 - Panneau **Order** façon TopstepX (ouvert au lancement) : contrat (MNQ, NQ, MES, ES), Market / Limit / Stop, nombre de contrats, Bid / Ask, **Position Bracket** (SL / TP en ticks), BUY / SELL, FLATTEN ALL, CANCEL ALL.
 - Tout le trading de la page Graphique marche aussi : panneau Trading, boutons Vendre / Acheter, clic droit, TP / SL glissés, breakeven au double-clic.
 - Les ordres sont exécutés **bougie par bougie**, au plus haut / plus bas de chaque bougie : rien n'est sauté, même en lecture rapide.

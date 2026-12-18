@@ -10156,7 +10156,22 @@ window.PFR = PFR;
 (function () {
   const D = window.desktop, $ = (id) => document.getElementById(id);
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } } };
-  const CTR = { MNQ: { pv: 2, und: "NQ", fee: 0.74, name: "MNQZ26" }, NQ: { pv: 20, und: "NQ", fee: 2.8, name: "NQZ26" }, MES: { pv: 5, und: "ES", fee: 0.74, name: "MESZ26" }, ES: { pv: 50, und: "ES", fee: 2.8, name: "ESZ26" } };
+  const CTR = { MNQ: { pv: 2, und: "NQ", fee: 0.74 }, NQ: { pv: 20, und: "NQ", fee: 2.8 }, MES: { pv: 5, und: "ES", fee: 0.74 }, ES: { pv: 50, und: "ES", fee: 2.8 } };
+  /* v1.185.2 : nom du contrat d'après la date du replay (avant : NQZ26 écrit en dur) : NQZ26 jusqu'au roll du CME (lundi avant le 3e vendredi, bascule
+     la veille à 18:00 New York), puis NQH27… Même calendrier que la page Graphique (window.ictRollCal), repli local s'il manque. CTR[k].name = contrat à l'heure du replay. */
+  const ctrMemo = { k: null, v: "" };
+  /* btCtr:start — repli si la page Graphique n'a pas encore donné son calendrier (même règle que rollCal pour les indices, comparée par tools/check.js) */
+  function ctrCodeLocal(ts) { const hF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" });
+    const nyUtc = (y, m, d, hh) => { const est = Date.UTC(y, m, d, hh + 5) / 1000; return +hF.format(new Date(est * 1000)) === hh ? est : est - 3600; };
+    const d = new Date(ts * 1000); let y = d.getUTCFullYear(), q = Math.floor(d.getUTCMonth() / 3) - 1; if (q < 0) { q = 3; y--; }
+    for (let i = 0; i < 8; i++) { const m = q * 3 + 2, wd = new Date(Date.UTC(y, m, 1)).getUTCDay(), fri3 = 1 + ((5 - wd + 7) % 7) + 14;
+      if (ts < nyUtc(y, m, fri3 - 5, 18)) return "HMUZ"[q] + String(y % 100).padStart(2, "0"); if (++q > 3) { q = 0; y++; } } return ""; }
+  /* btCtr:end */
+  function ctrCode(t) { const ts = Number.isFinite(t) ? t : Math.floor(Date.now() / 1000), k = Math.floor(ts / 3600); if (ctrMemo.k === k) return ctrMemo.v; let v = "";
+    try { const f = window.ictRollCal && window.ictRollCal.frontAt("NQ", ts); if (f && f.code) v = f.code; } catch (e) { /* */ } if (!v) v = ctrCodeLocal(ts); ctrMemo.k = k; ctrMemo.v = v; return v; }
+  const replayT = () => { try { return evNow(); } catch (e) { return null; } }; // evNow est défini plus bas (heure de la dernière bougie jouée)
+  const ctrNm = (k, t) => (CTR[k] ? k + ctrCode(t != null ? t : replayT()) : String(k || ""));
+  Object.keys(CTR).forEach((k) => Object.defineProperty(CTR[k], "name", { enumerable: true, get: () => ctrNm(k) }));
   const TICK = 0.25;
   /* type de compte du backtest : prop firm (règles Topstep) ou classique (sans règles) */
   const PROP = { 25000: { target: 1500, mll: 1000, dll: 500 }, 50000: { target: 3000, mll: 2000, dll: 1000 }, 100000: { target: 6000, mll: 3000, dll: 2000 }, 150000: { target: 9000, mll: 4500, dll: 3000 } }; // v1.145.0 : + 25K (modèles PFR)
@@ -10343,7 +10358,10 @@ window.PFR = PFR;
   const tfKey = (tf) => (tf < 1 ? tfSec(tf) + "s" : TFKEY[tf]); // nom du fichier de l'unité (NQ_5s.csv, NQ_m5.csv, NQ_3M.csv…)
   const PRELOAD = [5, 15, 60, 240, 1440, 10080, 43200, 129600, 259200, 518400]; // préchargées à l'ouverture ; secondes, 2m et 3m : au clic
   const und = (s) => (CTR[s] ? CTR[s].und : s);               // MNQ -> NQ, MES -> ES (mêmes prix : ordres et dessins partagés)
-  const SYMNAME = { NQ: "NQZ26 · Nasdaq", ES: "ESZ26 · S&P 500", MNQ: "MNQZ26 · Micro Nasdaq", MES: "MESZ26 · Micro S&P 500", CSV: "CSV" };
+  const SYMDESC = { NQ: "Nasdaq", ES: "S&P 500", MNQ: "Micro Nasdaq", MES: "Micro S&P 500" }, SYMNAME = { CSV: "CSV" }; // v1.185.2 : contrat selon la date du replay
+  Object.keys(SYMDESC).forEach((k) => Object.defineProperty(SYMNAME, k, { enumerable: true, get: () => ctrNm(k) + " · " + SYMDESC[k] }));
+  /** libellés des listes de symboles (#btSym, #oCtr) remis au contrat du replay, seulement quand il change */
+  function ctrLabels() { const c = ctrCode(replayT()); if (ctrLabels.last === c) return; ctrLabels.last = c; ["btSym", "oCtr"].forEach((id) => { const el = document.getElementById(id); if (el) [...el.options].forEach((o) => { if (CTR[o.value]) o.textContent = ctrNm(o.value); }); }); }
   const mondayOf = (d) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
   const offC = new Map(), offF = (t) => { const h = Math.floor(t / 3600); let v = offC.get(h); if (v === undefined) { v = off(t); offC.set(h, v); } return v; };
   const rthOn = () => !!P.rth && S.tf < 1440;
@@ -11089,7 +11107,7 @@ window.PFR = PFR;
   function legend(d) {
     const el = $("btLegend"); if (!el) return;
     const b = S.B[S.B.length - 1], o = d || (b && { open: b[1], high: b[2], low: b[3], close: b[4] });
-    const tfn = tfName(S.tf), nm = SYMNAME[S.sym] || S.sym, [tk, ds] = nm.split(" · "), tm = P.titleMode === "ticker" ? tk : P.titleMode === "desc" ? ds || tk : nm;
+    ctrLabels(); const tfn = tfName(S.tf), nm = SYMNAME[S.sym] || S.sym, [tk, ds] = nm.split(" · "), tm = P.titleMode === "ticker" ? tk : P.titleMode === "desc" ? ds || tk : nm;
     const tc = S.raw.length ? S.raw[S.cur][0] : 0, open = !!tc && mktOpen(tc);
     const ttl = P.title ? `<b>${tm} · ${tfn}</b>${P.mkt ? `<i class="tx-mk${open ? " on" : ""}" title="${open ? "Marché ouvert" : "Marché fermé"}"></i>` : ""}` : "";
     if (!o) { el.innerHTML = ttl; return; }
@@ -12030,7 +12048,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
       <div class="dj-a"><button data-dj="ana">📊 Analytique</button><button data-dj="end" title="Clôturer la session et l'enregistrer dans le Journal backtest">🏁 Clôturer</button></div>
       <textarea class="dj-n" data-dj="notes" placeholder="Notes de la session (biais, contexte, erreurs…)">${esc(A.notes || "")}</textarea>
       ${N.map((t, i) => { const id = T[i].id; return `<div class="dj-t" data-tid="${id}"><div class="dj-l"><span>${dstr(t.tIn)} ${hm(t.tIn)}</span><b class="${t.pnl > 0 ? "up" : t.pnl < 0 ? "dn" : ""}">${usd(t.pnl)}</b></div>
-        <div class="dj-l"><span>${t.side} ${t.qty} ${CTR[t.ctr] ? CTR[t.ctr].name : esc(t.ctr)} · ${t.entry} → ${t.exit}</span><span>${t.R != null ? `${t.R.toFixed(2)} R · MFE ${t.mfeR.toFixed(2)} R` : esc(t.why || "")}</span></div>
+        <div class="dj-l"><span>${t.side} ${t.qty} ${CTR[t.ctr] ? ctrNm(t.ctr, t.tIn) : esc(t.ctr)} · ${t.entry} → ${t.exit}</span><span>${t.R != null ? `${t.R.toFixed(2)} R · MFE ${t.mfeR.toFixed(2)} R` : esc(t.why || "")}</span></div>
         ${t.tags.length ? `<div class="dj-tg">${t.tags.map((x) => `<i>${esc(x)}</i>`).join("")}</div>` : ""}<textarea class="dj-n sm" data-note="${id}" placeholder="Note sur ce trade…">${esc(T[i].note || "")}</textarea></div>`; }).join("") || '<div class="tx-empty">Aucun trade dans cette session.</div>'}`;
   }
   function newsRender() {
@@ -13344,7 +13362,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
   let ready = false;
   function init() {
     if (ready || !$("btLoad")) return; ready = true;
-    $("btDate").value = lastTradingDay();
+    $("btDate").value = lastTradingDay(); try { ctrLabels(); } catch (e) { /* */ }
     $("btLoad").onclick = load; $("btPlay").onclick = () => play(); $("btNext").onclick = () => stepCandle(); $("btPrev").onclick = back;
     $("btReset").onclick = () => { const why = backBlock(); if (why) return msg(why, true); play(false); if (curSes) return sesRestart(); load(); }; // v1.66 : refusé en challenge strict / retour arrière désactivé ; en session = retour au départ de la session
     $("btSpeed").onchange = () => { if (S.playing) play(true); };
@@ -13594,7 +13612,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
       if (k === "enter" && tfBuf) { e.preventDefault(); const buf = tfBuf; tfBuf = "";
         if (TFRE.test(buf)) { clearTimeout(tfTimer); applyTf(buf); return; }
         const m = /^(M?)(NQ|ES)/.exec(buf); if (!m) return msg("Symbole inconnu : " + buf + " (NQ, ES, MNQ, MES)", true);
-        $("btSym").value = m[1] + m[2]; $("oCtr").value = m[1] + m[2]; $("btSym").onchange(); load(); msg(`Symbole : ${m[1]}${m[2]}Z26`); return; }
+        $("btSym").value = m[1] + m[2]; $("oCtr").value = m[1] + m[2]; $("btSym").onchange(); load(); msg(`Symbole : ${ctrNm(m[1] + m[2])}`); return; }
       if (k === "enter" && pending && SPEC[pending.type] && SPEC[pending.type].n === 0) { e.preventDefault(); pending.p.pop(); finishPending(); }
       else if ((k === "delete" || k === "backspace") && selShapes().length) { e.preventDefault(); ctxDo("del"); }
       else if ((e.ctrlKey || e.metaKey) && k === "d" && selShapes().length) { e.preventDefault(); ctxDo("clone"); }
@@ -13705,7 +13723,7 @@ plot(ta.vwap(hlc3), { title: "VWAP", color: col, linewidth: 2 });
       const t = R[R.length - 1][0], s0 = ny(sessionKey(t), 0, 0) - 6 * 3600, D0 = R.filter((b) => b[0] >= s0); const o = (D0[0] || R[0])[1], c = R[R.length - 1][4];
       return { c, ch: c - o, pc: (100 * (c - o)) / o, h: Math.max(...D0.map((b) => b[2])), l: Math.min(...D0.map((b) => b[3])) }; };
     function wlRender() { const p = panel("btWL", "Watchlist"); if (p.hidden) return;
-      p.innerHTML = `<div class="tx-sh">Watchlist<button data-x="wl">×</button></div>` + (/^M/.test(S.sym) && CTR[S.sym] ? [["MNQ", "MNQZ26"], ["MES", "MESZ26"]] : [["NQ", "NQZ26"], ["ES", "ESZ26"]]).map(([k, n]) => { const s = symStat(k);
+      p.innerHTML = `<div class="tx-sh">Watchlist<button data-x="wl">×</button></div>` + (/^M/.test(S.sym) && CTR[S.sym] ? ["MNQ", "MES"] : ["NQ", "ES"]).map((k) => [k, ctrNm(k)]).map(([k, n]) => { const s = symStat(k);
         return `<div class="tx-wr" data-sym="${k}" title="Afficher ${n}"><b>${n}</b><span>${s ? s.c.toFixed(2) : "—"}</span><span class="${s && s.ch >= 0 ? "up" : "dn"}">${s ? (s.ch >= 0 ? "+" : "") + s.ch.toFixed(2) + " (" + s.pc.toFixed(2) + " %)" : "ouvre NQ+ES"}</span><small>${s ? `H ${s.h.toFixed(2)} · L ${s.l.toFixed(2)}` : ""}</small></div>`; }).join(""); }
     const AL = () => LS.get("bt-alerts", []);
     function alRender() { const p = panel("btAL", "Alertes"); if (p.hidden) return; const last = S.raw.length ? S.raw[S.cur][4] : 0;
@@ -15732,6 +15750,7 @@ const rollCal = (() => {
   return { CAL, calOf, rollTime, calQ, exitOf, frontAt, lastOpen, nextOpen, qCode, qOfCode };
 })();
 /* rollCal:end */
+window.ictRollCal = rollCal; // v1.185.2 : même calendrier pour le nom du contrat du Backtesteur
 /* v1.157.0 : contrat actif de chaque produit chez TopstepX (gr:tsxact = liste des contrats suivie par desktop/contracts.js), gardé dans gr-tsxact
    pour le lancement suivant : { at (ms), track: { NQ: { code: "Z26", at, n, sw } } } ; relu à chaque nouvelle séance et toutes les 15 min */
 let TSXACT = LS.get("gr-tsxact", null), tsxActBusy = false, tsxActTry = 0;

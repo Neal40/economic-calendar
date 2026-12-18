@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.2] - 2026-12-18
+
+### Corrigé
+- Backtesteur : le nom du contrat suit la date du replay. Avant, il était écrit NQZ26 en dur, même pour un replay après le roll de décembre (lundi 14/12/2026, qui est sur NQH27). Il change maintenant tout seul : NQZ26 jusqu'au dimanche 13/12/2026 17:59 New York, NQH27 ensuite, avec le même calendrier que la page Graphique (heure d'été comprise). Liste des symboles, liste Contract de l'ordre, titre et filigrane du graphique, liste de surveillance, message « Symbole : … » : tout suit. Un trade du journal garde le contrat de son heure d'entrée. Seul le nom affiché change : les bougies lues, tes trades, tes sessions et tes réglages ne bougent pas
+
 ## [1.185.1] - 2026-12-18
 
 ### Corrigé
