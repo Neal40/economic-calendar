@@ -19942,6 +19942,18 @@ const grpRule = (G, gid) => { for (let g = G.find((x) => x.id === gid), n = 0; g
 function grpVisApply(G, d) { const r = d.grp ? grpRule(G, d.grp) : null;
   if (r) { if (r.visR) d.visR = cpJ(r.visR); else delete d.visR; if (r.vis) d.vis = cpJ(r.vis); else delete d.vis; d.visF = 1; }
   else if (d.visF) { delete d.vis; delete d.visR; delete d.visF; } }
+/** v1.183.13 : dossier qui décide de la synchro d'un dessin = son dossier, sinon le dossier parent le plus proche qui a une synchro (g.sync) */
+const grpSyncOf = (G, gid) => { for (let g = G.find((x) => x.id === gid), n = 0; g && n < 40; g = g.parent ? G.find((x) => x.id === g.parent) : null, n++) if (g.sync) return g; return null; };
+/** v1.183.13 : dessin posé dans un dossier synchronisé (glisser, « Déplacer vers », nouveau groupe, dossier déplacé ou dégroupé) = il prend la synchro du dossier,
+    mêmes mises en page (+ celle affichée, pour qu'il ne disparaisse pas sous les yeux) ; renvoie le dossier si la synchro du dessin a changé, sinon null */
+function grpSyncApply(G, d, c) { const g = d.grp ? grpSyncOf(G, d.grp) : null; if (!g) return null;
+  const cur = curLay(), LL = g.sync === "layouts" ? [...new Set([...(g.lays || []), cur])] : null;
+  if (syncOf(d) === g.sync && (!LL || (Array.isArray(d.lays) && d.lays.length === LL.length && LL.every((x) => d.lays.includes(x))))) return null;
+  d.sync = g.sync; d.lay = cur; const cc = c || activeCell(); if (cc) d.cell = cc.idx; if (LL) d.lays = LL; else delete d.lays; return g; }
+/** message : « Low of Current Month » suit la synchro du dossier « Liquidity LTF ETH » (5 mises en page) */
+function grpSyncToast(R) { R = (R || []).filter((x) => x && x[1]); if (!R.length) return; const g = R[0][1], d0 = R[0][0], one = R.every((x) => x[1] === g);
+  const where = { none: "ce graphique seulement", layout: "cette mise en page", layouts: (d0.lays || []).length + " mises en page", global: "toutes les mises en page" }[g.sync] || "";
+  toast((R.length > 1 ? R.length + " dessins suivent" : "« " + dName(d0) + " » suit") + (one ? ` la synchro du dossier « ${g.name} »${where ? " (" + where + ")" : ""}` : " la synchro de leur dossier")); }
 const SYNC_I = '<svg viewBox="0 0 28 28" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="10" y="4" width="14" height="11" rx="2"/><path d="M10 9H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>'; // v1.183.6 : synchro avec d'autres mises en page
 const secIv = (s) => (s % 2629800 === 0 ? s / 2629800 + "M" : s % 604800 === 0 ? s / 604800 + "W" : s % 86400 === 0 ? s / 86400 + "D" : s % 60 === 0 ? String(s / 60) : s + "S");
 const grpVisLbl = (g) => (g.visR ? ({ ge: "≥ ", le: "≤ ", eq: "" }[g.visR.op] || "") + ivLabel(secIv(g.visR.iv)) : g.vis ? "UT choisies" : "");
@@ -19951,7 +19963,7 @@ function grpTrash(u, L) { if (!L.length) return; const TR = LS.get("gr-dgtrash",
 function grpNew(u, S, par) { snap(); const G = dGroups(u); S = S || []; if (par === undefined) par = S.length && S.every((d) => (d.grp || "") === (S[0].grp || "")) ? S[0].grp || "" : "";
   const pg = par ? G.find((x) => x.id === par) : null, ng = { id: uid(), name: "Groupe " + (G.length + 1), open: true, lay: curLay() };
   if (pg) { ng.parent = pg.id; if (pg.sync) ng.sync = pg.sync; if (pg.lays) ng.lays = pg.lays.slice(); pg.open = true; } G.push(ng); dGroupsSet(u, G);
-  if (S.length) { S.forEach((d) => { d.grp = ng.id; grpVisApply(G, d); }); drawChanged(); } return ng; }
+  if (S.length) { const R = S.map((d) => { d.grp = ng.id; grpVisApply(G, d); return [d, grpSyncApply(G, d)]; }); drawChanged(); grpSyncToast(R); } return ng; }
 /** v1.183.0 : visibilité « par unité » d'un dossier (même formulaire que l'onglet Visibilité d'un dessin) ; onSet(V) ou onSet(null) = toutes les unités */
 function grpVisDlg(g, onSet) { const V0 = g.vis || {}, vOn = (k) => !(V0[k] === false || (V0[k] && V0[k].on === false));
   const rows = `<label class="gr-chk gr-vrow"><input type="checkbox" data-vb="tick" ${V0.tick === false ? "" : "checked"}><span>Ticks</span></label>`
@@ -20033,7 +20045,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
         .map(([k, t, how]) => ({ t, on: vr === k, f: () => visSet(g, k === "all" ? null : { visR: { op: k, iv: cur } }, how) })).concat(["-", { t: "Personnaliser…", on: !!g.vis, f: () => grpVisDlg(g, (V) => visSet(g, V ? { vis: V } : null, V ? "visibilité par unité de temps" : "visible sur tous les intervalles")) }]) }, "-",
       { t: "Synchronisation", ic: " ", sub: SYNCS.map(([k, t, tip]) => ({ t, tip, on: (g.sync || "") === k, f: () => { const go = (LL) => { snap(); [g, ...G.filter((x) => sub.has(x.id))].forEach((x) => { x.sync = k; if (LL) x.lays = LL.slice(); else delete x.lays; }); dGroupsSet(u, G); setSync(M, k, LL, c, true); renderTree(); toast(`Dossier « ${g.name} » : ${tip.toLowerCase()}`); }; if (k === "layouts") pickLays(g.lays, go); else go(null); } })) }, "-",
       { t: "Dégrouper", ic: " ", f: () => { snap(); const par = g.parent, mv = A.filter((d) => d.grp === g.id || sub.has(d.grp)); A.filter((d) => d.grp === g.id).forEach((d) => { if (par) d.grp = par; else delete d.grp; });
-        G.forEach((x) => { if (x.parent === g.id) { if (par) x.parent = par; else delete x.parent; } }); grpTrash(u, [g]); const G2 = G.filter((x) => x !== g); dGroupsSet(u, G2); mv.forEach((d) => grpVisApply(G2, d)); drawChanged(); renderTree(); } },
+        G.forEach((x) => { if (x.parent === g.id) { if (par) x.parent = par; else delete x.parent; } }); grpTrash(u, [g]); const G2 = G.filter((x) => x !== g); dGroupsSet(u, G2); const R = mv.map((d) => { grpVisApply(G2, d); return [d, L.includes(d) ? grpSyncApply(G2, d, c) : null]; }); drawChanged(); renderTree(); grpSyncToast(R); } },
       { t: "Retirer le groupe et ses dessins", k: "Del", ic: ICO.trash, f: () => grpDel(g, true) }].filter(Boolean), { cls: "gr-dmenu" });
   };
   P.onclick = (e) => { const g = (k) => { const b = e.target.closest(`[${k}]`); return b && b.getAttribute(k); }; let id; if (Date.now() - treeDragAt < 300) return; if (e.target.closest(".gr-tren")) return;
@@ -20041,7 +20053,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
     if (g("data-tman")) { drawManager(); return; }
     if (g("data-tcopy")) { const S = selDraws(); const b = e.target.closest("[data-tcopy]");
       menuAt(b, [{ t: "Cloner", dis: !S.length, f: () => S.forEach((d) => cloneD(d, c)) }, { t: "Copier" + (S.length > 1 ? ` (${S.length})` : ""), k: "Ctrl+C", dis: !S.length, f: () => copyDraws(S, c) }]); return; }
-    if (g("data-tmove")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tmove]"), one = S.length === 1 ? S[0] : null, mvG = (gid) => { snap(); S.forEach((d) => { if (gid) d.grp = gid; else delete d.grp; grpVisApply(G, d); }); drawChanged(); renderTree(); };
+    if (g("data-tmove")) { const S = selList().length ? selList() : selD() ? [selD()] : []; const b = e.target.closest("[data-tmove]"), one = S.length === 1 ? S[0] : null, mvG = (gid) => { snap(); const R = S.map((d) => { if (gid) d.grp = gid; else delete d.grp; grpVisApply(G, d); return [d, grpSyncApply(G, d, c)]; }); drawChanged(); renderTree(); grpSyncToast(R); };
       const order = [], walk = (pid, dep) => kids(pid).forEach((x) => { order.push([x, dep]); walk(x.id, dep + 1); }); walk("", 0); // v1.183.0 : sous-dossiers en retrait
       menuAt(b, [{ t: "Nouveau groupe", dis: !S.length, f: () => { grpNew(u, S); renderTree(); } }, ...order.map(([x, dep]) => ({ t: "\u2003".repeat(Math.min(dep, 6)) + x.name, ic: TVI.folder, dis: !S.length, f: () => mvG(x.id) })), { t: "Hors groupe", dis: !S.length, f: () => mvG(null) }, "-",
         { t: "Mettre au premier plan", dis: !one, f: () => zMove(one, c, 1e9) }, { t: "Avancer d'un niveau", dis: !one, f: () => zMove(one, c, 1) }, { t: "Reculer d'un niveau", dis: !one, f: () => zMove(one, c, -1) }, { t: "Mettre en arrière-plan", dis: !one, f: () => zMove(one, c, -1e9) }]); return; }
@@ -20090,7 +20102,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
         else { if (tgt) mvg.parent = tgt.id; else delete mvg.parent; const sib = A2.filter((x) => (x.parent || "") === (drop.id || ""));
           const j = drop.rel === "first" ? (sib.length ? A2.indexOf(sib[0]) : tgt ? A2.indexOf(tgt) + 1 : 0) : sib.length ? A2.indexOf(sib[sib.length - 1]) + 1 : tgt ? A2.indexOf(tgt) + 1 : A2.length; A2.splice(j, 0, mvg); if (tgt) tgt.open = true; }
         snap(); dGroupsSet(u, A2); const sub = grpDesc(A2, mvg.id), M2 = A.filter((d) => d.grp === mvg.id || sub.has(d.grp)); // la visibilité du nouveau dossier parent passe à ses dessins
-        if (M2.length) { M2.forEach((d) => grpVisApply(A2, d)); drawChanged(); } renderTree(); };
+        if (M2.length) { const R = M2.map((d) => { grpVisApply(A2, d); return [d, L.includes(d) ? grpSyncApply(A2, d, c) : null]; }); drawChanged(); grpSyncToast(R); } renderTree(); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); return; }
     const r = e.target.closest(".gr-tdr"); if (!r || e.button !== 0 || e.target.closest("button,input")) return; const id = r.dataset.d, sy = e.clientY; let on = false, drop = null, ghost = null;
     const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; r.classList.add("drag"); if (tvEl) tvEl.classList.add("tdrag"); ghost = ghostOf(TSEL.has(id) && TSEL.size > 1 ? TSEL.size + " dessins" : r.querySelector(".gr-tn").textContent); }
@@ -20109,7 +20121,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
         if (lvl.length) { moving.forEach((d) => A.splice(A.indexOf(d), 1)); const ix = lvl.map((d) => A.indexOf(d)); A.splice(drop.end === "front" ? Math.max(...ix) + 1 : Math.min(...ix), 0, ...moving); }
         moving.forEach((d) => { if (g2) d.grp = g2; else delete d.grp; });
         if (g2 && drop.end === "front") { const tg = Gd(g2); if (tg && tg.open === false) { tg.open = true; dGroupsSet(u, G); } } } // posé dans un dossier fermé : il s'ouvre pour le montrer
-      moving.forEach((d) => grpVisApply(G, d)); drawChanged(); };
+      const R = moving.map((d) => { grpVisApply(G, d); return [d, grpSyncApply(G, d, c)]; }); drawChanged(); grpSyncToast(R); };
     addEventListener("pointermove", mv); addEventListener("pointerup", up); }; }
 let treeDragAt = 0;
 /** v1.96 : « Gérer les dessins de la mise en page » (TradingView) : par synchro, par symbole, date de création, suppression */

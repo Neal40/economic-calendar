@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.183.13] - 2026-12-18
+
+### Ajouté
+- Graphique › Arborescence : un dessin rangé dans un **dossier synchronisé** prend la synchro du dossier (glissé dedans, « Déplacer vers », nouveau groupe, ou dossier déplacé dans un dossier synchronisé). Il apparaît alors dans les mêmes mises en page que le dossier, et un message le confirme. Un sous-dossier sans réglage suit le dossier au-dessus de lui. Ctrl+Z annule.
+
 ## [1.183.12] - 2026-12-18
 
 ### Sécurité
