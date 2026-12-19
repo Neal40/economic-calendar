@@ -29,7 +29,7 @@ Tes règles, vérifiées sur tes positions réelles : check-in du matin fait, st
 
 ### Autres onglets
 
-- **20/80** : les valeurs qui font l'essentiel de tes gains et de tes pertes, et « sortie à 2R ou 3R ? » simulé sur le MFE de chaque setup. Le tableau « Trades pris qui ont touché 2R et fini sous 2R » dit combien ont fini au BE ou au SL, et leur **Type** (Reversal, Continuation, sans Type) ; les tableaux ont une colonne Type (v1.185.13).
+- **20/80** : les valeurs qui font l'essentiel de tes gains et de tes pertes, et « sortie à 2R ou 3R ? » simulé sur le MFE de chaque setup. Le tableau « Trades pris qui ont touché 2R et fini sous 2R » dit combien ont fini au BE ou au SL, et leur **Type** (Reversal, Continuation, sans Type) ; les tableaux ont une colonne Type (v1.185.13). Avec la propriété Notion **« Cause du BE / SL »** (ce qui a ramené le trade au BE ou au SL, par exemple « Reversal : RB NQ + PB intact ES »), la même ligne compte les BE / SL par cause, et une colonne l'affiche (v1.185.14). Type et Cause du BE / SL sont aussi des filtres du Journal de Neal.
 - **Hexagone de performance** : six axes, dont la Discipline.
 - **Journal backtest** : le récapitulatif de chaque session de backtest clôturée.
 

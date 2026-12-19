@@ -7939,12 +7939,14 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     const d = (r) => { const v = String(r.Date || "").slice(0, 10); return v ? v.slice(8, 10) + "/" + v.slice(5, 7) + "/" + v.slice(2, 4) : ""; };
     const stc = (r) => esc((Array.isArray(r.Status) ? r.Status : [r.Status || ""]).join(", "));
     /* v1.185.13 : Type (Reversal / Continuation) des setups, et détail des trades pris qui ont touché 2R puis fini sous 2R : BE / SL, Reversal / Continuation */
-    const sch = (state.macro && state.macro.schema) || {}, tyOn = !!sch.Type && !typeIsAcct(sch);
+    const sch = (state.macro && state.macro.schema) || {}, tyOn = !!sch.Type && !typeIsAcct(sch), CK = "Cause du BE / SL", caOn = !!sch[CK]; // v1.185.14 : cause du BE / SL
     const gaveSplit = (L) => { if (!L.length) return ""; const st = (x) => arrOf(x.r.Status).join(" "), be = L.filter((x) => /BE/.test(st(x))).length, sl = L.filter((x) => !/BE/.test(st(x)) && /\bSL\b/.test(st(x))).length;
       const ty = {}; L.forEach((x) => { const t = arrOf(x.r.Type).filter((v) => !TYPES.includes(v)); (t.length ? t : ["sans Type"]).forEach((k) => (ty[k] = (ty[k] || 0) + 1)); });
-      return `<p class="rv-mut" style="margin:2px 0 6px">Dont BE : <b>${be}</b> · SL : <b>${sl}</b> · autres : <b>${L.length - be - sl}</b>${tyOn ? " — Type : " + Object.entries(ty).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(" · ") : ""}</p>`; };
-    const tbl = (L, cols) => L.length ? `<div class="rv-tw"><table class="rv-t"><thead><tr><th>Date</th><th>Setup</th><th>Actif</th><th>Status</th>${tyOn ? "<th>Type</th>" : ""}<th>MFE</th>${cols.map((c) => `<th>${c[0]}</th>`).join("")}<th>Commentaire</th></tr></thead><tbody>` +
-      L.sort((a, b) => String(b.r.Date || "").localeCompare(String(a.r.Date || ""))).map((x) => `<tr data-k="macro" data-id="${esc(x.r._id)}"><td>${d(x.r)}</td><td><b>${esc(x.r.Name || "")}</b></td><td>${esc(x.r.Actif || "")}</td><td>${stc(x.r)}</td>${tyOn ? `<td>${arrOf(x.r.Type).length ? chips(sch, "Type", x.r.Type) : '<span class="rv-mut">—</span>'}</td>` : ""}<td>${x.mfe.toFixed(2)}R</td>${cols.map((c) => `<td>${c[1](x)}</td>`).join("")}<td><span class="rv-cm" title="${esc(x.r.Commentaire || "")}">${esc(x.r.Commentaire || "")}</span></td></tr>`).join("") + "</tbody></table></div>"
+      const bs = L.filter((x) => /BE/.test(st(x)) || /\bSL\b/.test(st(x))), ca = {}; bs.forEach((x) => { const c = arrOf(x.r[CK]); (c.length ? c : ["non renseignée"]).forEach((k) => (ca[k] = (ca[k] || 0) + 1)); });
+      return `<p class="rv-mut" style="margin:2px 0 6px">Dont BE : <b>${be}</b> · SL : <b>${sl}</b> · autres : <b>${L.length - be - sl}</b>${tyOn ? " — Type : " + Object.entries(ty).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(" · ") : ""}`
+        + `${caOn && bs.length ? " — Cause du BE / SL : " + Object.entries(ca).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(" · ") : ""}</p>`; };
+    const tbl = (L, cols) => L.length ? `<div class="rv-tw"><table class="rv-t"><thead><tr><th>Date</th><th>Setup</th><th>Actif</th><th>Status</th>${tyOn ? "<th>Type</th>" : ""}${caOn ? "<th>Cause du BE / SL</th>" : ""}<th>MFE</th>${cols.map((c) => `<th>${c[0]}</th>`).join("")}<th>Commentaire</th></tr></thead><tbody>` +
+      L.sort((a, b) => String(b.r.Date || "").localeCompare(String(a.r.Date || ""))).map((x) => `<tr data-k="macro" data-id="${esc(x.r._id)}"><td>${d(x.r)}</td><td><b>${esc(x.r.Name || "")}</b></td><td>${esc(x.r.Actif || "")}</td><td>${stc(x.r)}</td>${tyOn ? `<td>${arrOf(x.r.Type).length ? chips(sch, "Type", x.r.Type) : '<span class="rv-mut">—</span>'}</td>` : ""}${caOn ? `<td>${arrOf(x.r[CK]).length ? chips(sch, CK, x.r[CK]) : '<span class="rv-mut">—</span>'}</td>` : ""}<td>${x.mfe.toFixed(2)}R</td>${cols.map((c) => `<td>${c[1](x)}</td>`).join("")}<td><span class="rv-cm" title="${esc(x.r.Commentaire || "")}">${esc(x.r.Commentaire || "")}</span></td></tr>`).join("") + "</tbody></table></div>"
       : '<p class="rv-mut" style="margin:6px 0">Aucun trade concerné sur cette sélection.</p>';
     const up = (v) => `<span class="${v > 0 ? "up" : v < 0 ? "dn" : ""}">${R(v)}</span>`;
     return `<div class="panel" style="margin-bottom:14px"><div class="ptitle">Sortie : 2R ou 3R ? · simulé sur le MFE de chaque setup</div>
@@ -8012,7 +8014,8 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     return null;
   }
   const typeColor = (t) => { const S = state.macro && state.macro.schema, o = ["Compte", "Type"].map((k) => S && S[k] && (S[k].options || []).find((x) => x.n === t)).find(Boolean); return o ? o.c : TYPE_C[t] || "default"; };
-  const FILTERS = ["Actif", "Sens", "Time", "PD Array M1", "Prise de liquidité", "Status", "Règles respectées"];
+  const FILTERS = ["Actif", "Sens", "Time", "PD Array M1", "Prise de liquidité", "Status", "Règles respectées", "Type", "Cause du BE / SL"]; // v1.185.14 : + Type, Cause du BE / SL
+  const filtShown = (f, schema) => !["Type", "Cause du BE / SL"].includes(f) || (!!(schema && schema[f]) && !(f === "Type" && typeIsAcct(schema)));
   function filtered() {
     const m = state.macro; if (!m) return [];
     return m.rows.filter((r) => FILTERS.every((f) => { const want = state.filt[f]; if (!want || !want.length) return true; const v = Array.isArray(r[f]) ? r[f] : r[f] ? [r[f]] : []; return want.some((w) => v.includes(w)); }))
@@ -8104,7 +8107,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   /* v1.185.8 : ordre des propriétés = celui de ta page Notion. Notion ne le donne pas aux apps (ni l'API, ni ses vues, vérifié le 19/12/2026 sur la base Macro) :
      par défaut l'ordre de ta page Macro au 19/12/2026 ; dans la fiche, glisse un nom pour le changer (gardé dans localStorage rv-order-macro).
      Une propriété ajoutée dans Notion apparaît toute seule, à la fin, marquée « nouvelle » jusqu'à ce que tu la ranges. Même ordre : fiche, Modifier / Nouveau setup, Statistiques. */
-  const MACRO_ORDER = ["Date", "Actif", "Compte", "Conditions", "Type", "Séquences", "RR fait", "RR Parfait", "PnL", "Prise de liquidité", "PD Array M1", "Time", "Sens", "Status", "Raison hors plan", "Règles respectées", "Règles BE", "Durée (min)", "Entrée", "MAE (R)", "MFE (R)", "Sortie", "Commentaire"];
+  const MACRO_ORDER = ["Date", "Actif", "Compte", "Conditions", "Type", "Séquences", "RR fait", "RR Parfait", "PnL", "Prise de liquidité", "PD Array M1", "Time", "Sens", "Status", "Raison hors plan", "Règles respectées", "Règles BE", "Cause du BE / SL", "Durée (min)", "Entrée", "MAE (R)", "MFE (R)", "Sortie", "Commentaire"];
   const ORDK = "rv-order-macro";
   const ordSaved = () => { try { const a = JSON.parse(localStorage.getItem(ORDK) || "null"); return Array.isArray(a) ? a.filter((x) => typeof x === "string") : null; } catch (e) { return null; } };
   const ordSave = (a) => { try { if (a) localStorage.setItem(ORDK, JSON.stringify(a)); else localStorage.removeItem(ORDK); } catch (e) { /* stockage plein : ordre gardé pour cette session */ } };
@@ -8175,7 +8178,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
       <div class="rv-types">${(() => { const base = state.macro.rows.filter((r) => FILTERS.every((f) => { const want = state.filt[f]; if (!want || !want.length) return true; const v = Array.isArray(r[f]) ? r[f] : r[f] ? [r[f]] : []; return want.some((w) => v.includes(w)); }));
         const cnt = (t) => base.filter((r) => (t === "none" ? !typeOf(r) : typeOf(r) === t)).length, nn = cnt("none");
         return `<button class="rv-ty${!state.type ? " on" : ""}" data-ty="">Tous <small>${base.length}</small></button>` + TYPES.map((t) => `<button class="rv-ty${state.type === t ? " on" : ""}" data-ty="${t}"><i style="background:${DOT[typeColor(t)]}"></i>${t} <small>${cnt(t)}</small></button>`).join("") + (nn ? `<button class="rv-ty${state.type === "none" ? " on" : ""}" data-ty="none">Non classés <small>${nn}</small></button>` : ""); })()}</div>
-      <div class="rv-filters">${FILTERS.map((f) => `<button class="rv-f${(state.filt[f] || []).length ? " on" : ""}" data-f="${esc(f)}">${esc(f)}${(state.filt[f] || []).length ? " · " + state.filt[f].length : ""} ▾</button>`).join("")}
+      <div class="rv-filters">${FILTERS.filter((f) => filtShown(f, state.macro.schema)).map((f) => `<button class="rv-f${(state.filt[f] || []).length ? " on" : ""}" data-f="${esc(f)}">${esc(f)}${(state.filt[f] || []).length ? " · " + state.filt[f].length : ""} ▾</button>`).join("")}
         <input class="rv-q" placeholder="Rechercher…" value="${esc(state.q || "")}">${Object.values(state.filt).some((v) => v && v.length) ? '<button class="rv-f" data-clear="1">✕ Réinitialiser</button>' : ""}</div>
       ${content}${note ? `<div class="rv-note" style="margin-top:18px">${note}</div>` : ""}</div>`;
     if (V.type === "chart") drawChart(body.querySelector(".rv-cv"), V, vrows, m.schema);

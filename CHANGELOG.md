@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.14] - 2026-12-19
+
+### Ajouté
+- Journal de Neal : nouvelle propriété Notion **« Cause du BE / SL »** (ce qui a ramené le trade au BE ou au SL, par exemple « Reversal : RB NQ + PB intact ES »), rangée juste après « Règles BE » dans la fiche
+- 20/80 › « Trades pris qui ont touché 2R et fini sous 2R » : les BE / SL comptés par cause, et une colonne « Cause du BE / SL »
+- Filtres du Journal de Neal : Type et Cause du BE / SL
+
 ## [1.185.13] - 2026-12-19
 
 ### Ajouté
