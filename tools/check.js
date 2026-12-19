@@ -844,6 +844,14 @@ try {
 
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
+// v1.185.6 : actions GitHub épinglées par l'empreinte de leur commit (40 caractères), jamais par une étiquette (v5…) qui peut être déplacée
+try {
+  const wf = path.join(root, ".github", "workflows");
+  for (const f of fs.existsSync(wf) ? fs.readdirSync(wf).filter((x) => /\.ya?ml$/.test(x)) : [])
+    for (const m of read(".github/workflows/" + f).matchAll(/^\s*-?\s*uses:\s*(\S+)/gm))
+      if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(m[1]) && !/^\.\//.test(m[1])) errors.push(`${f} : action non épinglée par SHA (${m[1]}) : mets l'empreinte du commit + « # vX.Y.Z » en commentaire`);
+} catch (e) { errors.push("actions épinglées : " + e.message); }
+
 // v1.157.0 : calendrier des contrats et bascule réelle de TopstepX : index.html (rollCal) = desktop/contracts.js (contractAt), mêmes dates
 try {
   const RC = new Function(grab("rollCal") + "; return rollCal;")(), CT = require("../desktop/contracts");

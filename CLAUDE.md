@@ -5,6 +5,7 @@ journal de trading, Review Notion, backtesteur et trade copier Tradovate.
 Deux cibles à partir du **même `index.html`** : site statique (GitHub Pages) et app Windows (Electron).
 
 ## Règles du projet
+- **Actions GitHub épinglées** (v1.185.6) : chaque `uses:` des workflows = `owner/action@<SHA du commit, 40 caractères> # vX.Y.Z` (vérifié par tools/check.js). Pour monter de version : `git ls-remote https://github.com/<owner>/<action> "refs/tags/vX*"` (prendre la ligne `^{}` si l'étiquette est annotée), puis remplacer SHA et commentaire.
 - **Langue** : interface et messages utilisateur en **français**. Commits en français ou anglais, une ligne descriptive (ex. `Backtesteur: …`, `Jarvis: …`, `App: …`).
 - **Heure** : tout est en **heure de New York (ET, `America/New_York`)**. Toujours passer par `Intl.DateTimeFormat` avec `timeZone`, jamais l'heure locale du PC.
 - **Pas d'étape de build pour le web** : `index.html` est autonome (CSS + JS + données embarquées). Pas de framework, pas de bundler. d3 vient du CDN cdnjs (remplacé par une copie locale dans l'exe).

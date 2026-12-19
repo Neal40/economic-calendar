@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.6] - 2026-12-18
+
+### Sécurité
+- Fabrication de l'app : les outils GitHub qui construisent et publient l'app (Windows, Mac, Android, calendrier, marché) sont figés sur une version précise, repérée par son empreinte. Avant, ils suivaient une étiquette (« v5 ») que leur auteur pouvait déplacer : un outil modifié aurait pu se glisser dans ton app sans qu'on le voie. Rien ne change dans l'app elle-même
+
 ## [1.185.5] - 2026-12-18
 
 ### Sécurité

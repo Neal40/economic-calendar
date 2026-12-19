@@ -18,8 +18,8 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
@@ -40,7 +40,7 @@ jobs:
           bin=$(find "$app/Contents/MacOS" -maxdepth 1 -type f | head -1)
           echo "app : $app"
           ELECTRON_RUN_AS_NODE=1 "$bin" ../tools/check-tv-asar.js "$app/Contents/Resources/app.asar"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: InnerCircleTrader-mac
           path: |
@@ -58,7 +58,7 @@ jobs:
       # Release séparée « latest-mac » : ne touche pas à la release Windows « latest »
       - name: Publish release "latest-mac"
         if: github.event_name != 'pull_request'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: latest-mac
           name: Inner Circle Trader v${{ steps.v.outputs.v }} (macOS)
