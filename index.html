@@ -8055,8 +8055,9 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   function macroOrder(schema) { const base = ordSaved() || MACRO_ORDER, keys = Object.keys(schema || {}).filter((k) => k !== "Name");
     return [...base.filter((k) => keys.includes(k)), ...keys.filter((k) => !base.includes(k))]; }
   const isNewProp = (k) => { const sv = ordSaved(); return sv ? !sv.includes(k) : !IS_MAC && !MACRO_ORDER.includes(k); };
-  /** colonnes de la vue Statistiques : Name, puis l'ordre de la fiche ; « TopstepX » (P&L des trades liés) juste après PnL */
-  const statCols = (schema) => { const o = macroOrder(schema), i = o.indexOf("PnL"); o.splice(i < 0 ? o.length : i + 1, 0, "TopstepX"); return ["Name", ...o]; };
+  /** colonnes de la vue Statistiques : Name, puis l'ordre de la fiche ; « TopstepX » (P&L des trades liés) juste après PnL ;
+      v1.185.11 : sans propriété PnL dans Notion (supprimée pour ne plus montrer tes montants), juste après RR Parfait / RR fait */
+  const statCols = (schema) => { const o = macroOrder(schema), i = ["PnL", "RR Parfait", "RR fait"].map((k) => o.indexOf(k)).find((x) => x >= 0); o.splice(i == null ? o.length : i + 1, 0, "TopstepX"); return ["Name", ...o]; };
   const COLS = ["Name", "Date", "Actif", "RR fait", "RR Parfait", "PnL", "TopstepX", "Prise de liquidité", "PD Array M1", "Time", "Sens", "Status", "Raison hors plan", "Règles respectées", "Entrée", "MAE (R)", "MFE (R)", "Sortie", "Commentaire", "Type"];
   const cellOf = (r, c, schema) => {
     if (c === "Type") { const t = typeOf(r); return t ? `<span class="nchip" style="background:${NC()[typeColor(t)] || "#373737"}${r.Type ? "" : ";opacity:.7"}" title="${r.Type ? "" : "Déduit automatiquement (pas encore renseigné dans Notion)"}">${esc(t)}${r.Type ? "" : " ·auto"}</span>` : '<span class="rv-mut">—</span>'; }

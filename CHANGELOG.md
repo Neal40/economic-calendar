@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.11] - 2026-12-19
+
+### Changé
+- Journal de Neal : si tu supprimes la propriété **PnL** de Notion (pour ne plus montrer tes montants dans la page), l'app continue normalement. Elle n'écrit plus de PnL, la MAE / MFE est toujours écrite, et le P&L reste dans l'app : « P&L total TopstepX » dans la fiche, et colonne TopstepX de la vue Statistiques, maintenant placée juste après RR Parfait (avant : à la fin du tableau)
+
 ## [1.185.10] - 2026-12-19
 
 ### Corrigé
