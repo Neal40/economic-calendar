@@ -29,7 +29,7 @@ Tes règles, vérifiées sur tes positions réelles : check-in du matin fait, st
 
 ### Autres onglets
 
-- **20/80** : les valeurs qui font l'essentiel de tes gains et de tes pertes, et « sortie à 2R ou 3R ? » simulé sur le MFE de chaque setup.
+- **20/80** : les valeurs qui font l'essentiel de tes gains et de tes pertes, et « sortie à 2R ou 3R ? » simulé sur le MFE de chaque setup. Le tableau « Trades pris qui ont touché 2R et fini sous 2R » dit combien ont fini au BE ou au SL, et leur **Type** (Reversal, Continuation, sans Type) ; les tableaux ont une colonne Type (v1.185.13).
 - **Hexagone de performance** : six axes, dont la Discipline.
 - **Journal backtest** : le récapitulatif de chaque session de backtest clôturée.
 
@@ -49,7 +49,8 @@ Ta review dans **Notion** : la page « What to focus on ? » et ton journal de t
   - **Contrôle** : le prix d'entrée et de sortie doivent avoir coté dans ces bougies, sinon rien n'est écrit. Si rien ne convient, la fiche dit pourquoi : aucune bougie renvoyée par TopstepX, ou bougies d'un autre contrat (ton prix n'y a pas coté), ou reconnexion à TopstepX demandée.
   - **Automatique** : quand tu remplis une fiche dans Notion (Status pris : TP, SL, BE), l'app la voit en quelques secondes (vérification toutes les 5 s quand l'app est ouverte), la relie aux trades TopstepX et écrit Entrée, Sortie, PnL, MAE (R) et MFE (R) s'ils sont vides.
   - **Corrigés tout seuls** : les MAE / MFE déjà écrits avec ces mauvaises bougies sont réécrits, sauf si tu les as changés à la main dans Notion.
-  - **Détail du calcul** dans la fiche du setup : le 1 R et sa source, le plus haut et le plus bas pendant le trade, les deux formules. Un MFE plus grand que ton « RR Parfait » est signalé.
+  - **Détail du calcul** dans la fiche du setup : le 1 R et sa source, le plus haut et le plus bas pendant le trade, les deux formules. Ton « RR Parfait » est le résultat d'une gestion parfaite (0 si le bon choix était le BE) : il est signalé seulement s'il dépasse le MFE, ce qui est impossible. Si Notion a une autre MAE / MFE que le calcul, le panneau dit d'où vient le 1 R ; quand il vient du RR fait (faux si tu avais une erreur de taille), renseigne le tag « Stop théorique » du trade pour un 1 R exact.
+  - **Type** (Reversal / Continuation) s'affiche avec ses couleurs de Notion ; le type de compte (Funded, Challenge, Paper, Review) est lu dans **Compte**, et déduit (« ·auto ») s'il est vide (v1.185.13).
   - **Fenêtres Time sans heures dans le nom** (v1.185.10) : Silver Bullet London = 3:00 → 4:00, Silver Bullet NY AM = 10:00 → 11:00, Silver Bullet NY PM = 14:00 → 15:00, 8:30 = 8:28 → 8:45 (heure de New York), Open Range = 7:00 → 7:40, Open Range 2 = 9:30 → 10:30. Les fenêtres « 9:50 to 10:10 » se lisent dans leur nom. Si une fiche n'est reliée à aucun trade, elle dit pourquoi (par exemple une fenêtre dont l'app ne connaît pas les heures : renseigne alors l'Entrée).
   - **Quel trade pour quelle fiche** (v1.178.0) : une fiche Long ne prend jamais un trade Short (et inversement). La fenêtre **Open Range** est 7:00 → 7:40 (heure de New York), comme tes fiches ; avant, elle était à 9:30 → 10:00, celle d'Open Range 2. Si les trades liés changent et que la MAE / MFE ne peut plus être calculée, elles sont vidées plutôt que de garder une ancienne valeur fausse.
 - **Connexion Notion** : voir [Installer et démarrer](01-installer-et-demarrer.md#notion-review). Le panneau dit quelles pages l'app voit et lesquelles il faut partager.

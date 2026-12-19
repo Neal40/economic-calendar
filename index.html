@@ -7938,8 +7938,13 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     const NAME = { r2: "TP fixe à 2R", r3: "TP fixe à 3R", rp: "50 % à 2R + BE, runner 3R" };
     const d = (r) => { const v = String(r.Date || "").slice(0, 10); return v ? v.slice(8, 10) + "/" + v.slice(5, 7) + "/" + v.slice(2, 4) : ""; };
     const stc = (r) => esc((Array.isArray(r.Status) ? r.Status : [r.Status || ""]).join(", "));
-    const tbl = (L, cols) => L.length ? `<div class="rv-tw"><table class="rv-t"><thead><tr><th>Date</th><th>Setup</th><th>Actif</th><th>Status</th><th>MFE</th>${cols.map((c) => `<th>${c[0]}</th>`).join("")}<th>Commentaire</th></tr></thead><tbody>` +
-      L.sort((a, b) => String(b.r.Date || "").localeCompare(String(a.r.Date || ""))).map((x) => `<tr data-k="macro" data-id="${esc(x.r._id)}"><td>${d(x.r)}</td><td><b>${esc(x.r.Name || "")}</b></td><td>${esc(x.r.Actif || "")}</td><td>${stc(x.r)}</td><td>${x.mfe.toFixed(2)}R</td>${cols.map((c) => `<td>${c[1](x)}</td>`).join("")}<td><span class="rv-cm" title="${esc(x.r.Commentaire || "")}">${esc(x.r.Commentaire || "")}</span></td></tr>`).join("") + "</tbody></table></div>"
+    /* v1.185.13 : Type (Reversal / Continuation) des setups, et détail des trades pris qui ont touché 2R puis fini sous 2R : BE / SL, Reversal / Continuation */
+    const sch = (state.macro && state.macro.schema) || {}, tyOn = !!sch.Type && !typeIsAcct(sch);
+    const gaveSplit = (L) => { if (!L.length) return ""; const st = (x) => arrOf(x.r.Status).join(" "), be = L.filter((x) => /BE/.test(st(x))).length, sl = L.filter((x) => !/BE/.test(st(x)) && /\bSL\b/.test(st(x))).length;
+      const ty = {}; L.forEach((x) => { const t = arrOf(x.r.Type).filter((v) => !TYPES.includes(v)); (t.length ? t : ["sans Type"]).forEach((k) => (ty[k] = (ty[k] || 0) + 1)); });
+      return `<p class="rv-mut" style="margin:2px 0 6px">Dont BE : <b>${be}</b> · SL : <b>${sl}</b> · autres : <b>${L.length - be - sl}</b>${tyOn ? " — Type : " + Object.entries(ty).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(" · ") : ""}</p>`; };
+    const tbl = (L, cols) => L.length ? `<div class="rv-tw"><table class="rv-t"><thead><tr><th>Date</th><th>Setup</th><th>Actif</th><th>Status</th>${tyOn ? "<th>Type</th>" : ""}<th>MFE</th>${cols.map((c) => `<th>${c[0]}</th>`).join("")}<th>Commentaire</th></tr></thead><tbody>` +
+      L.sort((a, b) => String(b.r.Date || "").localeCompare(String(a.r.Date || ""))).map((x) => `<tr data-k="macro" data-id="${esc(x.r._id)}"><td>${d(x.r)}</td><td><b>${esc(x.r.Name || "")}</b></td><td>${esc(x.r.Actif || "")}</td><td>${stc(x.r)}</td>${tyOn ? `<td>${arrOf(x.r.Type).length ? chips(sch, "Type", x.r.Type) : '<span class="rv-mut">—</span>'}</td>` : ""}<td>${x.mfe.toFixed(2)}R</td>${cols.map((c) => `<td>${c[1](x)}</td>`).join("")}<td><span class="rv-cm" title="${esc(x.r.Commentaire || "")}">${esc(x.r.Commentaire || "")}</span></td></tr>`).join("") + "</tbody></table></div>"
       : '<p class="rv-mut" style="margin:6px 0">Aucun trade concerné sur cette sélection.</p>';
     const up = (v) => `<span class="${v > 0 ? "up" : v < 0 ? "dn" : ""}">${R(v)}</span>`;
     return `<div class="panel" style="margin-bottom:14px"><div class="ptitle">Sortie : 2R ou 3R ? · simulé sur le MFE de chaque setup</div>
@@ -7955,7 +7960,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
       <p class="rv-mut" style="margin:0 0 10px">Écart 2R − 3R : <b class="${cls(X.r2 - X.r3)}">${R(Math.round((X.r2 - X.r3) * 100) / 100)}</b> (${$$(X.r2 - X.r3)}). Le MFE est le plus haut atteint avant la sortie notée : un setup noté TP à 2R peut avoir été plus loin. Calcul seulement, pas un conseil.</p>
       <h3 class="rv-dbt" style="margin-top:6px">Setups qui ont touché 2R sans atteindre 3R (${X.between.length})</h3>
       ${tbl(X.between, [["Résultat réel", (x) => (x.taken ? up(x.real) : '<span class="rv-mut">pas pris</span>')], ["À 2R", (x) => up(x.a2)], ["À 3R", (x) => up(x.a3)], ["Coût du 3R", (x) => up(x.a3 - x.a2)]])}
-      <h3 class="rv-dbt" style="margin-top:12px">Trades pris qui ont touché 2R et fini sous 2R (${X.gave.length})</h3>
+      <h3 class="rv-dbt" style="margin-top:12px">Trades pris qui ont touché 2R et fini sous 2R (${X.gave.length})</h3>${gaveSplit(X.gave)}
       ${tbl(X.gave, [["Résultat réel", (x) => up(x.real)], ["À 2R", (x) => up(x.a2)], ["Gain raté", (x) => up(x.real - 2)]])}`
       : '<p class="rv-mut" style="margin:6px 0">Aucun setup avec un MFE (R) renseigné sur cette sélection.</p>'}</div>`;
   }
@@ -7994,14 +7999,19 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   /* --- account type (Review / Paper / Funded / Challenge) --- */
   const TYPES = ["Challenge", "Funded", "Paper", "Review"];
   const TYPE_C = { Review: "purple", Paper: "gray", Funded: "green", Challenge: "blue" };
+  /* v1.185.13 : le type de compte est dans « Compte » ; « Type » = Reversal / Continuation (déc. 2026), affiché avec ses couleurs de Notion.
+     Une base où « Type » garde les types de compte (Challenge, Funded, Paper, Review) est toujours lue comme avant. */
+  const arrOf = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+  const typeIsAcct = (schema) => { const sc = schema && schema.Type; return !!(sc && (sc.options || []).some((x) => TYPES.includes(x.n))); };
   function typeOf(r) {
-    if (r.Type) return r.Type;
+    const c = arrOf(r.Compte).find((x) => TYPES.includes(x)); if (c) return c;
+    if (typeIsAcct(state.macro && state.macro.schema) && arrOf(r.Type).length) return arrOf(r.Type)[0];
     const h = tsxMatch(r);
     if (h && window.jdash) { const c = (jdash.data("comptes").data || []).find((x) => String(x["ID TopstepX"]) === h[0]["ID TopstepX"]); if (c && c.Type) return c.Type; }
     if ((r.Status || []).some((x) => /^Pas pris/.test(x))) return "Review";
     return null;
   }
-  const typeColor = (t) => { const sc = state.macro && state.macro.schema.Type; const o = sc && (sc.options || []).find((x) => x.n === t); return o ? o.c : TYPE_C[t] || "default"; };
+  const typeColor = (t) => { const S = state.macro && state.macro.schema, o = ["Compte", "Type"].map((k) => S && S[k] && (S[k].options || []).find((x) => x.n === t)).find(Boolean); return o ? o.c : TYPE_C[t] || "default"; };
   const FILTERS = ["Actif", "Sens", "Time", "PD Array M1", "Prise de liquidité", "Status", "Règles respectées"];
   function filtered() {
     const m = state.macro; if (!m) return [];
@@ -8107,6 +8117,8 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   const statCols = (schema) => { const o = macroOrder(schema), i = ["PnL", "RR Parfait", "RR fait"].map((k) => o.indexOf(k)).find((x) => x >= 0); o.splice(i == null ? o.length : i + 1, 0, "TopstepX"); return ["Name", ...o]; };
   const COLS = ["Name", "Date", "Actif", "RR fait", "RR Parfait", "PnL", "TopstepX", "Prise de liquidité", "PD Array M1", "Time", "Sens", "Status", "Raison hors plan", "Règles respectées", "Entrée", "MAE (R)", "MFE (R)", "Sortie", "Commentaire", "Type"];
   const cellOf = (r, c, schema) => {
+    if (c === "Type" && !typeIsAcct(schema)) return arrOf(r.Type).length ? chips(schema, "Type", r.Type) : '<span class="rv-mut">—</span>'; // v1.185.13 : Reversal / Continuation
+    if (c === "Compte" && !arrOf(r.Compte).length) { const t = typeOf(r); return t ? `<span class="nchip" style="background:${NC()[typeColor(t)] || "#373737"};opacity:.7" title="Déduit automatiquement (pas encore renseigné dans Notion)">${esc(t)} ·auto</span>` : '<span class="rv-mut">—</span>'; }
     if (c === "Type") { const t = typeOf(r); return t ? `<span class="nchip" style="background:${NC()[typeColor(t)] || "#373737"}${r.Type ? "" : ";opacity:.7"}" title="${r.Type ? "" : "Déduit automatiquement (pas encore renseigné dans Notion)"}">${esc(t)}${r.Type ? "" : " ·auto"}</span>` : '<span class="rv-mut">—</span>'; }
     if (c === "TopstepX") { const h = tsxMatch(r); if (!h) return '<span class="rv-mut">—</span>';
       const A = tsxAccounts(h), net = Math.round(A.reduce((a, x) => a + x.net, 0) * 100) / 100;
@@ -8857,8 +8869,12 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     const bars = X.src === "1s" ? `bougies 1 s de ${esc(X.ct)}` : `bougies 1 min de ${esc(X.ct)} (approché sur la minute d'entrée et de sortie)`;
     const maeF = X.long ? `(${f2(X.ep)} − ${f2(X.lo)})` : `(${f2(X.hi)} − ${f2(X.ep)})`, mfeF = X.long ? `(${f2(X.hi)} − ${f2(X.ep)})` : `(${f2(X.ep)} − ${f2(X.lo)})`;
     const note = [];
-    if (typeof r["RR Parfait"] === "number" && X.mfe > r["RR Parfait"] + 0.05) note.push(`⚠ MFE plus grand que ton RR Parfait (${f2(r["RR Parfait"])} R) : vérifie le 1 R (stop) ou le RR Parfait.`);
-    ["MAE (R)", "MFE (R)"].forEach((k) => { const v = k === "MAE (R)" ? X.mae : X.mfe; if (typeof r[k] === "number" && Math.abs(r[k] - v) >= 0.015) note.push(`Notion affiche ${f2(r[k])} R pour ${k.slice(0, 3)} (saisi à la main ?) ; calcul : ${f2(v)} R.`); });
+    /* v1.185.13 : RR Parfait = résultat d'une gestion parfaite (0 si le bon choix était le BE, −1 si c'était le SL) : il peut être sous le MFE.
+       Incohérent seulement s'il dépasse le MFE (on ne fait pas mieux que le meilleur prix atteint). */
+    if (typeof r["RR Parfait"] === "number" && r["RR Parfait"] > X.mfe + 0.05) note.push(`⚠ RR Parfait (${f2(r["RR Parfait"])} R) plus grand que le MFE (${f2(X.mfe)} R) : une gestion parfaite ne fait pas mieux que le meilleur prix atteint. Vérifie le 1 R (stop) ou le RR Parfait.`);
+    const dif = ["MAE (R)", "MFE (R)"].filter((k) => typeof r[k] === "number" && Math.abs(r[k] - (k === "MAE (R)" ? X.mae : X.mfe)) >= 0.015);
+    if (dif.length) note.push(`Notion affiche ${dif.map((k) => `${k.slice(0, 3)} ${f2(r[k])} R`).join(" et ")} ; avec ce 1 R, le calcul donne ${dif.map((k) => `${f2(k === "MAE (R)" ? X.mae : X.mfe)} R`).join(" et ")}.`
+      + (/RR fait/.test(X.rsrc) ? ` Ce 1 R vient de ton RR fait (${f2(r["RR fait"])}) : s'il compte une erreur de taille, ou si ton stop était ailleurs, renseigne le tag « Stop théorique » du trade (prix de ton stop) dans le Journal, le 1 R sera exact.` : ""));
     el.innerHTML = head + `<div class="rv-exc">
       <div>1 R = <b>${f2(X.Rpts)} pts</b> <span class="rv-mut">· ${esc(X.rsrc)}</span></div>
       <div>${X.long ? "Long" : "Short"} ${X.sz} ${esc(X.ct)} · entrée ${f2(X.ep)} · sortie ${f2(X.xp)} · ${hm(X.entry)} → ${hm(X.exit)}</div>
@@ -18145,11 +18161,12 @@ class Cell {
     rows.forEach((r) => { const s = String(r.Symbol || r.Contract || "").replace(/[FGHJKMNQUVXZ]\d{1,2}$/, ""); if (undOf(s) !== u) return; const te = Date.parse(r.Entry) / 1000, tx = Date.parse(r.Exit) / 1000; if (!(te >= t0 && te <= t1)) return; const long = r.Direction === "Long", pnl = +r["Net P&L"] || 0;
       out.push({ time: snapT(te), position: long ? "belowBar" : "aboveBar", shape: long ? "arrowUp" : "arrowDown", color: long ? "#2962ff" : "#e91e63", text: execTxt(long, r.Size || 1, r["Entry Price"], "") });
       if (fin(tx) && tx <= t1) { const ep = +r["Entry Price"], xp = +r["Exit Price"], pts = fin(ep) && fin(xp) ? (xp - ep) * (long ? 1 : -1) : NaN, tk = this.spec.tick || 0.25;
+        if (PR.trExit !== false && fin(xp)) out.push({ time: snapT(tx), position: long ? "aboveBar" : "belowBar", shape: long ? "arrowDown" : "arrowUp", color: long ? "#e91e63" : "#2962ff", text: execTxt(!long, r.Size || 1, r["Exit Price"], "") }); // v1.185.13 : sortie
         const pu = PR.trPLposU || PR.trPLu, txt = PR.trPL === false || PR.trPLpos === false ? "" : pu === "ticks" && fin(pts) ? `${pts >= 0 ? "+" : ""}${Math.round(pts / tk)} ticks` : pu === "pts" && fin(pts) ? `${pts >= 0 ? "+" : ""}${+pts.toFixed(2)} pts` : `${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)} $`;
         out.push({ time: snapT(tx), position: long ? "aboveBar" : "belowBar", shape: "circle", color: pnl >= 0 ? "#089981" : "#f23645", text: txt }); } });
     if (src !== "tsx") try { const A = paLoad(), sp = this.spec, tk = sp.tick || 0.25, lbl = PR.trLbl !== false, tag = src === "both" ? " · Paper" : "", fx = (v) => fmtPx(v, sp);
       const ent = (t, long, q, px) => { if (t >= t0 && t <= t1) out.push({ time: snapT(t), position: long ? "belowBar" : "aboveBar", shape: long ? "arrowUp" : "arrowDown", color: long ? "#2962ff" : "#e91e63", text: execTxt(long, q, fx(px), tag) }); };
-      A.trades.forEach((r) => { if (undOf(r.sym) !== u) return; const long = r.side === "long"; ent(r.t0, long, r.qty, r.entry);
+      A.trades.forEach((r) => { if (undOf(r.sym) !== u) return; const long = r.side === "long"; ent(r.t0, long, r.qty, r.entry); if (PR.trExit !== false) ent(r.t1, !long, r.qty, r.exit); // v1.185.13 : sortie
         if (r.t1 >= t0 && r.t1 <= t1) { const pts = (r.exit - r.entry) * (long ? 1 : -1), pu = PR.trPLposU || PR.trPLu, txt = PR.trPL === false || PR.trPLpos === false ? "" : pu === "ticks" ? `${pts >= 0 ? "+" : ""}${Math.round(pts / tk)} ticks` : pu === "pts" ? `${pts >= 0 ? "+" : ""}${+pts.toFixed(2)} pts` : `${r.pnl >= 0 ? "+" : ""}${r.pnl.toFixed(2)} $`;
           out.push({ time: snapT(r.t1), position: long ? "aboveBar" : "belowBar", shape: "circle", color: r.pnl >= 0 ? "#089981" : "#f23645", text: txt + (txt ? tag : "") }); } });
       Object.entries(A.pos).forEach(([k, P]) => { if (undOf(k) === u && P.q) ent(P.t, P.q > 0, Math.abs(P.q), P.avg); }); } catch (e) { /* */ }
@@ -20614,7 +20631,7 @@ function openSettings(tab) {
       + `<div class="tv-sub">${row(ck("trRev", "Bouton de position inversée", true), "", "Ajoute le bouton d'inversion à côté de la position ouverte sur le graphique")}${row("Commandes de trading", sl("trCtl", [["always", "Toujours visible"], ["hover", "Visible avec déplacement de la souris"], ["never", "Masqué"]]), "Définit la visibilité des éléments pour les actions de trading")}</div>`
       + row(ck("trDraft", "Ordre de projet pour les ordres au marché"), "", "Affiche un ordre de projet sur le graphique avant d'envoyer un ordre au marché")
       + row(ck("trPL", "Valeur des profits et pertes", true)) + `<div class="tv-sub">${row(ck("trPLpos", "Positions", true), sl("trPLposU", [["money", "Argent"], ["ticks", "Ticks"], ["pts", "Points"], ["pct", "Pourcentage"]], "sm"))}${row(ck("trPLbr", "Brackets", true), sl("trPLbrU", [["money", "Argent"], ["ticks", "Ticks"], ["pts", "Points"], ["pct", "Pourcentage"]], "sm"))}</div>`
-      + row(ck("trades", "Marques d'exécution", true)) + `<div class="tv-sub">${row(`<span>Étiquettes d'exécution</span>`, `<select class="gr-in tv-sel" data-ps="execLbl">${[["arrow", "Flèche seule"], ["qty", "Flèche + nombre de contrats"], ["all", "Tout (sens, contrats, prix)"]].map(([v, t]) => `<option value="${v}" ${execLblOf() === v ? "selected" : ""}>${t}</option>`).join("")}</select>`)}${row(`<span>Exécutions affichées</span>`, sl("execSrc", [["both", "TopstepX + Paper Trading"], ["tsx", "TopstepX seulement"], ["paper", "Paper Trading seulement"]]), "Paper Trading = compte de paper trading choisi")}</div>`
+      + row(ck("trades", "Marques d'exécution", true)) + `<div class="tv-sub">${row(`<span>Étiquettes d'exécution</span>`, `<select class="gr-in tv-sel" data-ps="execLbl">${[["arrow", "Flèche seule"], ["qty", "Flèche + nombre de contrats"], ["all", "Tout (sens, contrats, prix)"]].map(([v, t]) => `<option value="${v}" ${execLblOf() === v ? "selected" : ""}>${t}</option>`).join("")}</select>`)}${row(ck("trExit", "Exécution de sortie (flèche + prix)", true))}${row(`<span>Exécutions affichées</span>`, sl("execSrc", [["both", "TopstepX + Paper Trading"], ["tsx", "TopstepX seulement"], ["paper", "Paper Trading seulement"]]), "Paper Trading = compte de paper trading choisi")}</div>`
       + row(ck("trExt", "Lignes de prix étendues sur toute la largeur du graphique", true))
       + row(ck("trPrev", "Aperçu de l'ordre limite / stop du ticket avec ses TP / SL", true), "", "Entrée, TP et SL de l'aperçu se glissent sur le graphique ; × = revenir à un ordre au marché")
       + row("Thème des ordres", sl("trTheme", [["tv", "TradingView"], ["tsx", "TopstepX"]], "sm"), "Style des étiquettes de position, d'ordres, de TP et de SL sur le graphique")

@@ -189,6 +189,7 @@ Aucun vrai ordre n'est passé depuis cette page.
 - Boutons **Vendre / Acheter** sur le graphique, ordres au clic droit, TP / SL glissés sur le graphique, **breakeven au double-clic** sur le SL.
 - Plusieurs **comptes démo**, et le panneau **Paper Trading** en bas (positions et ordres).
 - La **Checklist** peut verrouiller les nouveaux ordres démo pour la journée (verrou volontaire).
+- **Marques d'exécution** (trades TopstepX et Paper Trading) : une flèche à l'entrée (« Vente 6 @ 27646 ») et, depuis la v1.185.13, une flèche à la **sortie** avec son prix (« Achat 6 @ 27755.5 »), en plus du rond qui donne le P&L. Réglages du graphique › **Exécution de sortie (flèche + prix)** pour la masquer.
 - **Micros (MNQ, MES…)** : quantités en contrats entiers, dans le ticket, la barre Acheter / Vendre et la position longue / courte (la virgule est refusée). Les minis (NQ, ES) gardent les dixièmes : 0,1 NQ = 1 MNQ.
 - **Réduire une position** : un ordre de sens inverse, pas plus gros que la position, la réduit (acheter 2 sur un short de 15 = short 13). Les TP / SL du ticket ne s'y appliquent pas ; ceux de la position passent à 13.
 - **Plusieurs niveaux de TP** : case **Stop au prix d'entrée après le 1er niveau** (v1.177.0), dans le ticket dès qu'il y a 2 niveaux. Le SL des contrats restants passe au prix d'entrée quand le 1er niveau est pris.

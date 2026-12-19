@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.13] - 2026-12-19
+
+### Ajouté
+- Graphique : flèche d'**exécution de sortie** avec son prix (« Achat 6 @ 27755.5 ») pour chaque trade TopstepX et Paper Trading, comme à l'entrée ; le rond du P&L reste. Se masque dans Réglages du graphique › Exécution de sortie
+- 20/80 › « Trades pris qui ont touché 2R et fini sous 2R » : combien ont fini au BE ou au SL, leur Type (Reversal / Continuation), et une colonne Type dans les tableaux
+
+### Corrigé
+- Journal de Neal : « Type » (Reversal / Continuation) s'affichait en gris ; il prend maintenant ses couleurs de Notion. Le type de compte (onglets Funded, Challenge…) est lu dans « Compte » : une fiche avec un Type n'en disparaît plus
+- Calcul MAE / MFE d'une fiche : plus d'alerte « MFE plus grand que ton RR Parfait » quand le RR Parfait vaut 0 (BE parfait) ; l'alerte reste si le RR Parfait dépasse le MFE. Un écart avec Notion explique d'où vient le 1 R et comment le rendre exact (tag « Stop théorique »)
+
 ## [1.185.12] - 2026-12-19
 
 ### Ajouté
