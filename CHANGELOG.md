@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.10] - 2026-12-19
+
+### Corrigé
+- Journal de Neal : les fiches **« Silver Bullet London »** (3:00 → 4:00, heure de New York) n'étaient reliées à aucun trade TopstepX : l'app ne connaissait pas les heures de cette fenêtre. Ta fiche SB London du 18/12 (+374,24 $) affichait « Aucun trade TopstepX lié ». Elle est maintenant reliée, et l'app écrit son Entrée, sa Sortie, sa MAE et sa MFE dans Notion (la Durée se calcule alors dans Notion)
+- Même chose pour « Silver Bullet NY AM » (10:00 → 11:00) quand l'Entrée n'est pas remplie, « Silver Bullet NY PM » (14:00 → 15:00) et « 8:30 » (8:28 → 8:45)
+- Une fiche sans trade relié dit pourquoi : fenêtre dont l'app ne connaît pas les heures, ou aucun trade dans la fenêtre (même jour, même sens). Avant, elle demandait de remplir Time même quand Time était rempli
+
 ## [1.185.9] - 2026-12-19
 
 ### Corrigé

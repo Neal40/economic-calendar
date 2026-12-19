@@ -7977,7 +7977,9 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   const nyParts = (iso) => { const p = Object.fromEntries(nyFmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute }; };
   /* v1.178.0 : « Open Range » = 7:00 → 7:40 New York (tes fiches : entrées de 7:05 à 7:32 depuis janvier 2026) ; avant 9:30 → 10:00, la fenêtre
      d'« Open Range 2 » : une fiche Open Range pouvait prendre le trade de 9:36 (16/12/2026 : Long 4,26 R relié au short de l'Open Range 2) */
-  const TWIN = { "Open Range": [420, 460], "Open Range 2": [570, 630], "Silver Bullet": [600, 660] };
+  /* v1.185.10 : options Time de ta base sans heures écrites dedans : Silver Bullet London 3:00 → 4:00, NY AM 10:00 → 11:00, NY PM 14:00 → 15:00 (New York),
+     8:30 = news de 8:30 (8:28 → 8:45). Avant, « Silver Bullet London » n'était relié à aucun trade (SB London du 18/12/2026, +374 $ : « Aucun trade TopstepX lié ») */
+  const TWIN = { "Open Range": [420, 460], "Open Range 2": [570, 630], "Silver Bullet": [600, 660], "Silver Bullet London": [180, 240], "Silver Bullet NY AM": [600, 660], "Silver Bullet NY PM": [840, 900], "8:30": [508, 525] };
   const winOf = (s) => { if (TWIN[s]) return TWIN[s]; const m = /^(\d{1,2}):(\d{2}) to (\d{1,2}):(\d{2})$/.exec(s || ""); if (!m) return null; let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; if (a < 420) { a += 0; } return [a - 2, b + 5]; };
   const TAKEN_ST = ["TP", "SL", "BE (SL)", "BE (TP)"];
   /* Un setup Notion = UN trade TopstepX : les entrées prises au même moment sur les comptes copiés (≤ 2 min d'écart) forment un trade.
@@ -8028,10 +8030,13 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     return [...by.values()].sort((a, b) => a.first - b.first || b.size - a.size).map((o, i) => ({ ...o, net: Math.round(o.net * 100) / 100, label: `Compte ${i + 1} (${i ? "Slave" : "Master"})`, c: C.find((x) => String(x["ID TopstepX"]) === o.id) }));
   }
   const usd2 = (v) => (v >= 0 ? "+" : "-") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  /** v1.185.10 : pourquoi aucun trade n'est relié (avant : « renseigne Time » même quand Time était rempli) */
+  const noLinkWhy = (r) => { if (r["Entrée"]) return " à cette Entrée (±2 min) ni dans la fenêtre Time"; const T = r.Time || []; if (!T.length) return " — renseigne Time (ou Entrée) pour lier les trades";
+    const unk = T.filter((x) => !winOf(x)); return unk.length ? ` — heures de « ${esc(unk.join(", "))} » inconnues de l'app : renseigne l'Entrée` : " dans la fenêtre Time (même jour, même sens)"; };
   function tsxAttrs(r) {
     const h = tsxMatch(r); const A = h ? tsxAccounts(h) : [], tot = Math.round(A.reduce((a, x) => a + x.net, 0) * 100) / 100;
     const link = (x) => x.c ? `<a href="#" class="rv-acc" data-acc="${esc(x.id)}" title="Ouvrir ce compte dans Stats TopstepX">${esc(x.c.Nom)}</a>` : `<span class="rv-mut">${esc(x.id)}</span>`;
-    const rows = [`<div class="pl">P&amp;L total TopstepX</div><div>${h ? `<b class="${tot >= 0 ? "up" : "dn"}">${usd2(tot)}</b> <span class="rv-mut">· ${h.length} trade(s) sur ${A.length} compte(s)</span>` : '<span class="rv-mut">Aucun trade TopstepX lié' + (r["Entrée"] ? "" : " — renseigne Time (ou Entrée) pour lier les trades") + "</span>"}</div>`];
+    const rows = [`<div class="pl">P&amp;L total TopstepX</div><div>${h ? `<b class="${tot >= 0 ? "up" : "dn"}">${usd2(tot)}</b> <span class="rv-mut">· ${h.length} trade(s) sur ${A.length} compte(s)</span>` : '<span class="rv-mut">Aucun trade TopstepX lié' + noLinkWhy(r) + "</span>"}</div>`];
     for (let i = 0; i < Math.max(5, A.length); i++) { const x = A[i];
       rows.push(`<div class="pl">Compte ${i + 1} (${i ? "Slave" : "Master"})</div><div>${x ? `${link(x)} <b class="${x.net >= 0 ? "up" : "dn"}" style="margin-left:6px">${usd2(x.net)}</b> <span class="rv-mut">· ${x.n} trade(s)</span>` : '<span class="rv-mut">Vide</span>'}</div>`); }
     return rows.join("");
