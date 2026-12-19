@@ -158,7 +158,7 @@ async function doSync(interactive) {
       delete data.keepIds;
       if (!data.comptes.length && (old.comptes || []).length) throw new Error("TopstepX n'a renvoyé aucun compte — base locale conservée");
       data = topstepx.mergeDb(old, data); // la synchro ajoute / met à jour, elle ne supprime jamais rien
-      try { await topstepx.excursions(token, sfetch, data.trades); } catch (e) { /* bougies 1 s indisponibles : réessai à la prochaine synchro */ } // plus haut / plus bas pendant chaque trade (MAE / MFE)
+      try { await topstepx.excursions(token, sfetch, data.trades, { chart: tsxBars.chart }); } catch (e) { /* bougies 1 s indisponibles : réessai à la prochaine synchro */ } // plus haut / plus bas pendant chaque trade (MAE / MFE) ; v1.185.7 : série du graphique de TopstepX d'abord
       writeDb(data); exportFiles(data);
       return { ok: true, db: data };
     } catch (e) { return { ok: false, reason: String(e.message || e), db: readDb() }; }

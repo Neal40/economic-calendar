@@ -34,7 +34,7 @@ test("buildAccount : statut et PDLL d'après TopstepX (verrouillé pour la journ
 });
 
 /* v1.177.1 : MAE / MFE sur les bougies du contrat exact (le produit en continu /MNQ mêle deux contrats au rollover) */
-const { excursions, contractId, fits, rollWeek } = require("./topstepx");
+const { excursions, contractId, chartRoot, fits, rollWeek } = require("./topstepx");
 const S = (iso) => Math.floor(Date.parse(iso) / 1000);
 function fakeFetch(series, log) { // series(sym, res) -> [{ t, h, l }]
   return async (u) => { const q = new URL(u).searchParams, sym = q.get("Symbol"), res = q.get("Resolution"), a = +q.get("From"), b = +q.get("To"); log.push(sym + " " + res);
@@ -133,4 +133,50 @@ test("mergeDb : un challenge archivé « réussi » fini sur sa MLL repasse cram
   const c = (id, bal, st) => ({ "ID TopstepX": id, Nom: "Topstep 0K …" + id, Type: "Challenge", Statut: st, Archivé: true, "Solde de départ": 0, "Solde TopstepX": bal, "Plancher MLL": -200, "Plus haut solde": Math.max(0, bal) });
   const m = mergeDb({ comptes: [c("2172", -229.7, "Passé"), c("6663", -199.4, "Passé"), c("4982", 502.08, "Passé")], trades: [] }, { comptes: [], trades: [] });
   assert.deepStrictEqual(m.comptes.map((x) => x.Statut), ["Cramé", "Cramé", "Passé"]);
+});
+
+// v1.185.7 : série du graphique de TopstepX (History/v2 sur /MNQ) d'abord : la source « contrat » (chartapi /History « CON.F.US.MNQ.H27 ») est refusée
+// depuis la mi-décembre 2026 (trades.json du 19/12 : aucun trade mesuré du 7 au 18/12, ExcTry = 5 partout, MAE / MFE vides dans Notion)
+const chartFake = (series, log) => async (tok, root, res, a, b) => { log.push("chart " + root + " " + res); return (series(root, res) || []).filter((x) => x.t >= a && x.t <= b).map((x) => [x.t, x.l, x.h, x.l, x.h, 1]); };
+const s18 = { ID: "3448378713", "ID TopstepX": "30971693", Contract: "MNQH27", "Contract ID": "CON.F.US.MNQ.H27", Symbol: "MNQ", Direction: "Short", Size: 6,
+  Entry: "2026-12-18T15:02:15Z", Exit: "2026-12-18T15:24:18Z", "Entry Price": 27646, "Exit Price": 27755.5 };
+const p18 = (d) => (d <= 300 ? 27646 - d * 0.1 : 27616 + (d - 300) * (142 / 1023)); // descend de 30 pts (MFE), puis monte jusqu'au stop 27 758
+test("chartRoot : symbole du graphique de TopstepX pour le contrat du trade", () => {
+  assert.strictEqual(chartRoot("CON.F.US.MNQ.H27"), "MNQ"); assert.strictEqual(chartRoot("CON.F.US.ENQ.H27"), "NQ"); assert.strictEqual(chartRoot("CON.F.US.EP.Z26"), "ES");
+  assert.strictEqual(chartRoot("CON.F.US.MES.H27"), "MES"); assert.strictEqual(chartRoot("x"), null); assert.strictEqual(chartRoot(null), null);
+});
+test("excursions : short MNQH27 du 18/12 mesuré sur la série du graphique (/MNQ), sans demander le contrat seul", async () => {
+  const e0 = S(s18.Entry), e1 = S(s18.Exit), log = [], t = { ...s18 }, B = sec(e0, e1, (x) => ({ h: p18(x - e0) + 0.5, l: p18(x - e0) - 0.5 }));
+  await excursions("tok", fakeFetch(() => [], log), [t], { now: (e1 + 3600) * 1000, chart: chartFake((root, res) => (root === "MNQ" && res === "1S" ? B : []), log) });
+  assert.deepStrictEqual(log, ["chart MNQ 1S"]);
+  assert.strictEqual(t.Excursion, "1s-c"); assert.strictEqual(t["Plus bas (trade)"], Math.min(...B.map((b) => b.l))); assert.strictEqual(t["Plus haut (trade)"], Math.max(27755.5, ...B.map((b) => b.h)));
+});
+test("excursions : série du graphique sur l'autre contrat (≈ 280 pts plus bas) refusée, puis contrat seul ; rien ne convient = 1 essai", async () => {
+  const e0 = S(s18.Entry), e1 = S(s18.Exit), log = [], t = { ...s18 }, B = sec(e0, e1, (x) => ({ h: p18(x - e0) + 0.5, l: p18(x - e0) - 0.5 })), Z = B.map((b) => ({ ...b, h: b.h - 280, l: b.l - 280 }));
+  await excursions("tok", fakeFetch((sym, res) => (sym === "CON.F.US.MNQ.H27" && res === "1S" ? B : []), log), [t], { now: (e1 + 3600) * 1000, chart: chartFake(() => Z, log) });
+  assert.deepStrictEqual(log, ["chart MNQ 1S", "CON.F.US.MNQ.H27 1S"]); assert.strictEqual(t.Excursion, "1s-c"); assert.strictEqual(t["Plus bas (trade)"], Math.min(...B.map((b) => b.l)));
+  const u = { ...s18, ID: "9" }; log.length = 0;
+  await excursions("tok", fakeFetch(() => Z, log), [u], { now: (e1 + 3600) * 1000, chart: chartFake(() => Z, log) });
+  assert.strictEqual(u.Excursion, undefined); assert.strictEqual(u["Plus bas (trade)"], undefined); assert.strictEqual(u.ExcTry, 1);
+  assert.deepStrictEqual(log, ["chart MNQ 1S", "CON.F.US.MNQ.H27 1S", "chart MNQ 1", "CON.F.US.MNQ.H27 1"]);
+});
+test("excursions : trades abandonnés (ExcTry 5) retentés une seule fois avec la série du graphique ; sans elle, rien n'est redemandé", async () => {
+  const e0 = S(s18.Entry), e1 = S(s18.Exit), log = [], B = sec(e0, e1, (x) => ({ h: p18(x - e0) + 0.5, l: p18(x - e0) - 0.5 }));
+  const a = { ...s18, Excursion: null, ExcTry: 5, "Plus haut (trade)": null, "Plus bas (trade)": null }, b = { ...a, ID: "10" };
+  await excursions("tok", fakeFetch(() => B, log), [a], { now: (e1 + 3600) * 1000 });
+  assert.deepStrictEqual(log, []); assert.strictEqual(a.ExcTry, 5);
+  await excursions("tok", fakeFetch(() => [], log), [a], { now: (e1 + 3600) * 1000, chart: chartFake(() => B, log) });
+  assert.strictEqual(a.Excursion, "1s-c"); assert.strictEqual(a.ExcSrc, 2); assert.strictEqual(a.ExcTry, undefined);
+  for (let k = 0; k < 6; k++) await excursions("tok", fakeFetch(() => [], log), [b], { now: (e1 + 86400) * 1000, chart: chartFake(() => [], log) });
+  assert.strictEqual(b.ExcTry, 5); assert.strictEqual(b.ExcSrc, 2); assert.strictEqual(b.Excursion, null, "5 nouveaux essais au plus, pas de boucle");
+});
+test("mergeDb : la marque du nouvel essai (ExcSrc) est gardée d'une synchro à l'autre, même avant le 1er essai", () => {
+  const old = { comptes: [], trades: [{ ...s18, Excursion: null, ExcTry: 0, ExcSrc: 2 }] }, fresh = { comptes: [], trades: [{ ...s18 }] };
+  const m = mergeDb(old, fresh); assert.strictEqual(m.trades[0].ExcSrc, 2); assert.strictEqual(m.trades[0].ExcTry, 0);
+});
+test("excursions : TopstepX demande une reconnexion pendant la mesure (série du graphique) : erreur remontée, rien d'écrit", async () => {
+  const e1 = S(s18.Exit), t = { ...s18 }, log = [];
+  const chart = async () => { const e = new Error("login"); e.code = "login"; throw e; };
+  await assert.rejects(excursions("tok", fakeFetch(() => [], log), [t], { now: (e1 + 3600) * 1000, chart }), (e) => e.code === "login");
+  assert.strictEqual(t.Excursion, undefined); assert.strictEqual(t.ExcTry, undefined);
 });

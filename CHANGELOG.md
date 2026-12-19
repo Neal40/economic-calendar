@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.7] - 2026-12-19
+
+### Corrigé
+- Journal de Neal : **MAE (R) et MFE (R) de nouveau remplis tout seuls**. Depuis la mi-décembre, TopstepX refuse les demandes de bougies « contrat seul » (MNQH27) : aucun trade du 7 au 18/12 n'avait pu être mesuré, et la fiche affichait « bougies de MNQH27 indisponibles ». L'app lit maintenant d'abord la série du graphique de TopstepX (/MNQ, celle de leur graphique, le même contrat que ton trade hors rollover), et la garde seulement si ton prix d'entrée et de sortie y ont coté. Le contrat seul reste en dernier recours
+- Les trades restés sans mesure sont remesurés une fois, tout seuls, à la prochaine synchro TopstepX ; la MAE / MFE est alors écrite dans Notion si la case est vide (jamais à la place d'une valeur tapée à la main)
+- Stats TopstepX : colonnes MAE / MFE en points, même correction
+- Si le calcul reste impossible, la fiche dit pourquoi : aucune bougie renvoyée, bougies d'un autre contrat, ou reconnexion à TopstepX demandée
+
 ## [1.185.6] - 2026-12-18
 
 ### Sécurité

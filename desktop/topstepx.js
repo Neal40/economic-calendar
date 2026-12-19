@@ -155,7 +155,7 @@ function mergeDb(old, fresh) {
   const tk = (t) => String(t["ID TopstepX"]) + "|" + String(t.ID), have = new Set((fresh.trades || []).map(tk));
   const oldBy = new Map((old.trades || []).map((t) => [tk(t), t]));
   // plus haut / plus bas pendant le trade (bougies 1 s) : calculés une fois, gardés d'une synchro à l'autre
-  const keepExc = (t) => { const o = oldBy.get(tk(t)); if (!o || t.Excursion || !(o.Excursion || o.ExcTry)) return t;
+  const keepExc = (t) => { const o = oldBy.get(tk(t)); if (!o || t.Excursion || !(o.Excursion || o.ExcTry || o.ExcSrc)) return t;
     const y = { ...t }; EXF.forEach((k) => { if (o[k] !== undefined) y[k] = o[k]; }); return y; };
   const trades = [...(fresh.trades || []).map(keepExc), ...(old.trades || []).filter((t) => !have.has(tk(t)))];
   // v1.178.0 : compte archivé fini sur sa MLL = cramé (avant : « challenge réussi » pour les challenges à 0 $ de départ, ou « archivé ») ; corrigé dès la lecture de la base
@@ -178,9 +178,12 @@ async function bars(token, fetchFn, sym, from, to, res = "1") {
  * Avant, la synchro lisait le produit en continu (« /MNQ ») : pendant la semaine du rollover, il mêle les bougies de deux contrats
  * (MNQZ26 ≈ 280 pts sous MNQH27 du 14 au 16/12/2026) : plus bas du trade faux, MFE de 8,78 R sur un short dont tout le mouvement faisait 4,12 R. */
 const EXC_V = "1s-c", EXC_M = "1m-c", S1_DAYS = 5; // 1 s / 1 min du bon contrat ; TopstepX ne garde les bougies 1 s que quelques jours
-const EXF = ["Plus haut (trade)", "Plus bas (trade)", "Excursion", "ExcOld", "ExcTry"];
+const EXF = ["Plus haut (trade)", "Plus bas (trade)", "Excursion", "ExcOld", "ExcTry", "ExcSrc"];
 const RX_CID = /^CON\.F\.[A-Z]{2}\.[A-Z0-9]{1,8}\.[FGHJKMNQUVXZ]\d{2}$/;
 const PXC = { ES: "EP", NQ: "ENQ", "6E": "EU6", "6B": "BP6", "6J": "JY6", "6A": "DA6", "6C": "CA6", "6S": "SF6", "6N": "NE6", "6M": "MX6", LE: "GLE", MET: "GMET" }; // symbole de la bourse -> code TopstepX
+const CHART_OF = Object.fromEntries(Object.entries(PXC).map(([k, v]) => [v, k])); // code TopstepX -> symbole du graphique (ENQ -> NQ, EP -> ES…)
+/** v1.185.7 : symbole de la série du graphique de TopstepX (« MNQ » pour /MNQ, « NQ » pour CON.F.US.ENQ.H27), ou null. */
+function chartRoot(cid) { const code = String(cid || "").split(".")[3] || ""; return /^[A-Z0-9]{1,8}$/.test(code) ? CHART_OF[code] || code : null; }
 /** Identifiant TopstepX du contrat du trade (« CON.F.US.ENQ.H27 » pour NQH27), ou null. */
 function contractId(t) {
   const id = String(t["Contract ID"] || ""); if (RX_CID.test(id)) return id;
@@ -210,9 +213,12 @@ function rollWeek(ms) {
  *  semaine du rollover ; dedans, remesurées (gardées si elles tiennent dans les bougies 1 min du bon contrat) et, si elles changent, l'ancienne valeur
  *  est notée dans ExcOld [haut, bas] pour que la Review corrige la MAE / MFE déjà écrite dans Notion. Écrit sur les trades (Journal de Neal).
  *  Lecture seule chez TopstepX. Les trades du même instant (comptes copiés) partagent une requête. Budget de temps et nombre max par synchro. */
-async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, days = 120, now = Date.now() } = {}) {
+async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, days = 120, now = Date.now(), chart = null } = {}) {
   const t0 = Date.now(), cut = now - days * 864e5, groups = new Map();
   for (const t of trades || []) {
+    // v1.185.7 : mesures abandonnées avec la seule source « contrat » (chartapi /History « CON.F.US.MNQ.H27 », refusée par TopstepX depuis la mi-décembre 2026 :
+    // aucun trade mesuré du 7 au 18/12) : retentées une fois avec la série du graphique de TopstepX (chart)
+    if (chart && (t.ExcTry || 0) >= 5 && t.ExcSrc !== 2 && t.Excursion !== EXC_V && t.Excursion !== EXC_M) { t.ExcTry = 0; t.ExcSrc = 2; }
     if (t.Excursion === EXC_V || t.Excursion === EXC_M || !t.Entry || !t.Exit || Date.parse(t.Exit) < cut || (t.ExcTry || 0) >= 5) continue;
     if (t.Excursion === "1s" && !rollWeek(Date.parse(t.Entry)) && !rollWeek(Date.parse(t.Exit))) { t.Excursion = EXC_V; continue; } // hors rollover : /MNQ = le contrat du trade
     const cid = contractId(t); if (!cid) continue;
@@ -221,23 +227,28 @@ async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, 
   let n = 0;
   for (const [k, G] of [...groups.entries()].sort((a, b) => b[1][0].Exit.localeCompare(a[1][0].Exit))) { // les plus récents d'abord
     if (n >= max || Date.now() - t0 > budgetMs) break;
-    const t = G[0], cid = k.split("|")[0], from = Math.floor(Date.parse(t.Entry) / 1000), to = Math.floor(Date.parse(t.Exit) / 1000), age = now / 1000 - to;
+    const t = G[0], cid = k.split("|")[0], root = chartRoot(cid), from = Math.floor(Date.parse(t.Entry) / 1000), to = Math.floor(Date.parse(t.Exit) / 1000), age = now / 1000 - to;
     if (age < 90) continue; // bougies pas encore publiées : à la prochaine synchro
     n++;
     const ok = (B, sec) => G.every((x) => fits(B, Math.floor(Date.parse(x.Entry) / 1000), x["Entry Price"], sec) && fits(B, Math.floor(Date.parse(x.Exit) / 1000), x["Exit Price"], sec));
-    let B = null, mode = null, wait = false, kept = false;
+    // v1.185.7 : sources, dans l'ordre : la série du graphique de TopstepX (History/v2 sur /MNQ : celle de leur graphique, le contrat du trade hors rollover),
+    // puis le contrat seul (1 s gardées quelques jours). Bougies gardées seulement si le prix d'entrée et de sortie du trade y ont coté (fits).
+    const SRC = [];
+    if (chart && root) SRC.push({ k: "chart", f: async (a, res) => (await chart(token, root, res, a, to, Math.min(25000, Math.ceil((to - a + 1) / (res === "1S" ? 1 : 60)) + 5))).map((b) => ({ t: b[0], h: b[2], l: b[3] })) });
+    SRC.push({ k: "cid", f: (a, res) => bars(token, fetchFn, cid, a, to, res) });
+    const get = async (s, a, res) => { try { return (await s.f(a, res)).filter((x) => x.t >= a && x.t <= to); } catch (e) { if (e.code === "AUTH" || e.code === "login") throw e; return []; } };
+    let B = null, mode = null, wait = false, kept = false, got1 = false, tried1 = false;
     try {
-      if (age < S1_DAYS * 86400) {
-        const b = (await bars(token, fetchFn, cid, from, to, "1S")).filter((x) => x.t >= from && x.t <= to);
-        if (b.length && ok(b, 1)) { B = b; mode = EXC_V; } else if (!b.length && age < 3600) wait = true; // pas encore de bougies 1 s : on réessaiera
-      }
-      if (!B && !wait) {
-        const a = Math.floor(from / 60) * 60, b = (await bars(token, fetchFn, cid, a, to, "1")).filter((x) => x.t >= a && x.t <= to);
-        if (b.length && ok(b, 60)) { const H = Math.max(...b.map((y) => y.h)), L = Math.min(...b.map((y) => y.l)), tol = Math.abs(H) * 2e-4;
+      for (const s of SRC) { if (B || (s.k === "cid" && age >= S1_DAYS * 86400)) continue; tried1 = true;
+        const b = await get(s, from, "1S"); if (b.length) got1 = true; if (b.length && ok(b, 1)) { B = b; mode = EXC_V; } }
+      if (!B && tried1 && !got1 && age < 3600) wait = true; // pas encore de bougies 1 s : on réessaiera
+      if (!B && !wait) { const a = Math.floor(from / 60) * 60;
+        for (const s of SRC) { if (B || kept) break; const b = await get(s, a, "1"); if (!(b.length && ok(b, 60))) continue;
+          const H = Math.max(...b.map((y) => y.h)), L = Math.min(...b.map((y) => y.l)), tol = Math.abs(H) * 2e-4;
           if (G.every((x) => x.Excursion === "1s" && x["Plus haut (trade)"] <= H + tol && x["Plus bas (trade)"] >= L - tol)) kept = true; // ancienne mesure 1 s compatible avec le bon contrat
           else { B = b; mode = EXC_M; } }
       }
-    } catch (e) { if (e.code === "AUTH") throw e; }
+    } catch (e) { if (e.code === "AUTH" || e.code === "login") throw e; }
     if (kept) { G.forEach((x) => { x.Excursion = EXC_V; delete x.ExcTry; }); continue; }
     if (wait) continue;
     if (!B) { G.forEach((x) => (x.ExcTry = (x.ExcTry || 0) + 1)); continue; } // ni 1 s ni 1 min du bon contrat : 5 essais au plus
@@ -248,4 +259,4 @@ async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, 
   }
   return n;
 }
-module.exports = { bars, excursions, contractId, fits, rollWeek, EXC_V, EXC_M, sync, toRow, buildAccount, acctStatut, targetOf, archStatut, startGuess, mergeDb };
+module.exports = { bars, excursions, contractId, chartRoot, fits, rollWeek, EXC_V, EXC_M, sync, toRow, buildAccount, acctStatut, targetOf, archStatut, startGuess, mergeDb };
