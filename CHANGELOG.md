@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.12] - 2026-12-19
+
+### Ajouté
+- Stats TopstepX : la MAE et la MFE du tableau des trades s'affichent en **points** (par défaut) ou en **R**, avec le choix « MAE / MFE en Points | R » au-dessus du tableau. En R, 1 R vient du tag « Stop théorique » du trade, sinon de la fiche du Journal de Neal reliée (le même 1 R que dans Notion), sinon du tag « Risque ». La ligne des moyennes suit l'unité choisie
+- Stats TopstepX : tri par MAE ou par MFE en cliquant sur l'en-tête de la colonne (la plus grande d'abord, puis la plus petite, puis retour aux dates)
+
 ## [1.185.11] - 2026-12-19
 
 ### Changé

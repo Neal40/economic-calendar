@@ -116,7 +116,11 @@ h1{font-size:62px;line-height:1;margin:14px 0 8px;font-weight:700;letter-spacing
 .nw-t{width:100%;border-collapse:collapse;font-size:13px}.nw-t th,.nw-t td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(128,128,128,.2);white-space:nowrap}
 .nw-t th:first-child,.nw-t td:first-child{text-align:left}.nw-t .up{color:#26a69a}.nw-t .dn{color:#ef5350}.nw-t .nw-avg td{font-weight:600}
 .nw-note{font-size:12.5px;color:var(--muted);margin:8px 0}.nw-fill{margin-top:4px;background:transparent;border:1px solid rgba(128,128,128,.45);border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}.nw-fill:disabled{opacity:.6;cursor:default}
-.tsx-mae{font-size:12.5px;opacity:.8;margin:-4px 0 10px;line-height:1.45} /* v1.158.0 : roll / échéance des contrats d'indices */
+.tsx-mae{font-size:12.5px;opacity:.8;margin:-4px 0 10px;line-height:1.45}
+.tsx-mu{display:flex;align-items:center;gap:8px;font-size:12.5px} /* v1.185.12 : MAE / MFE en points ou en R, tri par MAE / MFE */
+.hx-tg button.on[data-maeu]{background:#2f54eb;color:#fff}
+body.th-ascension .hx-tg button.on[data-maeu]{background:linear-gradient(135deg,#2a7dff,#38bdff 58%,#86dcff);color:#021022;box-shadow:0 0 14px rgba(56,189,255,.35)}
+.tsx-t th[data-tsort]{cursor:pointer;user-select:none}.tsx-t th[data-tsort]:hover,.tsx-t th[data-tsort][aria-sort$="ending"]{color:var(--fg)} /* v1.158.0 : roll / échéance des contrats d'indices */
 .wrow .wp{border-left:1px solid var(--card-b);display:flex;flex-direction:column;justify-content:center;gap:3px}
 .wrow .wp .note{font-size:25px;line-height:1.05}
 .wrow .wp .plan{font-family:'Caveat',cursive;font-size:20px;line-height:1.12;color:#22242a;font-weight:500;white-space:pre-line}
@@ -3155,9 +3159,9 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
     <div class="tsx-cgrid" style="border-top:none" data-draw="cal"></div>
   </div>
 
-  <div class="tsx-card"><div class="tsx-h">Trades</div><div class="tsx-mae" data-mae-note></div>
+  <div class="tsx-card"><div class="tsx-h" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span>Trades</span><div class="tsx-mu">MAE / MFE en<div class="hx-tg" role="group" aria-label="Unité de la MAE et de la MFE"><button data-maeu="pts" class="on" aria-pressed="true" title="En points de prix (par défaut)">Points</button><button data-maeu="R" aria-pressed="false" title="En R : les points divisés par 1 R (taille du stop) du trade">R</button></div></div></div><div class="tsx-mae" data-mae-note></div>
     <div class="tsx-tw"><table class="tsx-t">
-      <thead><tr><th>ID</th><th>Contract</th><th>Size</th><th>Entry Time</th><th>Exit Time</th><th>Duration</th><th>Entry Price</th><th>Exit Price</th><th>P&amp;L</th><th>Commissions</th><th>Fees</th><th>Direction</th><th title="Contre toi au pire pendant le trade (points)">MAE</th><th title="En ta faveur au mieux pendant le trade (points)">MFE</th><th></th></tr></thead>
+      <thead><tr><th>ID</th><th>Contract</th><th>Size</th><th>Entry Time</th><th>Exit Time</th><th>Duration</th><th>Entry Price</th><th>Exit Price</th><th>P&amp;L</th><th>Commissions</th><th>Fees</th><th>Direction</th><th data-tsort="mae" tabindex="0" aria-sort="none" title="Contre toi au pire pendant le trade (points) · clic : trier">MAE (pts)</th><th data-tsort="mfe" tabindex="0" aria-sort="none" title="En ta faveur au mieux pendant le trade (points) · clic : trier">MFE (pts)</th><th></th></tr></thead>
       <tbody data-draw="rows"></tbody>
       <tfoot data-draw="tfoot"></tfoot>
     </table></div>
@@ -5129,18 +5133,60 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     return [+Math.max(0, L ? e - lo : hi - e, -real).toFixed(2), +Math.max(0, L ? hi - e : e - lo, real).toFixed(2)];
   }
   const maeFmt = (v) => v == null ? "…" : v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
-  function maeCells(tr, t) { const r = maeAll()[t.ID], pv = maePv(t);
-    [0, 1].forEach((i) => { const td = document.createElement("td"); td.dataset[i ? "mfe" : "mae"] = t.ID; td.className = i ? "up" : "dn"; td.textContent = r ? (i ? "+" : "-") + maeFmt(r[i]) : window.desktop && window.desktop.grBars ? "…" : "—";
-      if (r && pv) td.title = maeFmt(Math.round(r[i] * pv * t.Size * 100) / 100) + " $"; tr.append(td); }); }
-  function maePaint(t) { const r = maeAll()[t.ID]; if (!r) return; const pv = maePv(t);
-    document.querySelectorAll(`[data-mae="${CSS.escape(t.ID)}"],[data-mfe="${CSS.escape(t.ID)}"]`).forEach((td) => { const i = td.dataset.mfe != null ? 1 : 0; td.textContent = (i ? "+" : "-") + maeFmt(r[i]); if (pv) td.title = maeFmt(Math.round(r[i] * pv * t.Size * 100) / 100) + " $"; }); }
+  /* v1.185.12 : MAE / MFE en points (par défaut) ou en R (choix « Points | R » au-dessus du tableau, gardé), et tri par MAE / MFE (clic sur l'en-tête : la plus grande
+     d'abord, puis la plus petite, puis retour à l'ordre des dates). 1 R d'un trade, en points : tag « Stop théorique » du trade (distance à « Entrée théorique », sinon au prix
+     d'entrée) ; sinon la fiche prise (TP, SL, BE) du Journal de Neal reliée au trade, avec le même 1 R que MAE (R) / MFE (R) dans Notion (reviewAPI.r1Map : |sortie − entrée|
+     ÷ RR fait…) ; sinon tag « Risque » ($) ÷ (valeur du point × taille). Sans 1 R : « — » en R. Ici la MAE en R n'est pas plafonnée (le vrai mouvement contre toi) ;
+     le Journal de Neal, lui, la plafonne à 1 R. */
+  const maeU = () => (dash.params().maeU === "R" ? "R" : "pts"), num0 = (v) => (v === "" || v == null || isNaN(+v) ? null : +v), rd2 = (v) => Math.round(v * 100) / 100;
+  let R1M = new Map(), r1Key = [];
+  const r1Fiches = () => { const A = window.reviewAPI, m = A && A.state && A.state.macro, d = dash.data("fills_calc"), f = d.status === "ok" ? d.data : null; // recalculé quand Notion ou TopstepX changent
+    if (r1Key[0] !== m || r1Key[1] !== f) { r1Key = [m, f]; R1M = new Map(); try { if (m && typeof A.r1Map === "function") R1M = A.r1Map(); } catch (e) { /* Journal de Neal pas encore prêt */ } }
+    return R1M; };
+  const maeR1 = (t) => { const tg = (window.jmeta && jmeta.tags(t.ID)) || {}, s0 = num0(tg["Stop théorique"]);
+    if (s0 != null) { const e0 = num0(tg["Entrée théorique"]), p = Math.abs((e0 ?? +t["Entry Price"]) - s0);
+      if (p >= 1) return { pts: p, src: `tag « Stop théorique » ${px2(s0)} ↔ ${e0 != null ? "« Entrée théorique » " + px2(e0) : "entrée " + px2(t["Entry Price"])}` }; }
+    const f = r1Fiches().get(String(t.ID)); if (f) return f;
+    const k = num0(tg["Risque"]), pv = MPV[maeRoot(t)] || maePv(t);
+    if (k > 0 && pv && t.Size > 0 && k / (pv * t.Size) >= 1) return { pts: k / (pv * t.Size), src: `tag « Risque » ${m2(k)} ÷ (${pv} $ le point × ${t.Size})` };
+    return null; };
+  /** MAE (i = 0) ou MFE (i = 1) du trade dans l'unité u ("pts" | "R") ; null si pas encore mesurée, ou 1 R inconnu en R */
+  const maeVal = (t, i, u) => { const r = maeAll()[t.ID]; if (!r) return null; if (u !== "R") return r[i]; const k = maeR1(t); return k ? rd2(r[i] / k.pts) : null; };
+  function maeSet(td, t) { const i = td.dataset.mfe != null ? 1 : 0, r = maeAll()[t.ID], s = i ? "+" : "-"; td.title = "";
+    if (!r) { td.textContent = window.desktop && window.desktop.grBars ? "…" : "—"; return; }
+    const pv = maePv(t), usd = pv ? maeFmt(rd2(r[i] * pv * t.Size)) + " $" : "", k = maeR1(t), rv = k ? rd2(r[i] / k.pts) : null;
+    if (maeU() !== "R") { td.textContent = s + maeFmt(r[i]); td.title = [usd, rv != null ? s + maeFmt(rv) + " R" : ""].filter(Boolean).join(" · "); return; }
+    if (rv == null) { td.textContent = "—"; td.title = `${s}${maeFmt(r[i])} pts · 1 R inconnu pour ce trade : renseigne « RR fait » de sa fiche du Journal de Neal, ou son tag « Stop théorique » dans le Journal`; return; }
+    td.textContent = s + maeFmt(rv);
+    td.title = `${s}${maeFmt(r[i])} pts${usd ? " · " + usd : ""} · 1 R = ${maeFmt(rd2(k.pts))} pts (${k.src})` + (!i && rv > 1 ? " · le Journal de Neal plafonne la MAE à 1 R (au-delà, le stop aurait sorti la position)" : ""); }
+  function maeCells(tr, t) { [0, 1].forEach((i) => { const td = document.createElement("td"); td.dataset[i ? "mfe" : "mae"] = t.ID; td.className = i ? "up" : "dn"; maeSet(td, t); tr.append(td); }); }
+  function maePaint(t) { if (!maeAll()[t.ID]) return; document.querySelectorAll(`[data-mae="${CSS.escape(t.ID)}"],[data-mfe="${CSS.escape(t.ID)}"]`).forEach((td) => maeSet(td, t)); }
   function maeNote() {
     const el = document.querySelector("[data-mae-note]"), T = fills(); if (!el) return; if (!T || !T.length) { el.textContent = ""; return; }
-    const M = maeAll(), H = T.filter((t) => M[t.ID]), W = H.filter((t) => t["P&L"] > 0), L = H.filter((t) => t["P&L"] < 0), av = (A, f) => A.length ? A.reduce((s2, t) => s2 + f(t), 0) / A.length : null;
-    if (!H.length) { el.textContent = window.desktop && window.desktop.grBars ? "MAE / MFE : lecture des bougies TopstepX…" : "MAE / MFE : dans l'app Windows / Mac (bougies TopstepX)."; return; }
-    const kept = av(W.filter((t) => M[t.ID][1] > 0), (t) => Math.min(1, Math.abs(t["Exit Price"] - t["Entry Price"]) / M[t.ID][1]));
-    el.textContent = `MAE / MFE (points) sur ${H.length} trade${H.length > 1 ? "s" : ""} sur ${T.length}` + (W.length ? ` · gagnants : ${maeFmt(Math.round(av(W, (t) => M[t.ID][0]) * 100) / 100)} contre toi au pire, ${maeFmt(Math.round(av(W, (t) => M[t.ID][1]) * 100) / 100)} en ta faveur au mieux${kept != null ? `, dont tu as gardé ${Math.round(kept * 100)} %` : ""}` : "") + (L.length ? ` · perdants : ${maeFmt(Math.round(av(L, (t) => M[t.ID][0]) * 100) / 100)} contre toi au pire, ${maeFmt(Math.round(av(L, (t) => M[t.ID][1]) * 100) / 100)} en ta faveur au mieux` : "") + ".";
+    const M = maeAll(), u = maeU(), U = u === "R" ? " R" : " pts", V = (t, i) => maeVal(t, i, u), n = T.filter((t) => M[t.ID]).length;
+    if (!n) { el.textContent = window.desktop && window.desktop.grBars ? "MAE / MFE : lecture des bougies TopstepX…" : "MAE / MFE : dans l'app Windows / Mac (bougies TopstepX)."; return; }
+    const H = T.filter((t) => V(t, 0) != null && V(t, 1) != null), W = H.filter((t) => t["P&L"] > 0), L = H.filter((t) => t["P&L"] < 0), av = (A, f) => A.length ? A.reduce((s2, t) => s2 + f(t), 0) / A.length : null;
+    if (!H.length) { el.textContent = `MAE / MFE en R : 1 R inconnu pour ${n > 1 ? `les ${n} trades mesurés` : "le trade mesuré"}. Renseigne « RR fait » de leur fiche du Journal de Neal, ou leur tag « Stop théorique » dans le Journal.`; return; }
+    const kept = av(W.filter((t) => M[t.ID][1] > 0), (t) => Math.min(1, Math.abs(t["Exit Price"] - t["Entry Price"]) / M[t.ID][1])), f = (A, i) => maeFmt(rd2(av(A, (t) => V(t, i)))) + U;
+    el.textContent = `MAE / MFE (${u === "R" ? "R" : "points"}) sur ${H.length} trade${H.length > 1 ? "s" : ""} sur ${T.length}` + (u === "R" && H.length < n ? ` (1 R inconnu pour ${n - H.length} des trades mesurés)` : "")
+      + (W.length ? ` · gagnants : ${f(W, 0)} contre toi au pire, ${f(W, 1)} en ta faveur au mieux${kept != null ? `, dont tu as gardé ${Math.round(kept * 100)} %` : ""}` : "")
+      + (L.length ? ` · perdants : ${f(L, 0)} contre toi au pire, ${f(L, 1)} en ta faveur au mieux` : "") + ".";
   }
+  /* tri du tableau (paramètre tsort) : « mae:d » la plus grande d'abord, « mae:a », « mfe:d », « mfe:a » ; sans : par date, le plus récent d'abord. Sans valeur : à la fin. */
+  const tsort = () => { const x = String(dash.params().tsort || ""); return /^(mae|mfe):[da]$/.test(x) ? x.split(":") : null; };
+  const maeOrder = (T) => { const L = [...T].sort((a, b) => String(b.Entry).localeCompare(String(a.Entry))), o = tsort(); if (!o) return L;
+    const i = o[0] === "mfe" ? 1 : 0, u = maeU(), d = o[1] === "a" ? 1 : -1, V = new Map(L.map((t) => [t, maeVal(t, i, u)]));
+    return L.sort((a, b) => { const x = V.get(a), y = V.get(b); return x == null || y == null ? (x == null) - (y == null) : (x - y) * d; }); };
+  const maeHead = () => { const o = tsort(), u = maeU();
+    document.querySelectorAll("th[data-tsort]").forEach((th) => { const k = th.dataset.tsort, on = !!o && o[0] === k;
+      th.textContent = k.toUpperCase() + " (" + u + ")" + (on ? (o[1] === "d" ? " ▼" : " ▲") : ""); th.setAttribute("aria-sort", on ? (o[1] === "d" ? "descending" : "ascending") : "none");
+      th.title = (k === "mae" ? "Contre toi au pire pendant le trade" : "En ta faveur au mieux pendant le trade") + (u === "R" ? " (en R : points ÷ 1 R du trade)" : " (points)")
+        + " · clic : trier" + (on ? (o[1] === "d" ? " de la plus petite à la plus grande" : " par date") : " de la plus grande à la plus petite"); });
+    document.querySelectorAll("[data-maeu]").forEach((b) => { b.classList.toggle("on", b.dataset.maeu === u); b.setAttribute("aria-pressed", String(b.dataset.maeu === u)); }); };
+  const sortBy = (k) => { const o = tsort(); dash.setParams({ tsort: !o || o[0] !== k ? k + ":d" : o[1] === "d" ? k + ":a" : null, page: 0 }); };
+  document.addEventListener("click", (e) => { const th = e.target.closest && e.target.closest("th[data-tsort]"); if (th) { sortBy(th.dataset.tsort); return; }
+    const b = e.target.closest && e.target.closest("[data-maeu]"); if (b) dash.setParams({ maeU: b.dataset.maeu === "R" ? "R" : null, ...(tsort() ? { page: 0 } : {}) }); });
+  document.addEventListener("keydown", (e) => { const th = (e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("th[data-tsort]"); if (th) { e.preventDefault(); sortBy(th.dataset.tsort); } });
   async function maeRun(L) {
     if (maeBusy || !window.desktop || !window.desktop.grBars) return; maeBusy = true; const M = maeAll(); let n = 0;
     try { for (const t of L) { if (M[t.ID] || maeTried.has(t.ID)) continue; maeTried.add(t.ID); const r = await maeOne(t).catch(() => null); if (r === "login") break;
@@ -5148,11 +5194,12 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
         await new Promise((ok) => setTimeout(ok, 250)); } }
     finally { maeBusy = false; } maeNote();
   }
-  window.jrMae = { root: maeRoot, cc: maeCc, one: maeOne, all: maeAll }; // tests
+  // stale : affiché en R avec le 1 R d'anciennes fiches (Notion vient de changer) -> le Journal de Neal redessine Stats TopstepX
+  window.jrMae = { root: maeRoot, cc: maeCc, one: maeOne, all: maeAll, val: maeVal, r1: maeR1, stale: () => maeU() === "R" && !!(window.reviewAPI && reviewAPI.state) && r1Key[0] !== reviewAPI.state.macro }; // tests
   const page = (n) => { const rpp = Number(dash.params().rpp) || 100; const pages = Math.max(1, Math.ceil(n / rpp)); return { rpp, pg: Math.min(pages - 1, Math.max(0, Number(dash.params().page) || 0)) }; };
   dash.draw("rows", (tb) => {
     tb.replaceChildren(); const T = fills(); if (!T) return; const { rpp, pg } = page(T.length);
-    const PG = [...T].sort((a, b) => String(b.Entry).localeCompare(String(a.Entry))).slice(pg * rpp, pg * rpp + rpp);
+    maeHead(); const PG = maeOrder(T).slice(pg * rpp, pg * rpp + rpp); // v1.185.12 : par date, ou trié par MAE / MFE
     for (const t of PG) {
       const tr = document.createElement("tr"); const cell = (txt, cls) => { const td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; tr.append(td); };
       cell(t.ID); cell(t.Contract); cell(String(t.Size)); cell(fts(t.Entry)); cell(fts(t.Exit)); cell(fdur(t["Duration (s)"])); cell(px2(t["Entry Price"])); cell(px2(t["Exit Price"]));
@@ -8075,7 +8122,8 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   };
 
   /* --- rendering --- */
-  function render() { renderWTF(); renderJournal(); const p = $("jtP80"); if (p && !p.hidden && window.p80Render) window.p80Render(); }
+  function render() { renderWTF(); renderJournal(); const p = $("jtP80"); if (p && !p.hidden && window.p80Render) window.p80Render();
+    const ts = $("jtTsx"); if (ts && !ts.hidden && window.jrMae && jrMae.stale && jrMae.stale() && window.jdash) jdash.redraw(); } // v1.185.12 : MAE / MFE en R, 1 R des fiches à jour
   window.reviewRender = render;
   const API = window.reviewAPI = { ID, state, kset, typeOf, tsxMatch: (r) => tsxMatch(r), tsxAccounts: (h) => tsxAccounts(h), curPage: null, render: () => render(), journalVisible: () => !!document.querySelector("#v-journal.on #jtNeal:not([hidden])"), closeRow: () => ov.classList.remove("show"), p80Neal: () => p80Neal(), onRowOpen: null, canEdit: false, macroOrder: (sc) => macroOrder(sc) };
   function renderWTF() {
@@ -8723,15 +8771,27 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   const exwSet = (id) => { try { const o = exw(); o[id] = 1; localStorage.setItem(EXW, JSON.stringify(o)); } catch (e) { /* stockage plein : vérifié à nouveau la prochaine fois */ } };
   const f2 = (v) => Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const masterOf = (h) => { const A = R.tsxAccounts(h), m = A[0]; return { A, m, T: h.filter((t) => String(t["ID TopstepX"]) === m.id).sort((a, b) => String(a.Entry).localeCompare(String(b.Entry))) }; };
-  /** MAE / MFE d'une fiche sur les trades T du compte Master, avec le détail du calcul ; { err } si incalculable (rien n'est écrit) */
-  async function excCalc(r, T) {
+  /** 1 R en points d'une fiche, sur les trades T du compte Master, et son origine (v1.185.12 : sorti d'excCalc pour servir aussi à Stats TopstepX, MAE / MFE en R) */
+  function r1Of(r, T) {
     const sz = T.reduce((a, t) => a + (Number(t.Size) || 0), 0) || 1, ep = T.reduce((a, t) => a + t["Entry Price"] * (Number(t.Size) || 0), 0) / sz, xp = T.reduce((a, t) => a + t["Exit Price"] * (Number(t.Size) || 0), 0) / sz;
-    const entry = T[0].Entry, exit = T.map((t) => t.Exit).sort().pop(), long = T[0].Direction === "Long", c = ctOf(T[0]), sym = String(T[0].Symbol || "MNQ").replace(/^\//, "");
+    const long = T[0].Direction === "Long", sym = String(T[0].Symbol || "MNQ").replace(/^\//, "");
     const rr = typeof r["RR fait"] === "number" ? r["RR fait"] : null, tg = (t) => (window.jmeta && jmeta.tags(t.ID)) || {}, num = (v) => (v === "" || v == null || isNaN(+v) ? null : +v);
     const ts = T.find((t) => num(tg(t)["Stop théorique"]) != null); let Rpts = null, rsrc = "";
     if (ts) { const e0 = num(tg(ts)["Entrée théorique"]), s0 = num(tg(ts)["Stop théorique"]); Rpts = Math.abs((e0 ?? ts["Entry Price"]) - s0); rsrc = `tag « Stop théorique » ${f2(s0)} ↔ ${e0 != null ? "« Entrée théorique » " + f2(e0) : "entrée " + f2(ts["Entry Price"])}`; }
     if (!(Rpts > 0) && rr && Math.abs(rr) >= 0.2 && Math.abs(xp - ep) >= 1 && (rr > 0) === ((long ? xp - ep : ep - xp) > 0)) { Rpts = Math.abs(xp - ep) / Math.abs(rr); rsrc = `|sortie − entrée| ÷ RR fait = ${f2(Math.abs(xp - ep))} ÷ ${f2(Math.abs(rr))}`; } // RR fait cohérent avec le résultat réel
     if (!(Rpts > 0)) { const risk = T.map((t) => num(tg(t)["Risque"])).find((v) => v > 0), pv = pvOf(T[0].Contract || sym); if (risk && pv) { Rpts = risk / (pv * sz); rsrc = `tag « Risque » ${f2(risk)} $ ÷ (${pv} $ le point × ${sz})`; } }
+    return { sz, ep, xp, long, sym, Rpts, rsrc };
+  }
+  /* v1.185.12 : 1 R (points) de chaque trade TopstepX relié à une fiche prise (TP, SL, BE), pour Stats TopstepX (MAE / MFE en R) : le même 1 R que MAE (R) / MFE (R) dans Notion */
+  R.r1Map = () => { const M = new Map(); if (!R.state.macro) return M;
+    for (const r of R.state.macro.rows) { if (!(r.Status || []).some((x) => TAKEN.includes(x))) continue; const h = R.tsxMatch(r); if (!h) continue;
+      const x = r1Of(r, masterOf(h).T); if (!(x.Rpts >= 1)) continue;
+      const src = `fiche « ${String(r.Name || "sans nom")} »${r.Date ? " du " + String(r.Date).slice(0, 10).split("-").reverse().join("/") : ""} du Journal de Neal : ${x.rsrc}`;
+      h.forEach((t) => { if (!M.has(String(t.ID))) M.set(String(t.ID), { pts: x.Rpts, src }); }); }
+    return M; };
+  /** MAE / MFE d'une fiche sur les trades T du compte Master, avec le détail du calcul ; { err } si incalculable (rien n'est écrit) */
+  async function excCalc(r, T) {
+    const { sz, ep, xp, long, sym, Rpts, rsrc } = r1Of(r, T), entry = T[0].Entry, exit = T.map((t) => t.Exit).sort().pop(), c = ctOf(T[0]);
     const X = { ep, xp, entry, exit, long, sz, ct: c ? c.name : String(T[0].Contract || sym), Rpts, rsrc };
     if (!(Rpts >= 1)) return { ...X, err: "1 R inconnu : renseigne « RR fait » dans Notion, ou le tag « Stop théorique » du trade dans le Journal" };
     let hi = null, lo = null, src = "", got = 0, via = ""; const why = [];
