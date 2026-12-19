@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.8] - 2026-12-19
+
+### Ajouté
+- Journal de Neal : la **fiche d'un setup suit l'ordre de ta page Notion** (Compte, Conditions, Type, Séquences juste après Actif ; Règles BE après Règles respectées). Notion ne donne pas l'ordre de ses propriétés aux apps, ni par son API ni par ses vues : **glisse un nom** dans la fiche pour le ranger, l'app s'en souvient. Une propriété ajoutée dans Notion apparaît toute seule, marquée « nouvelle » jusqu'à ce que tu la ranges. Lien « Remettre l'ordre par défaut »
+- Même ordre dans **Modifier / Nouveau setup**, qui montre maintenant toutes les propriétés modifiables (Compte, Conditions, Séquences, Règles BE…), et dans la vue **Statistiques** (toutes les propriétés, comme ta vue Notion)
+- **Trades TopstepX liés** : colonnes Brut, Frais, Commissions et Net, plus le total quand il y a plusieurs trades
+
+### Changé
+- Détail du calcul MAE / MFE : indique d'où viennent les bougies (série du graphique de TopstepX, ou demandées pour ce contrat)
+
 ## [1.185.7] - 2026-12-19
 
 ### Corrigé

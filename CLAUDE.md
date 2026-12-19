@@ -5,6 +5,7 @@ journal de trading, Review Notion, backtesteur et trade copier Tradovate.
 Deux cibles à partir du **même `index.html`** : site statique (GitHub Pages) et app Windows (Electron).
 
 ## Règles du projet
+- **Ordre des propriétés du Journal de Neal** (v1.185.8) : `MACRO_ORDER` = ordre de la page Notion de Rudy (19/12/2026), `macroOrder(schema)` (ordre rangé `rv-order-macro` ou défaut, puis les propriétés inconnues) pour la fiche (`propsHtml`, glisser `.rv-dg[data-pk]`), l'éditeur (types title, rich_text, number, select, multi_select, date) et Statistiques (`statCols`). L'API Notion ne donne pas cet ordre : ne pas chercher à le relire.
 - **Actions GitHub épinglées** (v1.185.6) : chaque `uses:` des workflows = `owner/action@<SHA du commit, 40 caractères> # vX.Y.Z` (vérifié par tools/check.js). Pour monter de version : `git ls-remote https://github.com/<owner>/<action> "refs/tags/vX*"` (prendre la ligne `^{}` si l'étiquette est annotée), puis remplacer SHA et commentaire.
 - **Langue** : interface et messages utilisateur en **français**. Commits en français ou anglais, une ligne descriptive (ex. `Backtesteur: …`, `Jarvis: …`, `App: …`).
 - **Heure** : tout est en **heure de New York (ET, `America/New_York`)**. Toujours passer par `Intl.DateTimeFormat` avec `timeZone`, jamais l'heure locale du PC.
