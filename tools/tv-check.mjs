@@ -75,13 +75,19 @@ if (!args.has('--offline')) {
     else warn('B-ADJ : aucune différence sur les anciennes bougies — ajustement non appliqué ?');
     if (!lastSame) warn('B-ADJ : la dernière bougie diffère entre brut et ajusté (inattendu)');
   }
-  const m1 = await step('1 min', () => tv.getCandles({ symbol: SYM, timeframe: '1', count: 120, ...base }));
-  if (m1) validCandles('1 min NQ1!', m1, 50);
+  // v1.185.9 : depuis le 18/12/2026, TradingView ne sert plus l'intraday des futures CME sans compte connecté (« unsupported resolution: CME_MINI_EOD:NQ1!, 1 »,
+  // journalier seulement). En anonyme : avertissement, et le même appel est vérifié sur un symbole que TradingView sert sans compte, pour tester la copie de la lib.
+  const ALT = 'BINANCE:BTCUSDT', isEOD = (e) => /unsupported resolution: [A-Z_]+_EOD:/i.test(String((e && e.message) || e));
+  const intra = async (name, fn, sym = SYM) => { try { return await fn(sym); } catch (e) { if (credentials || !isEOD(e)) { ko(`${name} : ${e && (e.code || '')} ${e && e.message ? e.message : e}`.trim()); return null; }
+      warn(`${name} : TradingView ne sert plus l'intraday des futures CME sans compte connecté (journalier seulement) ; même appel vérifié sur ${ALT}`); return step(`${name} (${ALT})`, () => fn(ALT)); } };
+  const m1 = await intra('1 min', (s) => tv.getCandles({ symbol: s, timeframe: '1', count: 120, ...base }));
+  if (m1) validCandles('1 min', m1, 50);
   // module de l'app (desktop/tradingview.js) : mêmes appels que la page Graphique
   { const { createRequire } = await import('node:module'); const app = createRequire(import.meta.url)(join(ROOT, 'desktop', 'tradingview.js'));
     const a = await step('App : historique', () => app.candles({ symbol: SYM, iv: '1D', count: 50, set: true, badj: false })); if (a && a.length >= 40 && Array.isArray(a[0]) && a[0].length === 6) ok(`App : historique ${a.length} bougies [t, o, h, l, c, v]`); else if (a) ko('App : historique mal formé');
-    await step('App : direct', async () => { await app.live({ symbol: SYM, iv: '1', set: true }).catch(() => []); let l = []; for (let k = 0; k < 20 && !l.length; k++) { await new Promise((r) => setTimeout(r, 1000)); l = await app.live({ symbol: SYM, iv: '1', set: true }); }
-      if (l.length) ok(`App : direct ${l.length} bougies, dernière ${new Date(l.at(-1)[0] * 1000).toISOString().slice(0, 16)}`); else ko('App : direct sans données après 20 s'); app.stopAll(); }); }
+    const live = async (s) => { await app.live({ symbol: s, iv: '1', set: true }).catch(() => []); let l = []; for (let k = 0; k < 20 && !l.length; k++) { await new Promise((r) => setTimeout(r, 1000)); l = await app.live({ symbol: s, iv: '1', set: true }); } return l; };
+    const l = await intra('App : direct', live); app.stopAll();
+    if (l) { if (l.length) ok(`App : direct ${l.length} bougies, dernière ${new Date(l.at(-1)[0] * 1000).toISOString().slice(0, 16)}`); else ko('App : direct sans données après 20 s'); } }
   // profondeur de l'historique 1 min (pages successives avec « to »), pour info
   await step('Historique 1 min', async () => { let to, first = null, tot = 0, pages = 0;
     // au-delà de la limite du compte, TradingView ne répond plus : c'est la fin de l'historique, pas une panne
@@ -90,8 +96,8 @@ if (!args.has('--offline')) {
       if (first !== null && c[0].time >= first) { warn(`Historique 1 min : la page ${pages} ne recule pas (bloqué à ${new Date(first * 1000).toISOString().slice(0, 16)})`); break; }
       first = c[0].time; to = first - 1; }
     ok(`Historique 1 min : ${tot} bougies en ${pages} page(s), jusqu'au ${first ? new Date(first * 1000).toISOString().slice(0, 16) : '?'} (${credentials ? 'compte' : 'anonyme'})`); });
-  const es = await step('ES1! 15 min', () => tv.getCandles({ symbol: 'CME_MINI:ES1!', timeframe: '15', count: 100, ...base }));
-  if (es) validCandles('15 min ES1!', es, 50);
+  const es = await intra('ES1! 15 min', (s) => tv.getCandles({ symbol: s, timeframe: '15', count: 100, ...base }), 'CME_MINI:ES1!');
+  if (es) validCandles('15 min', es, 50);
 }
 
 const head = fails.length ? `## ❌ TradingView-API : ${fails.length} problème(s)` : `## ✅ TradingView-API : OK${warns.length ? ` (${warns.length} avertissement(s))` : ''}`;

@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.9] - 2026-12-19
+
+### Corrigé
+- Graphique en mode TradingView (ex. ton onglet NQ HTF en 4 h) : l'erreur « unsupported resolution: CME_MINI_EOD:NQ1!, 240 » est **expliquée**. Depuis le 18/12/2026, sans compte TradingView connecté, TradingView ne donne plus que le journalier des futures CME (la vérification automatique de l'app le constate chaque jour). Le graphique propose **Se connecter à TradingView**, puis recharge ; si l'erreur reste, passe ce graphique sur TopstepX. La correction de la v1.183.14 (SET seulement en journalier) restait nécessaire mais ne suffisait pas
+- Vérification automatique de TradingView (GitHub) : sans compte, l'intraday des futures CME est un avertissement, et le même appel est vérifié sur un autre symbole ; elle ne signale plus d'échec chaque jour pour ça
+
 ## [1.185.8] - 2026-12-19
 
 ### Ajouté
