@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.17] - 2026-12-20
+
+### Corrigé
+- Graphique : les **dates futures** s'affichent sur l'axe du temps à droite de la dernière bougie aussi en D, W et M (avant : aucune). En intraday, elles vont maintenant au moins jusqu'au dessin le plus loin dans le futur (par exemple une ligne verticale au 1er janvier), au lieu de s'arrêter après environ 5 jours en 15 min
+
 ## [1.185.16] - 2026-12-20
 
 ### Corrigé

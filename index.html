@@ -18052,14 +18052,20 @@ class Cell {
         const t1 = performance.now(); this.inds(false, take(), pre); done(t1 - spent, true); };
       step(); };
     run(false); }
+  /** v1.185.17 : heure du point de dessin le plus loin à droite sur ce graphique (dessins visibles), pour que les dates futures aillent jusque-là */
+  farT() { let m = 0; try { for (const d of drawsOf(this.st.sym)) { if (d.anch || !Array.isArray(d.p) || !this.visibleD(d)) continue; for (const q of d.p) if (q && fin(q.t) && q.t > m) m = q.t; } } catch (e) { /* */ } return m; }
   /** v1.97 : heures à droite de la dernière bougie (comme TradingView) = série invisible de points vides, au même pas que l'extrapolation des dessins (liOf / tOfLi) */
-  futWs(only) { const n = this.T.length, iv = this.st.iv, ok = n && ivIntra(iv) && !ivTick(iv) && !["renko", "lb", "range", "kagi", "pnf"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
-    let len = 500; if (ok && sec >= 60 && this.evs && this.evs.length && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = this.evs.reduce((a, e) => Math.max(a, e.t), 0); if (te > tl) len = Math.max(500, Math.min(3500, Math.ceil((te - tl) / sec) + 60)); } // v1.141.1 ; v1.142.0 : 3 500 au plus (le graphique ne montre jamais plus loin)
+  futWs(only) { const n = this.T.length, iv = this.st.iv, pu = ivParse(iv), intra = ivIntra(iv), ok = n && !!pu && !ivTick(iv) && !["renko", "lb", "range", "kagi", "pnf"].includes(this.st.type), sec = ivSec(iv), last = this.T[n - 1];
+    /* v1.185.17 : aussi en D, W et M (avant : rien à droite de la dernière bougie, donc pas de dates futures sur l'axe), et jusqu'au dessin ou à la news
+       la plus loin dans le futur (ex. une ligne verticale au 1er janvier vue en 15 min). Même pas que l'extrapolation des dessins (liOf / tOfLi) ; M : mois du calendrier. */
+    const mo = ok && pu.u === "M", base = intra ? 500 : pu && pu.u === "D" ? 370 : pu && pu.u === "W" ? 104 : 36, cap = intra ? 3500 : pu && pu.u === "D" ? 1500 : pu && pu.u === "W" ? 520 : 240;
+    let len = base; if (ok && sec >= 60 && this.DB.length) { const tl = this.DB[this.DB.length - 1][0], te = Math.max(this.evs && this.evs.length ? this.evs.reduce((a, e) => Math.max(a, e.t), 0) : 0, this.farT());
+      if (te > tl) len = Math.max(base, Math.min(cap, Math.ceil((te - tl) / sec) + (intra ? 60 : 6))); } // v1.141.1 ; v1.142.0 : 3 500 au plus (le graphique ne montre jamais plus loin)
     /* v1.142.0 : la zone vide n'est reconstruite que si la nouvelle bougie ne la prolonge pas exactement (trou, autre unité), s'il en reste moins de 300,
        ou si les news demandent plus loin. Avant : à chaque nouvelle bougie, jusqu'à 12 000 points par volet (à-coups toutes les minutes en 1 min). */
     const M = this.wsM, key = ok ? iv + "|" + this.st.type + "|" + sec : "";
-    if (!only && M && M.key === key && ok && n >= M.n && (last - M.last) === (n - M.n) * sec && M.to - last >= 300 * sec && M.to >= last + (len - 40) * sec) return;
-    const data = ok ? Array.from({ length: len }, (_, k) => ({ time: last + (k + 1) * sec })) : [];
+    if (!only && M && M.key === key && ok && !mo && n >= M.n && (last - M.last) === (n - M.n) * sec && M.to - last >= Math.min(300, len >> 1) * sec && M.to >= last + (len - Math.min(40, len >> 2)) * sec) return;
+    const d0 = new Date(last * 1000), data = ok ? Array.from({ length: len }, (_, k) => ({ time: mo ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + (k + 1) * pu.n, 1) / 1000 : last + (k + 1) * sec })) : [];
     if (!only) this.wsM = ok ? { key, n, last, to: last + len * sec } : null;
     (only ? [only] : [this.main, ...this.panes]).forEach((p) => { if (p && p.ws) try { p.ws.setData(data); } catch (e) { /* */ } }); }
   /** v1.97 : mémorise la vue (heures de début / fin, ou collée à la dernière bougie) dans l'état du graphique */
