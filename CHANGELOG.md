@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.15] - 2026-12-20
+
+### Changé
+- Graphique › Arborescence des objets : poser un dessin (ou un dossier) dans un dossier fermé ne l'ouvre plus. Le dossier reste fermé et son en-tête s'allume un instant pour montrer où le dessin est allé
+
 ## [1.185.14] - 2026-12-19
 
 ### Ajouté

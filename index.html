@@ -1257,6 +1257,8 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 /* v1.107 : en zoom sur une fenêtre du split, pas de redimensionnement */
 .max>.gr-gut,.gr-grid.max .gr-gut,#grGrid.max .gr-gut{display:none!important}
 .gr-dmulti{margin:8px 0 2px}.gr-tgr.drag{opacity:.5}
+.gr-tgr.drop-ok{animation:grDropOk 1.4s ease-out} /* v1.185.15 : dessin posé dans ce dossier fermé */
+@keyframes grDropOk{0%,30%{background:rgba(47,84,235,.3)}100%{background:transparent}}
 .gr-float .gr-fgrip{display:flex;align-items:center;padding:0 6px 0 4px;color:var(--gm);letter-spacing:0}
 .gr-float .gr-fb{width:34px;height:34px;border-radius:6px;font-weight:400;color:var(--gt)}.gr-float .gr-fb svg{width:28px;height:28px}
 .gr-fcol{position:relative;width:34px;height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:var(--gt)}.gr-fcol:hover{background:var(--gh)}
@@ -20470,6 +20472,8 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
   const full = (g) => g && g.open !== false && (L.some((d) => d.grp === g.id) || GV.some((x) => x.parent === g.id));
   const ghostOf = (txt) => { const gh = document.createElement("div"); gh.className = "gr-tghost"; gh.textContent = txt; document.body.append(gh); return gh; };
   const clear = () => P.querySelectorAll(".ins-t,.ins-b,.ins-in").forEach((x) => x.classList.remove("ins-t", "ins-b", "ins-in"));
+  /* v1.185.15 : posé dans un dossier fermé, le dossier reste fermé ; son en-tête s'allume un instant pour montrer où le dessin (ou le dossier) est allé */
+  const grpFlash = (gid) => requestAnimationFrame(() => { const h = P.querySelector(`.gr-tgr[data-g="${CSS.escape(gid)}"]`); if (!h) return; h.classList.remove("drop-ok"); void h.offsetWidth; h.classList.add("drop-ok"); setTimeout(() => h.classList.remove("drop-ok"), 1400); });
   P.onpointerdown = (e) => { const gh = e.target.closest(".gr-tgr"); if (gh && e.button === 0 && !e.target.closest("button,input")) { // v1.107 : glisser un dossier ; v1.183.0 : dans un autre dossier
       const gid0 = gh.dataset.g, sy = e.clientY, bad = new Set([gid0, ...grpDesc(G, gid0)]); let on = false, drop = null, ghost = null;
       const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; gh.classList.add("drag"); if (tvEl) tvEl.classList.add("tdrag"); ghost = ghostOf(gh.querySelector(".gr-tn").textContent); }
@@ -20483,9 +20487,9 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
         const A2 = dGroups(u).slice(), mvg = A2.find((x) => x.id === gid0); if (!mvg) return; A2.splice(A2.indexOf(mvg), 1); const tgt = drop.id ? A2.find((x) => x.id === drop.id) : null; if (drop.id && !tgt) return;
         if (drop.rel === "before" || drop.rel === "after") { if (tgt.parent) mvg.parent = tgt.parent; else delete mvg.parent; const j = A2.indexOf(tgt); A2.splice(drop.rel === "before" ? j : j + 1, 0, mvg); }
         else { if (tgt) mvg.parent = tgt.id; else delete mvg.parent; const sib = A2.filter((x) => (x.parent || "") === (drop.id || ""));
-          const j = drop.rel === "first" ? (sib.length ? A2.indexOf(sib[0]) : tgt ? A2.indexOf(tgt) + 1 : 0) : sib.length ? A2.indexOf(sib[sib.length - 1]) + 1 : tgt ? A2.indexOf(tgt) + 1 : A2.length; A2.splice(j, 0, mvg); if (tgt) tgt.open = true; }
+          const j = drop.rel === "first" ? (sib.length ? A2.indexOf(sib[0]) : tgt ? A2.indexOf(tgt) + 1 : 0) : sib.length ? A2.indexOf(sib[sib.length - 1]) + 1 : tgt ? A2.indexOf(tgt) + 1 : A2.length; A2.splice(j, 0, mvg); }
         snap(); dGroupsSet(u, A2); const sub = grpDesc(A2, mvg.id), M2 = A.filter((d) => d.grp === mvg.id || sub.has(d.grp)); // la visibilité du nouveau dossier parent passe à ses dessins
-        if (M2.length) { const R = M2.map((d) => { grpVisApply(A2, d); return [d, L.includes(d) ? grpSyncApply(A2, d, c) : null]; }); drawChanged(); grpSyncToast(R); } renderTree(); };
+        if (M2.length) { const R = M2.map((d) => { grpVisApply(A2, d); return [d, L.includes(d) ? grpSyncApply(A2, d, c) : null]; }); drawChanged(); grpSyncToast(R); } renderTree(); if (tgt && drop.rel !== "before" && drop.rel !== "after" && tgt.open === false) grpFlash(tgt.id); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); return; }
     const r = e.target.closest(".gr-tdr"); if (!r || e.button !== 0 || e.target.closest("button,input")) return; const id = r.dataset.d, sy = e.clientY; let on = false, drop = null, ghost = null;
     const mv = (ev) => { if (!on && Math.abs(ev.clientY - sy) < 5) return; if (!on) { on = true; r.classList.add("drag"); if (tvEl) tvEl.classList.add("tdrag"); ghost = ghostOf(TSEL.has(id) && TSEL.size > 1 ? TSEL.size + " dessins" : r.querySelector(".gr-tn").textContent); }
@@ -20502,9 +20506,9 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
       if (drop.kind === "row") { moving.forEach((d) => A.splice(A.indexOf(d), 1)); const tgt = A.find((d) => d.id === drop.id), i = A.indexOf(tgt); A.splice(drop.before ? i + 1 : i, 0, ...moving); moving.forEach((d) => { if (tgt.grp) d.grp = tgt.grp; else delete d.grp; }); }
       else { const g2 = drop.g || "", lvl = L.filter((d) => (d.grp || "") === g2 && !moving.includes(d)); // ordre : premier plan du dossier (en haut) ou arrière (en bas) ; niveau vide = ordre inchangé
         if (lvl.length) { moving.forEach((d) => A.splice(A.indexOf(d), 1)); const ix = lvl.map((d) => A.indexOf(d)); A.splice(drop.end === "front" ? Math.max(...ix) + 1 : Math.min(...ix), 0, ...moving); }
-        moving.forEach((d) => { if (g2) d.grp = g2; else delete d.grp; });
-        if (g2 && drop.end === "front") { const tg = Gd(g2); if (tg && tg.open === false) { tg.open = true; dGroupsSet(u, G); } } } // posé dans un dossier fermé : il s'ouvre pour le montrer
-      const R = moving.map((d) => { grpVisApply(G, d); return [d, grpSyncApply(G, d, c)]; }); drawChanged(); grpSyncToast(R); };
+        moving.forEach((d) => { if (g2) d.grp = g2; else delete d.grp; }); } // v1.185.15 : posé dans un dossier fermé, il reste fermé (avant : il s'ouvrait)
+      const R = moving.map((d) => { grpVisApply(G, d); return [d, grpSyncApply(G, d, c)]; }); drawChanged(); grpSyncToast(R);
+      const gIn = drop.kind === "row" ? (moving[0] && moving[0].grp) : drop.g, tgIn = gIn && Gd(gIn); if (tgIn && tgIn.open === false) grpFlash(gIn); };
     addEventListener("pointermove", mv); addEventListener("pointerup", up); }; }
 let treeDragAt = 0;
 /** v1.96 : « Gérer les dessins de la mise en page » (TradingView) : par synchro, par symbole, date de création, suppression */
