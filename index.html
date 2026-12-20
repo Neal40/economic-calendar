@@ -18244,18 +18244,29 @@ class Cell {
   dIv() { return this.st.div || this.st.iv; }
   visibleD(d) { if (isHid(d) || DS.hideAll) return false; if (!this.syncOk(d)) return false; const dv = this.dIv(); if (d.vis && !visOk(d.vis, dv)) return false;
     if (d.visR) { const s = ivSec(dv), op = d.visR.op, iv = d.visR.iv; if ((op === "ge" && s < iv) || (op === "le" && s > iv) || (op === "eq" && s !== iv)) return false; } return true; }
-  syncOk(d) { const m = syncOf(d); if (m === "global") return true; if (m === "layouts") return (d.lays || []).includes(curLay()) || (d.lay || null) === curLay(); if ((d.lay || null) !== curLay()) return false; return m !== "none" || (d.cell || 0) === this.idx; }
+  syncOk(d) { const m = syncOf(d); if (m === "global") return true; if (m === "layouts") { const ls = d.lays || []; return ls.length ? ls.includes(curLay()) : (d.lay || null) === curLay(); } /* v1.185.16 : décoché ici = plus ici, même dans sa mise en page d'origine */ if ((d.lay || null) !== curLay()) return false; return m !== "none" || (d.cell || 0) === this.idx; }
   pts(d, G) { if (d.anch && d.anch.length === d.p.length) { const w = this.main.host.clientWidth, h = this.main.host.clientHeight; return d.anch.map((a) => [a[0] * w, a[1] * h]); } // v1.94 : dessin ancré = fixe à l'écran
     const def = T[d.tool], free = d.tool === "vline" || (def && def.np === -1); return d.p.map((q) => [free ? G.x(q.t) : G.lx(this.qLi(q, G)), G.y(q.p)]); } // v1.177.0 : points posés sur l'OHLC d'une bougie (qLi)
   /** v1.177.0 : position (indice logique) d'un point de dessin sur l'unité de temps de ce graphique. Un point posé sur l'ouverture, le plus haut, le plus bas
    *  ou la clôture d'une bougie (aimant) est montré sur la bougie qui porte ce prix : sur une unité plus grande, la bougie qui contient son heure (pas entre deux
    *  bougies) ; sur une unité plus petite, la bougie où ce plus haut / plus bas / cette clôture a été fait (le haut de la mèche reste le haut de la mèche en 1m,
    *  15m et 1h). Rien n'est enregistré : déduit de l'heure et du prix du point (anciens dessins compris). Sinon : position à l'heure exacte, comme avant. */
-  qLi(q, G) { const B = this.DB, n = B.length, li = G.li(q.t); if (!n || !fin(q.p) || !fin(q.t) || !(li >= 0 && li <= n - 1)) return li;
+  qLi(q, G) { if (this.DB.length && fin(q.t) && !ivIntra(this.st.iv) && !ivTick(this.st.iv)) { const r = this.htfLi(q.t); if (r != null) return r; } // v1.185.16 : D / W / M
+    const B = this.DB, n = B.length, li = G.li(q.t); if (!n || !fin(q.p) || !fin(q.t) || !(li >= 0 && li <= n - 1)) return li;
     const L = B[n - 1], sig = n + ":" + B[0][0] + ":" + L[0] + ":" + L[2] + ":" + L[3] + ":" + L[4] + ":" + this.st.iv;
     if (this._qlSig !== sig) { this._qlSig = sig; this._ql = new Map(); }
     const k = q.t + ":" + q.p; let r = this._ql.get(k); if (r === undefined) { r = this.anchorLi(q.t, q.p); if (this._ql.size > 5000) this._ql.clear(); this._ql.set(k, r); }
     return r == null ? li : r; }
+  /** v1.185.16 : en D, W ou M, un point de dessin est montré sur la bougie qui contient son heure, comme sur TradingView, jamais entre deux bougies :
+   *  une SMT ou une REQL W tracées en W ou en D tombent pile sur les bougies en M (avant : en M, le point du 18 novembre était posé aux 57 % entre
+   *  novembre et décembre). Bougie trouvée par sa période (jour de séance CME, semaine, mois) ; avant la 1re bougie ou dans le futur : position à l'heure, comme avant. */
+  htfLi(t) { const B = this.DB, n = B.length, kf = keyFn(this.st.iv), k = kf.key(t); if (!n || k == null || k !== k) return null;
+    let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (kf.key(B[m][0]) <= k) lo = m; else hi = m - 1; }
+    return kf.key(B[lo][0]) === k ? lo : null; }
+  /** v1.185.16 : heure d'un point déplacé de dl bougies ; en D / W / M, le point garde son heure dans la bougie (un dessin fait en D et déplacé en M reste sur le bon jour) */
+  shiftT(q, G, dl) { const li = this.qLi(q, G), B = this.DB;
+    if (!ivIntra(this.st.iv) && !ivTick(this.st.iv) && Number.isInteger(li) && B[li] && B[li + dl]) return q.t + (B[li + dl][0] - B[li][0]);
+    return G.tOfL(li + dl); }
   anchorLi(t, p) { const B = this.DB, n = B.length, iv = this.st.iv; if (!n || !ivIntra(iv) || ivTick(iv) || t < B[0][0]) return null; const cur = ivSec(iv);
     const eq = (a) => Math.abs(a - p) < 1e-7, ohlc = (b) => eq(b[1]) || eq(b[2]) || eq(b[3]) || eq(b[4]);
     let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m][0] <= t) lo = m; else hi = m - 1; }
@@ -18440,7 +18451,7 @@ const stampD = (d, c, keepSync) => { if (!keepSync || !d.sync) { d.sync = (d.s &
 function setSync(list, mode, lays, c, noSnap) { if (!list.length) return; if (!noSnap) snap(); const cur = curLay(); list.forEach((d) => { d.sync = mode; d.lay = cur; if (c) d.cell = c.idx; if (mode === "layouts") d.lays = (lays || []).slice(); else delete d.lays; }); drawChanged(list[0]); refreshTree(); }
 /** fenêtre « Mises en page choisies » : mises en page enregistrées + l'onglet actuel s'il n'en a pas */
 function pickLays(cur, cb) { const opts = LAYOUTS.map((L) => [L.id, L.name]); if (!STATE.layoutId) opts.unshift([curLay(), "Onglet actuel (mise en page non enregistrée)"]); const sel = new Set(cur && cur.length ? cur : [curLay()]);
-  const d = dlg("Synchroniser dans les mises en page choisies", `<div class="gr-mut" style="margin-bottom:8px">Le dessin apparaît dans chaque mise en page cochée (même symbole).</div>${opts.map(([id, n]) => `<label class="gr-chk" style="display:flex;margin:6px 0"><input type="checkbox" data-ly="${E(id)}" ${sel.has(id) ? "checked" : ""}><span>${E(n)}</span></label>`).join("") || `<div class="gr-empty">Aucune mise en page enregistrée.</div>`}`,
+  const d = dlg("Synchroniser dans les mises en page choisies", `<div class="gr-mut" style="margin-bottom:8px">Le dessin apparaît dans chaque mise en page cochée (même symbole). Décoche celle où tu es pour l'en retirer : les autres le gardent.</div>${opts.map(([id, n]) => `<label class="gr-chk" style="display:flex;margin:6px 0"><input type="checkbox" data-ly="${E(id)}" ${sel.has(id) ? "checked" : ""}><span>${E(n)}</span></label>`).join("") || `<div class="gr-empty">Aucune mise en page enregistrée.</div>`}`,
     { w: 420, ok: "Appliquer", onOk: (x) => { const L = [...x.querySelectorAll("[data-ly]")].filter((i) => i.checked).map((i) => i.dataset.ly); if (!L.length) { toast("Coche au moins une mise en page", true); return false; } cb(L); } }); }
 const SYNCS = [["none", "Pas de synchronisation", "Seulement sur ce graphique de cette mise en page"], ["layout", "Synchroniser dans la mise en page", "Sur tous les graphiques de cette mise en page avec ce symbole"], ["layouts", "Synchroniser dans des mises en page choisies…", "Sur les mises en page que tu coches"], ["global", "Synchroniser globalement", "Sur toutes les mises en page avec ce symbole"]];
 /** v1.100 : position longue / courte sélectionnée avec le panneau Trading ouvert = le ticket prend son entrée, son TP et son SL (aperçu aligné) */
@@ -18558,8 +18569,8 @@ Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0
   else { const dl = Math.round(G.lOfX(x) - g.l0), pNow = G.p(y), tick = this.spec.tick || 0.01, dp = fin(pNow) && fin(g.p0) ? pNow - g.p0 : 0;
     /* v1.176.0 : comme TradingView (testé) : un dessin déplacé en entier suit la souris, sans aimant (le niveau bouge avec la main), écart arrondi au tick */
     const dpr = Math.round(dp / tick) * tick;
-    if (g.grp) { g.grp.forEach(({ d: q, o: oo }) => { q.p = oo.map((r) => ({ t: q.tool === "hline" ? r.t : G.tOfL(this.qLi(r, G) + dl), p: q.tool === "vline" ? r.p : +(r.p + dpr).toFixed(8) })); }); CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); }); return; }
-    d.p = o.map((q) => ({ t: d.tool === "hline" ? q.t : G.tOfL(this.qLi(q, G) + dl), p: d.tool === "vline" ? q.p : +(q.p + dpr).toFixed(8) })); }
+    if (g.grp) { g.grp.forEach(({ d: q, o: oo }) => { q.p = oo.map((r) => ({ t: q.tool === "hline" ? r.t : this.shiftT(r, G, dl), p: q.tool === "vline" ? r.p : +(r.p + dpr).toFixed(8) })); }); CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); }); return; }
+    d.p = o.map((q) => ({ t: d.tool === "hline" ? q.t : this.shiftT(q, G, dl), p: d.tool === "vline" ? q.p : +(q.p + dpr).toFixed(8) })); }
   CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); });
 };
 Cell.prototype.up = function (e) {
@@ -19701,7 +19712,7 @@ function drawMenu(d, c, x, y) { const TG = TSEL.size > 1 && TSEL.has(d.id) ? [..
     { t: "Cloner" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: FI.clone, f: () => TG.forEach((x) => cloneD(x, c)) }, { t: "Copier" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: " ", k: "Ctrl + C", f: () => copyDraws(TG, c) },
     { t: "Renommer", ic: FI.ren, f: () => askText("Renommer", nm, (n) => { snap(); d.name = n; drawChanged(d); refreshTree(); }) }, "-",
     // v1.94 : synchro comme TradingView (ce graphique / cette mise en page / toutes les mises en page)
-    ...SYNCS.map(([k, t, tip]) => ({ t: TG.length > 1 ? `${t.replace("…", "")} (${TG.length})${k === "layouts" ? "…" : ""}` : t, tip, on: TG.length === 1 && syncOf(d) === k, f: () => { if (k === "layouts") pickLays(d.lays, (L) => { setSync(TG, k, L, c); toast(`${TG.length} dessin(s) : ${L.length} mise(s) en page`); }); else { setSync(TG, k, null, c); toast((TG.length > 1 ? TG.length + " dessins : " : "") + tip.toLowerCase()); } } })), "-",
+    ...SYNCS.map(([k, t, tip]) => ({ t: TG.length > 1 ? `${t.replace("…", "")} (${TG.length})${k === "layouts" ? "…" : ""}` : t, tip, on: TG.length === 1 && syncOf(d) === k, f: () => { if (k === "layouts") pickLays(d.lays, (L) => { setSync(TG, k, L, c); toast(L.includes(curLay()) ? `${TG.length} dessin(s) : ${L.length} mise(s) en page` : `${TG.length} dessin(s) retiré(s) de cette mise en page : sur ${L.length} autre(s). Ctrl+Z pour annuler`); }); else { setSync(TG, k, null, c); toast((TG.length > 1 ? TG.length + " dessins : " : "") + tip.toLowerCase()); } } })), "-",
     { t: d.anch ? "Désancrer" : "Ancrer", ic: " ", tip: "Fixe le dessin à l'écran : il ne bouge plus avec le graphique", f: () => { snap(); if (d.anch) delete d.anch; else { const G = c.geo(), P = d.p.map((q) => [G.x(q.t), G.y(q.p)]), w = c.main.host.clientWidth || 1, h = c.main.host.clientHeight || 1; d.anch = P.map((q) => [q[0] / w, q[1] / h]); } drawChanged(d); } }, "-",
     { t: (d.lock ? "Déverrouiller" : "Verrouiller") + (TG.length > 1 ? ` (${TG.length})` : ""), ic: d.lock ? ICO.lock : ICO.unlock, f: () => { snap(); const v = !d.lock; TG.forEach((x) => (x.lock = v)); drawChanged(d); if (selD() === d) showFloat(d); } },
     { t: "Cacher" + (TG.length > 1 ? ` (${TG.length})` : ""), ic: ICO.eyeoff, f: () => { snap(); TG.forEach((x) => setHid(x, true)); selectD(null); drawChanged(); } },
@@ -20368,7 +20379,7 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
     if (miss.length) { const TR = LS.get("gr-dgtrash", {}), tr = TR[u] || []; let back = 0; const pull = (id) => { if (!id || ids.has(id)) return; const k = tr.findIndex((x) => x.id === id); if (k < 0) return; const g = tr.splice(k, 1)[0]; G.push(g); ids.add(g.id); back++; pull(g.parent); };
       miss.forEach(pull); if (back) { TR[u] = tr; LS.set("gr-dgtrash", TR); dGroupsSet(u, G); } } }
   if (grpFix(G)) dGroupsSet(u, G);
-  const byId = new Map(G.map((g) => [g.id, g])), seen0 = (g) => g.lay === lay || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(lay)) || L.some((d) => d.grp === g.id);
+  const byId = new Map(G.map((g) => [g.id, g])), seen0 = (g) => (g.lay === lay && !(g.sync === "layouts" && (g.lays || []).length)) || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(lay)) || L.some((d) => d.grp === g.id);
   const vis = new Set(); G.forEach((g) => { if (seen0(g)) for (let x = g, n = 0; x && n < 40 && !vis.has(x.id); x = x.parent ? byId.get(x.parent) : null, n++) vis.add(x.id); }); // un dossier visible montre aussi ses parents
   const GV = G.filter((g) => vis.has(g.id)), kids = (pid) => GV.filter((g) => (g.parent || "") === pid);
   L.forEach((d) => { if (d.grp && !byId.has(d.grp)) delete d.grp; }); [...TSEL].forEach((id) => { if (!L.some((d) => d.id === id)) TSEL.delete(id); });
@@ -20428,7 +20439,8 @@ function renderTree() { const P = $r("#grRPanel"), c = activeCell(); if (!c || S
       // v1.183.0 : visibilité des intervalles du dossier = celle de tous ses dessins (et des sous-dossiers)
       { t: "Visibilité des intervalles", ic: " ", sub: [["ge", "Intervalle actuel et supérieur", `visible sur ${ivl} et au-dessus`], ["le", "Intervalle actuel et inférieur", `visible sur ${ivl} et en dessous`], ["eq", "Intervalle actuel uniquement", `visible sur ${ivl} uniquement`], ["all", "Tous les intervalles", "visible sur tous les intervalles"]]
         .map(([k, t, how]) => ({ t, on: vr === k, f: () => visSet(g, k === "all" ? null : { visR: { op: k, iv: cur } }, how) })).concat(["-", { t: "Personnaliser…", on: !!g.vis, f: () => grpVisDlg(g, (V) => visSet(g, V ? { vis: V } : null, V ? "visibilité par unité de temps" : "visible sur tous les intervalles")) }]) }, "-",
-      { t: "Synchronisation", ic: " ", sub: SYNCS.map(([k, t, tip]) => ({ t, tip, on: (g.sync || "") === k, f: () => { const go = (LL) => { snap(); [g, ...G.filter((x) => sub.has(x.id))].forEach((x) => { x.sync = k; if (LL) x.lays = LL.slice(); else delete x.lays; }); dGroupsSet(u, G); setSync(M, k, LL, c, true); renderTree(); toast(`Dossier « ${g.name} » : ${tip.toLowerCase()}`); }; if (k === "layouts") pickLays(g.lays, go); else go(null); } })) }, "-",
+      { t: "Synchronisation", ic: " ", sub: SYNCS.map(([k, t, tip]) => ({ t, tip, on: (g.sync || "") === k, f: () => { const go = (LL) => { snap(); [g, ...G.filter((x) => sub.has(x.id))].forEach((x) => { x.sync = k; if (LL) x.lays = LL.slice(); else delete x.lays; }); dGroupsSet(u, G); setSync(M, k, LL, c, true); renderTree();
+          toast(LL && !LL.includes(curLay()) ? `Dossier « ${g.name} » retiré de cette mise en page : il reste sur ${LL.length} mise${LL.length > 1 ? "s" : ""} en page. Ctrl+Z pour annuler` : `Dossier « ${g.name} » : ${tip.toLowerCase()}`); }; if (k === "layouts") pickLays(g.lays, go); else go(null); } })) }, "-",
       { t: "Dégrouper", ic: " ", f: () => { snap(); const par = g.parent, mv = A.filter((d) => d.grp === g.id || sub.has(d.grp)); A.filter((d) => d.grp === g.id).forEach((d) => { if (par) d.grp = par; else delete d.grp; });
         G.forEach((x) => { if (x.parent === g.id) { if (par) x.parent = par; else delete x.parent; } }); grpTrash(u, [g]); const G2 = G.filter((x) => x !== g); dGroupsSet(u, G2); const R = mv.map((d) => { grpVisApply(G2, d); return [d, L.includes(d) ? grpSyncApply(G2, d, c) : null]; }); drawChanged(); renderTree(); grpSyncToast(R); } },
       { t: "Retirer le groupe et ses dessins", k: "Del", ic: ICO.trash, f: () => grpDel(g, true) }].filter(Boolean), { cls: "gr-dmenu" });
@@ -20798,7 +20810,7 @@ function pasteDraws(c) { const clip = DS.clip; c = c || curC(); if (!clip || cli
   const src = (clip.kind === "draws" ? clip.L : [clip]).filter((d) => d && Array.isArray(d.p) && d.p.length); if (!src.length) return;
   const from = clip._from || null, u = undOf(c.st.sym), G = c.geo(), list = drawsOf(c.st.sym), here = list.filter((x) => c.syncOk(x)), lay = curLay();
   const same = src.some((d) => here.some((x) => x.id === d.id)), other = !!(from && from.und && from.und !== u);
-  const GR = dGroups(u).slice(), seen = (g) => g.lay === lay || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(lay)) || here.some((x) => x.grp === g.id);
+  const GR = dGroups(u).slice(), seen = (g) => (g.lay === lay && !(g.sync === "layouts" && (g.lays || []).length)) || g.sync === "global" || (g.sync === "layouts" && (g.lays || []).includes(lay)) || here.some((x) => x.grp === g.id);
   const names = clip.groups || {}, gmap = {}; let made = false;
   const grpFor = (gid) => { if (!gid) return null; if (gid in gmap) return gmap[gid]; let g = GR.find((x) => x.id === gid && seen(x));
     if (!g && names[gid]) g = GR.find((x) => x.name === names[gid] && seen(x)) || null;

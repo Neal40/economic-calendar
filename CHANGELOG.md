@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.16] - 2026-12-20
+
+### Corrigé
+- Graphique : en D, W et M, chaque point d'un dessin tombe sur la bougie qui contient son heure, comme sur TradingView. En M, une SMT et une REQL W tracées en W ou en D étaient posées entre deux bougies (le 18 novembre aux 57 % entre novembre et décembre) ; elles sont maintenant pile sur les mèches. Déplacer un dessin en M garde son jour
+- Graphique : décocher la mise en page où tu es dans « Synchroniser dans des mises en page choisies… » retire vraiment le dossier ou le dessin de cette mise en page, même s'il y a été créé. Les autres mises en page cochées le gardent, et un message le dit (Ctrl+Z pour annuler). Avant, il restait affiché ici, et le supprimer ici le supprimait partout
+
 ## [1.185.15] - 2026-12-20
 
 ### Changé
