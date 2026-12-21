@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.20] - 2026-12-21
+
+### Ajouté
+- Journal de Neal › fiche d'un setup › Calcul MAE / MFE : champ **« Ton stop sur MNQH27 »** (le contrat du trade). Entre le prix de ton vrai stop : le 1 R devient exact (distance entre ton entrée et ton stop, sur le contrat où tu exécutes), puis MAE (R) et MFE (R) sont recalculés et réécrits dans Notion. Le stop est gardé dans le tag « Stop théorique » du trade ; « Retirer » revient au calcul d'avant
+- Sans stop, le 1 R est tiré de ton RR fait : faux si ce RR est mesuré sur un autre contrat (NQ pour une exécution sur MNQ) ou avec un autre stop. Le panneau l'indique
+
+### Corrigé
+- MAE (R) / MFE (R) déjà écrits par l'app sont recalculés quand leur 1 R change (stop entré, tag « Stop théorique », RR fait corrigé). Avant, ils restaient à l'ancienne valeur. Une valeur que tu as changée à la main dans Notion n'est jamais remplacée
+
 ## [1.185.19] - 2026-12-21
 
 ### Corrigé

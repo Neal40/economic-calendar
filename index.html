@@ -1588,6 +1588,7 @@ body.jt-bt-on .jt-tsx,body.jt-p80-on .jt-tsx,body.jt-disc-on .jt-tsx,body.jt-per
 .cp-pick b{font-size:13px;padding:4px 8px 6px;color:#8b8d98;font-weight:600}.cp-pick button{text-align:left;background:none;border:0;color:#e6e8ef;font:500 14px Inter,system-ui,sans-serif;padding:9px 10px;border-radius:8px;cursor:pointer}
 .cp-pick button:hover,.cp-pick button:focus-visible{background:#22252e;outline:none}.cp-pick small{color:#8b8d98;font-weight:400}
 .rv-exc{display:grid;gap:5px;font-size:13px;line-height:1.45}.rv-exc b{font-variant-numeric:tabular-nums}.rv-exw{color:#f0b429}
+.rv-stp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0}.rv-stp input{width:112px;background:#141418;border:1px solid #26262d;color:#e3e4ea;border-radius:6px;padding:4px 8px;font:inherit;font-variant-numeric:tabular-nums}.rv-stp input:focus-visible{outline:2px solid #2f54eb;outline-offset:1px}.rv-stp button:disabled{opacity:.5;cursor:default}
 .rv-bar{position:relative;height:20px;min-width:90px;background:#141418;border-radius:4px;overflow:hidden}.rv-bar i{position:absolute;inset:0 auto 0 0;background:#28456c}.rv-bar span{position:relative;padding-left:7px;font-size:12px;line-height:20px}
 .up{color:var(--pnl-up,#4ccf6a)}.dn{color:var(--pnl-dn,#e5534b)}
 .rv-tw{overflow:auto;max-height:70vh;border:1px solid #1d1d22;border-radius:8px}
@@ -4580,6 +4581,9 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
     ov.classList.add("show");
   }
   window.jmeta.openTags = openTags; window.jmeta.openImages = openImages;
+  /* v1.185.20 : un tag d'un trade écrit depuis une autre page (fiche du Journal de Neal : « Stop théorique ») ; null = retiré, les autres tags du trade restent */
+  window.jmeta.setTag = (id, k, v) => { const c = { ...(META.tags[id] || {}) }; if (v === null || v === undefined || v === "") delete c[k]; else c[k] = v;
+    if (Object.keys(c).length) META.tags[id] = c; else delete META.tags[id]; saveMeta(); if (window.jdash) jdash.redraw(); };
   window.jmeta.pillHTML = (id) => {
     const t = META.tags[id]; if (!t) return "+";
     const pick = [["Note"], ["Status"], ["Time"], ["Respect du plan ?"]].map(([f]) => { const v = t[f]; const x = Array.isArray(v) ? v[0] : v; return x ? `<span class="nchip" style="background:${(optColor[f + "|" + x] || "#373737")};font-size:11.5px;line-height:18px;margin:0 2px">${esc(x)}</span>` : ""; }).join("");
@@ -8142,7 +8146,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   function render() { renderWTF(); renderJournal(); const p = $("jtP80"); if (p && !p.hidden && window.p80Render) window.p80Render();
     const ts = $("jtTsx"); if (ts && !ts.hidden && window.jrMae && jrMae.stale && jrMae.stale() && window.jdash) jdash.redraw(); } // v1.185.12 : MAE / MFE en R, 1 R des fiches à jour
   window.reviewRender = render;
-  const API = window.reviewAPI = { ID, state, kset, typeOf, tsxMatch: (r) => tsxMatch(r), tsxAccounts: (h) => tsxAccounts(h), curPage: null, render: () => render(), journalVisible: () => !!document.querySelector("#v-journal.on #jtNeal:not([hidden])"), closeRow: () => ov.classList.remove("show"), p80Neal: () => p80Neal(), onRowOpen: null, canEdit: false, macroOrder: (sc) => macroOrder(sc) };
+  const API = window.reviewAPI = { ID, state, kset, typeOf, tsxMatch: (r) => tsxMatch(r), tsxAccounts: (h) => tsxAccounts(h), curPage: null, render: () => render(), journalVisible: () => !!document.querySelector("#v-journal.on #jtNeal:not([hidden])"), closeRow: () => ov.classList.remove("show"), reopen: () => { if (ov.classList.contains("show") && ov._cur) openRow(ov._cur.kind, ov._cur.id); }, p80Neal: () => p80Neal(), onRowOpen: null, canEdit: false, macroOrder: (sc) => macroOrder(sc) };
   function renderWTF() {
     const body = $("rvBody"); if (!body) return;
     const stamp = state.synced ? "Synchro Notion : " + new Date(state.synced).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
@@ -8789,11 +8793,11 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   const f2 = (v) => Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const masterOf = (h) => { const A = R.tsxAccounts(h), m = A[0]; return { A, m, T: h.filter((t) => String(t["ID TopstepX"]) === m.id).sort((a, b) => String(a.Entry).localeCompare(String(b.Entry))) }; };
   /** 1 R en points d'une fiche, sur les trades T du compte Master, et son origine (v1.185.12 : sorti d'excCalc pour servir aussi à Stats TopstepX, MAE / MFE en R) */
-  function r1Of(r, T) {
+  function r1Of(r, T, noTag) { // noTag : 1 R sans le tag « Stop théorique » (celui d'avant un stop entré après coup)
     const sz = T.reduce((a, t) => a + (Number(t.Size) || 0), 0) || 1, ep = T.reduce((a, t) => a + t["Entry Price"] * (Number(t.Size) || 0), 0) / sz, xp = T.reduce((a, t) => a + t["Exit Price"] * (Number(t.Size) || 0), 0) / sz;
     const long = T[0].Direction === "Long", sym = String(T[0].Symbol || "MNQ").replace(/^\//, "");
     const rr = typeof r["RR fait"] === "number" ? r["RR fait"] : null, tg = (t) => (window.jmeta && jmeta.tags(t.ID)) || {}, num = (v) => (v === "" || v == null || isNaN(+v) ? null : +v);
-    const ts = T.find((t) => num(tg(t)["Stop théorique"]) != null); let Rpts = null, rsrc = "";
+    const ts = noTag ? null : T.find((t) => num(tg(t)["Stop théorique"]) != null); let Rpts = null, rsrc = "";
     if (ts) { const e0 = num(tg(ts)["Entrée théorique"]), s0 = num(tg(ts)["Stop théorique"]); Rpts = Math.abs((e0 ?? ts["Entry Price"]) - s0); rsrc = `tag « Stop théorique » ${f2(s0)} ↔ ${e0 != null ? "« Entrée théorique » " + f2(e0) : "entrée " + f2(ts["Entry Price"])}`; }
     if (!(Rpts > 0) && rr && Math.abs(rr) >= 0.2 && Math.abs(xp - ep) >= 1 && (rr > 0) === ((long ? xp - ep : ep - xp) > 0)) { Rpts = Math.abs(xp - ep) / Math.abs(rr); rsrc = `|sortie − entrée| ÷ RR fait = ${f2(Math.abs(xp - ep))} ÷ ${f2(Math.abs(rr))}`; } // RR fait cohérent avec le résultat réel
     if (!(Rpts > 0)) { const risk = T.map((t) => num(tg(t)["Risque"])).find((v) => v > 0), pv = pvOf(T[0].Contract || sym); if (risk && pv) { Rpts = risk / (pv * sz); rsrc = `tag « Risque » ${f2(risk)} $ ÷ (${pv} $ le point × ${sz})`; } }
@@ -8830,6 +8834,21 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
       old = { mae: Math.min(1, rd(long ? ep - Lo : H - ep)), mfe: rd(long ? H - ep : ep - Lo) }; }
     return { ...X, hi, lo, src, via, adv, fav, mae: Math.min(1, rd(adv)), mfe: rd(fav), old }; // MAE ≤ 1 R : au-delà, le stop aurait sorti la position
   }
+  /* v1.185.20 : MAE / MFE écrits par l'app et leur 1 R (localStorage jr-excv = { fiche: { mae, mfe, r1 } }). Quand le 1 R change ensuite (stop entré dans la fiche
+     = tag « Stop théorique », RR fait corrigé), ceux que Notion a encore à la valeur de l'app sont recalculés et réécrits ; une valeur changée à la main reste.
+     Fiche écrite avant cette version (pas de trace) : son 1 R d'alors est celui sans le tag (RR fait ou « Risque ») ; vérifiée une fois par stop (jr-excst). */
+  const EXV = "jr-excv", EXST = "jr-excst", r4 = (v) => Math.round(v * 1e4) / 1e4;
+  const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } };
+  const lsSet = (k, id, v) => { try { const o = lsGet(k); if (v === undefined) delete o[id]; else o[id] = v; const ks = Object.keys(o); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach((x) => delete o[x]);
+    localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* stockage plein : pas de suivi, rien d'autre ne change */ } };
+  const near = (a, b) => typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 0.015;
+  function r1Moved(r, T) { // -> { r1 : 1 R des valeurs de Notion, maeW / mfeW : à réécrire, legacy } ou null
+    const x = r1Of(r, T); if (!(x.Rpts >= 1)) return null;
+    const v = lsGet(EXV)[r._id];
+    if (v) { if (!(Math.abs(v.r1 - x.Rpts) > 5e-3)) return null; const maeW = near(r["MAE (R)"], v.mae), mfeW = near(r["MFE (R)"], v.mfe); return maeW || mfeW ? { r1: v.r1, maeW, mfeW } : null; }
+    if (!/^tag « Stop théorique »/.test(x.rsrc) || lsGet(EXST)[r._id] === r4(x.Rpts)) return null;
+    const o = r1Of(r, T, true); return o.Rpts >= 1 && Math.abs(o.Rpts - x.Rpts) > 5e-3 ? { r1: o.Rpts, legacy: true } : null;
+  }
   async function fillRow(r) { // -> nombre de propriétés écrites dans Notion (0 si rien à faire), -1 si l'écriture Notion est refusée
     const SC = R.state.macro && R.state.macro.schema || {};
     if (!(r.Status || []).some((x) => TAKEN.includes(x))) return 0;
@@ -8840,26 +8859,33 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     // v1.177.1 : MAE / MFE déjà écrits, peut-être avec les bougies mêlées du rollover : vérifiés une fois (trades remesurés, ou fiche remplie par l'app pendant un rollover)
     const ck = !!(SC["MAE (R)"] || SC["MFE (R)"]) && !exw()[r._id] && (!empty(r["MAE (R)"]) || !empty(r["MFE (R)"]))
       && (T.some((t) => Array.isArray(t.ExcOld)) || (autoEntry(r["Entrée"]) && T.some((t) => rollWeek(Date.parse(t.Entry)))));
-    if (!redo && !ck && !FILL.some((f) => empty(r[f]) && SC[f])) return 0;
+    // v1.185.20 : 1 R changé depuis que l'app a écrit MAE / MFE (stop entré dans la fiche, RR fait corrigé) : réécrits s'ils sont encore à la valeur de l'app
+    const mv = !redo && !ck && !!(SC["MAE (R)"] || SC["MFE (R)"]) && (!empty(r["MAE (R)"]) || !empty(r["MFE (R)"])) ? r1Moved(r, T) : null;
+    if (!redo && !ck && !mv && !FILL.some((f) => empty(r[f]) && SC[f])) return 0;
     const entry = T[0].Entry, exit = T.map((t) => t.Exit).sort().pop();
     const props = {}; if (empty(r["Entrée"]) || String(r["Entrée"]).length <= 10 || (redo && Math.abs(Date.parse(r["Entrée"]) - Date.parse(entry)) > 60000)) props["Entrée"] = entry;
     if (empty(r.Sortie) || String(r.Sortie).length <= 10 || (redo && Date.parse(r.Sortie) !== Date.parse(exit))) props.Sortie = exit;
     if (empty(r.PnL) || redo) props.PnL = tot;
-    let maeE = empty(r["MAE (R)"]) || redo, mfeE = empty(r["MFE (R)"]) || redo;
-    if (maeE || mfeE || ck) {
-      const X = await excCalc(r, T);
+    let maeE = empty(r["MAE (R)"]) || redo, mfeE = empty(r["MFE (R)"]) || redo, X = null;
+    if (maeE || mfeE || ck || mv) {
+      X = await excCalc(r, T);
       if (!X.err) {
         if (ck) { const was = (k, v) => typeof r[k] === "number" && Math.abs(r[k] - v) < 0.015; // valeur de Notion = celle de l'ancien calcul (pas corrigée à la main)
           if (X.old) { if (was("MAE (R)", X.old.mae)) maeE = true; if (was("MFE (R)", X.old.mfe)) mfeE = true; }
           else if (X.src === "1s") { maeE = true; mfeE = true; } // remplie par l'app pendant un rollover, sans trace de l'ancienne mesure : refaite sur les bougies 1 s du bon contrat
           exwSet(r._id); }
+        if (mv) { if (mv.legacy) { const at = (v) => Math.round((Math.max(0, v) / mv.r1) * 100) / 100; // valeurs de Notion = calcul avec l'ancien 1 R (pas une correction à la main)
+            if (near(r["MAE (R)"], Math.min(1, at(X.adv)))) maeE = true; if (near(r["MFE (R)"], at(X.fav))) mfeE = true; lsSet(EXST, r._id, r4(X.Rpts)); }
+          else { if (mv.maeW) maeE = true; if (mv.mfeW) mfeE = true; } }
         if (maeE) props["MAE (R)"] = X.mae; if (mfeE) props["MFE (R)"] = X.mfe;
       } else if (redo) { if (!empty(r["MAE (R)"])) props["MAE (R)"] = null; if (!empty(r["MFE (R)"])) props["MFE (R)"] = null; } // trades liés changés, MAE / MFE incalculables : vidés (pas d'ancienne valeur fausse)
     }
     Object.keys(props).forEach((k) => { if (!SC[k] || props[k] === r[k]) delete props[k]; }); // seulement les propriétés de la base Notion
-    if (!Object.keys(props).length) return 0;
+    const keepX = () => { if (X && !X.err && X.Rpts >= 1) lsSet(EXV, r._id, { mae: X.mae, mfe: X.mfe, r1: r4(X.Rpts) }); }; // v1.185.20 : valeurs de l'app avec ce 1 R
+    if (!Object.keys(props).length) { if (mv && !mv.legacy) keepX(); return 0; }
     const res = await D.notionUpdate(DB.macro, r._id, window.notionPropsOut(props));
-    if (res.ok) { Object.assign(r, props); return Object.keys(props).length; }
+    if (res.ok) { Object.assign(r, props); const so = R.state.macro && R.state.macro.rows.find((x) => x._id === r._id); if (so && so !== r) Object.assign(so, props); // même fiche relue entre-temps
+      if ("MAE (R)" in props || "MFE (R)" in props) { if (props["MAE (R)"] === null || props["MFE (R)"] === null) lsSet(EXV, r._id); else keepX(); } return Object.keys(props).length; }
     if (res.reason === "write" || res.reason === "token") { msg(why(res), true); return -1; }
     return 0;
   }
@@ -8869,7 +8895,25 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     const { m, T } = masterOf(h), acc = esc(m.c ? m.c.Nom : m.id), head = `<div class="ptitle">Calcul MAE / MFE · compte Master (${acc})</div>`;
     el.innerHTML = head + '<p class="rv-mut" style="margin:0">Lecture des bougies…</p>';
     const X = await excCalc(r, T); if (!el.isConnected) return;
-    if (X.err) { el.innerHTML = head + `<p class="rv-mut" style="margin:0">${esc(X.err)}.</p>`; return; }
+    /* v1.185.20 : ton stop sur le contrat du trade, entré ici (tag « Stop théorique » des trades du compte Master) = 1 R exact ; MAE / MFE recalculés, et réécrits
+       dans Notion s'ils sont encore à la valeur de l'app. Utile quand le RR fait est mesuré ailleurs (sur NQ pour une exécution sur MNQ, par exemple). */
+    const tgOf = (t) => (window.jmeta && jmeta.tags(t.ID)) || {}, has = (t) => tgOf(t)["Stop théorique"] != null && tgOf(t)["Stop théorique"] !== "" && isFinite(+tgOf(t)["Stop théorique"]);
+    const tsT = T.find(has), stV = tsT ? +tgOf(tsT)["Stop théorique"] : null, canStop = !!(window.jmeta && jmeta.setTag) && (!X.err || !(X.Rpts >= 1));
+    const stp = !canStop ? "" : `<div class="rv-stp"><span>Ton stop sur ${esc(X.ct)} :</span><input type="text" inputmode="decimal" data-exs value="${stV != null ? stV : ""}" placeholder="prix du stop" aria-label="Prix de ton stop sur ${esc(X.ct)}">`
+      + `<button type="button" class="rv-f" data-exa="set">${stV != null ? "Mettre à jour" : "Calculer avec ce stop"}</button>${stV != null ? '<button type="button" class="rv-f" data-exa="del">Retirer</button>' : ""}`
+      + `<span class="rv-mut" data-exm>${stV != null ? "gardé dans le tag « Stop théorique » du trade" : "pour un 1 R exact (sinon il vient de ton RR fait)"}</span></div>`;
+    const wire = () => { const b = el.querySelector(".rv-stp"); if (!b) return; const inp = b.querySelector("[data-exs]"), msg2 = b.querySelector("[data-exm]");
+      const go = async (del) => { let v = null;
+        if (!del) { const e0 = isFinite(+tgOf(T[0])["Entrée théorique"]) && tgOf(T[0])["Entrée théorique"] !== "" && tgOf(T[0])["Entrée théorique"] != null ? +tgOf(T[0])["Entrée théorique"] : T[0]["Entry Price"];
+          const raw = String(inp.value).trim().replace(/\s/g, "").replace(",", "."); v = raw === "" ? NaN : Number(raw); const d = X.long ? e0 - v : v - e0;
+          if (!isFinite(v) || !(d >= 1)) { msg2.classList.add("rv-exw"); msg2.textContent = X.long ? `Pour un long, ton stop est sous ton entrée (${f2(e0)}), à 1 point au moins.` : `Pour un short, ton stop est au-dessus de ton entrée (${f2(e0)}), à 1 point au moins.`; inp.focus(); return; } }
+        T.forEach((t) => jmeta.setTag(t.ID, "Stop théorique", v)); b.querySelectorAll("button").forEach((x) => (x.disabled = true)); msg2.classList.remove("rv-exw"); msg2.textContent = "Calcul en cours…";
+        const cur = (R.state.macro && R.state.macro.rows.find((x) => x._id === r._id)) || r; // la fiche relue depuis Notion entre-temps (pas l'objet de l'ouverture)
+        const k = window.reviewFillRow ? await window.reviewFillRow(cur).catch(() => 0) : 0; if (!el.isConnected) return;
+        if (k > 0 && R.reopen) R.reopen(); else R.excPanel(cur, el); };
+      b.querySelector('[data-exa="set"]').onclick = () => go(false); const dl = b.querySelector('[data-exa="del"]'); if (dl) dl.onclick = () => go(true);
+      inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(false); } }; };
+    if (X.err) { el.innerHTML = head + `<p class="rv-mut" style="margin:0 0 6px">${esc(X.err)}.</p>` + stp; wire(); return; }
     const hm = (v) => new Date(v).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const bars = X.src === "1s" ? `bougies 1 s de ${esc(X.ct)}` : `bougies 1 min de ${esc(X.ct)} (approché sur la minute d'entrée et de sortie)`;
     const maeF = X.long ? `(${f2(X.ep)} − ${f2(X.lo)})` : `(${f2(X.hi)} − ${f2(X.ep)})`, mfeF = X.long ? `(${f2(X.hi)} − ${f2(X.ep)})` : `(${f2(X.ep)} − ${f2(X.lo)})`;
@@ -8879,14 +8923,16 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     if (typeof r["RR Parfait"] === "number" && r["RR Parfait"] > X.mfe + 0.05) note.push(`⚠ RR Parfait (${f2(r["RR Parfait"])} R) plus grand que le MFE (${f2(X.mfe)} R) : une gestion parfaite ne fait pas mieux que le meilleur prix atteint. Vérifie le 1 R (stop) ou le RR Parfait.`);
     const dif = ["MAE (R)", "MFE (R)"].filter((k) => typeof r[k] === "number" && Math.abs(r[k] - (k === "MAE (R)" ? X.mae : X.mfe)) >= 0.015);
     if (dif.length) note.push(`Notion affiche ${dif.map((k) => `${k.slice(0, 3)} ${f2(r[k])} R`).join(" et ")} ; avec ce 1 R, le calcul donne ${dif.map((k) => `${f2(k === "MAE (R)" ? X.mae : X.mfe)} R`).join(" et ")}.`
-      + (/RR fait/.test(X.rsrc) ? ` Ce 1 R vient de ton RR fait (${f2(r["RR fait"])}) : s'il compte une erreur de taille, ou si ton stop était ailleurs, renseigne le tag « Stop théorique » du trade (prix de ton stop) dans le Journal, le 1 R sera exact.` : ""));
+      + (/RR fait/.test(X.rsrc) ? ` Ce 1 R vient de ton RR fait (${f2(r["RR fait"])}) : s'il compte une erreur de taille, s'il est mesuré sur un autre contrat (NQ pour une exécution sur MNQ) ou si ton stop était ailleurs, entre ton stop ci-dessus (tag « Stop théorique » du trade) : le 1 R sera exact.`
+        : /Stop théorique/.test(X.rsrc) ? " Une valeur changée à la main dans Notion n'est pas remplacée par l'app : corrige-la dans Notion si ce calcul est le bon." : ""));
     el.innerHTML = head + `<div class="rv-exc">
-      <div>1 R = <b>${f2(X.Rpts)} pts</b> <span class="rv-mut">· ${esc(X.rsrc)}</span></div>
+      <div>1 R = <b>${f2(X.Rpts)} pts</b> <span class="rv-mut">· ${esc(X.rsrc)}</span></div>${stp}
       <div>${X.long ? "Long" : "Short"} ${X.sz} ${esc(X.ct)} · entrée ${f2(X.ep)} · sortie ${f2(X.xp)} · ${hm(X.entry)} → ${hm(X.exit)}</div>
       <div>Pendant le trade (${bars}) : plus haut <b>${f2(X.hi)}</b> · plus bas <b>${f2(X.lo)}</b></div>
       <div>MAE = ${maeF} ÷ ${f2(X.Rpts)} = <b>${f2(X.mae)} R</b>${X.adv / X.Rpts > 1 ? ' <span class="rv-mut">(plafonnée à 1 R)</span>' : ""} · MFE = ${mfeF} ÷ ${f2(X.Rpts)} = <b>${f2(X.mfe)} R</b></div>
       <div class="rv-mut">✓ Bougies de ${esc(X.ct)} seulement${X.via ? ` (${X.via})` : ""}, jamais deux contrats mêlés : le prix d'entrée et de sortie y ont bien coté.</div>
       ${note.map((t) => `<div class="rv-exw">${esc(t)}</div>`).join("")}</div>`;
+    wire();
   };
   R.autoFill = async () => {
     if (afRun || !D.notionUpdate || !R.state.macro || !window.jdash || jdash.data("fills_calc").status !== "ok") return; afRun = true; let n = 0;
