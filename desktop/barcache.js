@@ -32,6 +32,27 @@ function chunkOf(res, t) {
   if (u === "") { const a = Date.UTC(y, m, 1) / 1000; return { id: `${y}-${String(m + 1).padStart(2, "0")}`, a, b: Date.UTC(y, m + 1, 1) / 1000 }; }
   const a = Date.UTC(y, 0, 1) / 1000; return { id: String(y), a, b: Date.UTC(y + 1, 0, 1) / 1000 };
 }
+/* v1.185.18 : jour, semaine, mois. TopstepX (History/v2) date ces bougies de 00:00 heure de Chicago du jour de séance (01:00 à New York), et une demande
+   qui commence en cours de période renvoie une bougie partielle, datée du 1er jour demandé (relevé sur le PC de Rudy le 21/12/2026 : en W, la semaine du
+   7 décembre en 4 bougies : lundi + mercredi, jeudi et vendredi partiels, gardées par le cache = 3 bougies en trop). Donc : toute demande D / W / M part du début
+   de sa période (alignStart), et la réponse garde une seule bougie par période, la plus complète (le plus de volume : une partielle en est un morceau). */
+const nyP = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short" });
+const nyParts = (t) => { const q = {}; nyP.formatToParts(new Date(t * 1000)).forEach((x) => (q[x.type] = x.value)); return q; };
+const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const perRes = (res) => { const p = parseRes(res); return p && p.n === 1 && /^[DWM]$/.test(p.u) ? p.u : null; };
+/** début de la période (jour, semaine du lundi, mois) qui contient t, à 00:00 New York moins 1 h (avant la bougie de 00:00 Chicago, après celle de la veille) */
+function alignStart(res, t) { const u = perRes(res); if (!u) return t; const q = nyParts(t), tod = (+q.hour % 24) * 3600 + +q.minute * 60 + +q.second;
+  const back = u === "D" ? 0 : u === "W" ? Math.max(0, WD.indexOf(q.weekday)) : +q.day - 1; return Math.max(0, t - tod - back * DAY - 3600); }
+const SKC = new Map();
+/** période d'une bougie D / W / M : jour de séance CME (New York, séance ouverte à 18:00 la veille), son lundi, ou son mois ; null ailleurs */
+function periodKey(res, t) { const u = perRes(res); if (!u) return null; const k = Math.floor((t + 6 * 3600) / 3600); let d = SKC.get(k);
+  if (d === undefined) { const q = nyParts(k * 3600); d = `${q.year}-${q.month}-${q.day}`; if (SKC.size > 100000) SKC.clear(); SKC.set(k, d); }
+  if (u === "D") return d; if (u === "M") return d.slice(0, 7); const x = new Date(d + "T12:00:00Z"), w = (x.getUTCDay() + 6) % 7; return new Date(x.getTime() - w * DAY * 1000).toISOString().slice(0, 10); }
+/** une seule bougie par période D / W / M (triées par heure) : celle qui a le plus de volume ; à égalité, la dernière lue */
+function onePerPeriod(res, rows) { if (!perRes(res) || rows.length < 2) return rows; const out = []; let pk = null;
+  for (const r of rows) { const k = periodKey(res, r[0]), p = out[out.length - 1]; if (p && k === pk) { if ((+r[5] || 0) >= (+p[5] || 0)) out[out.length - 1] = r; } else { out.push(r); pk = k; } }
+  return out; }
+
 /** morceau d'après son nom */
 function chunkById(res, id) { const t = /^\d{4}-\d{2}-\d{2}$/.test(id) ? Date.parse(id + "T00:00:00Z") : /^\d{4}-\d{2}$/.test(id) ? Date.parse(id + "-01T00:00:00Z") : /^\d{4}$/.test(id) ? Date.parse(id + "-01-01T00:00:00Z") : NaN;
   return isFinite(t) ? chunkOf(res, t / 1000) : null; }
@@ -78,7 +99,7 @@ function create({ dir, now = () => Math.floor(Date.now() / 1000), maxBytes = 150
       if (old) for (let i = 0, n = old.length / 6; i < n; i++) { const x = old[i * 6]; if (x < a || x > b) keep.push([x, old[i * 6 + 1], old[i * 6 + 2], old[i * 6 + 3], old[i * 6 + 4], old[i * 6 + 5]]); }
       for (const r of mine) keep.push(r);
       if (!keep.length) { await fsp.unlink(file).catch(() => {}); m.files.delete(c.id); memDrop(file); if (sizes) sizes.delete(file); continue; }
-      keep.sort((u, v) => u[0] - v[0]); const f = pack(keep), data = await deflate(Buffer.from(f.buffer), { level: 3 });
+      keep.sort((u, v) => u[0] - v[0]); const kept = onePerPeriod(res, keep), f = pack(kept), data = await deflate(Buffer.from(f.buffer), { level: 3 });
       await writeAtomic(file, data); m.files.add(c.id); memPut(file, f); if (sizes) sizes.set(file, { bytes: data.length, root, res, id: c.id, use: ++clock + 1e12 }); } }
   /** morceau abîmé : oublié en entier (fichier, mémoire, couverture de toute sa période) */
   async function forget(m, c, file) { m.ranges = subRange(m.ranges, c.a, c.b - 1); m.files.delete(c.id); memDrop(file); if (sizes) sizes.delete(file); await fsp.unlink(file).catch(() => {}); }
@@ -102,21 +123,22 @@ function create({ dir, now = () => Math.floor(Date.now() / 1000), maxBytes = 150
    */
   async function get(root, res, a, b, fetch, again) {
     root = String(root).toUpperCase(); res = String(res); a = Math.max(0, Math.floor(a)); b = Math.floor(b);
-    const direct = async () => (await fetch(a, b, null)).filter((x) => x[0] >= a && x[0] < b + 1);
+    const a0 = alignStart(res, a), direct = async () => onePerPeriod(res, (await fetch(a0, b, null)).filter((x) => x[0] >= a0 && x[0] < b + 1)); // v1.185.18
     if (off || !cacheable(res) || !(b >= a)) return direct();
     const sec = stepSec(res), small = b - a < SMALL * sec;
     let m, fin, gaps;
     try { m = await meta(root, res); fin = finalUpTo(res, now()); gaps = missing(m.ranges.map((r) => [r[0], Math.min(r[1], fin)]).filter((r) => r[1] >= r[0]), a, b); }
     catch (e) { log("cache illisible (" + e.message + ") : lecture directe"); return direct(); }
     const req = []; for (const g of gaps) { const p = req[req.length - 1]; if (p && g[0] - p[1] <= 500 * sec) p[1] = g[1]; else req.push(g.slice()); } // trous rapprochés : une seule demande
+    for (const r of req) { r[2] = r[0]; r[0] = Math.min(r[0], alignStart(res, r[0])); } // v1.185.18 : D / W / M : la demande part du début de la période (sinon TopstepX renvoie une bougie partielle) ; r[2] = début du vrai trou
     const got = [];
-    for (const [x, y] of req) { const cnt = Math.min(25000, Math.ceil((y - x) / sec) + 5), rows = (await fetch(x, y, cnt)).filter((r) => r[0] >= x && r[0] < y + 1); got.push({ x, y, cnt, rows }); }
+    for (const [x, y, x0] of req) { const cnt = Math.min(25000, Math.ceil((y - x) / sec) + 5), rows = (await fetch(x, y, cnt)).filter((r) => r[0] >= x && r[0] < y + 1); got.push({ x, y, x0, cnt, rows }); }
     // bougies terminées gardées, en arrière-plan (réponse sans attendre le disque) ; demande coupée à cnt = couverture depuis sa 1re bougie
-    if (!small) { const keep = got.map((g) => { const hi = Math.min(g.y, fin), lo = g.rows.length >= g.cnt - 1 ? (g.rows.length ? g.rows[0][0] : hi + 1) : g.x; return { lo, hi, rows: g.rows.filter((r) => r[0] >= lo && r[0] <= hi) }; }).filter((k) => k.hi >= k.lo);
+    if (!small) { const keep = got.map((g) => { const hi = Math.min(g.y, fin), lo = g.rows.length >= g.cnt - 1 ? (g.rows.length ? g.rows[0][0] : hi + 1) : g.rows.length ? g.x : g.x0; return { lo, hi, rows: g.rows.filter((r) => r[0] >= lo && r[0] <= hi) }; }).filter((k) => k.hi >= k.lo);
       if (keep.length) lock(root + "/" + res, async () => { const mm = await meta(root, res); for (const k of keep) { await upsert(root, res, mm, k.lo, k.hi, k.rows); mm.ranges = addRange(mm.ranges, k.lo, k.hi); } await saveMeta(root, res, mm); })
         .then(trim).catch((e) => log("cache : écriture refusée (" + e.message + ")")); }
     // réponse : cache hors des parties lues + parties lues
-    const out = [], fresh = req.reduce((R, [x, y]) => addRange(R, x, y), []), cached = missing(fresh, a, Math.min(b, fin)), broken = [];
+    const out = [], fresh = got.reduce((R, g) => addRange(R, g.rows.length ? g.x : g.x0, g.y), []), cached = missing(fresh, a, Math.min(b, fin)), broken = [];
     if (cached.length) { const lo = cached[0][0], hi = cached[cached.length - 1][1];
       for (const id of [...m.files].sort()) { const c = chunkById(res, id); if (!c || c.b <= lo || c.a > hi) continue; const file = path.join(kdir(root, res), id + ".bin"); let f;
         try { f = await readChunk(file); } catch (e) { broken.push([c, file]); log("cache : morceau illisible (" + e.message + ") : relu chez TopstepX"); continue; }
@@ -125,7 +147,7 @@ function create({ dir, now = () => Math.floor(Date.now() / 1000), maxBytes = 150
       return again ? direct() : get(root, res, a, b, fetch, true); }
     for (const g of got) for (const r of g.rows) out.push(r);
     out.sort((u, v) => u[0] - v[0]); const res2 = []; for (const r of out) { const p = res2[res2.length - 1]; if (p && p[0] === r[0]) res2[res2.length - 1] = r; else res2.push(r); }
-    return res2;
+    return onePerPeriod(res, res2); // v1.185.18 : partielles déjà gardées (avant cette version) ignorées
   }
   /** attend la fin des écritures en cours (tests, fermeture) */
   const idle = async () => { for (let k = 0; k < 20; k++) { const L = [...locks.values()]; await Promise.all(L); if (L.length === locks.size && [...locks.values()].every((p, i) => p === L[i])) return; } };
@@ -134,4 +156,4 @@ function create({ dir, now = () => Math.floor(Date.now() / 1000), maxBytes = 150
   return { get, clear, stats, idle, cacheable, set off(v) { off = !!v; } };
 }
 
-module.exports = { create, cacheable, spanSec, finalUpTo, stepSec, chunkOf, chunkById, addRange, subRange, missing, pack, rowsOf, LAG };
+module.exports = { create, cacheable, spanSec, finalUpTo, stepSec, chunkOf, chunkById, addRange, subRange, missing, pack, rowsOf, LAG, alignStart, periodKey, onePerPeriod };

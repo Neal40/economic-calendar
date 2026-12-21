@@ -22,6 +22,8 @@ De **1 seconde à 12 mois**, avec tes favorites dans la barre du haut. Les bougi
 
 **Dates futures** (v1.185.17) : à droite de la dernière bougie, l'axe du temps continue avec les dates à venir, comme sur TradingView, en intraday comme en **D, W et M** (avant : rien en D / W / M, et à peine quelques jours en intraday). Elles vont au moins jusqu'au dessin ou à la news la plus loin dans le futur (par exemple ta ligne verticale du 1er janvier), avec une limite pour rester fluide (3 500 créneaux en intraday, environ 12 jours en 5 min). En M, une date par mois, au 1er.
 
+En **D, W et M**, une seule bougie par jour, semaine ou mois, comme sur TopstepX (v1.185.18 : avant, une semaine pouvait apparaître en plusieurs bougies, voir [Cache sur ce PC](04-contrats-et-rollover.md)).
+
 TopstepX sert directement **1, 5, 15 et 30 secondes**, **1, 2, 3, 5, 15 et 30 minutes**, **1 heure**, **4 heures**, le **jour**, la **semaine** et le **mois**. Les autres unités sont recalculées à partir d'une de celles-ci : 10 secondes à partir de 5 secondes, 45 minutes à partir de 15, 2 heures à partir d'1 heure, 12 heures à partir de 4 heures… (v1.170.1 : TopstepX renvoie des bougies d'1 minute, sans prévenir, pour une unité qu'il ne sert pas ; l'app ne la lui demande plus).
 
 ### Unités personnalisées

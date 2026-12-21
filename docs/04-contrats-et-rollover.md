@@ -77,6 +77,7 @@ La bascule se fait **à l'ouverture de la séance** du jour de bascule, c'est-à
   - **Plus rapide :** un graphique 1 min avec « 1 an » d'historique faisait une trentaine de demandes à TopstepX (≈ 35 Mo) à chaque ouverture, soit 4 à 8 secondes. Maintenant, il n'en fait plus qu'une, celle de la fin.
   - **Où :** dans le dossier de l'app (`%APPDATA%\Inner Circle Trader\tsx-cache`), 150 Mo au plus. Les morceaux les moins utilisés partent d'eux-mêmes, et ce dossier n'entre pas dans les sauvegardes du jour.
   - **Panneau Détails › Cache sur ce PC :** taille du cache et **Vider**. Après un vidage, les bougies sont relues chez TopstepX.
+  - **Jour, semaine, mois** (v1.185.18) : une demande qui commence en cours de période fait renvoyer par TopstepX une bougie partielle (la semaine à partir du mercredi, par exemple), datée du premier jour demandé. L'app demande donc toujours depuis le début de la période (minuit à New York, le lundi pour la semaine, le 1er pour le mois) et ne garde qu'une bougie par période, la plus complète. Avant, la semaine du 7 décembre 2026 pouvait apparaître en 4 bougies dans un cache rempli au fil des jours ; un cache plus ancien est corrigé à la lecture.
 
 > Avant la v1.168.0, l'app demandait les contrats un par un et passait au contrat suivant d'après la liste de TopstepX : le jeudi 10 et le vendredi 11 décembre 2026, elle montrait `NQH27` (≈ 280 points plus haut, peu échangé) alors que le graphique de TopstepX montrait `NQZ26`.
 

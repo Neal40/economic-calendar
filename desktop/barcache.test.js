@@ -113,3 +113,50 @@ test("v1.171.0 : bars.chart avec le cache = mêmes bougies qu'avant, une seule d
   assert.deepStrictEqual(X2, A2); assert.strictEqual(calls.length, 1); assert.ok(calls[0][0] > now - 600, "fin seulement");
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+// v1.185.18 : jour, semaine, mois : TopstepX renvoie une bougie partielle quand la demande commence en cours de période (relevé le 21/12/2026 : semaine du
+// 7 décembre en 4 bougies dans un cache : lundi + mercredi, jeudi, vendredi partiels) -> demande alignée sur le début de la période, une bougie par période.
+const U = (s) => Date.parse(s) / 1000, WK = (d, o, h, l, c, v) => [U(d + "T06:00:00Z"), o, h, l, c, v]; // TopstepX : 00:00 Chicago = 06:00 UTC l'hiver
+test("v1.185.18 : alignStart et periodKey (D, W, M ; intraday inchangé)", () => {
+  assert.strictEqual(B.alignStart("1W", U("2026-12-09T19:00:00Z")), U("2026-12-07T04:00:00Z")); // mercredi -> dimanche 23:00 New York
+  assert.strictEqual(B.alignStart("1M", U("2026-12-15T19:00:00Z")), U("2026-12-01T04:00:00Z")); // 15 décembre -> 30 novembre 23:00 New York
+  assert.strictEqual(B.alignStart("1D", U("2026-12-09T19:00:00Z")), U("2026-12-09T04:00:00Z")); // en séance -> la veille 23:00 New York
+  assert.strictEqual(B.alignStart("1W", U("2026-07-08T19:00:00Z")), U("2026-07-06T03:00:00Z")); // heure d'été
+  assert.strictEqual(B.alignStart("5", 1797170882), 1797170882); assert.strictEqual(B.alignStart("1S", 1797170882), 1797170882);
+  const k = (d) => B.periodKey("1W", U(d));
+  assert.strictEqual(k("2026-12-07T06:00:00Z"), "2026-12-07"); assert.strictEqual(k("2026-12-09T06:00:00Z"), "2026-12-07"); assert.strictEqual(k("2026-12-11T06:00:00Z"), "2026-12-07");
+  assert.strictEqual(k("2026-12-14T06:00:00Z"), "2026-12-14"); assert.strictEqual(k("2026-12-13T23:30:00Z"), "2026-12-14"); // dimanche 18:30 New York = séance du lundi
+  assert.strictEqual(B.periodKey("1M", U("2026-12-21T06:00:00Z")), "2026-12"); assert.strictEqual(B.periodKey("5", U("2026-12-21T06:00:00Z")), null);
+});
+test("v1.185.18 : cache W avec des semaines partielles (avant) : une bougie par semaine, la complète ; demande depuis le lundi ; le disque est nettoyé", async () => {
+  const dir = tmp(), d = path.join(dir, "v1", "NQ", "1W"), zlib = require("zlib"); fs.mkdirSync(d, { recursive: true });
+  const old = [WK("2026-11-30", 27109.25, 28077.25, 27052.75, 27209.5, 3725900), WK("2026-12-07", 27209.5, 27404.5, 25922.75, 26633, 3488907),
+    WK("2026-12-09", 26977.25, 27342.5, 25922.75, 26633, 2195511), WK("2026-12-10", 27299, 27342.5, 25922.75, 26633, 1468585), WK("2026-12-11", 26226.5, 26805.25, 25922.75, 26633, 681916)];
+  fs.writeFileSync(path.join(d, "2026.bin"), zlib.deflateRawSync(Buffer.from(B.pack(old).buffer)));
+  fs.writeFileSync(path.join(d, "meta.json"), JSON.stringify({ v: 1, ranges: [[DATA0, U("2026-12-13T14:08:02Z")]], files: ["2026"] }));
+  const disk = () => { const raw = zlib.inflateRawSync(fs.readFileSync(path.join(d, "2026.bin"))), f = new Float64Array(raw.buffer, raw.byteOffset, raw.length / 8), o = []; for (let i = 0; i < f.length; i += 6) o.push(f[i + 5]); return o; };
+  const NOW = U("2026-12-21T14:16:00Z"), calls = [], c = B.create({ dir, now: () => NOW }), wk = (L) => L.map((r) => [new Date(r[0] * 1000).toISOString().slice(0, 10), r[5]]);
+  const fresh = [WK("2026-12-07", 27209.5, 27404.5, 25922.75, 26633, 3488907), WK("2026-12-14", 26633, 28120, 26520, 28126, 3300000), WK("2026-12-21", 28126, 28342.25, 27988.75, 28221.75, 900000)];
+  const fetch = async (x, y) => { calls.push(x); return fresh.filter((r) => r[0] >= x && r[0] <= y); };
+  const out = await c.get("NQ", "1W", DATA0, NOW, fetch); await c.idle();
+  assert.deepStrictEqual(calls, [U("2026-12-07T04:00:00Z")], "demande depuis le dimanche 6 décembre 23:00 New York, pas en cours de semaine");
+  assert.deepStrictEqual(wk(out), [["2026-11-30", 3725900], ["2026-12-07", 3488907], ["2026-12-14", 3300000], ["2026-12-21", 900000]]);
+  assert.deepStrictEqual(disk(), [3725900, 3488907], "partielles retirées du fichier");
+  // relance de l'app : réponse vide de TopstepX pour la fin, la semaine du 7 décembre reste lue sur le disque
+  const again = await B.create({ dir, now: () => NOW }).get("NQ", "1W", DATA0, NOW, async () => []);
+  assert.deepStrictEqual(wk(again), [["2026-11-30", 3725900], ["2026-12-07", 3488907]]);
+});
+test("v1.185.18 : partielles d'un ancien cache ignorées à la lecture, même sans réécriture du fichier", async () => {
+  const dir = tmp(), d = path.join(dir, "v1", "NQ", "1W"), zlib = require("zlib"); fs.mkdirSync(d, { recursive: true });
+  const old = [WK("2026-11-30", 1, 2, 0, 1, 3725900), WK("2026-12-07", 1, 2, 0, 1, 3488907), WK("2026-12-09", 1, 2, 0, 1, 2195511), WK("2026-12-10", 1, 2, 0, 1, 1468585), WK("2026-12-11", 1, 2, 0, 1, 681916)];
+  fs.writeFileSync(path.join(d, "2026.bin"), zlib.deflateRawSync(Buffer.from(B.pack(old).buffer)));
+  fs.writeFileSync(path.join(d, "meta.json"), JSON.stringify({ v: 1, ranges: [[DATA0, U("2026-12-13T14:08:02Z")]], files: ["2026"] }));
+  const NOW = U("2026-12-21T14:16:00Z"), out = await B.create({ dir, now: () => NOW }).get("NQ", "1W", U("2026-11-20T00:00:00Z"), U("2026-12-13T00:00:00Z"), async () => []);
+  assert.deepStrictEqual(out.map((r) => r[5]), [3725900, 3488907]);
+});
+test("v1.185.18 : intraday : pas d'alignement ni de tri par période", async () => {
+  const dir = tmp(), clk = () => T0, f = fakeTsx("5", clk), c = B.create({ dir, now: clk });
+  const a = T0 - 3 * 3600, out = await c.get("NQ", "5", a, T0, f.fetch); await c.idle();
+  assert.strictEqual(f.calls[0][0], a, "demande intraday telle quelle");
+  assert.ok(out.length >= 170 && out.every((r, i) => i === 0 || r[0] - out[i - 1][0] === 60), "toutes les bougies 1 min, aucune regroupée");
+});

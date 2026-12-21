@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.18] - 2026-12-21
+
+### Corrigé
+- Graphique : en **W** (et en D / M), plus de bougies en trop. La semaine du 7 décembre 2026 pouvait apparaître en 4 bougies (lundi, puis mercredi, jeudi et vendredi) au lieu d'une. Quand l'app redemandait la fin de l'historique en milieu de semaine, TopstepX renvoyait une semaine partielle (à partir du jour demandé), et le cache du PC la gardait à côté de la vraie. Maintenant, la demande part toujours du début de la semaine (du jour, du mois), et l'app ne garde qu'une bougie par période : la complète. Un cache tout neuf, par exemple sur un autre PC, n'avait pas le problème
+- Ton cache actuel est corrigé tout seul (à la lecture, puis sur le disque à la prochaine ouverture du graphique) : rien à vider, et rien ne change en intraday
+
 ## [1.185.17] - 2026-12-20
 
 ### Corrigé
