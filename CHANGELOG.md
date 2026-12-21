@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.19] - 2026-12-21
+
+### Corrigé
+- Graphique : un script Pine qui demande une unité de temps plus petite que celle du graphique (par exemple les bougies journalières sur un graphique en W) reçoit maintenant les vraies bougies de cette unité, comme sur TradingView. Avant, il recevait les bougies du graphique : en W, l'indicateur NWOG / NDOG ne trouvait presque aucun NWOG.
+
 ## [1.185.18] - 2026-12-21
 
 ### Corrigé

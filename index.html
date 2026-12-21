@@ -9780,6 +9780,7 @@ const PineRuntime = (() => {
       const sp = tfSpec(tf); if (!sp) { warn(`request.security : unité de temps « ${tf} » non reconnue.`); return NaN; }
       if (!symOk(sym)) return secX(site, sym, sp, fn, r); // v1.148.0 : autre symbole (ES pour un SMT sur NQ…)
       const parent = rt.ctx;
+      if (!sp.chart && sp.sec < tfs && o.extOk) return secLo(site, sp, fn); // v1.185.19 : unité inférieure (bougies D sur un graphique W…) fournies par l'app
       if (sp.chart || sp.sec <= tfs) { if (sp.sec < tfs) warn("request.security vers une unité de temps inférieure : valeur du graphique utilisée."); const c = parent.sub["s" + site] || (parent.sub["s" + site] = newCtx()); rt.ctx = c; try { return fn(); } finally { rt.ctx = parent; } }
       let S = rt.secs.get(site); if (!S) { S = { b: [], view: null, ctx: newCtx(), id: null, snap: null, done: NaN, curV: NaN }; S.view = new View(S.b, sp.sec); rt.secs.set(site, S);
         // v1.93.1 : historique d'avant le graphique (bougies 1 h fournies par l'app : o.hist) → l'unité supérieure a son passé (open[5], close[20]…)
@@ -9792,6 +9793,20 @@ const PineRuntime = (() => {
       S.view.i = S.b.length - 1; const ps = rt.s; rt.s = S.view; rt.ctx = S.ctx;
       try { S.curV = fn(); } finally { rt.s = ps; rt.ctx = parent; }
       const la = r.lookahead === "on" || r.lookahead === true; return la ? S.curV : S.done;
+    }
+    /* --- v1.185.19 : request.security vers une unité INFÉRIEURE du même symbole (ex. "D" sur un graphique W), comme TradingView : valeur sur la dernière
+       bougie de l'unité inférieure contenue dans la bougie du graphique. Bougies fournies par l'app : o.ext["@" + secondes] (absentes : rt.need, puis nouveau calcul). --- */
+    function secLo(site, sp, fn) {
+      const k = "@" + sp.sec, E = o.ext && o.ext[k];
+      if (!E || !E.length) { const why = o.extBad && o.extBad[k]; if (why) warn(`request.security (unité inférieure) : ${why} — valeur du graphique utilisée.`); else { rt.need.add(k); warn("request.security : bougies de l'unité inférieure en cours de chargement…"); }
+        const parent = rt.ctx, c = parent.sub["s" + site] || (parent.sub["s" + site] = newCtx()); rt.ctx = c; try { return fn(); } finally { rt.ctx = parent; } }
+      const V = rt.s, t = V.b[V.i][0], nx = V.b[V.i + 1] ? V.b[V.i + 1][0] : Infinity;
+      let S = rt.secs.get("l" + site); if (!S) { S = { j: 0, view: new View(E, sp.sec), ctx: newCtx(), curV: NaN, tc: NaN }; rt.secs.set("l" + site, S); }
+      if (S.tc === t) return S.curV;
+      const parent = rt.ctx, ps = rt.s;
+      try { while (S.j < E.length && E[S.j][0] < nx) { S.view.i = S.j; rt.s = S.view; rt.ctx = S.ctx; S.curV = fn(); rt.s = ps; rt.ctx = parent; S.j++; } }
+      finally { rt.s = ps; rt.ctx = parent; }
+      S.tc = t; return S.curV;
     }
     /* --- v1.148.0 : request.security vers un autre symbole (SMT NQ / ES…). Bougies fournies par l'app : o.ext[symbole tel qu'écrit dans le script] = [[t, o, h, l, c, v], …]
        à l'unité o.extSec (celle du graphique). Pour chaque bougie du graphique, les bougies de l'autre actif d'heure <= la sienne sont calculées dans leur propre contexte
@@ -17047,6 +17062,13 @@ function pineExt(iid, X, B, code) { // -> { ext: { symbole: bougies }, bad: { sy
   const key = iid + "|" + X.sym + "|" + X.iv, want = PINE_EXT.get(key); if (!want || !want.size) return null;
   const ext = {}, bad = {}, sec = ivSec(X.iv); let nx = 0;
   for (const raw of want) {
+    if (raw[0] === "@") { // v1.185.19 : même actif, unité inférieure (request.security "D" sur un graphique W…)
+      const ls = +raw.slice(1), liv = ls >= 2592000 ? "1M" : ls % 604800 === 0 ? ls / 604800 + "W" : ls % 86400 === 0 ? ls / 86400 + "D" : ls < 60 ? ls + "S" : ls % 60 === 0 ? String(ls / 60) : null;
+      if (!liv || X.spec.src === "ff" || X.spec.src === "csv") { bad[raw] = "unité non disponible ici"; continue; }
+      const f = getFeed(X.sym, liv), sk = key + "|l|" + f.key;
+      if (!PINE_M1SUB.has(sk)) { PINE_M1SUB.add(sk); const fn = (t) => { if (!pineAlive(iid, X.sym, X.iv)) { f.subs.delete(fn); PINE_M1SUB.delete(sk); return; } if (t === "reset" || t === "prepend") pineRepaint(iid); else if (t === "tick") pineExtTick(iid); }; f.subs.add(fn); }
+      if (!f.ready) { if (!f.loading && (!f.err || Date.now() - (f.errAt || 0) > 30000)) f.load().then(() => pineRepaint(iid)); if (f.err) bad[raw] = f.err === "login" ? "connexion TopstepX nécessaire" : f.err; continue; }
+      ext[raw] = f.bars; continue; }
     const s2 = pineSymApp(raw, X); if (!s2) { bad[raw] = "symbole inconnu de l'app : écris par exemple ES, NQ, YM, GC ou CME_MINI:ES1!"; continue; }
     if (s2 !== X.sym && ++nx > 4) { bad[raw] = "4 autres actifs au plus par script"; continue; }
     if (s2 === X.sym) { ext[raw] = B; continue; } // même actif écrit autrement : bougies du graphique
