@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.21] - 2026-12-21
+
+### Changé
+- Journal de Neal : **MAE (R) et MFE (R) sont calculés sur NQ** (ES pour un trade sur MES), comme ton RR fait et ton RR Parfait, même quand tu exécutes sur MNQ. L'app lit les bougies de NQH27 pendant ton trade, et ton entrée et ta sortie MNQ deviennent le prix NQ coté au même moment. Avant, elle mélangeait les prix MNQ avec un RR fait mesuré sur NQ (par exemple un MFE de 3,23 au lieu de 3,09)
+- Le 1 R tiré de ton RR fait est ramené au tick : un RR fait de 1,91 sur 16,75 pts donne 8,77, soit un stop de 8,75 pts, le seul qui redonne 1,91 à deux décimales
+- Le champ « Ton stop » de la fiche prend un prix NQ (« Ton stop sur NQH27 »), et le panneau montre tes prix NQ avec tes prix MNQ à côté
+
+### Corrigé
+- Tes anciennes fiches sont recalculées en NQ toutes seules, petit à petit (20 à chaque passage), sauf les valeurs que tu as changées à la main dans Notion
+
 ## [1.185.20] - 2026-12-21
 
 ### Ajouté
