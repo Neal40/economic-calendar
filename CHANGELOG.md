@@ -2,6 +2,19 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.22] - 2026-12-22
+
+### Ajouté
+- Alertes du Graphique : la fenêtre montre toujours le **prix de déclenchement**, même sur un dessin. Sur un rectangle, choisis le haut, le milieu (50 %) ou le bas ; sur un Fibonacci, le niveau. Le prix suit ton dessin si tu le déplaces, ou tape un prix pour le fixer
+- **Conditions** : entrée, sortie, intérieur ou extérieur d'une zone, monte ou baisse de X points ou X % en N minutes, croisement d'un indicateur affiché, et jusqu'à 5 conditions à la fois (« Ajouter une condition »)
+- **Déclenchement** : une fois, chaque fois (une fois par minute), ou à la clôture de la bougie (1 min à 1 jour) pour ignorer les mèches
+- **Expiration** : fin de journée, 1 jour, 1 semaine, 1 mois avec la date affichée, ou date personnalisée
+- **Préréglages d'alertes** (bouton en haut de la fenêtre), **nom** de l'alerte, variables dans le message ({{prix}}, {{niveau}}…) et plage horaire des notifications
+- **Sons** : 26 nouveaux sons (Classique, Soft, Nature, Voix, Drôle), une durée jusqu'à 1 minute (un clic le coupe), et « Importer » pour tes propres sons
+
+### Corrigé
+- Une alerte posée sur un rectangle ou un Fibonacci suivait une diagonale entre ses deux coins, donc un prix faux qui bougeait avec le temps. Tes anciennes alertes de ce type se déclenchent maintenant sur les vrais niveaux du dessin
+
 ## [1.185.21] - 2026-12-21
 
 ### Changé

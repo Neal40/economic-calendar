@@ -177,8 +177,18 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 
 Sur un prix, un dessin ou un croisement (clic droit sur un dessin › Ajouter une alerte, ou Alt+A). Une alerte déclenchée sonne, s'affiche, s'inscrit dans le journal des alertes et part sur **ton téléphone** si tu l'as activé (case « Téléphone » de chaque alerte). Voir [Paramètres](09-parametres.md#alertes-sur-le-téléphone).
 
+**Fenêtre de l'alerte** (v1.185.22) :
+- **Prix de déclenchement :** toujours affiché. « Par rapport à » choisit un prix fixe, un niveau d'un dessin (haut, milieu ou bas d'un rectangle, niveau d'un Fibonacci) ou un indicateur affiché. Le prix suit le dessin ; taper un prix le fixe. Une alerte sur un indicateur n'est vérifiée que tant qu'il est affiché.
+- **Conditions :** croisement (hausse, baisse), supérieur, inférieur, canal (entrée, sortie, intérieur, extérieur), monte ou baisse de X points ou % en N minutes (240 au plus, depuis l'ouverture de l'app). « Ajouter une condition » : toutes doivent être vraies au même moment (5 au plus).
+- **Déclenchement :** une fois, chaque fois (1 min ou 15 s entre deux), ou à la clôture de la bougie, une fois ou à chaque clôture.
+- **Expiration :** dates affichées dans le fuseau du graphique, ou date personnalisée.
+- **Message :** `{{ticker}}`, `{{prix}}`, `{{niveau}}`, `{{nom}}`, `{{heure}}`.
+- **Horaires :** hors de la plage (heure de New York), l'alerte va seulement dans le Journal.
+- **Préréglages** (bouton en haut) : gardent tout sauf le symbole, le prix et le dessin. Inclus dans l'export des réglages.
+
 **Son de l'alerte** (v1.172.0), dans la fenêtre de chaque alerte :
-- **Type de son :** Bip-bip (le son d'avant), Ding, Carillon, Cloche, Réveil, Sirène, Caisse ou Note douce. Le choisir le fait entendre, et **▶** le rejoue.
+- **Type de son :** par catégorie (Classique, Soft, Nature, Voix, Drôle). Le choisir le fait entendre, et **▶** le rejoue. Les voix sont celles du PC. **Importer** ajoute un mp3, wav, ogg ou m4a (30 s et 5 Mo au plus) dans « Mes sons », gardé sur ce PC.
+- **Durée :** une fois, ou répété 3 s à 1 min. Un clic ou une touche dans l'app le coupe.
 - **Volume :** de 0 à 100 %. Les anciennes alertes gardent le Bip-bip à 50 %, comme avant.
 - **Nouvelles alertes :** elles reprennent le dernier son et le dernier volume choisis.
 - **Alerte déclenchée** (v1.183.10) : par défaut, elle est retirée de la liste dès qu'elle s'est déclenchée (après le son et la notification ; le Journal la garde). Pour la garder dans la liste et la relancer avec ▶, décoche Réglages › Alertes › « Supprimer une alerte dès qu'elle s'est déclenchée ». Une alerte « à chaque fois » reste active.
