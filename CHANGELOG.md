@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.185.23] - 2026-12-22
+
+### Ajouté
+- Graphique, barre du bas : la prochaine **news orange** a aussi son compte à rebours, à côté de la rouge. La plus proche est à gauche. Passe la souris dessus pour voir l'heure et toutes les news de ce créneau
+
+### Corrigé
+- Le prix d'une alerte posée sur un dessin (⏰) ne se superpose plus au nom du trait
+
 ## [1.185.22] - 2026-12-22
 
 ### Ajouté
