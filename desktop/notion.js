@@ -148,9 +148,9 @@ async function updatePage(token, fetchFn, dbId, pageId, props) {
 async function writeMany(token, fetchFn, dbId, items, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
   const { call } = client(token, fetchFn), schema = await schemaOf(call, dbId), out = [];
   for (const it of (items || []).slice(0, 50)) {
-    const properties = toNotionProps(schema, it.props);
+    const properties = toNotionProps(schema, it.props), icon = typeof it.icon === "string" && it.icon ? { icon: { type: "emoji", emoji: it.icon } } : {};
     for (let k = 0; ; k++) {
-      try { const pg = it.id ? await call(`/pages/${it.id}`, "PATCH", { properties }) : await call("/pages", "POST", { parent: { database_id: dbId }, properties }); out.push({ ok: true, id: pg.id, url: pg.url }); break; }
+      try { const pg = it.id ? await call(`/pages/${it.id}`, "PATCH", { properties, ...icon }) : await call("/pages", "POST", { parent: { database_id: dbId }, properties, ...icon }); out.push({ ok: true, id: pg.id, url: pg.url }); break; }
       catch (e) { if (e.status === 401) throw e; if (e.status === 429 && k < 5) { await wait(2000 * (k + 1)); continue; } out.push({ ok: false, reason: String(e.message || e) }); break; } // autre erreur : pas de nouvel essai (une création a pu passer)
     }
     await wait(340);

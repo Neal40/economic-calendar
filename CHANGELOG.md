@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.189.0] - 2026-12-23
+
+### Modifié
+- **Remplir Notion** envoie maintenant tous tes trades hors plan depuis ta première fiche, anciens comptes Topstep, MFFU et Apex compris. Les comptes qui manquent dans Comptes sont créés, avec leur statut et leurs stats
+- Apex ne donne que le total du jour : une journée sans aucune fiche devient une ligne « Journée Apex »
+- Les trades de ta strat ne partent plus par défaut dans Respect du plan. Coche « Ajouter aussi les trades de ta strat » si tu les veux
+
 ## [1.188.0] - 2026-12-23
 
 ### Modifié
