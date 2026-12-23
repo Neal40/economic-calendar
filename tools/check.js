@@ -690,6 +690,19 @@ try {
   eq("signaux (après un gain, mini = 10 micros, revenge d'un autre compte, hors fenêtre)", [sg("h1"), sg("h2"), sg("h3")], [[], ["revenge", "taille", "scalp", "gambling"], ["fenetre"]]);
   eq("comptes", R.accs.map((a) => [a.id, a.burned, a.hors.net, a.strat.net]), [["1", false, -100, 150], ["2", true, -490, 0]]);
 } catch (e) { errors.push("stratCalc : " + e.message); }
+// Stats TopstepX → Notion (tsxNotion, extrait d'index.html) : pas de doublon, rien d'écrit par-dessus la main, comptes créés / mis à jour
+try {
+  const S = new Function(grab("stratCalc") + "; return stratCalc;")(), N = new Function(grab("tsxNotion") + "; return tsxNotion;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`tsxNotion ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const T = (id, acc, e, x, size, pl, bal) => ({ ID: id, "ID TopstepX": acc, Entry: `2026-12-14T${e}Z`, Exit: `2026-12-14T${x}Z`, Direction: "Long", Size: size, Contract: "MNQH27", Symbol: "MNQ", "Entry Price": 100, "Exit Price": 101, "P&L": pl, Fees: 1, Commissions: 1, Day: "2026-12-14", ...(bal != null ? { "Solde fin de journée": bal } : {}) });
+  const C = [{ "ID TopstepX": "30000001", Nom: "A", Type: "Funded", Statut: "Actif", "Solde de départ": 0, "Total P&L": 5 }, { "ID TopstepX": "30000002", Nom: "B", Type: "Challenge", Statut: "Cramé", "Solde de départ": 50000, "Total P&L": -9 }];
+  const F = [T("1000001", "30000001", "15:02:00", "15:10:00", 2, 102), T("1000002", "30000001", "15:12:00", "15:12:30", 9, -98, 2), T("1000003", "30000002", "15:12:02", "15:12:30", 9, -98, 49900), T("1000004", "30000001", "18:00:00", "18:10:00", 1, 12), T("1000005", "30000001", "19:00:00", "19:10:00", 1, 12)];
+  const L = new Map([["1000001", { k: "macro", name: "Macro 10h" }]]), P = [{ _id: "x4", Name: "Import TopstepX – à journaler", "ID TopstepX": "1000004", Commentaire: "", Erreur: [], Status: ["SL"], Time: [] }, { _id: "x5", Name: "Mon trade", "ID TopstepX": "1000005", Commentaire: "à moi", Erreur: [] }], R = N(S(F, L, C), C, P, [{ _id: "c2", "ID TopstepX": "30000002", Statut: "Payout", "Total P&L": 3 }]);
+  eq("lignes à créer", R.add.map((x) => [x.g.id, x.props.Name, x.props["Respect du plan ?"], x.props.Time, x.twin]), [["1000001", "Macro 10h", [], ["9:50 to 10:10"], null], ["1000002", "Hors strat · Scalping", ["Non"], ["Silver Bullet NY AM"], null], ["1000003", "Hors strat · Scalping", ["Non"], ["Silver Bullet NY AM"], "1000002"]].map((x, i) => (i ? [x[0], "Hors strat · Gambling", ...x.slice(2)] : x)));
+  eq("solde de fin de journée", R.add.map((x) => [x.props["Solde fin de journée"], x.props["PNL cumulé fin de journée"]]), [[undefined, undefined], [2, 2], [49900, -100]]);
+  eq("champs vides seulement, ligne à la main intacte", R.upd.map((u) => [u.id, u.props]), [["x4", { Erreur: ["Hors macro"], "Respect du plan ?": ["Non"], "Règles respectées": "Non", Time: ["12:50 to 13:10"] }]]);
+  eq("comptes", R.accs.map((a) => [a.id, a.props.Nom || null, a.props.Statut || null, a.props["Total P&L"]]), [[null, "A", "Actif", 5], ["c2", null, null, -9]]);
+  eq("jours passés seulement", N(S(F, L, C), C, [], [], { before: "2026-12-14" }).add.length, 0);
+} catch (e) { errors.push("tsxNotion : " + e.message); }
 // Journal › Discipline (discCalc, extrait d'index.html) : positions par compte, règles du plan du matin, coût des erreurs, discipline, notes, séries de jours propres
 try {
   const D = new Function(grab("discCalc") + "; return discCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`discCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };

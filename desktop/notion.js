@@ -93,13 +93,14 @@ function toNotionProps(schema, props) {
     const empty = v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
     switch (p.type) {
       case "title": out[name] = { title: [{ text: { content: String(v || "") } }] }; break;
-      case "rich_text": out[name] = { rich_text: empty ? [] : [{ text: { content: String(v).slice(0, 2000) } }] }; break;
+      case "rich_text": out[name] = { rich_text: empty ? [] : (String(v).match(/[\s\S]{1,2000}/g) || []).slice(0, 50).map((x) => ({ text: { content: x } })) }; break; // 2000 caractères max par morceau
       case "number": out[name] = { number: empty ? null : Number(v) }; break;
       case "select": out[name] = { select: empty ? null : { name: String(v) } }; break;
       case "multi_select": out[name] = { multi_select: empty ? [] : v.map((x) => ({ name: String(x) })) }; break;
       case "date": out[name] = { date: empty ? null : { start: String(v) } }; break;
       case "checkbox": out[name] = { checkbox: !!v }; break;
       case "url": out[name] = { url: empty ? null : String(v) }; break;
+      case "relation": out[name] = { relation: empty ? [] : [].concat(v).map((x) => ({ id: String(x) })) }; break; // v1.187.0
     }
   }
   return out;
@@ -142,6 +143,19 @@ async function updatePage(token, fetchFn, dbId, pageId, props) {
   const schema = await schemaOf(call, dbId);
   await call(`/pages/${pageId}`, "PATCH", { properties: toNotionProps(schema, props) });
   return { id: pageId };
+}
+/** v1.187.0 : plusieurs pages d'une base à la suite (schéma lu une fois, ~3 requêtes par seconde, 429 = on attend et on réessaie). items : [{ id?, props }] ; sans id = création. */
+async function writeMany(token, fetchFn, dbId, items, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  const { call } = client(token, fetchFn), schema = await schemaOf(call, dbId), out = [];
+  for (const it of (items || []).slice(0, 50)) {
+    const properties = toNotionProps(schema, it.props);
+    for (let k = 0; ; k++) {
+      try { const pg = it.id ? await call(`/pages/${it.id}`, "PATCH", { properties }) : await call("/pages", "POST", { parent: { database_id: dbId }, properties }); out.push({ ok: true, id: pg.id, url: pg.url }); break; }
+      catch (e) { if (e.status === 401) throw e; if (e.status === 429 && k < 5) { await wait(2000 * (k + 1)); continue; } out.push({ ok: false, reason: String(e.message || e) }); break; } // autre erreur : pas de nouvel essai (une création a pu passer)
+    }
+    await wait(340);
+  }
+  return out;
 }
 async function archivePage(token, fetchFn, pageId) { const { call } = client(token, fetchFn); await call(`/pages/${pageId}`, "PATCH", { archived: true }); return { id: pageId }; }
 
@@ -222,4 +236,4 @@ async function changedSince(token, fetchFn, items, since) {
   return { changed: false };
 }
 
-module.exports = { changedSince, queryDatabase, pageBlocks, check, access, createPage, updatePage, archivePage, appendBlocks, deleteBlock, setCaption };
+module.exports = { changedSince, queryDatabase, pageBlocks, check, access, createPage, updatePage, writeMany, archivePage, appendBlocks, deleteBlock, setCaption };

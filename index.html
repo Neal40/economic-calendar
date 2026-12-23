@@ -1455,6 +1455,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .tsx *{box-sizing:border-box}
 .tsx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
 .tsx-sel{background:#10141a;color:var(--fg);border:1px solid #2a3038;border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;font-size:15px;max-width:100%}
+.jn-panel{display:grid;gap:8px;justify-items:start;margin:0 0 14px}.jn-panel[hidden]{display:none}.jn-acts{display:flex;gap:8px;margin-top:4px}.jn-auto{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
 .st-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}.st-tg{flex-wrap:wrap}.st-tg button{display:inline-flex;align-items:baseline;gap:7px}.st-tg button small{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}.st-tg button.on{background:#2a323d;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.st-tg button:disabled{opacity:.45;cursor:default}.st-tg button:focus-visible{outline:2px solid #6f95ff}
 .st-tg small.up,.st-t .up,.st-say .up{color:var(--up,#4ccf6a)}.st-tg small.dn,.st-t .dn,.st-say .dn{color:var(--dn,#e5534b)}.st-hint{color:var(--mut);font-size:12.5px;margin:10px 0 0}.st-bar .st-hint{margin:0}.st-say{margin:4px 0 14px;font-size:14px}
 .st-two{display:grid;grid-template-columns:minmax(280px,1fr) minmax(420px,1.7fr);gap:22px;align-items:start;max-height:430px;overflow:auto}.st-t{width:100%}.st-acc{cursor:pointer}[data-draw="hors"]{margin-bottom:14px}@media (max-width:1000px){.st-two{grid-template-columns:1fr}}
@@ -3084,6 +3085,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
       <button class="btn jt-tsx" id="jSyncBtn" hidden title="Récupère tes comptes et tes trades TopstepX (mode de connexion : Paramètres › Profil › Connexion TopstepX)">⟳ Synchro TopstepX</button>
       <span class="jt-tsx" id="jRecWrap" hidden style="position:relative"><button class="btn gray" id="jRecBtn" title="Récupérer un compte qui a disparu de TopstepX (challenge passé, compte fermé…)">＋ Récupérer un compte</button>
         <div id="jRecPop" class="jrec" hidden><b>Récupérer un compte disparu</b><p>Identifiant(s) TopstepX, séparés par des virgules. Les comptes déjà dans l'app sont désormais archivés automatiquement.</p><input id="jRecIn" placeholder="ex. 29313272, 29315891" spellcheck="false"><div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn gray" id="jRecNo">Annuler</button><button class="btn" id="jRecGo">Récupérer</button></div><small id="jRecMsg"></small></div></span>
+      <button class="btn gray jt-tsx" id="jnBtn" hidden title="Écrit tes comptes et tes positions TopstepX dans Notion (Comptes et Respect du plan). Tu vois d'abord ce qui sera ajouté.">Remplir Notion</button>
       <button class="jt-tsx btn gray" id="jLogout" hidden>Déconnecter TopstepX</button>
       <label class="jt-tsx btn gray jimp" style="cursor:pointer">Importer comptes.json<input type="file" id="jImpC" accept=".json,application/json" hidden></label>
       <label class="jt-tsx btn gray jimp" style="cursor:pointer">Importer trades.json<input type="file" id="jImpT" accept=".json,application/json" hidden></label>
@@ -3098,6 +3100,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
     <ol style="margin:8px 0 10px 18px;line-height:1.7"><li>Une seule fois : <a href="#" id="jChromeInstall">ouvre cette page dans Chrome</a> et glisse le bouton « Synchro App & TopstepX » dans ta barre de favoris.</li><li><a href="#" id="jChromeOpen">Ouvre TopstepX dans Chrome</a> (déjà connecté).</li><li>Clique sur le favori « Synchro App & TopstepX », puis sur « Ouvrir Inner Circle Trader » (coche « Toujours autoriser »).</li></ol>
     L'app récupère alors ta session et se synchronise toute seule. À refaire seulement quand la session TopstepX expire.<div class="row2" style="margin-top:10px"><button class="btn ghost" id="jChromeClose">Fermer</button></div></div>
   <div class="jempty" id="jEmpty" hidden><b>Aucune donnée TopstepX</b>Importe tes fichiers <code>comptes.json</code> et <code>trades.json</code> (export du dashboard Stats TopstepX) avec les boutons ci-dessus.</div>
+<div class="panel jn-panel" id="jnPanel" hidden role="status"></div>
 <div class="tsx" id="jroot">
   <div class="tsx-bar">
     <select class="tsx-sel" data-draw="acctsel" aria-label="Compte"></select>
@@ -5327,6 +5330,78 @@ function stratCalc(fills, links, comptes, o) {
   });
   dash.draw("range", (el) => { const T = fills(); if (!T) { el.textContent = "—"; return; } const { rpp, pg } = page(T.length);
     el.textContent = T.length ? `${pg * rpp + 1}–${Math.min(T.length, (pg + 1) * rpp)} of ${T.length}` : "0 of 0"; });
+})();
+</script>
+<script>
+/* ---------- Stats TopstepX → Notion (v1.187.0) : comptes dans « Comptes », positions dans « Respect du plan » (Private Journal), à la demande ou après chaque synchro ---------- */
+/* tsxNotion:start — ce qu'il faut écrire dans Notion : lignes à créer, lignes de l'app à corriger, champs vides à compléter. Ne touche jamais à un champ rempli à la main. Fonction pure, testée par tools/check.js. */
+function tsxNotion(S, comptes, plan, accRows, o) {
+  o = o || {};
+  const MARK = "Rempli par l'app", ERR = { revenge: "Revenge trade", taille: "Taille de position", scalp: "Scalping", over: "Overtrading", gambling: "Gambling" }, PECHE = { revenge: "Colère", gambling: "Luxure", over: "Gourmandise" }, LAB = { revenge: "Revenge", taille: "Surtaille", scalp: "Scalping", over: "Overtrading", fenetre: "Hors fenêtre", gambling: "Gambling" };
+  const r2 = (v) => Math.round(v * 100) / 100, sum = (F, k) => r2(F.reduce((a, t) => a + (Number(t[k]) || 0), 0)), isE = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
+  const win = (m) => { const h = Math.floor((m + 10) / 60), x = m - (h * 60 - 10); if (x >= 0 && x <= 20) { const n = `${h - 1}:50 to ${h}:10`; if (["1:50 to 2:10", "2:50 to 3:10", "3:50 to 4:10", "4:50 to 5:10", "5:50 to 6:10", "6:50 to 7:10", "7:50 to 8:10", "8:50 to 9:10", "9:50 to 10:10", "10:50 to 11:10", "11:50 to 12:10", "12:50 to 13:10", "13:50 to 14:10", "14:50 to 15:10"].includes(n)) return n; }
+    const W = [["8h30", 508, 525], ["Silver Bullet London", 180, 240], ["Silver Bullet NY AM", 600, 660], ["Open Range", 420, 460], ["Open Range 2", 570, 630], ["Premarket 7/9h", 420, 540], ["11:30 to 13:00 - Lunch", 690, 780], ["KZ London", 120, 300]].find(([, a, b]) => m >= a && m < b); return W ? W[0] : null; };
+  const acc = new Map((comptes || []).filter((c) => !c._all && c.Type !== "Paper").map((c) => [String(c["ID TopstepX"]), c])), ids = (r) => String(r["ID TopstepX"] || "").match(/\d{6,}/g) || [], have = new Map(); for (const r of plan || []) ids(r).forEach((i) => have.set(i, r));
+  const numbers = (g) => { const F = g.f, t = F[0], c = acc.get(g.acc), sz = F.reduce((a, x) => a + (Number(x.Size) || 0), 0), end = [...F].reverse().find((x) => x["Solde fin de journée"] != null && x["Solde fin de journée"] !== ""), bal = end ? Number(end["Solde fin de journée"]) : null;
+    const p = { Date: g.day, "Entrée": t.Entry, Sortie: g.exit, "Type de compte": c.Type ? [c.Type] : [], Actif: /ES/.test(String(t.Contract || t.Symbol)) ? "ES" : "NQ", Sens: g.dir, Contrat: String(t.Contract || ""), "Contrat(s) Micro": Number(t.Size) || 0, Lots: sz, "Prix d'entrée": Number(t["Entry Price"]), "Prix de sortie": sz ? r2(F.reduce((a, x) => a + Number(x["Exit Price"]) * Number(x.Size), 0) / sz) : null,
+      PNL: g.net, "PNL brut": sum(F, "P&L"), Commissions: sum(F, "Commissions"), Fees: sum(F, "Fees"), "Durée (s)": g.dur, "Nb trades TopstepX": F.length, "ID TopstepX": g.ids.join(", "),
+      "Détail TopstepX": JSON.stringify(F.map((x) => [Number(x.ID), x.Contract, x.Direction === "Long" ? "L" : "S", Number(x.Size), String(x.Entry).slice(0, 19), String(x.Exit).slice(0, 19), Number(x["Entry Price"]), Number(x["Exit Price"]), Number(x["P&L"]), Number(x.Fees), Number(x.Commissions), Number(x["Duration (s)"]) || 0])) };
+    F.slice(1, 4).forEach((x, i) => { p[`Add-in ${i + 1} · Prix`] = Number(x["Entry Price"]); p[`Add-in ${i + 1} · Contrats`] = Number(x.Size); });
+    if (bal != null) { p["Solde fin de journée"] = bal; p["PNL cumulé fin de journée"] = r2(bal - (Number(c["Solde de départ"]) || 0)); } return p; };
+  const verdict = (g) => { const hors = g.k === "hors", sg = g.sig.map((x) => x.s), L = g.link || {}, tm = win(g.min), main = sg.includes("gambling") ? ["gambling"] : sg.filter((s) => s !== "fenetre").slice(0, 2);
+    return { Name: hors ? "Hors strat" + (main.length ? " · " + main.map((s) => LAB[s]).join(" + ") : "") : L.name || { macro: "Macro", sb: "Silver Bullet", or: "Open Range" }[g.k], Time: tm ? [tm] : [], Status: [g.net > 0 ? "TP" : sum(g.f, "P&L") === 0 ? "BE (SL)" : "SL"], Erreur: hors ? [...sg.map((s) => ERR[s]).filter(Boolean), "Hors macro"] : [], "Respect du plan ?": hors ? ["Non"] : [], "Règles respectées": hors ? "Non" : null, "Péchés capitaux": [...new Set(sg.map((s) => PECHE[s]).filter(Boolean))],
+      Commentaire: MARK + ". " + (hors ? (g.sig.length ? g.sig.map((x) => LAB[x.s] + " : " + x.t).join(" · ") : "Aucune fiche du Journal de Neal.") : L.man ? "Classé à la main dans l'app." : `Fiche du Journal de Neal : ${L.name || "sans nom"}.`) }; };
+  const add = [], upd = [], seen = new Set(), heads = [];
+  for (const g of S.pos) { if (!acc.has(g.acc) || (o.before && g.day >= o.before)) continue; const r = g.ids.map((i) => have.get(i)).find(Boolean);
+    const lead = heads.find((h) => h.dir === g.dir && h.acc !== g.acc && Math.abs(h.ms - g.ms) <= 5000 && String(h.f[0].Symbol || h.f[0].Contract) === String(g.f[0].Symbol || g.f[0].Contract)); if (!lead) heads.push(g); // même setup copié sur un autre compte
+    if (!r) { add.push({ g, acc: g.acc, props: { ...numbers(g), ...verdict(g) }, twin: lead ? lead.id : null, twinRow: lead ? (lead.ids.map((i) => have.get(i)).find(Boolean) || {})._id || null : null }); continue; }
+    if (seen.has(r._id)) continue; seen.add(r._id); const mine = String(r.Commentaire || "").startsWith(MARK), p = {}, v = verdict(g), alone = ids(r).every((i) => g.ids.includes(i));
+    if (mine && alone && g.ids.some((i) => !ids(r).includes(i))) Object.assign(p, numbers(g)); // add-in fermé après coup
+    if (mine && alone && /^Hors strat/.test(r.Name || "") !== (g.k === "hors")) Object.assign(p, v); // fiche ajoutée (ou retirée) depuis
+    if (!mine && alone && /^Import TopstepX/.test(r.Name || "")) for (const k of ["Status", "Erreur", "Respect du plan ?", "Règles respectées", "Péchés capitaux", "Time"]) if (isE(r[k]) && !isE(v[k])) p[k] = v[k]; // champs vides seulement
+    if (Object.keys(p).length) upd.push({ id: r._id, props: p }); }
+  const F = ["Solde TopstepX", "Plus haut solde", "Plancher MLL", "DLL", "Total P&L", "Trade Win %", "Day Win %", "Avg Winning Trade", "Avg Losing Trade", "Avg Win / Avg Loss", "Profit Factor", "Best Day % of Total Profit", "Most Active Day", "Most Profitable Day", "Least Profitable Day", "Total Trades", "Total Lots", "Avg Trade Duration", "Avg Win Duration", "Avg Loss Duration", "Trade Direction % (Long)", "Best Trade", "Best Trade · détail", "Worst Trade", "Worst Trade · détail", "Total Commissions", "Total Fees"];
+  const byId = new Map((accRows || []).map((r) => [String(r["ID TopstepX"] || "").replace(/\D/g, ""), r]).filter(([k]) => k)), accs = [];
+  for (const [id, c] of acc) { const r = byId.get(id), p = {}, st = Number(c["Solde de départ"]) || 0, stat = ["Actif", "Passé", "Cramé"].includes(c.Statut) ? c.Statut : null; for (const k of F) if (c[k] != null && c[k] !== "" && (!r || r[k] !== c[k])) p[k] = c[k];
+    if (!r) Object.assign(p, { Nom: String(c.Nom || id), "ID TopstepX": id, "Prop firm": "Topstep", Type: c.Type || null, Statut: stat, "Solde de départ": st, ...(st ? { Taille: st, "Objectif profit": { 50000: 3000, 100000: 6000, 150000: 9000 }[st] || Math.round(st * 0.06) } : {}), "Date d'achat": c["Date de début"] || null });
+    else if (stat && r.Statut !== stat && (isE(r.Statut) || r.Statut === "Actif")) p.Statut = stat; // « Payout » et tes choix restent
+    if (Object.keys(p).length) { if (c["Dernière synchro"]) p["Dernière synchro"] = c["Dernière synchro"]; accs.push({ acc: id, id: r ? r._id : null, props: p }); } }
+  return { add, upd, accs, accIds: new Map([...byId].map(([k, r]) => [k, r._id])) };
+}
+/* tsxNotion:end */
+(() => {
+  window.tsxNotion = tsxNotion;
+  const D = window.desktop, DB = { plan: "1b2d85a64009827989f98110acc328bd", acc: "d88eab6900144da2833ec0a60f098c23" }, AK = "econcal-tsx-notion-auto", $ = (id) => document.getElementById(id), btn = $("jnBtn"), box = $("jnPanel");
+  if (!btn || !D || !D.notionWriteMany || D.platform === "darwin") return; // Private Journal de Rudy : pas dans l'app Mac de Woods
+  btn.hidden = false; let busy = false, stop = false, lastAuto = 0;
+  const auto = () => { try { return localStorage.getItem(AK) === "1"; } catch (e) { return false; } }, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, pl = (n, w) => `${n} ${w.replace(/\*/g, n > 1 ? "s" : "")}`;
+  const say = (...n) => { box.hidden = false; box.replaceChildren(...n); }, bt = (t, gray, fn) => { const b = el("button", "btn" + (gray ? " gray" : ""), t); b.type = "button"; b.onclick = fn; return b; }, close = () => bt("Fermer", true, () => (box.hidden = true));
+  const why = (r) => (r === "access" ? "L'app n'a pas accès à ton Private Journal. Dans Notion : ouvre Private Journal → ••• → Connexions → ajoute la connexion de l'app, puis réessaie." : r === "token" ? "Notion n'est pas connecté : bouton « ⚙ Notion » du Journal de Neal." : r === "write" ? "La connexion Notion n'a pas le droit d'écrire." : "Notion ne répond pas (" + r + ").");
+  async function read(before) { const S = window.jdash && jdash.strat && jdash.strat(); if (!S) return { err: "Attends que le Journal de Neal soit chargé (synchro Notion), puis réessaie : sans lui, tous tes trades passeraient pour du hors strat." };
+    const [a, b] = await Promise.all([D.notionDb(DB.plan), D.notionDb(DB.acc)]); const bad = !a.ok ? a : !b.ok ? b : null; if (bad) return { err: why(bad.reason) };
+    return { P: tsxNotion(S, jdash.raw("comptes").data, a.data.rows, b.data.rows, { before }) }; }
+  async function write(P, tick) { // comptes, puis positions (dans l'ordre), puis corrections
+    const res = { add: 0, upd: 0, acc: 0, fail: 0, why: "" }, total = P.accs.length + P.add.length + P.upd.length; let done = 0;
+    const lot = async (db, L, ok) => { for (let i = 0; i < L.length && !stop; ) { const n = 8, part = L.slice(i, i + n), r = await D.notionWriteMany(db, part.map((x) => ({ id: x.id || undefined, props: typeof x.props === "function" ? x.props() : x.props }))); if (!r.ok) { res.fail += L.length - i; res.why = why(r.reason); stop = true; return; }
+        r.data.forEach((x, j) => { if (x.ok) ok(part[j], x); else { res.fail++; res.why = x.reason; } }); i += part.length; done += part.length; tick(done, total); } };
+    await lot(DB.acc, P.accs, (x, r) => { res.acc++; P.accIds.set(x.acc, r.id); }); const made = new Map();
+    // un compte copié attend l'id de la 1re ligne du même setup : les premières lignes d'abord
+    const mk = (x) => ({ ...x, props: () => { const p = { ...x.props }, a = P.accIds.get(x.acc), t = x.twinRow || made.get(x.twin); if (a) p.Compte = [a]; if (t) p["Même setup"] = [t]; return p; } });
+    for (const L of [P.add.filter((x) => !x.twin || x.twinRow), P.add.filter((x) => x.twin && !x.twinRow)]) await lot(DB.plan, L.map(mk), (x, r) => { res.add++; made.set(x.g.id, r.id); });
+    await lot(DB.plan, P.upd, () => res.upd++); return res; }
+  const sumUp = (r) => `${pl(r.add, "position* ajoutée*")}, ${pl(r.acc, "compte* à jour")}${r.upd ? `, ${pl(r.upd, "ligne* complétée*")}` : ""}${r.fail ? `. ${pl(r.fail, "ligne* pas écrite*")} : ${r.why}` : "."}`;
+  btn.onclick = async () => { if (busy) { box.hidden = false; return; } busy = true; stop = false; say(el("div", "", "Lecture de tes pages Notion…"));
+    try { const R = await read(); if (R.err) { say(el("div", "", R.err), close()); return; } const P = R.P, n = P.accs.filter((a) => !a.id).length, H = P.add.filter((x) => x.g.k === "hors").length;
+      if (!P.add.length && !P.upd.length && !P.accs.length) { say(el("div", "", "Notion est déjà à jour."), close()); return; }
+      const cb = el("input"); cb.type = "checkbox"; cb.checked = auto(); cb.onchange = () => { try { localStorage.setItem(AK, cb.checked ? "1" : "0"); } catch (e) { /* stockage plein */ } }; const lb = el("label", "jn-auto"); lb.append(cb, " Continuer tout seul, chaque jour pour les trades de la veille");
+      const go = await new Promise((ok) => { say(el("b", "", "À écrire dans Notion"), el("div", "", `Respect du plan : ${pl(P.add.length, "position*")} à ajouter, dont ${H} hors strat${P.upd.length ? `, et ${pl(P.upd.length, "ligne*")} à compléter` : ""}.`), el("div", "", `Comptes : ${pl(n, "compte*")} à créer, ${P.accs.length - n} à mettre à jour.`), el("div", "st-hint", "Ce que tu as écrit à la main reste intact. Émotions et leçons : à toi de les remplir."), lb);
+        const row = el("div", "jn-acts"); row.append(bt("Remplir Notion", false, () => ok(true)), bt("Annuler", true, () => ok(false))); box.append(row); }); if (!go) { box.hidden = true; return; }
+      const t = el("div", "", "Écriture…"), b = bt("Arrêter", true, () => { stop = true; b.disabled = true; }); say(t, b); const r = await write(P, (d, n2) => (t.textContent = `Écriture dans Notion : ${d} / ${n2}`)); say(el("div", "", (stop && !r.fail ? "Arrêté. " : "") + sumUp(r)), close()); }
+    catch (e) { say(el("div", "", "Échec : " + String((e && e.message) || e)), close()); } finally { busy = false; } };
+  /* automatique : trades des jours passés seulement, pour te laisser le temps d'écrire la fiche du jour (sinon un trade macro partirait en « hors strat ») */
+  const tick = async () => { if (busy || !auto() || Date.now() - lastAuto < 1800000 || !(window.jdash && jdash.strat && jdash.strat())) return; busy = true; stop = false; lastAuto = Date.now();
+    try { const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()), R = await read(day); if (R.P && (R.P.add.length || R.P.upd.length || R.P.accs.length)) await write(R.P, () => {}); } catch (e) { console.warn("Notion auto", e); } finally { busy = false; } };
+  setInterval(tick, 60000);
 })();
 </script>
 <script>

@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.187.0] - 2026-12-23
+
+### Ajouté
+- Stats TopstepX : bouton **Remplir Notion**. L'app écrit tous tes comptes TopstepX dans Comptes et toutes tes positions dans Respect du plan, reliées à leur compte, avec prix, lots, add-in, frais, P&L et durée. Les trades hors strat reçoivent leurs erreurs (revenge, surtaille, scalping, overtrading) et la raison en commentaire
+- Tu vois ce qui sera ajouté avant l'écriture. Pas de doublon, et ce que tu as écrit à la main reste intact
+- Option pour continuer tout seul : chaque jour, l'app ajoute les trades de la veille
+
 ## [1.186.0] - 2026-12-23
 
 ### Ajouté
