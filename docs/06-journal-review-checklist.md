@@ -5,6 +5,7 @@
 Tes trades **TopstepX**, relus au lancement puis toutes les 5 minutes (app Windows / Mac). Le bouton **⟳ Synchro TopstepX** relance la synchro.
 
 ### Stats TopstepX
+- **Filtre par stratégie** (v1.186.0) : All datas / Macro / Silver Bullet / Open Range / Hors strat (`params.strat`). `stratCalc` (pure, marqueurs `stratCalc:start / end`, testée par `tools/check.js`) regroupe les trades en positions et les relie aux fiches prises du Journal de Neal (`tsxMatch` ; « Pas pris », Review et Paper exclus). Sans fiche = hors strat, avec des signaux mesurés : revenge (≤ 15 min après une perte, tous comptes), surtaille (> 2 × la médiane de la strat, en micros), scalping (< 60 s), overtrading (4e position du jour et +), hors fenêtre, gambling (surtaille + un autre). « Cramé hors strat » = au moins la moitié des pertes du compte. Correction à la main : colonne Strat (`localStorage` `econcal-strat`). Filtre inactif tant que Notion n'est pas chargé.
 
 - Les **KPI** (P&L net, taux de réussite, profit factor, gain moyen / perte moyenne…), chacun avec une phrase qui le résume (« 3 jours verts sur 4 »).
 - **Comptes** : chaque compte TopstepX, son solde et ses chiffres.

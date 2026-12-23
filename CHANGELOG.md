@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.186.0] - 2026-12-23
+
+### Ajouté
+- Stats TopstepX : filtre **All datas / Macro / Silver Bullet / Open Range / Hors strat**. Un trade relié à une fiche du Journal de Neal compte dans ta strat, le reste est hors strat. Toutes les cartes, les graphiques, le calendrier et le tableau suivent le filtre
+- Vue **Hors strat** : ce que ces trades te coûtent, les signaux (revenge, surtaille, scalping, overtrading, hors fenêtre, gambling) et les comptes cramés à cause d'eux
+- Tableau des trades : colonne **Strat**, avec la raison au survol. Si un trade est mal classé, change-le dans la liste
+
 ## [1.185.23] - 2026-12-22
 
 ### Ajouté

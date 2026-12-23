@@ -679,6 +679,17 @@ try {
   eq("historique (jours de bourse, check-ins terminés)", [st.list.map((x) => x.lvl), st.done, st.ready, st.stop], [[null, null, null, "stop", "ready"], 2, 1, 1]);
 } catch (e) { errors.push("sessCalc : " + e.message); }
 
+// Stats TopstepX › filtre par stratégie (stratCalc, extrait d'index.html) : trade relié à une fiche = strat, le reste = hors strat, signaux et comptes cramés
+try {
+  const S = new Function(grab("stratCalc") + "; return stratCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`stratCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const T = (id, acc, e, x, dir, size, pl, c = "MNQH27") => ({ ID: id, "ID TopstepX": acc, Entry: `2026-12-14T${e}Z`, Exit: `2026-12-14T${x}Z`, Direction: dir, Size: size, Contract: c, "P&L": pl, Fees: 1, Commissions: 1, Day: "2026-12-14" });
+  const F = [T("m1", "1", "15:02:00", "15:10:00", "Long", 2, 102), T("m2", "1", "15:05:00", "15:10:00", "Long", 2, 52), T("h1", "1", "15:12:00", "15:13:30", "Short", 2, -98), T("h2", "2", "15:20:00", "15:20:30", "Long", 1, -498, "NQH27"), T("h3", "2", "17:30:00", "17:40:00", "Long", 1, 12)];
+  const R = S(F, new Map([["m1", { k: "macro" }]]), [{ "ID TopstepX": "1", Statut: "Actif" }, { "ID TopstepX": "2", Statut: "Cramé" }, { "ID TopstepX": "3", Statut: "Cramé" }]), sg = (id) => R.byId.get(id).sig.map((x) => x.s);
+  eq("fiche liée à toute la position", [R.byId.get("m2").k, R.kinds.macro.n, R.kinds.macro.trades, R.kinds.macro.net], ["macro", 1, 2, 150]);
+  eq("hors strat", [R.kinds.hors.n, R.kinds.hors.net], [3, -590]);
+  eq("signaux (après un gain, mini = 10 micros, revenge d'un autre compte, hors fenêtre)", [sg("h1"), sg("h2"), sg("h3")], [[], ["revenge", "taille", "scalp", "gambling"], ["fenetre"]]);
+  eq("comptes", R.accs.map((a) => [a.id, a.burned, a.hors.net, a.strat.net]), [["1", false, -100, 150], ["2", true, -490, 0]]);
+} catch (e) { errors.push("stratCalc : " + e.message); }
 // Journal › Discipline (discCalc, extrait d'index.html) : positions par compte, règles du plan du matin, coût des erreurs, discipline, notes, séries de jours propres
 try {
   const D = new Function(grab("discCalc") + "; return discCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`discCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
