@@ -1458,8 +1458,8 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .jn-panel{display:grid;gap:8px;justify-items:start;margin:0 0 14px}.jn-panel[hidden]{display:none}.jn-acts{display:flex;gap:8px;margin-top:4px}.jn-auto{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
 .st-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}.st-tg{flex-wrap:wrap}.st-tg button{display:inline-flex;align-items:baseline;gap:7px}.st-tg button small{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}.st-tg button.on{background:#2a323d;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.st-tg button:disabled{opacity:.45;cursor:default}.st-tg button:focus-visible{outline:2px solid #6f95ff}
 .st-tg small.up,.st-t .up,.st-say .up{color:var(--up,#4ccf6a)}.st-tg small.dn,.st-t .dn,.st-say .dn{color:var(--dn,#e5534b)}.st-hint{color:var(--mut);font-size:12.5px;margin:10px 0 0}.st-bar .st-hint{margin:0}.st-say{margin:4px 0 14px;font-size:14px}
-.st-two{display:grid;grid-template-columns:minmax(280px,1fr) minmax(420px,1.7fr);gap:22px;align-items:start;max-height:430px;overflow:auto}.st-t{width:100%}.st-acc{cursor:pointer}[data-draw="hors"]{margin-bottom:14px}@media (max-width:1000px){.st-two{grid-template-columns:1fr}}
-.st-sel{background:#10141a;color:#cfd5dc;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px;padding:3px 5px;max-width:150px}.st-sel.st-hors{color:var(--dn,#e5534b)}.st-sel.st-macro,.st-sel.st-sb,.st-sel.st-or{color:var(--up,#4ccf6a)}
+.st-two{display:grid;grid-template-columns:minmax(280px,1fr) minmax(420px,1.7fr);gap:22px;align-items:start;max-height:430px;overflow:auto}.st-t{width:100%}.st-acc{cursor:pointer}[data-draw="hors"],[data-draw="times"]{margin-bottom:14px}.st-row{display:flex;flex-wrap:wrap;gap:10px;width:100%}.st-sub button{font-size:12px;padding:4px 9px}.st-tot td{border-top:1px solid var(--line);font-weight:700}@media (max-width:1000px){.st-two{grid-template-columns:1fr}}
+.st-sel{background:#10141a;color:#cfd5dc;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px;padding:3px 5px;max-width:150px}.st-sel.st-hors,.st-sel.st-avant{color:var(--dn,#e5534b)}.st-sel.st-macro,.st-sel.st-sb,.st-sel.st-or1,.st-sel.st-or2,.st-sel.st-n830{color:var(--up,#4ccf6a)}
 .tsx-chip{background:#10141a;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;color:var(--mut);white-space:nowrap}
 .tsx-chip .v{color:var(--fg);font-weight:700;margin-left:4px}
 .tsx-name{font-size:20px;font-weight:700;letter-spacing:.3px;margin:4px 0 16px}
@@ -3115,6 +3115,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   </div>
   <div class="tsx-name" data-draw="k" data-source="comptes" data-field="Nom">—</div>
   <div class="st-bar" data-draw="strat"></div>
+  <div data-draw="times" hidden></div>
   <div data-draw="hors" hidden></div>
 
   <div class="tsx-g tsx-top">
@@ -4612,7 +4613,7 @@ render(); shell(); go(location.hash.slice(1)||"calendrier");
   const CALC = {}, DRAW = {}, ONDATA = [];
   let cache = {}, params = {};
   const root = () => document.getElementById("jroot");
-/* stratCalc:start — Stats TopstepX › filtre par stratégie : chaque position TopstepX (trades d'un même compte qui se chevauchent dans le même sens, comme discCalc) est reliée à une fiche du Journal de Neal (macro / silver bullet / open range) ou classée « hors strat », avec des signaux mesurés (revenge, surtaille, scalping, overtrading, hors fenêtre) et ce que le hors strat a coûté à chaque compte. Fonction pure (aucun DOM), testée par tools/check.js. */
+/* stratCalc:start — Stats TopstepX › filtre par stratégie : chaque position TopstepX (trades d'un même compte qui se chevauchent dans le même sens, comme discCalc) est reliée à une fiche du Journal de Neal (macro / silver bullet / open range) ou classée « hors strat » (« avant » = avant la première fiche, o.from), avec des signaux mesurés (revenge, surtaille, scalping, overtrading, hors fenêtre) et ce que le hors strat a coûté à chaque compte. Fonction pure (aucun DOM), testée par tools/check.js. */
 function stratCalc(fills, links, comptes, o) {
   o = o || {};
   const cool = (o.cool || 15) * 60000, scalp = o.scalp || 60, maxDay = o.maxDay || 3, big = o.big || 2, r2 = (v) => Math.round(v * 100) / 100, net = (t) => (Number(t["P&L"]) || 0) - (Number(t.Fees) || 0) - (Number(t.Commissions) || 0);
@@ -4627,11 +4628,11 @@ function stratCalc(fills, links, comptes, o) {
   for (const [acc, F] of byAcc) { F.sort((a, b) => String(a.Entry).localeCompare(String(b.Entry))); let g = null;
     for (const t of F) { if (g && String(t.Entry) < g.exit && t.Direction === g.dir) { g.f.push(t); if (String(t.Exit) > g.exit) g.exit = String(t.Exit); } else { g = { acc, dir: t.Direction, exit: String(t.Exit || t.Entry), f: [t] }; P.push(g); } } }
   for (const g of P) { g.id = String(g.f[0].ID); g.ids = g.f.map((t) => String(t.ID)); g.ms = Date.parse(g.f[0].Entry); g.xms = Date.parse(g.exit); g.dur = Math.round((g.xms - g.ms) / 1000); const n = ny(g.ms); g.min = n.min; g.day = String(g.f[0].Day || n.ymd).slice(0, 10);
-    g.size = g.f.reduce((a, t) => a + micro(t), 0); g.net = r2(g.f.reduce((a, t) => a + net(t), 0)); const l = g.ids.map((id) => links.get(id)).find(Boolean) || null; g.link = l; g.k = l ? l.k : "hors"; g.sig = []; }
+    g.size = g.f.reduce((a, t) => a + micro(t), 0); g.net = r2(g.f.reduce((a, t) => a + net(t), 0)); const l = g.ids.map((id) => links.get(id)).find(Boolean) || null; g.link = l; g.k = l ? l.k : o.from && g.day < o.from ? "avant" : "hors"; g.sig = []; }
   P.sort((a, b) => a.ms - b.ms || a.acc.localeCompare(b.acc));
-  const usual = med(P.filter((g) => g.k !== "hors").map((g) => g.size)), cnt = new Map();
-  for (const g of P) { const kd = g.acc + "|" + g.day, n = (cnt.get(kd) || 0) + 1; cnt.set(kd, n); g.n = n; if (g.k !== "hors") continue;
-    let last = null; for (const x of P) if (x.net < 0 && x.xms <= g.ms && g.ms - x.xms <= cool && (!last || x.xms > last.xms)) last = x; // perte sur n'importe quel compte
+  const isH = (g) => g.k === "hors" || g.k === "avant", LO = P.filter((g) => g.net < 0).sort((a, b) => a.xms - b.xms), lastLoss = (ms) => { let a = 0, b = LO.length; while (a < b) { const m = (a + b) >> 1; if (LO[m].xms <= ms) a = m + 1; else b = m; } const x = LO[a - 1]; return x && ms - x.xms <= cool ? x : null; };
+  const usual = med(P.filter((g) => !isH(g)).map((g) => g.size)), cnt = new Map();
+  for (const g of P) { const kd = g.acc + "|" + g.day, n = (cnt.get(kd) || 0) + 1; cnt.set(kd, n); g.n = n; if (!isH(g)) continue; const last = lastLoss(g.ms); // perte sur n'importe quel compte
     if (last) g.sig.push({ s: "revenge", t: `${Math.round((g.ms - last.xms) / 60000)} min après une perte de ${Math.round(-last.net)} $` });
     if (usual && g.size > usual * big) g.sig.push({ s: "taille", t: `${g.size} micros, contre ${usual} d'habitude sur ta strat` });
     if (g.dur < scalp) g.sig.push({ s: "scalp", t: `${g.dur} s en position` });
@@ -4639,33 +4640,62 @@ function stratCalc(fills, links, comptes, o) {
     if (!inWin(g.min)) g.sig.push({ s: "fenetre", t: `Entrée à ${Math.floor(g.min / 60)}h${String(g.min % 60).padStart(2, "0")} NY, hors macro et silver bullet` });
     const has = (s) => g.sig.some((x) => x.s === s); if (has("taille") && (has("revenge") || has("scalp") || has("over"))) g.sig.push({ s: "gambling", t: "Surtaille + revenge, scalping ou overtrading" }); }
   const sum = (L) => { const w = L.filter((g) => g.net > 0).length, gain = L.reduce((a, g) => a + Math.max(0, g.net), 0), loss = L.reduce((a, g) => a + Math.min(0, g.net), 0); return { n: L.length, trades: L.reduce((a, g) => a + g.f.length, 0), net: r2(gain + loss), wr: L.length ? w / L.length : null, pf: loss ? r2(gain / -loss) : null }; };
-  const kinds = {}; for (const k of ["macro", "sb", "or", "hors"]) kinds[k] = sum(P.filter((g) => g.k === k));
+  const kinds = {}; for (const k of ["macro", "sb", "or1", "or2", "n830", "hors", "avant"]) kinds[k] = sum(P.filter((g) => g.k === k));
   const sigs = {}; for (const s of ["revenge", "taille", "scalp", "over", "fenetre", "gambling"]) sigs[s] = sum(P.filter((g) => g.sig.some((x) => x.s === s)));
   // comptes : part du hors strat ; « cramé hors strat » = compte cramé dont la strat seule ne serait pas passée sous le plancher
-  const accs = (comptes || []).filter((c) => !c._all && c.Type !== "Paper").map((c) => { const L = P.filter((g) => g.acc === String(c["ID TopstepX"])), H = L.filter((g) => g.k === "hors"), S = L.filter((g) => g.k !== "hors"), st = Number(c["Solde de départ"]) || 0, h = sum(H), s = sum(S), dead = c.Statut === "Cramé";
+  const accs = (comptes || []).filter((c) => !c._all && c.Type !== "Paper").map((c) => { const L = P.filter((g) => g.acc === String(c["ID TopstepX"])), H = L.filter(isH), S = L.filter((g) => !isH(g)), st = Number(c["Solde de départ"]) || 0, h = sum(H), s = sum(S), dead = c.Statut === "Cramé";
     const lossH = H.reduce((a, g) => a + Math.min(0, g.net), 0), loss = L.reduce((a, g) => a + Math.min(0, g.net), 0), last = L[L.length - 1] || null;
     return { id: String(c["ID TopstepX"]), c, n: L.length, hors: h, strat: s, dead, lossShare: loss ? lossH / loss : 0, last, burned: dead && !!last && loss < 0 && lossH / loss >= 0.5 }; }).filter((a) => a.n);
   return { pos: P, kinds, sigs, accs, usual, sum, byId: new Map(P.flatMap((g) => g.ids.map((id) => [id, g]))) };
 }
 /* stratCalc:end */
-  window.stratCalc = stratCalc;
+/* histFills:start — historique d'avant la synchro TopstepX (comptes.json : pages Comptes) au format du Journal : comptes Topstep (exécutions → positions, heure de Chicago) et MFFU (trades). Apex n'a que des totaux par jour : pas de trade à classer. synced = noms et ids des comptes déjà synchronisés. Fonction pure, testée par tools/check.js. */
+function histFills(C, synced) {
+  const comptes = [], trades = [], r2 = (v) => Math.round(v * 100) / 100, sym = (c) => String(c || "").replace(/[FGHJKMNQUVXZ]\d{1,2}$/, "");
+  const F = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }), offs = new Map();
+  const ct = (s) => { const z = Date.parse(String(s).slice(0, 19).replace(" ", "T") + "Z"); if (isNaN(z)) return NaN; const h = Math.floor(z / 36e5); if (!offs.has(h)) { let off = 6 * 36e5; for (let i = 0; i < 2; i++) { const p = {}; for (const x of F.formatToParts(new Date(z + off))) p[x.type] = x.value; off = z + off - Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second); } offs.set(h, off); } return z + offs.get(h); };
+  const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z"), kind = (a) => { const t = [a.kind, a.stage, a.type, a.name].join(" "); return /practice|prac-/i.test(t) ? null : /funded|express|performance/i.test(a.kind || t) ? "Funded" : "Challenge"; };
+  const add = (firm, a, L) => { if (!L.length) return; const id = "h" + a.id, st = Number(a.startBalance) || 0, bal = Number(a.balance), s = String(a.status || ""), lost = isFinite(bal) && st - bal >= (Number(a.mll) || 2000) * 0.9;
+    L.sort((x, y) => x.Entry.localeCompare(y.Entry)); comptes.push({ _hist: true, Nom: `${firm} ${Math.round(st / 1000)}K …${String(a.name || a.id).slice(-4)}`, "ID TopstepX": id, "Nom TopstepX": String(a.name || ""), Type: kind(a), Statut: /passed/i.test(s) ? "Passé" : /blown|fail/i.test(s) || lost ? "Cramé" : /active/i.test(s) ? "Actif" : "Archivé", "Solde de départ": st, "Date de début": String(a.start || L[0].Day).slice(0, 10), "Solde TopstepX": isFinite(bal) ? bal : null, DLL: Number(a.dll) || null, "Plancher MLL": null });
+    L.forEach((t) => trades.push({ ...t, "ID TopstepX": id, _hist: true, "Net P&L": r2(t["P&L"] - t.Fees) })); };
+  for (const a of (C && C.topstep && C.topstep.accounts) || []) { if (!kind(a) || synced.has(String(a.name)) || synced.has(String(a.id))) continue; const pos = new Map(), L = [];
+    for (const t of (a.trades || []).filter((x) => x && x.t).sort((x, y) => String(x.t).localeCompare(String(y.t)) || String(x.id).localeCompare(String(y.id)))) { const pr = t.prod || "?", q = (/buy/i.test(t.side) ? 1 : -1) * (Number(t.size) || 0); if (!q) continue; let g = pos.get(pr); if (!g) { g = { q: 0, dir: q > 0 ? "Long" : "Short", t0: t, day: t.day, inQ: 0, inV: 0, outQ: 0, outV: 0, pl: 0, fees: 0 }; pos.set(pr, g); }
+      const n = Math.abs(q), op = g.dir === "Long" ? q > 0 : q < 0, px = Number(t.price) || 0; if (op) { g.inQ += n; g.inV += n * px; } else { g.outQ += n; g.outV += n * px; } g.q += q; g.pl += Number(t.pl) || 0; g.fees += Number(t.fees) || 0;
+      if (g.q === 0) { const e = ct(g.t0.t), x = ct(t.t); if (!isNaN(e) && !isNaN(x)) L.push({ ID: "h" + g.t0.id, Day: String(g.day || g.t0.t).slice(0, 10), Contract: pr, Symbol: sym(pr), Direction: g.dir, Size: g.inQ, Entry: iso(e), Exit: iso(x), "Duration (s)": Math.max(0, Math.round((x - e) / 1000)), "Entry Price": r2(g.inV / (g.inQ || 1)), "Exit Price": r2(g.outV / (g.outQ || 1)), "P&L": r2(g.pl), Fees: r2(g.fees), Commissions: 0 }); pos.delete(pr); } }
+    add("Topstep", a, L); }
+  for (const a of (C && C.mffu && C.mffu.accounts) || []) { if (!kind(a)) continue; const L = []; (a.trades || []).forEach((t, i) => { const e = Number(t.open), x = Number(t.close) || e; if (!e || (t.gross == null && t.net == null)) return; const fee = Number(t.fees) || 0;
+      L.push({ ID: `h${String(a.id).slice(0, 8)}-${i}`, Day: String(t.day || iso(e)).slice(0, 10), Contract: String(t.asset || ""), Symbol: sym(t.asset), Direction: /short|sell/i.test(t.side) ? "Short" : "Long", Size: Number(t.qty) || 1, Entry: iso(e), Exit: iso(x), "Duration (s)": Math.max(0, Math.round((x - e) / 1000)), "Entry Price": Number(t.entry), "Exit Price": Number(t.exit), "P&L": t.gross != null ? Number(t.gross) : r2(Number(t.net) + fee), Fees: fee, Commissions: 0 }); }); add("MFFU", a, L); }
+  return { comptes, trades };
+}
+/* histFills:end */
+  window.stratCalc = stratCalc; window.histFills = histFills;
   /* v1.186.0 : filtre par stratégie. VIEW n'existe que pendant un dessin de Stats TopstepX (inView) : dash.data rend alors les trades filtrés et les stats recalculées ; partout ailleurs (Discipline, Performance, fiches…) les données restent entières. */
-  const SK = ["macro", "sb", "or", "hors"], SN = { macro: "Macro", sb: "Silver Bullet", or: "Open Range / 8h30", hors: "Hors strat" }, OVK = "econcal-strat";
-  let VIEW = null, vcache = {}, vkey = "", stC = { t: null, m: null, o: "", r: null };
+  /* v1.188.0 : All datas / Time / Hors strat, depuis le début (historique Topstep et MFFU des pages Comptes ajouté aux trades synchronisés, sans toucher à la base ni au Journal de Neal) */
+  const TK = ["macro", "sb", "or1", "or2", "n830"], SK = [...TK, "hors"], SN = { time: "Time", macro: "Macro", sb: "Silver Bullet", or1: "Open Range 1", or2: "Open Range 2", n830: "8h30", hors: "Hors strat", avant: "Avant ton journal" }, OVK = "econcal-strat";
+  let VIEW = null, vcache = {}, vkey = "", stC = { t: null, m: null, o: "", h: null, r: null }, HC = { k: null, c: null, r: null };
   const stratOv = () => { try { return JSON.parse(localStorage.getItem(OVK)) || {}; } catch (e) { return {}; } };
   const stratState = () => { const A = window.reviewAPI; return (A && A.state && A.state.macro && A.state.macro.rows) || null; };
+  const kindOf = (T) => { const x = [].concat(T || []).join(" "); return /silver/i.test(x) ? "sb" : /open range 2/i.test(x) ? "or2" : /open range/i.test(x) ? "or1" : /8[:h]30/i.test(x) ? "n830" : "macro"; };
+  const histOn = () => params.hist !== "0", NOH = { comptes: [], trades: [] };
+  function hist() { if (!histOn()) return NOH; let C = null; try { C = window.comptesGet && comptesGet(); } catch (e) { /* pages Comptes pas prêtes */ } if (!C && !HC.ask && window.comptesLoad) { HC.ask = 1; try { comptesLoad().then(() => { if (comptesGet()) dash.redraw(); }); } catch (e) { /* version web */ } } if (!C || !RAW.comptes) return NOH; if (HC.k === C && HC.c === RAW.comptes) return HC.r;
+    let r = NOH; try { r = histFills(C, new Set(RAW.comptes.flatMap((c) => [String(c["Nom TopstepX"] || ""), String(c["ID TopstepX"])]))); } catch (e) { console.error("historique", e); } HC = { k: C, c: RAW.comptes, r, ask: 1 }; return r; }
   function strat() { // null tant que le Journal de Neal n'est pas chargé : sans lui, tout serait « hors strat » à tort
-    const m = stratState(), A = window.reviewAPI; if (!m || !m.length || !A.tsxMatch || !RAW.trades || !RAW.trades.length) return null; const o = localStorage.getItem(OVK) || "";
-    if (stC.t === RAW.trades && stC.m === m && stC.o === o) return stC.r;
-    const L = new Map(), F = rdata("fills_calc").data;
-    for (const r of m) { const S = [].concat(r.Status || []), C = [].concat(r.Compte || []); if (S.some((x) => /^pas /i.test(x)) || (C.length && C.every((x) => /^(paper|review)$/i.test(x)))) continue; // « Pas pris », Review et Paper : aucun vrai trade derrière la fiche
-      let h = null; try { h = A.tsxMatch(r); } catch (e) { /* fiche illisible */ } if (!h) continue; const T = [].concat(r.Time || []).join(" "), k = /silver/i.test(T) ? "sb" : /open range|8[:h]30/i.test(T) ? "or" : "macro";
-      for (const t of h) if ((!r.Sens || t.Direction === r.Sens) && !L.has(String(t.ID))) L.set(String(t.ID), { k, name: r.Name || "", url: r._url || "", id: r._id || "" }); }
-    const O = stratOv(); for (const t of F) { const k = O[t.ID]; if (k === "hors") L.delete(String(t.ID)); else if (SK.includes(k)) L.set(String(t.ID), { ...(L.get(String(t.ID)) || {}), k, man: true }); }
-    const R = stratCalc(F, L, RAW.comptes || []); stC = { t: RAW.trades, m, o, r: R }; return R;
+    const m = stratState(), A = window.reviewAPI; if (!m || !m.length || !A.tsxMatch || !RAW.trades || !RAW.trades.length) return null; const o = localStorage.getItem(OVK) || "", H = hist();
+    if (stC.t === RAW.trades && stC.m === m && stC.o === o && stC.h === H) return stC.r;
+    const L = new Map(), F = H.trades.length ? [...rdata("fills_calc").data, ...H.trades] : rdata("fills_calc").data, D0 = { status: "ok", data: F }, fiches = [];
+    for (const r of m) { const S = [].concat(r.Status || []), C = [].concat(r.Compte || []), day = String(r.Date || "").slice(0, 10); if (!day || S.some((x) => /^pas /i.test(x)) || (C.length && C.every((x) => /^(paper|review)$/i.test(x)))) continue; // « Pas pris », Review et Paper : aucun vrai trade derrière la fiche
+      let h = null; try { h = A.tsxMatch(r, D0); } catch (e) { /* fiche illisible */ } const T = [].concat(r.Time || []), k = kindOf(T), t0 = String(r["Entrée"] || "").length > 10 ? Date.parse(r["Entrée"]) : NaN, mine = [];
+      for (const t of h || []) if ((!r.Sens || t.Direction === r.Sens) && !L.has(String(t.ID))) { const d = Date.parse(t.Entry) - t0; if (!isNaN(d) && (d < -180000 || d > 360000)) continue; L.set(String(t.ID), { k, name: r.Name || "", url: r._url || "", id: r._id || "" }); mine.push(t); } // Entrée connue : pas de trade à plus de quelques minutes
+      if (S.length || mine.length) fiches.push({ k, label: k === "macro" ? T.find((x) => / to /.test(x)) || "Sans horaire" : SN[k] + (k === "sb" ? (/london/i.test(T.join()) ? " London" : / pm/i.test(T.join()) ? " NY PM" : / am/i.test(T.join()) ? " NY AM" : "") : ""), day, st: S, rr: typeof r["RR fait"] === "number" ? r["RR fait"] : null, ids: mine.map((t) => String(t.ID)), accs: new Set(mine.map((t) => String(t["ID TopstepX"]))) }); }
+    const O = stratOv(); for (const t of F) { let k = O[t.ID]; if (k === "or") k = "or1"; if (k === "hors") L.delete(String(t.ID)); else if (SK.includes(k)) L.set(String(t.ID), { ...(L.get(String(t.ID)) || {}), k, man: true }); }
+    const from = fiches.map((f) => f.day).sort()[0] || "", R = stratCalc(F, L, [...(RAW.comptes || []), ...H.comptes], { from }); R.fiches = fiches; R.from = from; stC = { t: RAW.trades, m, o, h: H, r: R }; return R;
   }
-  const viewOf = () => (SK.includes(params.strat) && strat() ? params.strat : null);
-  const inView = (fn) => { if (VIEW) return fn(); VIEW = viewOf(); const k = VIEW ? VIEW + "|" + stC.o : ""; if (k !== vkey || vcache._r !== stC.r) { vcache = { _r: stC.r }; vkey = k; } try { return fn(); } finally { VIEW = null; } };
+  const main = () => (params.strat === "hors" ? "hors" : params.strat === "time" || ["macro", "sb", "or", ...TK].includes(params.strat) ? "time" : null);
+  function viewOf() { // { key, label, has(k) } ; null = données de la synchro telles quelles
+    const m = strat() ? main() : null, su = params.sub || params.strat; if (!m) return hist().trades.length ? { key: "", label: "", has: () => true } : null;
+    if (m === "time") { const k = TK.includes(su) ? su : null; return { key: k || "time", label: SN[k || "time"], has: (x) => (k ? x === k : TK.includes(x)) }; }
+    const k = ["hors", "avant"].includes(params.sub) ? params.sub : null; return { key: k ? "hors:" + k : "hors", label: k === "avant" ? "Hors strat, avant ton journal" : k ? "Hors strat, depuis ton journal" : "Hors strat", has: (x) => (k ? x === k : x === "hors" || x === "avant") }; }
+  const inView = (fn) => { if (VIEW) return fn(); VIEW = viewOf(); const H = hist(), k = VIEW ? "v|" + VIEW.key + "|" + stC.o : ""; if (k !== vkey || vcache._r !== stC.r || vcache._h !== H || vcache._t !== RAW.trades) { vcache = { _r: stC.r, _h: H, _t: RAW.trades }; vkey = k; } try { return fn(); } finally { VIEW = null; } };
   function calcData(id, C, get) { if (C[id]) return C[id]; const c = CALC[id]; if (!c) return { status: "error", data: [] };
     const ins = c.inputs.map((i) => get(i)); if (ins.some((d) => d.status !== "ok")) return { status: "empty", data: [] };
     try { C[id] = { status: "ok", data: c.fn(...ins.map((d) => d.data)) }; } catch (e) { console.error(e); C[id] = { status: "error", data: [] }; } return C[id]; }
@@ -4675,9 +4705,9 @@ function stratCalc(fills, links, comptes, o) {
     return calcData(id, cache, rdata);
   }
   function vdata(id) {
-    const T = () => vcache.__t || (vcache.__t = (RAW.trades || []).filter((t) => { const g = stC.r.byId.get(String(t.ID)); return g && g.k === VIEW; }));
+    const T = () => vcache.__t || (vcache.__t = [...(RAW.trades || []), ...hist().trades].filter((t) => { if (!VIEW.key) return true; const g = stC.r.byId.get(String(t.ID)); return g && VIEW.has(g.k); }));
     if (id === "trades") return { status: "ok", data: T() };
-    if (id === "comptes" && RAW.comptes && RAW.comptes.length) return vcache.__c || (vcache.__c = { status: "ok", data: [allRow(T()), ...RAW.comptes.map((c) => ({ ...c, ...statRow(T().filter((t) => String(t["ID TopstepX"]) === String(c["ID TopstepX"]))) }))] });
+    if (id === "comptes" && RAW.comptes && RAW.comptes.length) return vcache.__c || (vcache.__c = { status: "ok", data: (() => { const by = new Map(); for (const t of T()) { const k = String(t["ID TopstepX"]); if (!by.has(k)) by.set(k, []); by.get(k).push(t); } const one = (c) => ({ ...c, ...statRow(by.get(String(c["ID TopstepX"])) || []) }), H = hist().comptes; return [{ ...allRow(T()), _n: RAW.comptes.length + H.length }, ...(VIEW.key ? RAW.comptes.map(one) : RAW.comptes), ...H.map(one)]; })() });
     if (id in RAW) return rdata(id);
     return calcData(id, vcache, vdata);
   }
@@ -4901,8 +4931,8 @@ function stratCalc(fills, links, comptes, o) {
   dash.draw("acctsel", (sel) => {
     const d = dash.data("comptes"); if (d.status !== "ok") { sel.replaceChildren(new Option("—", "")); return; }
     const RK = { Actif: 0, "Passé": 1, "Archivé": 2, "Cramé": 3 };
-    const rows = [...d.data].sort((a, b) => (b._all ? 1 : 0) - (a._all ? 1 : 0) || (RK[a.Statut] ?? 2) - (RK[b.Statut] ?? 2) || String(a.Nom).localeCompare(String(b.Nom)));
-    const etat = (r) => { if (r._all) return { col: "#a077d6", pre: "◆ ", suf: "  ·  P&L " + F.usd(r["Total P&L"]) + "  ·  " + (d.data.length - 1) + " comptes" };
+    const rows = [...d.data].sort((a, b) => (b._all ? 1 : 0) - (a._all ? 1 : 0) || (a._hist ? 1 : 0) - (b._hist ? 1 : 0) || (a._hist ? String(b["Date de début"]).localeCompare(String(a["Date de début"])) : 0) || (RK[a.Statut] ?? 2) - (RK[b.Statut] ?? 2) || String(a.Nom).localeCompare(String(b.Nom)));
+    const etat = (r) => { if (r._all) return { col: "#a077d6", pre: "◆ ", suf: "  ·  P&L " + F.usd(r["Total P&L"]) + "  ·  " + (r._n || d.data.length - 1) + " comptes" };
       if (r.Statut === "Passé") return { col: "#4ccf6a", pre: "★ ", suf: "  ·  challenge réussi (archivé)" };
       if (r.Statut === "Archivé") return { col: "#8b93a1", pre: "▣ ", suf: "  ·  archivé" };
       const fd = r.Type === "Funded", pre = fd ? "  ·  Funded" : ""; // compte funded : « Funded » devant l'état (orange tant qu'il est actif)
@@ -4945,21 +4975,39 @@ function stratCalc(fills, links, comptes, o) {
   const stEl = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const posOf = (S, c) => S.pos.filter((g) => c._all || g.acc === String(c["ID TopstepX"])), sgn = (v) => (v > 0 ? "up" : v < 0 ? "dn" : ""), plr = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
   dash.draw("strat", (el) => {
-    el.replaceChildren(); const c = curRow(), S = strat(); if (!c) return; const P = S ? posOf(S, c) : [], g = stEl("div", "hx-tg st-tg"); g.setAttribute("role", "group"); g.setAttribute("aria-label", "Filtrer les stats par stratégie");
-    for (const k of [null, ...SK]) { const b = stEl("button", (VIEW || null) === k ? "on" : "", k ? SN[k] : "All datas"); b.type = "button"; b.dataset.st = k || ""; b.setAttribute("aria-pressed", String((VIEW || null) === k)); b.disabled = !!k && !S;
-      if (S) { const x = S.sum(k ? P.filter((q) => q.k === k) : P); b.append(stEl("small", sgn(x.net), x.n ? usd(x.net) : "0")); b.title = `${plr(x.n, "position")}${x.wr == null ? "" : ` · ${Math.round(x.wr * 100)} % gagnantes`}${x.pf == null ? "" : ` · profit factor ${x.pf.toFixed(2)}`}`; }
-      b.onclick = () => dash.setParams({ strat: k, page: 0 }); g.append(b); }
-    el.append(g); if (!S) el.append(stEl("span", "st-hint", "Le tri par stratégie attend le Journal de Neal (Notion) : un trade relié à une fiche = ta strat, le reste = hors strat."));
+    el.replaceChildren(); const c = curRow(), S = strat(); if (!c) return; const P = S ? posOf(S, c) : [], K = VIEW ? VIEW.key : "", M = S ? main() : null;
+    const grp = (lab, L, cls) => { const g = stEl("div", "hx-tg st-tg" + (cls ? " " + cls : "")); g.setAttribute("role", "group"); g.setAttribute("aria-label", lab);
+      for (const [n, set, on, has] of L) { const b = stEl("button", on ? "on" : "", n); b.type = "button"; b.dataset.st = n; b.setAttribute("aria-pressed", String(on)); b.disabled = !S && !!has;
+        if (S && has) { const x = S.sum(P.filter((q) => has(q.k))); b.append(stEl("small", sgn(x.net), x.n ? usd(x.net) : "0")); b.title = `${plr(x.n, "position")}${x.wr == null ? "" : ` · ${Math.round(x.wr * 100)} % gagnantes`}${x.pf == null ? "" : ` · profit factor ${x.pf.toFixed(2)}`}`; }
+        b.onclick = () => dash.setParams({ ...set, page: 0 }); g.append(b); } return g; };
+    const isT = (k) => TK.includes(k), isN = (k) => k === "hors" || k === "avant", row = stEl("div", "st-row");
+    row.append(grp("Filtrer les stats", [["All datas", { strat: null, sub: null }, !M, () => true], ["Time", { strat: "time", sub: null }, M === "time", isT], ["Hors strat", { strat: "hors", sub: null }, M === "hors", isN]]));
+    let H = false; try { H = histOn() ? hist().trades.length > 0 : !!(window.comptesGet && comptesGet()); } catch (e) { /* pages Comptes pas prêtes */ } if (H) row.append(grp("Période", [["Depuis le début", { hist: null, mois: null }, histOn()], ["Depuis la synchro TopstepX", { hist: "0", acct: c._hist ? ALL : params.acct, mois: null }, !histOn()]])); el.append(row);
+    if (M === "time") el.append(grp("Choisir la fenêtre", [["Toutes", { strat: "time", sub: null }, K === "time", isT], ...TK.map((k) => [SN[k], { strat: "time", sub: k }, K === k, (x) => x === k])], "st-sub"));
+    if (M === "hors" && P.some((q) => q.k === "avant")) el.append(grp("Choisir la période du hors strat", [["Tout", { strat: "hors", sub: null }, K === "hors", isN], [`Depuis ton journal (${S.from.slice(8, 10)}/${S.from.slice(5, 7)}/${S.from.slice(2, 4)})`, { strat: "hors", sub: "hors" }, K === "hors:hors", (x) => x === "hors"], ["Avant ton journal", { strat: "hors", sub: "avant" }, K === "hors:avant", (x) => x === "avant"]], "st-sub"));
+    if (!S) el.append(stEl("span", "st-hint", "Le tri par stratégie attend le Journal de Neal (Notion) : un trade relié à une fiche = ta strat, le reste = hors strat."));
+  });
+  dash.draw("times", (el) => { // vue Time : chaque fenêtre, d'après les fiches (RR) et les trades reliés ($)
+    el.replaceChildren(); const c = curRow(), S = strat(), on = !!(c && S && main() === "time" && VIEW); el.hidden = !on; if (!on) return; const F0 = hist().trades.length ? "" : (RAW.trades || []).map((t) => String(t.Day)).sort()[0] || "";
+    const FF = S.fiches.filter((f) => VIEW.has(f.k) && f.day >= F0 && (c._all || f.accs.has(String(c["ID TopstepX"])))), P = posOf(S, c), G = new Map(); if (!FF.length) { el.hidden = true; return; }
+    for (const f of FF) { const g = G.get(f.label) || { n: 0, tp: 0, sl: 0, be: 0, rr: 0, link: 0, ids: new Set(), k: f.k }; g.n++; const st = f.st.join(); if (/BE/.test(st)) g.be++; else if (/TP/.test(st)) g.tp++; else if (/SL/.test(st)) g.sl++; g.rr += f.rr || 0; if (f.ids.length) g.link++; f.ids.forEach((i) => g.ids.add(i)); G.set(f.label, g); }
+    const ord = (l) => { const m = /^(\d+):(\d+) to/.exec(l); return m ? +m[1] * 60 + +m[2] : { "Silver Bullet London": 180, "Open Range 1": 420, "8h30": 510, "Open Range 2": 570, "Silver Bullet": 601, "Silver Bullet NY AM": 602, "Silver Bullet NY PM": 840 }[l] || 9999; }, nice = (l) => { const m = /to (\d+):/.exec(l); return m ? `Macro ${m[1]}h` : l; };
+    const card = stEl("div", "tsx-card"), t = stEl("table", "tsx-t st-t"), tr = (L, th) => { const r = stEl("tr"); L.forEach(([v, cl, ti]) => { const d = stEl(th ? "th" : "td", cl || "", v); if (ti) d.title = ti; r.append(d); }); return r; }, rs = (v) => (v > 0 ? "+" : "") + (Math.round(v * 100) / 100).toFixed(2) + " R";
+    card.append(stEl("div", "tsx-h", "Tes fenêtres, d'après le Journal de Neal")); t.append(tr([["Time"], ["Fiches prises"], ["TP / SL / BE"], ["Win rate", "", "TP ÷ (TP + SL), sans les BE"], ["RR total"], ["RR moyen"], ["Reliées à un trade", "", "Fiches dont le trade a été retrouvé dans tes comptes"], ["P&L net", "", "Trades reliés, tous comptes copiés compris"]], true));
+    const all = { n: 0, tp: 0, sl: 0, be: 0, rr: 0, link: 0, net: 0 }, line = (n, g, net, cl) => { const r = tr([[n], [String(g.n)], [`${g.tp} / ${g.sl} / ${g.be}`], [g.tp + g.sl ? Math.round(g.tp / (g.tp + g.sl) * 100) + " %" : "—"], [rs(g.rr), sgn(g.rr)], [rs(g.rr / g.n), sgn(g.rr)], [`${g.link} / ${g.n}`], [g.link ? usd(net) : "—", g.link ? sgn(net) : ""]]); if (cl) r.className = cl; return r; };
+    for (const [l, g] of [...G].sort((a, b) => ord(a[0]) - ord(b[0]))) { const net = P.filter((q) => q.ids.some((i) => g.ids.has(i))).reduce((a, q) => a + q.net, 0); ["n", "tp", "sl", "be", "rr", "link"].forEach((k) => (all[k] += g[k])); all.net += net; t.append(line(nice(l), g, net)); }
+    if (G.size > 1) t.append(line("Total", all, all.net, "st-tot")); const w = stEl("div", "tsx-tw"); w.append(t); card.append(w);
+    if (all.link < all.n) card.append(stEl("p", "st-hint", `${all.n - all.link} fiches n'ont pas de trade en face (par exemple celles prises sur Apex, qui ne donne que le total du jour). Elles comptent en RR, pas en $.`)); el.append(card);
   });
   dash.draw("hors", (el) => {
-    el.replaceChildren(); const c = curRow(), S = strat(); el.hidden = !(c && S && VIEW === "hors"); if (el.hidden) return; const P = posOf(S, c), H = P.filter((g) => g.k === "hors"), st = S.sum(P.filter((g) => g.k !== "hors")), h = S.sum(H); if (!H.length) { el.hidden = true; return; }
-    const card = stEl("div", "tsx-card"); card.append(stEl("div", "tsx-h", "Ce que le hors strat te coûte"));
+    el.replaceChildren(); const c = curRow(), S = strat(); el.hidden = !(c && S && VIEW && main() === "hors"); if (el.hidden) return; const P = posOf(S, c), H = P.filter((g) => VIEW.has(g.k)), st = S.sum(P.filter((g) => TK.includes(g.k))), h = S.sum(H); if (!H.length) { el.hidden = true; return; }
+    const card = stEl("div", "tsx-card"); card.append(stEl("div", "tsx-h", "Ce que le hors strat te coûte" + (VIEW.key === "hors" ? "" : VIEW.key === "hors:avant" ? ", avant ton journal" : ", depuis ton journal")));
     const p = stEl("p", "st-say"); p.append("Tes trades reliés au Journal de Neal : ", Object.assign(stEl("b", sgn(st.net), usd(st.net))), ` sur ${plr(st.n, "position")}. Hors strat : `, stEl("b", sgn(h.net), usd(h.net)), ` sur ${plr(h.n, "position")}.`); card.append(p);
     const w = stEl("div", "st-two"), t1 = stEl("table", "tsx-t st-t"), tr = (cells, th) => { const r = stEl("tr"); cells.forEach(([v, cl, ti]) => { const d = stEl(th ? "th" : "td", cl || "", v); if (ti) d.title = ti; r.append(d); }); return r; };
     t1.append(tr([["Signal"], ["Positions"], ["Win rate"], ["P&L net"]], true)); for (const [k, n, ti] of SIG) { const x = S.sum(H.filter((g) => g.sig.some((q) => q.s === k))); if (x.n) t1.append(tr([[n, "", ti], [String(x.n)], [Math.round(x.wr * 100) + " %"], [usd(x.net), sgn(x.net)]])); } w.append(t1);
-    const A = S.accs.filter((a) => (c._all || a.id === String(c["ID TopstepX"])) && a.hors.n).sort((a, b) => a.hors.net - b.hors.net), t2 = stEl("table", "tsx-t st-t"); t2.append(tr([["Compte"], ["Statut"], ["Hors strat"], ["Strat"], ["Part des pertes", "", "Part des pertes du compte qui vient du hors strat"]], true));
-    for (const a of A) { const r = tr([[String(a.c.Nom || a.id)], [a.burned ? "Cramé hors strat" : String(a.c.Statut || ""), a.dead ? "dn" : a.c.Statut === "Passé" ? "up" : ""], [usd(a.hors.net), sgn(a.hors.net)], [a.strat.n ? usd(a.strat.net) : "—", sgn(a.strat.net)], [Math.round(a.lossShare * 100) + " %"]]); r.className = "st-acc"; r.title = "Ouvrir ce compte"; r.onclick = () => dash.setParams({ acct: a.id, mois: null, page: 0 }); t2.append(r); } w.append(t2); card.append(w);
-    const dead = S.accs.filter((a) => a.dead), bn = dead.filter((a) => a.burned); if (c._all && dead.length) card.append(stEl("p", "st-hint", `${bn.length} comptes cramés sur ${dead.length} le sont surtout à cause du hors strat (au moins la moitié de leurs pertes). Les signaux se recoupent : une position peut en avoir plusieurs.`));
+    const HA = new Map(); for (const g of H) { if (!HA.has(g.acc)) HA.set(g.acc, []); HA.get(g.acc).push(g); } const A = S.accs.filter((a) => HA.has(a.id)).map((a) => ({ ...a, hors: S.sum(HA.get(a.id)) })).sort((a, b) => a.hors.net - b.hors.net), t2 = stEl("table", "tsx-t st-t"); t2.append(tr([["Compte"], ["Statut"], ["Hors strat"], ["Strat"], ["Part des pertes", "", "Part des pertes du compte qui vient du hors strat"]], true));
+    for (const a of A) { const r = tr([[String(a.c.Nom || a.id)], [a.burned ? "Cramé hors strat" : String(a.c.Statut || ""), a.dead ? "dn" : a.c.Statut === "Passé" ? "up" : ""], [usd(a.hors.net), sgn(a.hors.net)], [a.strat.n ? usd(a.strat.net) : "—", sgn(a.strat.net)], [Math.round(a.lossShare * 100) + " %"]]); r.className = "st-acc"; r.title = "Ouvrir ce compte"; r.onclick = () => dash.setParams({ acct: a.id, mois: null, page: 0 }); t2.append(r); } w.append(t2); card.append(w); if (VIEW.key === "hors:avant") card.append(stEl("p", "st-hint", "Avant ta première fiche, rien ne permet de savoir si un trade suivait ta strat : tout est ici."));
+    const dead = A.filter((a) => a.dead), bn = dead.filter((a) => a.burned); if (c._all && dead.length) card.append(stEl("p", "st-hint", `${bn.length} comptes cramés sur ${dead.length} le sont surtout à cause du hors strat (au moins la moitié de leurs pertes). Les signaux se recoupent : une position peut en avoir plusieurs. Les montants sont ceux des comptes prop firm, pas de l'argent sorti de ta poche.`));
     el.append(card);
   });
   dash.draw("avgbar", (el) => { el.replaceChildren(); const c = curRow(); if (!c) return;
@@ -4994,7 +5042,7 @@ function stratCalc(fills, links, comptes, o) {
   const AX = "#3a414b", MUT = "#8d95a0", GRID = "#1a1f26";
   let UP = "#4ccf6a", DN = "#e5534b"; // v1.124.0 : couleurs des gains / pertes = variables --up / --dn du Journal (Paramètres › Apparence), relues à chaque dessin
   pnlSync = () => { const r = root(), cs = r && getComputedStyle(r); UP = (cs && cs.getPropertyValue("--up").trim()) || "#4ccf6a"; DN = (cs && cs.getPropertyValue("--dn").trim()) || "#e5534b"; };
-  const empty = (el) => { el.replaceChildren(); const p = document.createElement("div"); p.className = "tsx-empty"; p.textContent = VIEW ? "Aucun trade « " + SN[VIEW] + " » ici" : "Aucun trade sur ce compte"; el.append(p); };
+  const empty = (el) => { el.replaceChildren(); const p = document.createElement("div"); p.className = "tsx-empty"; p.textContent = VIEW && VIEW.key ? "Aucun trade « " + VIEW.label + " » ici" : "Aucun trade sur ce compte"; el.append(p); };
   const frame = (el, h) => { el.replaceChildren(); const w = Math.max(280, Math.floor(el.clientWidth || 600));
     const svg = d3.select(el).append("svg").attr("width", "100%").attr("height", h).attr("viewBox", `0 0 ${w} ${h}`).style("display", "block");
     const tip = d3.select(el).append("div").attr("class", "tsx-tip").style("opacity", 0); return { svg, w, h, tip }; };
@@ -5019,12 +5067,12 @@ function stratCalc(fills, links, comptes, o) {
 
   const TARGET = { 50000: 3000, 100000: 6000, 150000: 9000 };
   const targetOf = (c) => { if (!c || c._all || c.Type === "Funded" || c.Type === "Paper") return null; const st = Number(c["Solde de départ"]) || 0; if (!st) return null; return st + (TARGET[st] || Math.round(st * 0.06)); };
-  dash.draw("baltitle", (el) => { const c = curRow(); el.textContent = c && c._all ? "P&L cumulé · tous les comptes" + (VIEW ? " · " + SN[VIEW] : "") : VIEW ? "Solde avec seulement : " + SN[VIEW] : "Daily Account Balance"; });
+  dash.draw("baltitle", (el) => { const c = curRow(); el.textContent = c && c._all ? "P&L cumulé · tous les comptes" + (VIEW && VIEW.key ? " · " + VIEW.label : "") : VIEW && VIEW.key ? "Solde avec seulement : " + VIEW.label : "Daily Account Balance"; });
   dash.draw("balance", (el) => {
     const T = trades(), c = curRow(); if (!T || !c) { el.replaceChildren(); return; }
     let pts;
     if (c._all) { let s0 = 0; pts = daily(T).map((d) => ({ day: d.day, v: Math.round((s0 += d.p) * 100) / 100 })); }
-    else if (VIEW) { let s0 = Number(c["Solde de départ"]) || 0; pts = daily(T).map((d) => ({ day: d.day, v: Math.round((s0 += d.p) * 100) / 100 })); if (pts.length) pts.unshift({ day: d3.utcFormat("%Y-%m-%d")(d3.utcDay.offset(pDay(pts[0].day), -1)), v: Number(c["Solde de départ"]) || 0, start: true }); }
+    else if ((VIEW && VIEW.key) || c._hist) { let s0 = Number(c["Solde de départ"]) || 0; pts = daily(T).map((d) => ({ day: d.day, v: Math.round((s0 += d.p) * 100) / 100 })); if (pts.length) pts.unshift({ day: d3.utcFormat("%Y-%m-%d")(d3.utcDay.offset(pDay(pts[0].day), -1)), v: Number(c["Solde de départ"]) || 0, start: true }); }
     else { pts = T.filter((t) => t["Solde fin de journée"] !== undefined && t["Solde fin de journée"] !== null && t["Solde fin de journée"] !== "").map((t) => ({ day: t.day, v: Number(t["Solde fin de journée"]) })).sort((a, b) => d3.ascending(a.day, b.day));
       // la courbe part du solde de départ, le jour de l'achat du compte (sinon la veille du 1er jour tradé) : visible même après un seul jour
       const st = Number(c["Solde de départ"]); if (pts.length && !isNaN(st)) { const d0 = startDayOf(c), first = pts[0].day;
@@ -5131,16 +5179,14 @@ function stratCalc(fills, links, comptes, o) {
   const riskOf = (c) => {
     const all = dash.data("comptes").data || [], accs = c._all ? all.filter((a) => !a._all) : [c], F = dash.data("fills_calc").data || [];
     const rrMap = new Map(), A = window.reviewAPI;
-    try { if (A && A.state && A.state.macro) for (const r of A.state.macro.rows) { if (typeof r["RR fait"] !== "number") continue; const h = A.tsxMatch(r); if (h) h.forEach((t) => rrMap.set(String(t.ID), r["RR fait"])); } } catch (e) {}
+    const S0 = strat(); if (S0) for (const f of S0.fiches) if (f.rr != null) f.ids.forEach((i) => rrMap.set(i, f.rr));
     const o = { tagRisk: (id) => (window.jmeta && jmeta.tags(id) || {})["Risque"], rrOf: (id) => rrMap.get(String(id)) };
     const rows = accs.flatMap((a) => riskCalc(F.filter((t) => t["ID TopstepX"] === String(a["ID TopstepX"])), Number(a["Solde de départ"]) || (a.Type === "Funded" ? 0 : 50000), { ...o, floorCap: a.Type === "Funded" ? Number(a["Solde de départ"]) || 0 : null }).rows);
     const K = rows.filter((r) => r.risk !== null);
     return { n: K.length, avg: K.length ? d3.mean(K, (r) => r.risk) : null, pct: K.length ? d3.mean(K, (r) => r.pct) : null, ok: K.filter((r) => r.ok).length, est: K.filter((r) => r.src === "perte").length };
   };
   /* RR de l'hexagone = moyenne du « RR fait » des setups du Journal de Neal liés aux trades de ce compte (un setup compté une fois) */
-  const rrFaitOf = (c) => { const A = window.reviewAPI, L = [];
-    try { if (A && A.state && A.state.macro) for (const r of A.state.macro.rows) { if (typeof r["RR fait"] !== "number") continue; const h = A.tsxMatch(r);
-      if (h && h.some((t) => c._all || String(t["ID TopstepX"]) === String(c["ID TopstepX"]))) L.push(r["RR fait"]); } } catch (e) {}
+  const rrFaitOf = (c) => { const L = [], S = strat(); if (S) for (const f of S.fiches) if (f.rr != null && f.ids.length && (c._all || f.accs.has(String(c["ID TopstepX"]))) && (!VIEW || VIEW.has(f.k))) L.push(f.rr);
     return { n: L.length, avg: L.length ? d3.mean(L) : null }; };
   /* Discipline de l'hexagone (v1.126.0) = part des positions propres : aucune règle du plan cassée, aucune erreur taguée, plan respecté (« Entre les deux » compte pour moitié),
      sur les positions où une règle ou un de ces tags s'applique (mêmes positions et règles que Journal › Discipline) */
@@ -5259,7 +5305,7 @@ function stratCalc(fills, links, comptes, o) {
   /** MAE (i = 0) ou MFE (i = 1) du trade dans l'unité u ("pts" | "R") ; null si pas encore mesurée, ou 1 R inconnu en R */
   const maeVal = (t, i, u) => { const r = maeAll()[t.ID]; if (!r) return null; if (u !== "R") return r[i]; const k = maeR1(t); return k ? rd2(r[i] / k.pts) : null; };
   function maeSet(td, t) { const i = td.dataset.mfe != null ? 1 : 0, r = maeAll()[t.ID], s = i ? "+" : "-"; td.title = "";
-    if (!r) { td.textContent = window.desktop && window.desktop.grBars ? "…" : "—"; return; }
+    if (!r) { td.textContent = !t._hist && window.desktop && window.desktop.grBars ? "…" : "—"; return; }
     const pv = maePv(t), usd = pv ? maeFmt(rd2(r[i] * pv * t.Size)) + " $" : "", k = maeR1(t), rv = k ? rd2(r[i] / k.pts) : null;
     if (maeU() !== "R") { td.textContent = s + maeFmt(r[i]); td.title = [usd, rv != null ? s + maeFmt(rv) + " R" : ""].filter(Boolean).join(" · "); return; }
     if (rv == null) { td.textContent = "—"; td.title = `${s}${maeFmt(r[i])} pts · 1 R inconnu pour ce trade : renseigne « RR fait » de sa fiche du Journal de Neal, ou son tag « Stop théorique » dans le Journal`; return; }
@@ -5295,13 +5341,13 @@ function stratCalc(fills, links, comptes, o) {
   document.addEventListener("keydown", (e) => { const th = (e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("th[data-tsort]"); if (th) { e.preventDefault(); sortBy(th.dataset.tsort); } });
   async function maeRun(L) {
     if (maeBusy || !window.desktop || !window.desktop.grBars) return; maeBusy = true; const M = maeAll(); let n = 0;
-    try { for (const t of L) { if (M[t.ID] || maeTried.has(t.ID)) continue; maeTried.add(t.ID); const r = await maeOne(t).catch(() => null); if (r === "login") break;
+    try { for (const t of L) { if (t._hist || M[t.ID] || maeTried.has(t.ID)) continue; maeTried.add(t.ID); const r = await maeOne(t).catch(() => null); if (r === "login") break;
         if (r) { M[t.ID] = r; n++; try { localStorage.setItem(MAEK, JSON.stringify(M)); } catch (e) { /* stockage plein */ } maePaint(t); if (n % 10 === 0) maeNote(); }
         await new Promise((ok) => setTimeout(ok, 250)); } }
     finally { maeBusy = false; } maeNote();
   }
   // stale : affiché en R avec le 1 R d'anciennes fiches (Notion vient de changer) -> le Journal de Neal redessine Stats TopstepX
-  window.jrMae = { root: maeRoot, cc: maeCc, one: maeOne, all: maeAll, val: maeVal, r1: maeR1, stale: () => (!!stratState() && stC.m !== stratState()) || (maeU() === "R" && !!(window.reviewAPI && reviewAPI.state) && r1Key[0] !== reviewAPI.state.macro) }; // tests
+  window.jrMae = { root: maeRoot, cc: maeCc, one: maeOne, all: maeAll, val: maeVal, r1: maeR1, stale: () => (!!stratState() && (stC.m !== stratState() || stC.h !== hist())) || (maeU() === "R" && !!(window.reviewAPI && reviewAPI.state) && r1Key[0] !== reviewAPI.state.macro) }; // tests
   const page = (n) => { const rpp = Number(dash.params().rpp) || 100; const pages = Math.max(1, Math.ceil(n / rpp)); return { rpp, pg: Math.min(pages - 1, Math.max(0, Number(dash.params().page) || 0)) }; };
   dash.draw("rows", (tb) => {
     tb.replaceChildren(); const T = fills(); if (!T) return; const { rpp, pg } = page(T.length);
@@ -5315,7 +5361,7 @@ function stratCalc(fills, links, comptes, o) {
       cell(t.Contract); cell(String(t.Size)); cell(fts(t.Entry)); cell(fts(t.Exit)); cell(fdur(t["Duration (s)"])); cell(px2(t["Entry Price"])); cell(px2(t["Exit Price"]));
       cell(m2(t["P&L"]), t["P&L"] > 0 ? "up" : t["P&L"] < 0 ? "dn" : ""); cell(m2(-t.Commissions), "dn"); cell(m2(-t.Fees), "dn"); cell(t.Direction);
       { const td = document.createElement("td"), b = document.createElement("button"); b.className = "jt-go"; b.textContent = "Voir"; b.title = "Relire ce trade sur la page Graphique"; // v1.159.0
-        b.onclick = () => window.grOpenTrade && window.grOpenTrade({ sym: t.Contract, alt: t.Symbol, t0: Date.parse(t.Entry) / 1000, t1: Date.parse(t.Exit) / 1000 }); maeCells(tr, t); td.append(b); tr.append(td); }
+        b.onclick = () => window.grOpenTrade && window.grOpenTrade({ sym: t.Contract, alt: t.Symbol, t0: Date.parse(t.Entry) / 1000, t1: Date.parse(t.Exit) / 1000 }); maeCells(tr, t); if (t._hist) td.textContent = "—"; else td.append(b); tr.append(td); }
       tb.append(tr); }
     maeNote(); maeRun(PG);
   });
@@ -5349,7 +5395,7 @@ function tsxNotion(S, comptes, plan, accRows, o) {
     F.slice(1, 4).forEach((x, i) => { p[`Add-in ${i + 1} · Prix`] = Number(x["Entry Price"]); p[`Add-in ${i + 1} · Contrats`] = Number(x.Size); });
     if (bal != null) { p["Solde fin de journée"] = bal; p["PNL cumulé fin de journée"] = r2(bal - (Number(c["Solde de départ"]) || 0)); } return p; };
   const verdict = (g) => { const hors = g.k === "hors", sg = g.sig.map((x) => x.s), L = g.link || {}, tm = win(g.min), main = sg.includes("gambling") ? ["gambling"] : sg.filter((s) => s !== "fenetre").slice(0, 2);
-    return { Name: hors ? "Hors strat" + (main.length ? " · " + main.map((s) => LAB[s]).join(" + ") : "") : L.name || { macro: "Macro", sb: "Silver Bullet", or: "Open Range" }[g.k], Time: tm ? [tm] : [], Status: [g.net > 0 ? "TP" : sum(g.f, "P&L") === 0 ? "BE (SL)" : "SL"], Erreur: hors ? [...sg.map((s) => ERR[s]).filter(Boolean), "Hors macro"] : [], "Respect du plan ?": hors ? ["Non"] : [], "Règles respectées": hors ? "Non" : null, "Péchés capitaux": [...new Set(sg.map((s) => PECHE[s]).filter(Boolean))],
+    return { Name: hors ? "Hors strat" + (main.length ? " · " + main.map((s) => LAB[s]).join(" + ") : "") : L.name || { macro: "Macro", sb: "Silver Bullet", or1: "Open Range", or2: "Open Range 2", n830: "8h30" }[g.k], Time: tm ? [tm] : [], Status: [g.net > 0 ? "TP" : sum(g.f, "P&L") === 0 ? "BE (SL)" : "SL"], Erreur: hors ? [...sg.map((s) => ERR[s]).filter(Boolean), "Hors macro"] : [], "Respect du plan ?": hors ? ["Non"] : [], "Règles respectées": hors ? "Non" : null, "Péchés capitaux": [...new Set(sg.map((s) => PECHE[s]).filter(Boolean))],
       Commentaire: MARK + ". " + (hors ? (g.sig.length ? g.sig.map((x) => LAB[x.s] + " : " + x.t).join(" · ") : "Aucune fiche du Journal de Neal.") : L.man ? "Classé à la main dans l'app." : `Fiche du Journal de Neal : ${L.name || "sans nom"}.`) }; };
   const add = [], upd = [], seen = new Set(), heads = [];
   for (const g of S.pos) { if (!acc.has(g.acc) || (o.before && g.day >= o.before)) continue; const r = g.ids.map((i) => have.get(i)).find(Boolean);
@@ -8255,8 +8301,8 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     const near = (c) => !isNaN(t0) && c.t0 - t0 >= -120000 && c.t0 - t0 <= 180000, inWin = (c) => taken && c.day === day && tol.some(([a, b]) => c.min >= a && c.min <= b);
     return CL.filter((c) => near(c) || inWin(c)).map((c) => ({ c, score: (taken && stFit(st, c) ? 4 : 0) + (near(c) ? 3 : 0) + (strict.some(([a, b]) => c.day === day && c.min >= a && c.min <= b) ? 2 : 0) }));
   }
-  function tsxMatch(r) {
-    if (!window.jdash) return null; const d = (jdash.raw || jdash.data)("fills_calc"); if (d.status !== "ok") return null; /* sans le filtre par stratégie de Stats TopstepX */
+  function tsxMatch(r, D0) {
+    if (!window.jdash) return null; const d = D0 || (jdash.raw || jdash.data)("fills_calc"); if (d.status !== "ok") return null; /* sans le filtre par stratégie de Stats TopstepX */
     const mine = tsxCands(r, d); if (!mine.length) return null; if (mine.length === 1) return mine[0].c.trades;
     // plusieurs trades possibles : les autres setups du même jour réservent d'abord ceux qui n'ont qu'un choix / le meilleur score
     const day = String(r.Date || "").slice(0, 10), others = (state.macro ? state.macro.rows : []).filter((x) => x !== r && String(x.Date || "").slice(0, 10) === day).map((x) => ({ x, cs: tsxCands(x, d) })).filter((o) => o.cs.length);
@@ -8322,7 +8368,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   function render() { renderWTF(); renderJournal(); const p = $("jtP80"); if (p && !p.hidden && window.p80Render) window.p80Render();
     const ts = $("jtTsx"); if (ts && !ts.hidden && window.jrMae && jrMae.stale && jrMae.stale() && window.jdash) jdash.redraw(); } // v1.185.12 : MAE / MFE en R, 1 R des fiches à jour
   window.reviewRender = render;
-  const API = window.reviewAPI = { ID, state, kset, typeOf, tsxMatch: (r) => tsxMatch(r), tsxAccounts: (h) => tsxAccounts(h), curPage: null, render: () => render(), journalVisible: () => !!document.querySelector("#v-journal.on #jtNeal:not([hidden])"), closeRow: () => ov.classList.remove("show"), reopen: () => { if (ov.classList.contains("show") && ov._cur) openRow(ov._cur.kind, ov._cur.id); }, p80Neal: () => p80Neal(), onRowOpen: null, canEdit: false, macroOrder: (sc) => macroOrder(sc) };
+  const API = window.reviewAPI = { ID, state, kset, typeOf, tsxMatch: (r, D0) => tsxMatch(r, D0), tsxAccounts: (h) => tsxAccounts(h), curPage: null, render: () => render(), journalVisible: () => !!document.querySelector("#v-journal.on #jtNeal:not([hidden])"), closeRow: () => ov.classList.remove("show"), reopen: () => { if (ov.classList.contains("show") && ov._cur) openRow(ov._cur.kind, ov._cur.id); }, p80Neal: () => p80Neal(), onRowOpen: null, canEdit: false, macroOrder: (sc) => macroOrder(sc) };
   function renderWTF() {
     const body = $("rvBody"); if (!body) return;
     const stamp = state.synced ? "Synchro Notion : " + new Date(state.synced).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";

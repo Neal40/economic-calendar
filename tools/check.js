@@ -690,6 +690,17 @@ try {
   eq("signaux (après un gain, mini = 10 micros, revenge d'un autre compte, hors fenêtre)", [sg("h1"), sg("h2"), sg("h3")], [[], ["revenge", "taille", "scalp", "gambling"], ["fenetre"]]);
   eq("comptes", R.accs.map((a) => [a.id, a.burned, a.hors.net, a.strat.net]), [["1", false, -100, 150], ["2", true, -490, 0]]);
 } catch (e) { errors.push("stratCalc : " + e.message); }
+// Stats TopstepX › historique d'avant la synchro (histFills, extrait d'index.html) : exécutions Topstep → positions, heure de Chicago été / hiver, comptes déjà synchronisés et Practice écartés
+try {
+  const H = new Function(grab("histFills") + "; return histFills;")(), S = new Function(grab("stratCalc") + "; return stratCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`histFills ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
+  const f = (id, t, side, size, price, pl) => ({ id, t, day: t.slice(0, 10), side, size, prod: "MNQH6", price, fees: 1, pl }), acc = (id, name, o) => ({ id, name, kind: "Challenge", status: "Closed", startBalance: "50000", balance: "47900", mll: "2000", start: "2026-02-01", ...o });
+  const C = { topstep: { accounts: [acc("1", "50KTC-1", { trades: [f("a3", "2026-02-03 09:06:00", "Sell", 3, 103, 20), f("a1", "2026-02-03 09:05:00", "Buy", 1, 100, 0), f("a2", "2026-02-03 09:05:30", "Buy", 2, 101.5, 0), f("b1", "2026-07-03 09:05:00", "Sell", 1, 100, 0), f("b2", "2026-07-03 09:06:00", "Buy", 1, 90, 20)] }), acc("2", "50KTC-SYNC", { trades: [f("c1", "2026-02-03 09:05:00", "Buy", 1, 1, 0)] }), acc("3", "PRAC-1", { kind: "Practice", trades: [f("d1", "2026-02-03 09:05:00", "Buy", 1, 1, 0)] })] },
+    mffu: { accounts: [acc("m1abcdefg", "MFFU1", { status: "Passed", trades: [{ open: Date.UTC(2026, 0, 5, 15, 2), close: Date.UTC(2026, 0, 5, 15, 3), side: "SHORT", asset: "NQH6", qty: 1, entry: 10, exit: 9, gross: 20, fees: 4, net: 16, day: "2026-01-05" }] })] } };
+  const R = H(C, new Set(["50KTC-SYNC"]));
+  eq("positions", R.trades.map((t) => [t.ID, t.Entry, t.Direction, t.Size, t["Entry Price"], t["Exit Price"], t["Net P&L"], t.Symbol]), [["ha1", "2026-02-03T15:05:00Z", "Long", 3, 101, 103, 17, "MNQ"], ["hb1", "2026-07-03T14:05:00Z", "Short", 1, 100, 90, 18, "MNQ"], ["hm1abcdef-0", "2026-01-05T15:02:00Z", "Short", 1, 10, 9, 16, "NQ"]]);
+  eq("comptes", R.comptes.map((c) => [c.Nom, c.Statut, c.Type]), [["Topstep 50K …TC-1", "Cramé", "Challenge"], ["MFFU 50K …FFU1", "Passé", "Challenge"]]);
+  eq("avant la première fiche", S(R.trades, new Map([["hb1", { k: "or1" }]]), R.comptes, { from: "2026-02-01" }).pos.map((g) => g.k), ["avant", "hors", "or1"]);
+} catch (e) { errors.push("histFills : " + e.message); }
 // Stats TopstepX → Notion (tsxNotion, extrait d'index.html) : pas de doublon, rien d'écrit par-dessus la main, comptes créés / mis à jour
 try {
   const S = new Function(grab("stratCalc") + "; return stratCalc;")(), N = new Function(grab("tsxNotion") + "; return tsxNotion;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`tsxNotion ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };

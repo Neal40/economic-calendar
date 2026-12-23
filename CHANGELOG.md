@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.188.0] - 2026-12-23
+
+### Modifié
+- Stats TopstepX : le filtre devient **All datas / Time / Hors strat**. Dans Time, choisis Macro, Silver Bullet, Open Range 1, Open Range 2 ou 8h30
+
+### Ajouté
+- Tout ton historique est trié **depuis le début** : tes anciens comptes Topstep et MFFU s'ajoutent aux comptes synchronisés. Le bouton « Depuis la synchro TopstepX » revient à l'ancienne vue
+- Vue Time : un tableau par fenêtre (Macro 8h, Macro 10h, Open Range 1…) avec tes fiches prises, le win rate, le RR et le P&L des trades reliés, depuis ta première fiche
+- Vue Hors strat : depuis ton journal, ou avant ta première fiche
+
 ## [1.187.0] - 2026-12-23
 
 ### Ajouté
