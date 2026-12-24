@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.189.1] - 2026-12-24
+
+### Corrigé
+- Graphique : les flèches d'achat, de vente et le P&L se posent sur la bougie où le prix a vraiment été touché. Une exécution après la 30e seconde s'affichait sur la bougie suivante, en Paper Trading comme pour les trades TopstepX
+
 ## [1.189.0] - 2026-12-23
 
 ### Modifié
