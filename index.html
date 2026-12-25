@@ -5476,7 +5476,7 @@ function tsxNotion(S, comptes, plan, accRows, o) {
     opts().forEach((b) => { const x = document.createElement("button"); x.type = "button"; x.setAttribute("role", "menuitem"); x.textContent = b.name; if (get(s) === b.id) x.className = "on"; x.onclick = () => { set(s, b.id); paint(); close(); go(s, b.id); }; menu.append(x); });
     document.body.append(menu); const r = btn.getBoundingClientRect(); menu.style.left = Math.min(r.right + 8, innerWidth - menu.offsetWidth - 8) + "px"; menu.style.top = Math.max(8, Math.min(r.top, innerHeight - menu.offsetHeight - 8)) + "px"; menu.querySelector("button").focus(); document.addEventListener("pointerdown", out, true); document.addEventListener("keydown", esc, true); };
   g.querySelectorAll("[data-plat]").forEach((b) => { const s = b.dataset.plat; b.title = `Ouvrir ${NAME[s]} dans sa fenêtre (clic droit : changer de navigateur)`; b.onclick = () => { const v = get(s); if (v && opts().some((x) => x.id === v)) go(s, v); else pick(s, b); }; b.oncontextmenu = (e) => { e.preventDefault(); pick(s, b); }; });
-  D.platformBrowsers().then((L) => { B = L || []; paint(); }).catch(() => paint());
+  D.platformBrowsers().then((L) => { B = Array.isArray(L) ? L : []; paint(); }).catch(() => paint());
 })();
 </script>
 <script>

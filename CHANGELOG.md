@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.190.1] - 2026-12-25
+
+### Corrigé
+- Menu Plateformes : si la liste des navigateurs ne peut pas être lue, « Navigateur par défaut » reste proposé
+
 ## [1.190.0] - 2026-12-25
 
 ### Ajouté
