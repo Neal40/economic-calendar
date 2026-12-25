@@ -426,6 +426,10 @@ ipcMain.handle("tsx:openChrome", async (e, what) => {
     return { ok: true };
   } catch (err) { await shell.openExternal(url); return { ok: true }; }
 });
+/* v1.190.0 : TopstepX / Tradovate dans leur propre fenêtre, avec le navigateur choisi */
+const platCtx = () => ({ platform: process.platform, env: process.env, exists: (p) => { try { return fs.existsSync(p); } catch (e) { return false; } }, spawn: require("child_process").spawn, openExternal: (u) => shell.openExternal(u) });
+ipcMain.handle("platform:browsers", () => require("./platforms").browsers(platCtx()).map(({ id, name, app: own }) => ({ id, name, app: own })));
+ipcMain.handle("platform:open", async (e, site, browser) => { try { return await require("./platforms").open(String(site), String(browser), platCtx()); } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; } });
 /* Excalidraw : dessins dans Bureau\Inner Circle Trader\Excalidraw\ (un .excalidraw par tableau), exports dans Excalidraw\Exports\ */
 const exd = () => require("./excalidraw").make(path.join(ICT(), "Excalidraw"));
 const exdTry = (fn) => { try { return { ok: true, data: fn(exd()) }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } };

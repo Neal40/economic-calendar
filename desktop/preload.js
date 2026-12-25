@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld("desktop", {
   journalImport: (kind, rows) => ipcRenderer.invoke("journal:import", kind, rows),
   tsxBars: (sym, from, to, res) => ipcRenderer.invoke("tsx:bars", sym, from, to, res),
   journalLogout: () => ipcRenderer.invoke("journal:logout"),
+  platformBrowsers: () => ipcRenderer.invoke("platform:browsers"),
+  platformOpen: (site, browser) => ipcRenderer.invoke("platform:open", site, browser),
   tsxOpenChrome: (what) => ipcRenderer.invoke("tsx:openChrome", what),
   tsxChromeLinked: () => ipcRenderer.invoke("tsx:chromeLinked"),
   onTsxPushed: (cb) => ipcRenderer.on("tsx:pushed", (e, r) => cb(r)),

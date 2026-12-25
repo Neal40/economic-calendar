@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.190.0] - 2026-12-25
+
+### Ajouté
+- Menu **Plateformes** : « Ouvrir TopstepX » et « Ouvrir Tradovate » ouvrent le vrai site dans sa propre fenêtre
+- Choix du navigateur pour chaque plateforme (Chrome, Brave, Edge, Vivaldi, Opera, Firefox ou celui par défaut) : au premier clic, par clic droit, ou dans Paramètres › Profil › Plateformes de trading
+
 ## [1.189.1] - 2026-12-24
 
 ### Corrigé
