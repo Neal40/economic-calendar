@@ -2,6 +2,17 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.191.0] - 2026-12-27
+
+### Ajouté
+- Graphique › Alertes : un œil à côté du « + » masque les alertes sur le graphique (étiquettes ⏰ et lignes). Elles restent actives : son, notification et Journal ne changent pas
+- Bouton œil de la barre de gauche : nouveau choix « Masquer toutes les alertes » ; « Masquer tout » les masque aussi
+- News sur le graphique : tu choisis les unités de temps et les mises en page où elles s'affichent, séparément pour les traits et pour les bulles (panneau Calendrier Économique › « Unités de temps et mises en page… »). Ton réglage actuel des traits est gardé
+- Panneau des news : trois boules jaune, orange et rouge pour montrer ou cacher chaque niveau d'impact dans la liste
+
+### Modifié
+- Le panneau « Actualités · calendrier USD » du Graphique s'appelle maintenant « Calendrier Économique »
+
 ## [1.190.1] - 2026-12-25
 
 ### Corrigé
