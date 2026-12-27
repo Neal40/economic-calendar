@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.193.0] - 2026-12-27
+
+### Ajouté
+- Calendrier Économique : bouton « Modèles » avec 9 modèles prêts (Gris classique, Neal Clean, Carnet, Gazette, Émeraude, Tableau noir, Nuit, Marine et or, Terminal). L'affiche change en direct, en vue mois comme en vue semaine, quel que soit le thème de l'app
+- Pour chaque modèle, tu choisis la police du titre, des news et du plan (14 polices, dont 6 manuscrites) et les couleurs du fond, des cases, du texte et de la décision. Tu peux l'enregistrer sous ton propre nom
+- « Automatique » garde l'affichage d'avant, qui suit le thème de l'app
+
+### Modifié
+- Éditeur du jour : si tu choisis « No trading », le plan proposé pour trader s'enlève tout seul. Un texte que tu as écrit toi-même reste
+
 ## [1.192.1] - 2026-12-27
 
 ### Corrigé

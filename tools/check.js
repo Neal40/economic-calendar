@@ -881,6 +881,16 @@ try {
   eq("personnes différentes à la même heure", M([{ t: "2:00 PM", n: "Fed Chair Powell Speaks", i: "high", k: "ev" }], [{ t: "2:00 PM", n: "FOMC Member Waller Speaks", i: "med" }]).events.map((e) => e.n), ["FOMC Member Waller Speaks"]);
 } catch (e) { errors.push("calendrier Forex Factory : " + e.message); }
 
+// v1.193.0 : polices des modèles du calendrier : chacune dans le lien Google Fonts (web) et dans desktop/prepare.js (app hors ligne)
+try {
+  const m = /const TPL_FONTS=\{([\s\S]*?)\n?\s*\};/.exec(html), names = [...m[1].matchAll(/"([^"]+)":\[/g)].map((x) => x[1]), prep = read("desktop/prepare.js"), link = /fonts\.googleapis\.com\/css2[^"]*/.exec(html)[0], deps = JSON.parse(read("desktop/package.json"));
+  if (names.length < 10) errors.push("TPL_FONTS : liste des polices illisible");
+  for (const n of names) { const id = n.toLowerCase().replace(/ /g, "-");
+    if (!link.includes("family=" + n.replace(/ /g, "+"))) errors.push(`police « ${n} » absente du lien Google Fonts`);
+    if (!prep.includes(`["${n}","${id}"`)) errors.push(`police « ${n} » absente de desktop/prepare.js`);
+    if (!JSON.stringify(deps).includes(`"@fontsource/${id}"`)) errors.push(`@fontsource/${id} absent de desktop/package.json`); }
+} catch (e) { errors.push("polices des modèles : " + e.message); }
+
 // v1.192.0 : plan du jour écrit d'après les news (planAuto) : note = décision, plan = pourquoi et quand
 try {
   const P = new Function(grab("planAuto") + "; return planAuto;")(), e = (t, n, i) => ({ t, n, i, k: "ev" });

@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Inner Circle Trader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Caveat:wght@500;600&family=Roboto+Condensed:wght@100;400;500;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Caveat:wght@500;600&family=Roboto+Condensed:wght@100;400;500;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Fira+Sans:wght@400;500;700&family=Inter:wght@400;500;700&family=Playfair+Display:wght@500;700&family=Source+Serif+4:wght@400;600;700&family=Oswald:wght@400;600&family=Kalam:wght@400;700&family=Patrick+Hand&family=Architects+Daughter&family=Permanent+Marker&family=Shadows+Into+Light&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#d2d5dd; --card:#e6e8ed; --card-b:#b8bbc5; --ink:#141518; --muted:#6c707b; --faint:#9a9ea8;
@@ -145,6 +145,54 @@ body.th-ascension .hx-tg button.on[data-maeu]{background:linear-gradient(135deg,
 .grid.wkcards .wrow .wp .note{font-family:inherit;font-size:19px;font-weight:700;line-height:1.25}
 .grid.wkcards .wrow .wp .plan{font-family:inherit;font-size:15px;line-height:1.4}
 body:not(.noir) .poster.wkbeige{--bg:#f4efe5;--card:#fffdf8;--card-b:#e3dac8;--hand:#8f1d2c}
+/* v1.193.0 : modèles de l'affiche (couleurs et polices), au-dessus de tous les thèmes de l'app ; variables posées par tplApply() */
+#poster.tpl{background:var(--bg);color:var(--ink);font-family:var(--fx);border:0;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.15);backdrop-filter:none;-webkit-backdrop-filter:none}
+#poster.tpl::before,#poster.tpl::after{display:none}
+#poster.tpl{font-variant-numeric:lining-nums}
+#poster.tpl h1{font-family:var(--ft);color:var(--ink);text-shadow:none;font-weight:700;letter-spacing:-.015em}
+#poster.tpl .sub,#poster.tpl .handle,#poster.tpl .legend,#poster.tpl .foot,#poster.tpl .none,#poster.tpl .empty,#poster.tpl .wk small,#poster.tpl .ev.lowi,#poster.tpl .fl.lowi,#poster.tpl .fe.lowi .n{color:var(--muted)}
+#poster.tpl .kicker,#poster.tpl .colh,#poster.tpl .wcols,#poster.tpl .wcols span,#poster.tpl .tw .k,#poster.tpl .wd .dw,#poster.tpl .wnum small,#poster.tpl .fh .dw,#poster.tpl .fnum small,#poster.tpl .fplan .k{font-family:var(--fm);color:var(--muted)}
+#poster.tpl .kicker .usd{border-color:var(--ink);color:var(--ink);border-radius:6px;box-shadow:none}
+#poster.tpl .ev .t,#poster.tpl .fl .t,#poster.tpl .fe .t,#poster.tpl .badge,#poster.tpl .acc,#poster.tpl .tdy{font-family:var(--fm)}
+#poster.tpl .ev .t,#poster.tpl .num,#poster.tpl .wnum,#poster.tpl .fnum,#poster.tpl .ev.earn .ic,#poster.tpl .day,#poster.tpl .wrow,#poster.tpl .fc,#poster.tpl .wk b,#poster.tpl .tw b{color:var(--ink);text-shadow:none}
+#poster.tpl .num,#poster.tpl .wnum,#poster.tpl .fnum,#poster.tpl .tw b{font-family:var(--ft)}
+#poster.tpl .ev.lowi .t{color:var(--muted)}
+#poster.tpl .day:not(.out),#poster.tpl .wrow,#poster.tpl .fc,#poster.tpl .wkcards .tw{background-color:var(--card);border:1px solid var(--card-b);border-radius:12px}
+#poster.tpl .day.out{border:1.5px dashed var(--card-b)}#poster.tpl .day.out .num{color:var(--card-b)}
+#poster.tpl .day.closed,#poster.tpl .day.bank,#poster.tpl .wrow.closed,#poster.tpl .wrow.bank,#poster.tpl .fc.closed,#poster.tpl .fc.bank{background-image:repeating-linear-gradient(135deg,transparent 0 9px,var(--card-b) 9px 10px)}
+#poster.tpl .day.today,#poster.tpl .wrow.today{box-shadow:0 0 0 2px var(--teal)}
+#poster.tpl .day:not(.out):hover,#poster.tpl .wrow:hover{box-shadow:0 0 0 2px var(--muted)}
+#poster.tpl .fc.on{border:2px solid var(--teal);box-shadow:none}
+#poster.tpl .wn,#poster.tpl .wp,#poster.tpl .fh,#poster.tpl .fplan,#poster.tpl .ff,#poster.tpl .legend,#poster.tpl .wkview:not(.wkcards) .tw{border-color:var(--card-b)}
+#poster.tpl .tw .s{color:var(--ink);border-color:var(--card-b)}#poster.tpl .wk{border-left-color:var(--teal)}
+#poster.tpl .badge{background:var(--card)}#poster.tpl .badge.gray{border-color:var(--muted);color:var(--muted)}#poster.tpl .badge.red{border-color:var(--hand);color:var(--hand)}#poster.tpl .badge.teal,#poster.tpl .acc{border-color:var(--teal);color:var(--teal)}
+#poster.tpl .tdy{color:var(--bg)}
+#poster.tpl .note,#poster.tpl .plan{font-family:var(--fh);line-height:var(--hl)}
+#poster.tpl .note{color:var(--hand);font-weight:var(--hw);font-size:calc(17px*var(--hs))}#poster.tpl .plan{color:var(--ink);font-weight:var(--hp)}
+#poster.tpl .wp .note{font-size:calc(26px*var(--hs))}#poster.tpl .wp .plan{font-size:calc(21px*var(--hs))}
+#poster.tpl .fplan .note{font-size:calc(31px*var(--hs))}#poster.tpl .fplan .plan{font-size:calc(25px*var(--hs))}
+/* panneau des modèles : à droite, l'affiche reste visible et change en direct */
+#ovTpl{background:none;pointer-events:none;justify-content:flex-end;align-items:stretch;padding:12px 12px 42px}
+body:has(#ovTpl.show) #v-calendrier .wrap{padding-right:424px}
+#ovTpl .modal{pointer-events:auto;width:min(400px,100%);max-height:none;display:flex;flex-direction:column;gap:2px}
+#ovTpl .modal{padding-top:0}
+.tp-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0 12px;background:inherit}#ovTpl .tp-h h2{margin:0;font-size:20px}
+.tp-h button{border:0;border-radius:8px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.tp-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tp-c{position:relative;width:100%;border:0;padding:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.tp-p{display:block;border-radius:9px;padding:10px 11px;height:98px;overflow:hidden;border:1px solid rgba(128,128,128,.35)}
+.tp-c.on .tp-p{outline:2.5px solid #2f6bff;outline-offset:2px}.tp-c:focus-visible .tp-p{outline:2.5px solid #2f6bff;outline-offset:2px}
+.tp-p b{display:block;font-size:17px;line-height:1.1;font-weight:700;margin-bottom:7px;white-space:nowrap}
+.tp-p i{display:block;font-style:normal;border-radius:6px;padding:6px 8px;border:1px solid}
+.tp-p i span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-n{display:block;font-size:12.5px;margin:6px 0 2px;font-weight:600}
+.tp-x{position:absolute;right:5px;top:5px;width:24px;height:24px;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:1;cursor:pointer}
+.tp-w{position:relative}
+.tp-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#ovTpl .tp-cols label{margin:0;font-size:11px;letter-spacing:0}
+#ovTpl .tp-cols input{padding:2px;height:34px;cursor:pointer;margin-top:4px}
+.tp-s{display:flex;gap:8px;margin-top:12px}.tp-s input{flex:1;min-width:0}
+.tp-s button{border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 .pl-top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:14px 0 2px}
 .pl-top button{border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
 .pl-top label{display:inline-flex!important;align-items:center;gap:7px;margin:0!important;font-size:12.5px;letter-spacing:0;text-transform:none;font-family:inherit;cursor:pointer}
@@ -2937,6 +2985,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <button id="today">Aujourd'hui</button>
   <span class="seg"><button id="vMonth" class="on">Par mois</button><button id="vWeek">Par semaine</button></span>
   <span class="seg" id="wStyle" title="Style de la vue semaine"><button id="wsList" class="on" title="Une ligne par jour (Day · News · My plan)">☰ Liste</button><button id="wsFocus" title="La journée en grand, les autres journées grisées">◧ Focus jour</button><button id="wsCards" title="Une carte par jour : date en grand, plan en gras">▤ Cartes</button></span>
+  <button id="tplBtn" title="Couleurs et polices de l'affiche du calendrier">Modèles</button>
   <span class="sep"></span>
   <button class="chip" data-f="high"><span class="dot high"></span>High</button>
   <button class="chip" data-f="med"><span class="dot med"></span>Medium</button>
@@ -3415,6 +3464,18 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   </div>
 </div></div>
 
+<!-- modèles de l'affiche (v1.193.0) -->
+<div class="ov" id="ovTpl"><div class="modal" role="dialog" aria-label="Modèles du calendrier">
+  <div class="tp-h"><h2>Modèles du calendrier</h2><button class="primary" id="tplClose">Fermer</button></div>
+  <div class="tp-g" id="tplGrid"></div>
+  <label for="tplFt">POLICE DU TITRE</label><select id="tplFt"></select>
+  <label for="tplFx">POLICE DES NEWS</label><select id="tplFx"></select>
+  <label for="tplFh">POLICE DU PLAN</label><select id="tplFh"></select>
+  <label>COULEURS</label>
+  <div class="tp-cols"><label>Fond<input type="color" data-tc="bg"></label><label>Cases<input type="color" data-tc="card"></label><label>Texte<input type="color" data-tc="ink"></label><label>Décision<input type="color" data-tc="hand"></label></div>
+  <div class="tp-s"><input id="tplName" maxlength="28" placeholder="Nom de mon modèle"><button type="button" id="tplSave">Enregistrer</button></div>
+</div></div>
+
 <!-- week editor -->
 <div class="ov" id="ovEarn"><div class="modal" style="width:min(1000px,100%)">
   <h2>📈 Earnings tracker</h2>
@@ -3871,6 +3932,7 @@ matchMedia("(max-width:760px)").addEventListener("change",()=>render());
 
 function render(){
   try{ renderM(); }catch(e){ console.error(e); }
+  tplApply();
   const y=cur.getFullYear(), m=cur.getMonth();
   const wkm=calView==="week";
   document.getElementById("vMonth").classList.toggle("on",!wkm); document.getElementById("vWeek").classList.toggle("on",wkm);
@@ -3937,10 +3999,57 @@ function setCalView(v){ if(v===calView) return; calView=v; try{localStorage.setI
   else cur=D(wcur.getFullYear(),wcur.getMonth(),1);
   render(); }
 $("vMonth").onclick=()=>setCalView("month"); $("vWeek").onclick=()=>setCalView("week");
+/* panneau des modèles */
+function tplDraw(){ const c=tplCur(), mine=tplMine(), isOn=t=>c&&c.id===t.id;
+  const card=(t,del)=>{ const V=tplVars(t); return `<div class="tp-w"><button type="button" class="tp-c${isOn(t)?" on":""}" data-tp="${esc(t.id)}" aria-pressed="${!!isOn(t)}"><span class="tp-p" style="background:${t.bg};color:${t.ink}"><b style="font-family:${esc(V["--ft"])}">Week of Dec 28</b><i style="background:${t.card};border-color:${V["--card-b"]};font-family:${esc(V["--fh"])};line-height:1.25"><span style="color:${t.hand};font-weight:${V["--hw"]};font-size:${Math.round(18*V["--hs"])}px">Normal trading.</span><span style="font-size:${Math.round(15.5*V["--hs"])}px">I wait for New York Open.</span></i></span><span class="tp-n">${esc(t.n)}</span></button>${del?`<button type="button" class="tp-x" data-tdel="${esc(t.id)}" title="Supprimer ce modèle" aria-label="Supprimer ${esc(t.n)}">✕</button>`:""}</div>`; };
+  $("tplGrid").innerHTML=`<div class="tp-w"><button type="button" class="tp-c${c?"":" on"}" data-tp="" aria-pressed="${!c}"><span class="tp-p" style="display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px">Suit le thème<br>de l'app</span><span class="tp-n">Automatique</span></button></div>`+TPLS.map(t=>card(t)).join("")+mine.map(t=>card(t,1)).join("");
+  const b=c||TPLS[0], all=Object.keys(TPL_FONTS), opt=(v,L)=>L.map(f=>`<option${f===v?" selected":""}>${f}</option>`).join(""), sel=v=>`<optgroup label="Imprimées">${opt(v,all.filter(f=>!TPL_HAND.includes(f)))}</optgroup><optgroup label="Manuscrites">${opt(v,TPL_HAND)}</optgroup>`;
+  $("tplFt").innerHTML=sel(b.ft); $("tplFx").innerHTML=sel(b.fx); $("tplFh").innerHTML=sel(b.fh);
+  document.querySelectorAll("#ovTpl [data-tc]").forEach(i=>i.value=b[i.dataset.tc]); }
+const tplSet=t=>{ if(t) S.calTpl=t; else delete S.calTpl; save(); tplApply(); };
+/** un réglage changé : un modèle à soi est modifié sur place, un modèle de base devient « perso » sans être touché */
+const tplEdit=(k,v)=>{ const c=tplCur()||tplOk(TPLS[0]), own=tplMine().some(t=>t.id===c.id); c[k]=v; if(!own){ if(c.id!=="perso") c.n=""; c.id="perso"; } else S.calTpls=tplMine().map(t=>t.id===c.id?c:t); tplSet(c); };
+$("tplBtn").onclick=()=>{ if($("ovTpl").classList.contains("show")) return close("ovTpl"); tplDraw(); open("ovTpl"); };
+$("tplClose").onclick=()=>close("ovTpl"); window.addEventListener("hashchange",()=>close("ovTpl"));
+$("tplGrid").onclick=e=>{ const x=e.target.closest("[data-tdel]"); if(x){ if(!x.dataset.c){ x.dataset.c=1; x.textContent="?"; x.title="Cliquer encore pour supprimer"; return; }
+    S.calTpls=tplMine().filter(t=>t.id!==x.dataset.tdel); const c=tplCur(); if(c&&c.id===x.dataset.tdel) tplSet(null); else save(); tplDraw(); return; }
+  const b=e.target.closest("[data-tp]"); if(!b) return; const id=b.dataset.tp; tplSet(id?tplOk(TPLS.concat(tplMine()).find(t=>t.id===id)):null); tplDraw(); };
+for(const [i,k] of [["tplFt","ft"],["tplFx","fx"],["tplFh","fh"]]) $(i).onchange=e=>{ tplEdit(k,e.target.value); tplDraw(); };
+document.querySelectorAll("#ovTpl [data-tc]").forEach(i=>{ i.oninput=()=>tplEdit(i.dataset.tc,i.value); i.onchange=()=>tplDraw(); });
+$("tplSave").onclick=()=>{ const n=$("tplName").value.trim(); if(!n){ $("tplName").focus(); return; } const c=tplCur()||tplOk(TPLS[0]), t={...c,id:"m"+Date.now().toString(36),n}; S.calTpls=tplMine().concat(t); tplSet(t); $("tplName").value=""; tplDraw(); };
+$("tplName").onkeydown=e=>{ if(e.key==="Enter") $("tplSave").click(); };
 const setWStyle=v=>{ wStyle=v; try{localStorage.setItem("econcal-wstyle",v)}catch(e){} render(); };
 $("wsList").onclick=()=>setWStyle("list"); $("wsFocus").onclick=()=>setWStyle("focus"); $("wsCards").onclick=()=>setWStyle("cards");
 document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{filt[c.dataset.f]=!filt[c.dataset.f]; try{localStorage.setItem("econcal-filt",JSON.stringify(filt))}catch(e){} render()});
 
+/* ---------- modèles de l'affiche (v1.193.0) : couleurs + polices, vues mois et semaine ---------- */
+/* TPL_FONTS : nom -> [pile CSS, échelle et interligne quand elle sert au plan (Caveat = 1), graisse rouge, graisse noire]. Toute police ajoutée ici doit l'être aussi dans le lien Google Fonts et dans desktop/prepare.js (vérifié par tools/check.js). */
+const TPL_FONTS={
+  "Space Grotesk":["sans-serif",.72,1.3,700,500],"Fira Sans":["sans-serif",.73,1.3,700,400],"Inter":["sans-serif",.7,1.32,700,400],"Roboto Condensed":["sans-serif",.78,1.25,700,400],"Oswald":["sans-serif",.72,1.35,600,400],
+  "Playfair Display":["serif",.75,1.3,700,500],"Source Serif 4":["serif",.76,1.3,700,400],"Space Mono":["monospace",.64,1.4,700,400],
+  "Caveat":["cursive",1,1.1,600,500],"Kalam":["cursive",.78,1.3,700,400],"Patrick Hand":["cursive",.88,1.2,400,400],"Architects Daughter":["cursive",.76,1.35,400,400],"Shadows Into Light":["cursive",.9,1.3,400,400],"Permanent Marker":["cursive",.7,1.35,400,400] };
+const TPL_HAND=["Caveat","Kalam","Patrick Hand","Architects Daughter","Shadows Into Light","Permanent Marker"];
+const TPLS=[ // t : teal (aujourd'hui, pastilles)
+  {id:"gris",n:"Gris classique",ft:"Space Grotesk",fx:"Space Grotesk",fh:"Caveat",bg:"#d2d5dd",card:"#e6e8ed",ink:"#141518",hand:"#c9302c",t:"#3f8b84"},
+  {id:"neal",n:"Neal Clean",ft:"Fira Sans",fx:"Fira Sans",fh:"Fira Sans",bg:"#f3ede1",card:"#fffdf8",ink:"#17150f",hand:"#8f1d2c",t:"#8a6d3b"},
+  {id:"carnet",n:"Carnet",ft:"Architects Daughter",fx:"Kalam",fh:"Architects Daughter",bg:"#fbfaf5",card:"#f0f3f8",ink:"#1d2a44",hand:"#c62828",t:"#3a63b8"},
+  {id:"gazette",n:"Gazette",ft:"Playfair Display",fx:"Source Serif 4",fh:"Source Serif 4",bg:"#ffffff",card:"#f6f6f4",ink:"#111111",hand:"#a11212",t:"#111111"},
+  {id:"emeraude",n:"Émeraude",ft:"Inter",fx:"Inter",fh:"Inter",bg:"#eef3ee",card:"#fcfefb",ink:"#10241c",hand:"#c2303a",t:"#0f7a55"},
+  {id:"tableau",n:"Tableau noir",ft:"Kalam",fx:"Kalam",fh:"Kalam",bg:"#1f3a31",card:"#284a3f",ink:"#f3f2e7",hand:"#ffb199",t:"#f0d98a"},
+  {id:"nuit",n:"Nuit",ft:"Space Grotesk",fx:"Space Grotesk",fh:"Caveat",bg:"#0d0e11",card:"#191b20",ink:"#f1f2f5",hand:"#ff6b63",t:"#5cc9b8"},
+  {id:"marine",n:"Marine et or",ft:"Oswald",fx:"Roboto Condensed",fh:"Roboto Condensed",bg:"#0f1d36",card:"#182a4a",ink:"#f4efe0",hand:"#f0c04c",t:"#f0c04c"},
+  {id:"terminal",n:"Terminal",ft:"Space Mono",fx:"Space Mono",fh:"Space Mono",bg:"#0a0f0b",card:"#111a13",ink:"#c9f7d2",hand:"#ff7a70",t:"#4ee07a"} ];
+const tplHex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), tplMix=(a,b,x)=>{ const A=tplHex(a), B=tplHex(b); return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*x).toString(16).padStart(2,"0")).join(""); };
+const tplFam=f=>`'${f}',${TPL_FONTS[f][0]}`;
+/** modèle relu et vérifié (S vient aussi d'un import) ; null = thème de l'app */
+const tplOk=t=>{ if(!t||typeof t!=="object") return null; const d=TPLS.find(x=>x.id===t.id)||TPLS[0], o={id:String(t.id||""),n:String(t.n||"").slice(0,28)};
+  for(const k of ["bg","card","ink","hand","t"]) o[k]=/^#[0-9a-f]{6}$/i.test(t[k])?t[k]:d[k]; for(const k of ["ft","fx","fh"]) o[k]=Object.hasOwn(TPL_FONTS,t[k])?t[k]:d[k]; return o; };
+const tplCur=()=>tplOk(S.calTpl), tplMine=()=>(Array.isArray(S.calTpls)?S.calTpls:[]).map(tplOk).filter(Boolean);
+function tplVars(t){ const f=TPL_FONTS[t.fh], mono=["Space Grotesk","Space Mono"].includes(t.fx);
+  return {"--bg":t.bg,"--card":t.card,"--card-b":tplMix(t.card,t.ink,.2),"--ink":t.ink,"--muted":tplMix(t.ink,t.card,.3),"--hand":t.hand,"--teal":t.t,
+    "--ft":tplFam(t.ft),"--fx":tplFam(t.fx),"--fm":mono?"'Space Mono',monospace":tplFam(t.fx),"--fh":tplFam(t.fh),"--hs":f[1],"--hl":f[2],"--hw":f[3],"--hp":f[4]}; }
+function tplApply(){ const el=document.getElementById("poster"), t=tplCur(); el.classList.toggle("tpl",!!t); const V=tplVars(t||TPLS[0]); for(const k in V) t?el.style.setProperty(k,V[k]):el.style.removeProperty(k); }
+tplApply();
 let editDay=null, editWeek=null;
 /* planAuto:start — v1.192.0 : plan d'un jour écrit d'après ses news, avec les règles et les mots de Rudy (calendrier nov.–déc. 2026).
    note = la décision (rouge), plan = pourquoi et quand (noir). o = { dow 1-5, st : statut férié, evs, next : news du lendemain, last : 31 déc. }.
@@ -4126,11 +4235,15 @@ function commitDay(){
   if(st==="auto"&&!note&&!plan&&!acc) delete S.days[editDay]; else { S.days[editDay]={st:st==="auto"?undefined:st,note}; if(plan) S.days[editDay].plan=plan; if(acc) S.days[editDay].acc=acc; }
   save();
 }
-$("dSave").onclick=()=>{ clearTimeout(dayTimer); commitDay(); daySnap=null; close("ovDay"); render(); };
+$("dSave").onclick=()=>{ clearTimeout(dayTimer); noTradeFix(); commitDay(); daySnap=null; close("ovDay"); render(); };
 // sauvegarde automatique pendant la saisie (notes, plan, statut, news) : rien n'est perdu si l'app est fermée
 const dayAuto=()=>{ if(!editDay||!$("ovDay").classList.contains("show")) return; clearTimeout(dayTimer); dayTimer=setTimeout(()=>{commitDay();render()},400); };
 ["input","change"].forEach(t=>$("ovDay").addEventListener(t,dayAuto)); $("rows").addEventListener("click",dayAuto);
 $("dAuto").onclick=()=>{ if(!editDay) return; commitDay(); const p=planFor(editDay); $("dNote").value=p.note; $("dPlan").value=p.plan; if(p.st) $("dStatus").value=p.st; if(p.acc) $("dAcc").value=p.acc; dayAuto(); };
+/* « No trading » choisi (comptes ou décision) : l'autre champ suit, et le plan proposé par l'app pour trader s'enlève (jamais un texte écrit à la main) */
+const noTradeFix=()=>{ if(!editDay) return; const p=planFor(editDay), n=$("dNote").value.trim(); if(/^no trading/i.test(p.note)||/^no trading/i.test(p.plan)) return;
+  if($("dAcc").value!=="none"&&!/^no trading/i.test(n)) return; if($("dPlan").value.trim()===p.plan.trim()) $("dPlan").value=""; if(!n||n===p.note) $("dNote").value="No trading."; $("dAcc").value="none"; };
+$("dAcc").addEventListener("change",noTradeFix); $("dNote").addEventListener("change",noTradeFix);
 $("dAutoOn").onchange=e=>{ S.autoPlan=e.target.checked; save(); if(S.autoPlan) setTimeout(planWeek,1500); };
 window.addEventListener("beforeunload",()=>{ if(editDay&&$("ovDay").classList.contains("show")) commitDay(); if(editWeek&&$("ovWeek").classList.contains("show")) commitWeek(); });
 let weekSnap=null;
