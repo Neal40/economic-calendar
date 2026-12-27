@@ -2928,7 +2928,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
     <div>
       <div class="kicker"><span class="usd">USD</span>INNER CIRCLE TRADER · NEW YORK TIME (ET)</div>
       <h1 id="title"></h1>
-      <p class="sub" id="subT">The month at a glance: news, holidays and key earnings.</p>
+      <p class="sub" id="subT">The month at a glance : news, holidays and key earnings.</p>
     </div>
     <div class="brand" id="brandBox" data-go="profil" title="Modifier le profil">
       <div class="logo" id="logo"></div>
@@ -2942,12 +2942,12 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
       <span><span class="dot high"></span>High impact</span>
       <span><span class="dot med"></span>Medium impact</span>
       <span><span class="dot low"></span>Low impact</span>
+      <span class="holi"><span class="dot hol"></span>Holiday</span>
       <span>☾ After close</span>
       <span>✳ Pre-market</span>
       <span>◌ Time TBD</span>
-      <span class="holi"><span class="dot hol"></span>Holiday</span>
     </div>
-    <div class="src" id="src">Sources: Forex Factory, NYSE, Nasdaq</div>
+    <div class="src" id="src">Sources : Forex Factory, NYSE, Nasdaq</div>
   </div>
 </div></div>
 <div class="wrap"><details class="idstats" id="idStats"><summary>📊 Stats — ce à quoi s'attendre chaque jour <small id="idBase"></small></summary><div id="idBody"></div></details></div>
@@ -3577,7 +3577,7 @@ async function ffSync(force,noApp){
 function ffToast(msg){ let t=document.getElementById("ffToast"); if(!t){ t=document.createElement("div"); t.id="ffToast"; t.setAttribute("role","status"); document.body.appendChild(t); }
   t.textContent=msg; t.classList.add("on"); clearTimeout(ffToast.h); ffToast.h=setTimeout(()=>t.classList.remove("on"),7000); }
 /** texte des sources : Forex Factory dès qu'un jour affiché a été relu chez Forex Factory, sinon les sources des données 2027 */
-const srcText=(y,a,b)=>((y>2026&&!Object.keys(S.ffDays||{}).some(k=>k>=a&&k<=b))?"Sources: Fed, BLS, BEA, Census, NYSE":"Sources: Forex Factory, NYSE, Nasdaq");
+const srcText=(y,a,b)=>((y>2026&&!Object.keys(S.ffDays||{}).some(k=>k>=a&&k<=b))?"Sources : Fed, BLS, BEA, Census, NYSE":"Sources : Forex Factory, NYSE, Nasdaq");
 const srcTitle=()=>{ const t=S.ffLastAt||S.ffAt; return t?`News Forex Factory relues le ${new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"})} (heure de New York)`:""; };
 setTimeout(()=>ffSync(false,true),1500); setTimeout(()=>ffSync(),90e3); setInterval(()=>ffSync(),3600e3);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now()-ffLast>30*60e3) ffSync(); });
@@ -3674,7 +3674,7 @@ function autoWeek(days,m){
   else if(has(/Retail Sales/)) l="Retail Sales week";
   else { const er=evs.find(e=>e.k!=="ev"); if(er) l=er.n.split(/[ ·]/)[0]+" earnings week"; else if(has(/FOMC Meeting Minutes/)) l="FOMC Minutes week"; }
   if(!l && inM.length && inM[inM.length-1].getDate()===new Date(inM[0].getFullYear(),m+1,0).getDate()) l="Month end";
-  if(!l) l=inM.length?`${MONTHS[m].slice(0,3)} ${inM[0].getDate()}–${inM[inM.length-1].getDate()}`:"";
+  if(!l) l=inM.length?`${MONTHS[m].slice(0,3)} ${inM[0].getDate()} – ${inM[inM.length-1].getDate()}`:"";
   const subs=[];
   inM.forEach(d=>{const i=dayInfo(d); if(HOLST(i.st)&&i.h) subs.push(`${i.h.name.replace(/ Day$/,"")} ${SH[d.getDay()]}`)});
   evs.filter(e=>e.i==="high").slice(0,2).forEach(e=>{ if(!subs.length||subs.length<2) subs.push(`${e.n.split(" · ")[0].replace(/ &.*$/,"")} ${SH[e.d.getDay()]}`)});
@@ -3697,14 +3697,14 @@ function footHTML(footNotes){
   footNotes.forEach(({d,info},i)=>{
     if(used.has(i)) return;
     if(info.st==="closed"){
-      let s=`<span class="star">*</span> ${esc(info.h.name)}: NYSE closed on ${fmt(d)}.`;
+      let s=`<span class="star">*</span> ${esc(info.h.name)} : NYSE closed on ${fmt(d)}.`;
       const j=footNotes.findIndex((f,x)=>x>i&&f.info.st==="early"&&(f.d-d)<4*864e5);
       if(j>-1){used.add(j);s+=` Early close at 1:00 PM ET (1:15 PM for eligible options) on ${fmt(footNotes[j].d)}.`}
       lines.push(s);
     } else if(info.st==="early"){
-      lines.push(`<span class="star">*</span> ${esc(info.h.name)}: early close at 1:00 PM ET (1:15 PM for eligible options) on ${fmt(d)}.`);
+      lines.push(`<span class="star">*</span> ${esc(info.h.name)} : early close at 1:00 PM ET (1:15 PM for eligible options) on ${fmt(d)}.`);
     } else if(info.st==="bank"){
-      lines.push("~"+`${esc(info.h.name)} (${fmt(d)}): bank holiday. NYSE stays open, but expect lower volume and liquidity.`);
+      lines.push("~"+`${esc(info.h.name)} (${fmt(d)}) : bank holiday. NYSE stays open, but expect lower volume and liquidity.`);
     }
   });
   lines.sort((a,b)=>(a[0]==="~")-(b[0]==="~"));
@@ -3715,8 +3715,8 @@ function renderWeek(){
   if(wStyle==="focus") return renderFocus();
   const days=[0,1,2,3,4].map(i=>addD(wcur,i)), a=days[0], b=days[4], today=nyToday();
   const m3=d=>MONTHS[d.getMonth()].slice(0,3);
-  document.getElementById("title").textContent=`Week of ${m3(a)} ${a.getDate()}–${a.getMonth()===b.getMonth()?"":m3(b)+" "}${b.getDate()}`;
-  document.getElementById("subT").textContent="My plan for each day before the New York open.";
+  document.getElementById("title").textContent=`Week of ${m3(a)} ${a.getDate()} – ${a.getMonth()===b.getMonth()?"":m3(b)+" "}${b.getDate()}`;
+  document.getElementById("subT").textContent="My plan for each day before the New York Open.";
   { const sr=document.getElementById("src"); sr.textContent=srcText(a.getFullYear(),iso(a),iso(b)); sr.title=srcTitle(); }
   const mf=d=>["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][d.getMonth()];
   document.getElementById("mlabel").textContent=`${a.getDate()}${a.getMonth()===b.getMonth()?"":" "+mf(a)} – ${b.getDate()} ${mf(b)} ${b.getFullYear()}`;
@@ -3752,7 +3752,7 @@ function renderFocus(){
   if(!keys.includes(focusK)) focusK=keys.includes(today)?today:keys[0];
   const m3=d=>MONTHS[d.getMonth()].slice(0,3), a=days[0], b=days[4], fd=days[keys.indexOf(focusK)];
   document.getElementById("title").textContent=`${DOW[fd.getDay()]}, ${m3(fd)} ${fd.getDate()}`;
-  document.getElementById("subT").textContent="My plan before the New York open.";
+  document.getElementById("subT").textContent="My plan before the New York Open.";
   { const sr=document.getElementById("src"); sr.textContent=srcText(a.getFullYear(),iso(a),iso(b)); sr.title=srcTitle(); }
   const mf=d=>["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][d.getMonth()];
   document.getElementById("mlabel").textContent=`${a.getDate()}${a.getMonth()===b.getMonth()?"":" "+mf(a)} – ${b.getDate()} ${mf(b)} ${b.getFullYear()}`;
@@ -3837,7 +3837,7 @@ function render(){
     document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("off",!filt[c.dataset.f])); }
   if(wkm){ renderWeek(); return; }
   document.getElementById("grid").classList.remove("wkview","wkfocus"); document.getElementById("grid").style.gridTemplateColumns="";
-  document.getElementById("subT").textContent="The month at a glance: news, holidays and key earnings.";
+  document.getElementById("subT").textContent="The month at a glance : news, holidays and key earnings.";
   document.getElementById("title").textContent=`${MONTHS[m]} ${y}`;
   { const sr=document.getElementById("src"); sr.textContent=srcText(y,iso(new Date(y,m,1)),iso(new Date(y,m+1,0))); sr.title=srcTitle(); }
   document.getElementById("mlabel").textContent=`${MFR[m]} ${y}`;

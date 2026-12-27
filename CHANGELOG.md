@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.191.1] - 2026-12-27
+
+### Modifié
+- Calendrier : espace avant les deux-points (« Sources : Forex Factory », « New Year's Day : NYSE closed »), « New York Open » avec une majuscule, dates espacées (« Dec 28 – Jan 1 »)
+- Calendrier, légende de la semaine : « Holiday » est placé juste après « Low impact »
+
 ## [1.191.0] - 2026-12-27
 
 ### Ajouté
