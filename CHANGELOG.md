@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.194.0] - 2026-12-27
+
+### Ajouté
+- Alertes sur le graphique : une alerte de prix est un petit triangle contre l'échelle. Au survol : son nom, une poubelle et le prix. Clic = modifier, glisser le triangle = changer le prix
+- Alertes sur un dessin : seulement une petite horloge posée sur le trait, à côté des textes du dessin
+- Panneau Alertes : recherche, tri, et menu pour tout mettre en pause ou réactiver
+
+### Modifié
+- Fenêtre d'une alerte refaite : condition, pourcentages rapides, déclenchement et expiration en listes, puis une page pour le message et une page pour les notifications
+- Panneau Alertes refait : onglets Alertes / Journal, logo et état sur chaque ligne ; les boutons apparaissent au survol
+- Les captures du graphique ne montrent plus les repères d'alerte
+
 ## [1.193.0] - 2026-12-27
 
 ### Ajouté
