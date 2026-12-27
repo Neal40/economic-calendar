@@ -18861,7 +18861,7 @@ class Cell {
     const G = this.geo(), def = T[d.tool], free = d.tool === "vline" || (def && def.np === -1);
     d.p.forEach((q) => { const li = free ? null : this.qLi(q, G), b = li != null && Number.isInteger(li) && Math.abs(li - G.li(q.t)) > 1e-9 ? this.DB[li] : null; out.push(this.tlbl(b ? b[0] : q.t, "#2962ff")); }); return out; } // v1.177.0 : heure de la bougie où le point est montré (qLi)
   tlbl(t, bg) { const G = this.geo(), intra = ivIntra(this.st.iv), ct = intra ? t + tzOff(dispTZ(), t) : (() => { const ds = sessDate(t); return Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 1000; })();
-    return { coordinate: () => G.x(t), text: () => fmtTimeLbl(ct, intra, ivSec(this.st.iv) < 60), textColor: () => "#fff", backColor: () => bg, visible: () => true, tickVisible: () => true }; }
+    return { coordinate: () => G.x(t), text: () => fmtTimeLbl(ct, intra, ivSec(this.st.iv) < 60), textColor: () => "#fff", backColor: () => bg, visible: () => { const x = G.x(t); return fin(x) && x >= 0 && x <= G.W; }, tickVisible: () => true }; } // v1.192.1 : la date part avec son trait quand il sort de l'écran (elle restait collée au bord)
   /** v1.120.3 : échelle enregistrée appliquée à la création de la fenêtre (avant, le bouton « auto » pouvait rester éteint sur une fenêtre affichée en auto).
       Échelle manuelle : la plage de prix enregistrée (st.scale.rng, cf. saveVR) est remise ; sans plage connue, la fenêtre repart en auto. */
   scaleInit() { const m = this.st.scale; if (!m) return; const man = m.auto === false && (Array.isArray(m.man) || Array.isArray(m.rng)) && !m.mode && !m.inv && this.wsc;

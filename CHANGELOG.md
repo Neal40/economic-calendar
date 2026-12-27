@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.192.1] - 2026-12-27
+
+### Corrigé
+- Graphique : la date d'une ligne verticale (ou croisée) disparaît quand son trait sort de l'écran, à gauche comme à droite ; elle ne reste plus collée au bord de l'axe du temps
+
 ## [1.192.0] - 2026-12-27
 
 ### Ajouté
