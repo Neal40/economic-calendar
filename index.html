@@ -125,6 +125,31 @@ body.th-ascension .hx-tg button.on[data-maeu]{background:linear-gradient(135deg,
 .wrow .wp .note{font-size:25px;line-height:1.05}
 .wrow .wp .plan{font-family:'Caveat',cursive;font-size:20px;line-height:1.12;color:#22242a;font-weight:500;white-space:pre-line}
 .wrow .wp .empty{font-size:13px;color:#9a9ea8}
+/* v1.192.0 : vue semaine, style « Cartes » (même contenu que la liste, date en grand, verdict en gras) */
+.grid.wkcards{gap:12px}
+.grid.wkcards .tw{border:1px solid var(--card-b);border-radius:14px;background-color:var(--card);padding:18px 26px;align-items:center}
+.grid.wkcards .tw .k{color:var(--hand)}
+.grid.wkcards .wcols,.grid.wkcards .wrow{grid-template-columns:172px 1fr 1fr}
+.grid.wkcards .wcols span{padding-left:26px}
+.grid.wkcards .wrow{border-radius:14px;min-height:118px}
+.grid.wkcards .wrow>div{padding:16px 26px}
+.grid.wkcards .wrow .wn,.grid.wkcards .wrow .wp{border-left:none}
+.grid.wkcards .wrow .wd{justify-content:center;gap:7px}
+.grid.wkcards .wrow .wd .wnum{order:-1;font-size:58px;font-weight:700;letter-spacing:-.03em}
+.grid.wkcards .wrow .wn .ev{font-size:17px;font-weight:600;grid-template-columns:16px 92px 1fr}
+.grid.wkcards .wrow .wn .ev.earn{grid-template-columns:22px 1fr}
+.grid.wkcards .wrow .wn .ev .t{font-size:14px}.grid.wkcards .wrow .wn .ev .dot{margin-top:7px}
+.grid.wkcards .wrow .wn .ev.lowi{font-size:14px;font-weight:400}
+.grid.wkcards .wrow .wn .none{font-size:17px;font-weight:500}
+.grid.wkcards .wrow .wp{gap:6px}
+.grid.wkcards .wrow .wp .note{font-family:inherit;font-size:19px;font-weight:700;line-height:1.25}
+.grid.wkcards .wrow .wp .plan{font-family:inherit;font-size:15px;line-height:1.4}
+body:not(.noir) .poster.wkbeige{--bg:#f4efe5;--card:#fffdf8;--card-b:#e3dac8;--hand:#8f1d2c}
+.pl-top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:14px 0 2px}
+.pl-top button{border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.pl-top label{display:inline-flex!important;align-items:center;gap:7px;margin:0!important;font-size:12.5px;letter-spacing:0;text-transform:none;font-family:inherit;cursor:pointer}
+.pl-top input{width:auto!important;margin:0}
+.pl-h{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.4}
 #ffToast{position:fixed;right:18px;bottom:18px;z-index:9999;max-width:min(420px,calc(100vw - 36px));padding:10px 14px;border-radius:10px;background:#17181c;color:#eef0f4;font-size:13px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s,transform .2s}
 @media (max-width:760px){#ffToast{left:12px;right:12px;max-width:none;bottom:calc(84px + env(safe-area-inset-bottom))}} /* v1.139.0 : au-dessus des onglets du bas sur téléphone */
 #ffToast.on{opacity:1;transform:none}
@@ -2911,7 +2936,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
   <button id="next" title="Mois suivant">→</button>
   <button id="today">Aujourd'hui</button>
   <span class="seg"><button id="vMonth" class="on">Par mois</button><button id="vWeek">Par semaine</button></span>
-  <span class="seg" id="wStyle" title="Style de la vue semaine"><button id="wsList" class="on" title="Une ligne par jour (Day · News · My plan)">☰ Liste</button><button id="wsFocus" title="La journée en grand, les autres journées grisées">◧ Focus jour</button></span>
+  <span class="seg" id="wStyle" title="Style de la vue semaine"><button id="wsList" class="on" title="Une ligne par jour (Day · News · My plan)">☰ Liste</button><button id="wsFocus" title="La journée en grand, les autres journées grisées">◧ Focus jour</button><button id="wsCards" title="Une carte par jour : date en grand, plan en gras">▤ Cartes</button></span>
   <span class="sep"></span>
   <button class="chip" data-f="high"><span class="dot high"></span>High</button>
   <button class="chip" data-f="med"><span class="dot med"></span>Medium</button>
@@ -3377,9 +3402,13 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
         <option value="fewer">Fewer accounts</option>
         <option value="none">No trading</option>
       </select></div>
-    <div><label>NOTE MANUSCRITE (rouge)</label><input id="dNote" placeholder="Laisser vide = note auto"></div>
+    <div><label>EN ROUGE : MA DÉCISION</label><input id="dNote" list="dNoteL" placeholder="Ex. Normal trading."></div>
+    <datalist id="dNoteL"><option value="Normal trading."><option value="Normal trading after release."><option value="Normal trading, with fewer accounts."><option value="No news, so I'm waiting for macro timings."><option value="Low probability day."><option value="No trading."></datalist>
   </div>
-  <label>MON PLAN (détail, vue « Par semaine »)</label><textarea id="dPlan" rows="2" placeholder="Ex. Waller speaks at 4:00 AM, during London: no impact on the AM session."></textarea>
+  <label>EN NOIR : POURQUOI ET QUAND</label><textarea id="dPlan" rows="3" placeholder="Ex. No news in the AM, only in the PM.&#10;I focus on Open Range & the 1st macro."></textarea>
+  <p class="pl-h">Rouge = est-ce que je trade, en une phrase courte. Noir = la news qui l'explique et l'heure que j'attends.</p>
+  <div class="pl-top"><button type="button" id="dAuto" title="Remplace les deux textes par une proposition d'après les news du jour">Proposer un plan</button>
+    <label><input type="checkbox" id="dAutoOn"> Écrire la semaine à l'avance, chaque dimanche soir</label></div>
   <div class="actions">
     <button class="ghost" id="dCancel">Annuler</button>
     <button class="primary" id="dSave">Enregistrer</button>
@@ -3498,6 +3527,24 @@ const tOrd=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t||"");if(!m)return /all da
 for(const k in S.events) S.events[k].sort((a,b)=>(a.k!=="ev")-(b.k!=="ev")||tOrd(a.t)-tOrd(b.t));
 window.calEvents=k=>evsOf(k); // utilisé par le backtesteur (news sous les bougies) ; v1.158.0 : avec roll / échéance des indices (i: "fut")
 window.calMonths=()=>new Set(Object.keys(S.events).filter(k=>(S.events[k]||[]).some(e=>e&&e.i==="high")).map(k=>k.slice(0,7))); // Journal › Performance : mois couverts par le calendrier
+if(!S.planFix){ // v1.192.0 : anciennes notes rangées une fois (rouge = la décision, noir = pourquoi et quand), seulement si le texte n'a pas changé depuis ; l'original reste dans S.planOld
+  S.planFix=1; const N="Normal trading.", F=N.slice(0,-1)+", with fewer accounts.", MO=["No news, so I waiting for macros timings.","On Mondays with now news, I like to wait out New York Open 9:30 AM.","No news, so I'm waiting for macro timings.","On Mondays with no news, I like to wait for New York Open (9:30 AM)."];
+  const X={ // jour: [note, plan] d'avant, puis [note, plan] rangés
+    "2026-11-16":["",F+"\nWarsh speaks at lunch, not in the AM. I never trade while the Fed Chair speaks.",F,"Warsh speaks at lunch, not in the AM. I never trade while the Fed Chair speaks."],
+    "2026-11-17":["","AM: normal trading.\nPM traders, be careful: price can wait for NVDA's earnings after the close.","Normal trading in the AM.","PM traders, be careful: price can wait for NVDA's earnings after the close."],
+    "2026-11-18":["",F+"\nNo news in the AM, but there is in the PM.",F,"No news in the AM, but there is in the PM."],
+    "2026-11-19":["",N,N,""], "2026-11-20":["",N,N,""],
+    "2026-11-30":["","Normal trading but no important news.\nI focus on the macros & wait for the first macro after New York Open.",N,"No important news.\nI focus on the macros & wait for the first macro after New York Open."],
+    "2026-12-01":["","Normal Trading",N,""],
+    "2026-12-02":["","Normal trading but no important news.\nI wait NYO & focus on Open Range & 1st Macro & NY AM SB.",N,"No important news.\nI wait for NYO & focus on Open Range & 1st Macro & NY AM SB."],
+    "2026-12-03":["Day before high impact news day like NFP is low probability and HRLR conditions.","","Low probability day.","Day before NFP : HRLR conditions."],
+    "2026-12-04":["","Do not trade ahead of 8:30 NFP news release.\nI'd rather wiat for New York Open.","No trading before NFP (8:30 AM).","I'd rather wait for New York Open."],
+    "2026-12-07":MO, "2026-12-21":MO,
+    "2026-12-08":["Day before high impact news day like FOMC is low probability and HRLR conditions.","I trade, but with more patience for a setup with more probability.","Low probability day.","Day before FOMC : HRLR conditions.\nI trade, but with more patience for a setup with more probability."],
+    "2026-12-22":[N,"Maybe Low Probabilty Day (cause before PCE).",N,"Maybe Low Probability Day (before PCE)."],
+    "2026-12-23":[N,"Day with news, I like to wait out 30 minutes after the release.\nGo wait the Opening Bell.",N,"On days with news, I like to wait 30 minutes after the release.\nThen I wait for the Opening Bell."] };
+  const q=t=>String(t||"").replace(/\s+/g," ").trim(); S.days=S.days||{};
+  if(window.desktop&&window.desktop.platform==="win32") for(const k in X){ const o=S.days[k], [a,b,c,d]=X[k]; if(!o||q(o.note)!==q(a)||q(o.plan)!==q(b)) continue; (S.planOld=S.planOld||{})[k]={note:o.note||"",plan:o.plan||""}; o.note=c; if(d) o.plan=d; else delete o.plan; } }
 S.seedV=5; SEED.seedV=5;
 if(S.brand&&S.brand.name===undefined){S.brand.name="Neal";} if(S.brand&&!S.brand.notion) S.brand.notion=SEED.brand.notion; S.subs=S.subs||[]; S.bills=S.bills||[]; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 const DS=window.desktop;
@@ -3654,7 +3701,7 @@ let calView="month"; try{ if(localStorage.getItem("econcal-calview")==="week") c
 const mondayOf=d=>{const w=d.getDay(); return addD(d, w===6?2:w===0?1:1-w)}; // sam./dim. -> lundi suivant
 const nyDate=()=>{const [Y,M,Dd]=nyToday().split("-").map(Number);return D(Y,M-1,Dd)};
 let wcur=mondayOf(nyDate());
-let wStyle="list"; try{ if(localStorage.getItem("econcal-wstyle")==="focus") wStyle="focus" }catch(e){} // style de la vue semaine : liste (une ligne par jour) / focus (journée en grand, autres grisées)
+let wStyle="list"; try{ { const v=localStorage.getItem("econcal-wstyle"); if(v==="focus"||v==="cards") wStyle=v; } }catch(e){} // style de la vue semaine : liste (une ligne par jour) / focus (journée en grand, autres grisées)
 let focusK=null; // journée en focus (YYYY-MM-DD), sinon aujourd'hui (NY) ou le lundi
 const ACC={all:"ALL ACCOUNTS",fewer:"FEWER ACCOUNTS",none:"NO TRADING"};
 const accPill=a=>ACC[a]?`<span class="acc">${ACC[a]}</span>`:"";
@@ -3732,14 +3779,14 @@ function renderWeek(){
       const lab=info.st==="bank"?`Bank Holiday (${info.h.name})`:info.st==="closed"?`NYSE closed (${info.h.name})`:`Early close (${info.h.name})`;
       news=`<div class="ev"><span class="dot hol"></span><span class="t">${info.st==="early"?"1:00 PM":"All day"}</span><span class="n">${esc(lab)}</span></div>`+news;
     }
-    if(!news) news=`<div class="none">No news</div>`;
+    if(!news||(!HOLST(info.st)&&!evs.some(evShow))) news+=`<div class="none">No news</div>`; // v1.192.0 : aussi quand il ne reste que des news masquées par les filtres
     let plan=(info.note?`<div class="note">${esc(info.note)}</div>`:"")+(info.plan?`<div class="plan">${esc(info.plan)}</div>`:"");
     if(!plan) plan=`<div class="empty">Cliquer pour écrire ton plan</div>`;
     const cls="wrow"+(info.st==="closed"?" closed":info.st==="bank"?" bank":"")+(info.k===today?" today":"");
     h+=`<div class="${cls}" data-d="${info.k}"><div class="wd"><span class="dw">${DOW[d.getDay()].toUpperCase()}</span><span class="wnum">${d.getDate()}<small>${m3(d).toUpperCase()}</small></span>${stBadge(info.st)}${accPill(info.acc)}</div><div class="wn">${news}</div><div class="wp">${plan}</div></div>`;
     if(HOLST(info.st)&&info.h) footNotes.push({d,info});
   });
-  const g=document.getElementById("grid"); g.classList.remove("wkfocus"); g.style.gridTemplateColumns=""; g.classList.add("wkview"); g.innerHTML=h;
+  const g=document.getElementById("grid"); g.classList.remove("wkfocus"); g.style.gridTemplateColumns=""; g.classList.add("wkview"); g.classList.toggle("wkcards",wStyle==="cards"); g.innerHTML=h;
   document.getElementById("foot").innerHTML=footHTML(footNotes);
 }
 
@@ -3776,7 +3823,7 @@ function renderFocus(){
     h+=`<div class="${cls}" data-f="${info.k}"><div class="fh"><span class="dw">${DOW[d.getDay()].toUpperCase()}${info.k===today?'<span class="tdy">TODAY</span>':""}</span><span class="fnum">${d.getDate()}<small>${m3(d).toUpperCase()}</small></span></div>${body}<div class="ff">${stBadge(info.st)}${accPill(info.acc)}</div></div>`;
     if(HOLST(info.st)&&info.h) footNotes.push({d,info});
   });
-  const g=document.getElementById("grid"); g.classList.remove("wkview"); g.classList.add("wkfocus");
+  const g=document.getElementById("grid"); g.classList.remove("wkview","wkcards"); g.classList.add("wkfocus");
   g.style.gridTemplateColumns=keys.map(k=>k===focusK?"2.35fr":"1fr").join(" ");
   g.innerHTML=h;
   document.getElementById("foot").innerHTML=footHTML(footNotes);
@@ -3829,14 +3876,14 @@ function render(){
   document.getElementById("vMonth").classList.toggle("on",!wkm); document.getElementById("vWeek").classList.toggle("on",wkm);
   document.getElementById("poster").classList.toggle("wkmode",wkm);
   document.querySelector("#v-calendrier .bar").classList.toggle("wk",wkm);
-  document.getElementById("wsList").classList.toggle("on",wStyle!=="focus"); document.getElementById("wsFocus").classList.toggle("on",wStyle==="focus");
+  document.getElementById("wsList").classList.toggle("on",wStyle==="list"); document.getElementById("wsCards").classList.toggle("on",wStyle==="cards"); document.getElementById("poster").classList.toggle("wkbeige",wkm&&wStyle==="cards"); document.getElementById("wsFocus").classList.toggle("on",wStyle==="focus");
   document.getElementById("prev").title=wkm?"Semaine précédente":"Mois précédent"; document.getElementById("next").title=wkm?"Semaine suivante":"Mois suivant";
   { const lg=document.getElementById("logo");
     if(S.brand.img){ lg.innerHTML=`<img src="${S.brand.img}" alt="">`; } else lg.textContent=S.brand.logo||"";
     document.getElementById("handle").textContent=S.brand.handle||"";
     document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("off",!filt[c.dataset.f])); }
   if(wkm){ renderWeek(); return; }
-  document.getElementById("grid").classList.remove("wkview","wkfocus"); document.getElementById("grid").style.gridTemplateColumns="";
+  document.getElementById("grid").classList.remove("wkview","wkfocus","wkcards"); document.getElementById("grid").style.gridTemplateColumns="";
   document.getElementById("subT").textContent="The month at a glance : news, holidays and key earnings.";
   document.getElementById("title").textContent=`${MONTHS[m]} ${y}`;
   { const sr=document.getElementById("src"); sr.textContent=srcText(y,iso(new Date(y,m,1)),iso(new Date(y,m+1,0))); sr.title=srcTitle(); }
@@ -3891,10 +3938,57 @@ function setCalView(v){ if(v===calView) return; calView=v; try{localStorage.setI
   render(); }
 $("vMonth").onclick=()=>setCalView("month"); $("vWeek").onclick=()=>setCalView("week");
 const setWStyle=v=>{ wStyle=v; try{localStorage.setItem("econcal-wstyle",v)}catch(e){} render(); };
-$("wsList").onclick=()=>setWStyle("list"); $("wsFocus").onclick=()=>setWStyle("focus");
+$("wsList").onclick=()=>setWStyle("list"); $("wsFocus").onclick=()=>setWStyle("focus"); $("wsCards").onclick=()=>setWStyle("cards");
 document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{filt[c.dataset.f]=!filt[c.dataset.f]; try{localStorage.setItem("econcal-filt",JSON.stringify(filt))}catch(e){} render()});
 
 let editDay=null, editWeek=null;
+/* planAuto:start — v1.192.0 : plan d'un jour écrit d'après ses news, avec les règles et les mots de Rudy (calendrier nov.–déc. 2026).
+   note = la décision (rouge), plan = pourquoi et quand (noir). o = { dow 1-5, st : statut férié, evs, next : news du lendemain, last : 31 déc. }.
+   Fonction pure, testée par tools/check.js. */
+function planAuto(o) {
+  const min = (t) => { const m = /^(\d{1,2}):(\d{2})\s*([AP])M$/i.exec(String(t || "").trim()); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +m[2] : null; };
+  const news = (L) => (L || []).filter((e) => e && (!e.k || e.k === "ev") && (e.i === "high" || e.i === "med"));
+  const nm = (e) => String(e.n || "").replace(/\s*\(.*?\)/g, "").split(" · ")[0].trim();
+  const fomcD = (e) => e.i === "high" && /FOMC|Federal Funds/i.test(e.n) && !/minutes|member|speaks/i.test(e.n), big = (e) => e.i === "high" && /\bCPI\b|\bNFP\b|Non-?Farm Employment|Non-?Farm Payrolls/i.test(e.n) && !/ADP/i.test(e.n);
+  const short = (e) => (fomcD(e) ? "FOMC" : /CPI/i.test(e.n) ? "CPI" : "NFP");
+  if (o.st === "closed" || o.st === "early") return { note: "", plan: "No trading." };
+  const E = news(o.evs), H = E.filter((e) => e.i === "high" && min(e.t) != null), tail = o.last ? "\nYear-end : lower liquidity, so only a clean setup." : "";
+  if (o.st === "bank") return { note: "", plan: "NYSE is open, but with lower volume. I trade only a clean setup." };
+  if (H.some(fomcD)) return { st: "key", acc: "none", note: "No trading.", plan: "FOMC decision at " + H.find(fomcD).t + ".\nPerhaps MOC Macro will do something, but I'm not expecting anything before then." };
+  const B = H.find((e) => big(e) && min(e.t) < 570);
+  if (B) return { st: "key", note: "Normal trading after release.", plan: "I prefer to not trade before " + short(B) + " (" + B.t + ") because it's high impact news.\nI wait for the Opening Bell." };
+  const N = news(o.next).find((e) => fomcD(e) || big(e));
+  if (N) return { st: "low", note: "Low probability day.", plan: "Day before " + short(N) + " : HRLR conditions.\nI trade, but with more patience for a setup with more probability." };
+  const pre = H.find((e) => min(e.t) < 570), am = H.find((e) => min(e.t) >= 570 && min(e.t) < 720), pm = H.find((e) => min(e.t) >= 720), tgif = o.dow === 5 ? "\nI can look forward to a TGIF." : "";
+  if (pre) return { note: "Normal trading.", plan: nm(pre) + " at " + pre.t + " : I wait 30 minutes after the release.\nThen I wait for the Opening Bell." + tail };
+  if (am) return { note: "Normal trading after release.", plan: nm(am) + " at " + am.t + " : I wait 30 minutes after the release." + tgif + tail };
+  if (pm) return { note: "Normal trading.", plan: "No big news in the AM, only in the PM (" + nm(pm) + ", " + pm.t + ").\nI focus on Open Range & the 1st macro." + tail };
+  const M = E.filter((e) => min(e.t) != null && min(e.t) < 720)[0];
+  if (M) return { note: "Normal trading.", plan: nm(M) + " at " + M.t + ".\n" + (min(M.t) < 570 ? "I wait for the Opening Bell." : "I wait for New York Open & stay patient around the release.") + tgif + tail };
+  if (o.dow === 1) return { note: "No news, so I'm waiting for macro timings.", plan: "On Mondays with no news, I like to wait for New York Open (9:30 AM).\nThen the 1st macro (9:50), or 10:50 if the AM is choppy." + tail };
+  return { note: "Normal trading.", plan: "No important news.\nI wait for New York Open & focus on Open Range & the 1st macro." + tgif + tail };
+}
+/* planAuto:end */
+/* v1.192.0 : semaine écrite à l'avance : dès le dimanche midi à New York (18:00 à Paris), les jours encore vides de la semaine à venir ; app fermée ce soir-là =
+   au lancement suivant, pour les jours restants. Jamais par-dessus un texte de l'utilisateur. auto: 1 = écrit par l'app, réécrit si les news changent, retiré dès qu'on
+   modifie le jour. S.planW[lundi] = semaine déjà écrite (un plan effacé ne revient pas). Par défaut : app Windows (Rudy) seulement. */
+const autoOn=()=>S.autoPlan===undefined?!!(DS&&DS.platform==="win32"):!!S.autoPlan;
+const planFor=k=>{ const [Y,M,Dd]=k.split("-").map(Number), d=D(Y,M-1,Dd), h=holidays(Y)[k], o=S.days[k]||{}, st=o.st===undefined||o.st==="auto"||o.auto?(h?h.st:""):o.st;
+  return planAuto({dow:d.getDay(),st,evs:S.events[k],next:S.events[iso(addD(d,1))],last:M===12&&Dd===31}); };
+const putPlan=(k,p)=>{ const o={note:p.note,plan:p.plan,auto:1}; if(p.st) o.st=p.st; if(p.acc) o.acc=p.acc; const a=S.days[k]; if(a&&JSON.stringify(a)===JSON.stringify(o)) return false; S.days[k]=o; return true; };
+function planWeek(){
+  if(!autoOn()||(editDay&&$("ovDay").classList.contains("show"))) return 0;
+  const t=nyDate(), wd=t.getDay(), hr=+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",hourCycle:"h23"}).format(new Date());
+  if(wd===6||(wd===0&&hr<12)) return 0;
+  const mon=mondayOf(t), w=iso(mon), today=nyToday(), first=!(S.planW=S.planW||{})[w]; let n=0;
+  for(let i=0;i<5;i++){ const k=iso(addD(mon,i)), a=S.days[k]; if(k<today) continue;
+    if(a&&a.auto?1:first&&!(a&&(a.note||a.plan||a.st||a.acc))) n+=putPlan(k,planFor(k))?1:0; }
+  if(first) S.planW[w]=1;
+  if(first||n){ save(); render(); }
+  if(n) ffToast(first?`Ton plan de la semaine est écrit (${n} jour${n>1?"s":""}). Clique sur un jour pour le modifier.`:`Plan mis à jour avec les news (${n} jour${n>1?"s":""}).`);
+  return n;
+}
+setTimeout(planWeek,12e3); setInterval(planWeek,10*60e3);
 /* list of every news known in the calendar, by impact (or earnings) */
 function newsNames(imp,earn){ const set=new Set(); for(const k in S.events) for(const e of S.events[k]||[]){ const isE=e.k&&e.k!=="ev"; if(isE!==earn) continue; if(!earn&&(e.i||"med")!==imp) continue; if(e.n) set.add(e.n); } return [...set].sort((a,b)=>a.localeCompare(b,"en")); }
 function newsOpts(imp,earn,v){ const L=newsNames(imp,earn); if(v&&!L.includes(v)) L.unshift(v);
@@ -3931,7 +4025,7 @@ function dayEdit(k){
   editDay=k; const [Y,M,Dd]=editDay.split("-").map(Number); const dt=D(Y,M-1,Dd);
   $("dTitle").textContent=`${DOW[dt.getDay()]} ${Dd} ${MONTHS[M-1]} ${Y}`;
   $("rows").innerHTML=(S.events[editDay]||[]).map(rowHTML).join(""); $("rows").querySelectorAll(".row").forEach(paintImp);
-  const o=S.days[editDay]||{}; $("dStatus").value=o.st===undefined?"auto":o.st; $("dNote").value=o.note||""; $("dPlan").value=o.plan||""; $("dAcc").value=o.acc||"";
+  const o=S.days[editDay]||{}; $("dStatus").value=o.st===undefined?"auto":o.st; $("dNote").value=o.note||""; $("dPlan").value=o.plan||""; $("dAcc").value=o.acc||""; $("dAutoOn").checked=autoOn();
   daySnap={d:editDay, ev:S.events[editDay], day:S.days[editDay]};
   open("ovDay");
 }
@@ -4028,6 +4122,7 @@ function commitDay(){
   evs.sort((a,b)=>(a.k!=="ev")-(b.k!=="ev")||order(a.t)-order(b.t));
   if(evs.length) S.events[editDay]=evs; else delete S.events[editDay];
   const st=$("dStatus").value, note=$("dNote").value.trim(), plan=$("dPlan").value.trim(), acc=$("dAcc").value;
+  { const o=S.days[editDay]; if(o&&o.auto&&(o.st===undefined?"auto":o.st)===st&&(o.note||"")===note&&(o.plan||"")===plan&&(o.acc||"")===acc){ save(); return; } } // plan écrit par l'app, pas modifié : reste auto
   if(st==="auto"&&!note&&!plan&&!acc) delete S.days[editDay]; else { S.days[editDay]={st:st==="auto"?undefined:st,note}; if(plan) S.days[editDay].plan=plan; if(acc) S.days[editDay].acc=acc; }
   save();
 }
@@ -4035,6 +4130,8 @@ $("dSave").onclick=()=>{ clearTimeout(dayTimer); commitDay(); daySnap=null; clos
 // sauvegarde automatique pendant la saisie (notes, plan, statut, news) : rien n'est perdu si l'app est fermée
 const dayAuto=()=>{ if(!editDay||!$("ovDay").classList.contains("show")) return; clearTimeout(dayTimer); dayTimer=setTimeout(()=>{commitDay();render()},400); };
 ["input","change"].forEach(t=>$("ovDay").addEventListener(t,dayAuto)); $("rows").addEventListener("click",dayAuto);
+$("dAuto").onclick=()=>{ if(!editDay) return; commitDay(); const p=planFor(editDay); $("dNote").value=p.note; $("dPlan").value=p.plan; if(p.st) $("dStatus").value=p.st; if(p.acc) $("dAcc").value=p.acc; dayAuto(); };
+$("dAutoOn").onchange=e=>{ S.autoPlan=e.target.checked; save(); if(S.autoPlan) setTimeout(planWeek,1500); };
 window.addEventListener("beforeunload",()=>{ if(editDay&&$("ovDay").classList.contains("show")) commitDay(); if(editWeek&&$("ovWeek").classList.contains("show")) commitWeek(); });
 let weekSnap=null;
 $("wCancel").onclick=()=>{ if(weekSnap){ if(weekSnap.v) S.weeks[weekSnap.w]=weekSnap.v; else delete S.weeks[weekSnap.w]; save(); render(); } weekSnap=null; close("ovWeek"); };

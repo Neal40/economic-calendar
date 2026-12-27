@@ -881,6 +881,24 @@ try {
   eq("personnes différentes à la même heure", M([{ t: "2:00 PM", n: "Fed Chair Powell Speaks", i: "high", k: "ev" }], [{ t: "2:00 PM", n: "FOMC Member Waller Speaks", i: "med" }]).events.map((e) => e.n), ["FOMC Member Waller Speaks"]);
 } catch (e) { errors.push("calendrier Forex Factory : " + e.message); }
 
+// v1.192.0 : plan du jour écrit d'après les news (planAuto) : note = décision, plan = pourquoi et quand
+try {
+  const P = new Function(grab("planAuto") + "; return planAuto;")(), e = (t, n, i) => ({ t, n, i, k: "ev" });
+  const eq = (n, o, note, re, st) => { const r = P(o); if (r.note !== note || !re.test(r.plan) || (r.st || "") !== (st || "")) errors.push(`planAuto ${n} : ${JSON.stringify(r)}`); };
+  const cpi = [e("8:30 AM", "CPI & Core CPI (m/m, y/y)", "high")], fomc = [e("2:00 PM", "FOMC Rate Decision · Statement · SEP", "high")], low = [e("8:30 AM", "Goods Trade Balance", "low")];
+  eq("lundi sans news", { dow: 1, evs: low, next: [] }, "No news, so I'm waiting for macro timings.", /New York Open/);
+  eq("mardi sans news", { dow: 2, evs: low, next: [e("2:00 PM", "FOMC Meeting Minutes", "high")] }, "Normal trading.", /^No important news/);
+  eq("FOMC Minutes (pas une décision)", { dow: 3, evs: [e("2:00 PM", "FOMC Meeting Minutes", "high")], next: [] }, "Normal trading.", /only in the PM \(FOMC Meeting Minutes, 2:00 PM\)/);
+  eq("31 décembre", { dow: 4, last: true, evs: [e("8:30 AM", "Unemployment Claims", "med")], next: [] }, "Normal trading.", /Unemployment Claims at 8:30 AM[\s\S]*Year-end/);
+  eq("férié", { dow: 5, st: "closed", evs: [], next: [] }, "", /^No trading\.$/);
+  eq("FOMC", { dow: 3, evs: fomc, next: cpi }, "No trading.", /2:00 PM/, "key");
+  eq("CPI", { dow: 4, evs: cpi, next: [] }, "Normal trading after release.", /before CPI \(8:30 AM\)/, "key");
+  eq("veille de CPI", { dow: 1, evs: [], next: cpi }, "Low probability day.", /^Day before CPI/, "low");
+  eq("veille de NFP", { dow: 4, evs: [e("8:30 AM", "Unemployment Claims", "med")], next: [e("8:30 AM", "NFP · Unemployment Rate · AHE", "high")] }, "Low probability day.", /NFP/, "low");
+  eq("ADP n'est pas NFP", { dow: 2, evs: [], next: [e("8:15 AM", "ADP Non-Farm Employment Change", "high")] }, "Normal trading.", /No important/);
+  eq("PCE", { dow: 3, evs: [e("8:30 AM", "Core PCE · Final GDP", "high")], next: [] }, "Normal trading.", /30 minutes after/);
+} catch (e) { errors.push("planAuto : " + e.message); }
+
 const invoked =new Set([...read("desktop/preload.js").matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((m) => m[1]));
 const handled = new Set([...read("desktop/main.js").matchAll(/ipcMain\.handle\("([^"]+)"/g)].map((m) => m[1]));
 // v1.185.6 : actions GitHub épinglées par l'empreinte de leur commit (40 caractères), jamais par une étiquette (v5…) qui peut être déplacée

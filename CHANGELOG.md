@@ -2,6 +2,20 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.192.0] - 2026-12-27
+
+### Ajouté
+- Calendrier Économique : ton plan de la semaine s'écrit tout seul le dimanche à partir de 18h (Paris), d'après les news de chaque jour et tes règles. Si l'app est fermée, il s'écrit au lancement suivant. Il ne remplace jamais un texte que tu as écrit, et il suit les changements de news tant que tu n'as pas modifié le jour. Case à décocher dans l'éditeur du jour
+- Éditeur du jour : bouton « Proposer un plan », et des décisions prêtes à choisir pour le texte rouge
+- Vue semaine : nouveau style « Cartes », avec la date en grand et le plan en gras, sur fond beige
+
+### Modifié
+- Éditeur du jour : « En rouge : ma décision » et « En noir : pourquoi et quand » remplacent « Note manuscrite » et « Mon plan »
+- Tes anciennes notes sont rangées selon cette règle, fautes de frappe corrigées. Les textes d'origine sont gardés
+
+### Corrigé
+- Vue semaine : un jour qui n'a que des news masquées par les filtres affiche « No news » au lieu d'une case vide
+
 ## [1.191.1] - 2026-12-27
 
 ### Modifié
