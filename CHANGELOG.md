@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.195.1] - 2026-12-28
+
+### Ajouté
+- Position longue / courte : petites flèches dans les trois cases du risque pour augmenter ou diminuer ($ par 10, contrats par 0,1 ou par 1 sur les micros, % par 0,1). Garde le clic pour aller plus vite ; les touches ↑ et ↓ marchent aussi
+
 ## [1.195.0] - 2026-12-28
 
 ### Modifié
