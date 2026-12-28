@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.195.0] - 2026-12-28
+
+### Modifié
+- Position longue / courte : le risque se règle dans trois cases côte à côte, $, contrats et % du compte. Tu en changes une, les deux autres suivent en direct
+- La case entourée en bleu (la dernière modifiée) reste fixe quand tu bouges le stop ; les autres se recalculent
+- Micros (MNQ, MES…) : les contrats restent entiers, et le risque réel est écrit dessous quand il diffère du montant demandé
+
 ## [1.194.0] - 2026-12-27
 
 ### Ajouté
