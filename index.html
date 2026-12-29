@@ -9523,7 +9523,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
    avec un panneau d'indicateur en dessous (CVD Div, RSI…). Avant, la molette ne zoomait plus du tout dans ce cas (setRange attendait une largeur qui ne venait jamais)
    et tout le graphique comptait comme l'échelle de prix (double-clic n'importe où = échelle remise en auto). */
 const lwPaneW = (ch) => { try { const z = ch.paneSize && ch.paneSize(); if (z && z.width > 0) return z.width; } catch (e) { /* */ } try { return ch.timeScale().width() || 0; } catch (e) { return 0; } };
-function ictWheelScale(o) { const st = { man: null }, prov = (orig) => (st.man ? { priceRange: { minValue: st.man[0], maxValue: st.man[1] } } : orig());
+function ictWheelScale(o) { const st = { man: null }, prov = (orig) => (st.man ? { priceRange: { minValue: st.man[0], maxValue: st.man[1] } } : o.auto ? o.auto(orig()) : orig()); // o.auto : retouche de l'échelle automatique (v1.197.2)
   /* v1.143.0 : la fonction d'échelle n'est posée qu'UNE fois par série (elle lit st.man à chaque calcul ; « autoScale: true » sur l'échelle suffit à relancer le calcul).
      Avant, elle était reposée à chaque mouvement quand on glissait le graphique verticalement : Lightweight Charts retraitait alors toutes les bougies à chaque image
      (avec 1 an d'historique en 1 min, plus de 100 Mo de mémoire par image) -> le Graphique ramait énormément au glisser. */
@@ -18568,7 +18568,7 @@ class Cell {
     else if (t === "baseline") this.series = ch.addBaselineSeries({ ...base, lineWidth: P.lineW, topLineColor: P.up, bottomLineColor: P.dn, topFillColor1: alpha(P.up, 0.28), topFillColor2: alpha(P.up, 0.05), bottomFillColor1: alpha(P.dn, 0.05), bottomFillColor2: alpha(P.dn, 0.28) });
     else this.series = ch.addLineSeries({ ...base, color: P.lineC, lineWidth: P.lineW, lineType: t === "step" ? 1 : 0, pointMarkersVisible: t === "linemk" });
     if (t === "hlcarea") { this.hlc = [ch.addLineSeries({ color: alpha(P.up, 0.8), lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceScaleId: ps }), ch.addLineSeries({ color: alpha(P.dn, 0.8), lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceScaleId: ps })]; }
-    if (!this.wsc) this.wsc = ictWheelScale({ el: this.main.host, chart: () => this.main.chart, series: () => this.scaleSer(), scaleId: () => (PR.left ? "left" : "right"), onManual: (on) => { this.st.scale = Object.assign({}, this.st.scale || {}, { auto: !on }); if (STATE.active === this.idx) refreshBottom(); saveState(); } }); else this.wsc.attach();
+    if (!this.wsc) this.wsc = ictWheelScale({ auto: (r) => (r && r.margins && !this.indMk ? { priceRange: r.priceRange } : r), /* v1.197.2 : les flèches d'exécution ne resserrent plus les bougies : les afficher ou les cacher ne bouge rien */ el: this.main.host, chart: () => this.main.chart, series: () => this.scaleSer(), scaleId: () => (PR.left ? "left" : "right"), onManual: (on) => { this.st.scale = Object.assign({}, this.st.scale || {}, { auto: !on }); if (STATE.active === this.idx) refreshBottom(); saveState(); } }); else this.wsc.attach();
     this.lay = new Layer(this, "draw", this.main); this.ilay = new Layer(this, "ind", this.main);
     this.series.attachPrimitive(this.ilay); this.series.attachPrimitive(this.lay);
     ch.priceScale(ps).applyOptions({ scaleMargins: { top: P.mTop / 100, bottom: Math.max(P.mBot / 100, this.volBand()) } });
@@ -18724,19 +18724,31 @@ class Cell {
     (only ? [only] : [this.main, ...this.panes]).forEach((p) => { if (p && p.ws) try { p.ws.setData(data); } catch (e) { /* */ } }); }
   /** v1.97 : mémorise la vue (heures de début / fin, ou collée à la dernière bougie) dans l'état du graphique */
   applyVR() { const v = this.st.vr, B = this.DB, n = B.length; if (!v || !n || v.iv !== this.st.iv) return; if (v.edge) this.setRange({ from: n - 1 + v.off - v.w, to: n - 1 + v.off }); else this.setRange({ from: liOf(B, this.st.iv, v.t0), to: liOf(B, this.st.iv, v.t1) }); }
-  saveVR() { try { const n = this.DB.length, r = n && this.main.chart.timeScale().getVisibleLogicalRange(); if (!r || this.dead) return; if (this.vrPend || this.rangePend) return; // vue pas encore remise : on garde l'ancienne
+  saveVR() { try { const n = this.DB.length, r = n && (this.kvR || this.main.chart.timeScale().getVisibleLogicalRange()); if (!r || this.dead) return; if (this.vrPend || this.rangePend) return; // vue pas encore remise : on garde l'ancienne
     this.st.vr = { iv: this.st.iv, t0: tOfLi(this.DB, this.st.iv, r.from), t1: tOfLi(this.DB, this.st.iv, r.to), w: r.to - r.from, off: r.to - (n - 1), edge: r.to >= n - 1 };
     const m = this.st.scale; if (m && m.auto === false && !m.mode && !m.inv) { const man = this.wsc && this.wsc.getMan(); // v1.120.3 / v1.120.5 : plage de prix d'une échelle manuelle
       if (man) { m.man = man; delete m.rng; } else { const G = this.geo(), top = G.p(0), bot = G.p(G.H - 1); if (fin(top) && fin(bot) && top > bot) { m.rng = [bot, top]; delete m.man; } } } // H - 1 : dernière ligne de pixels (conversion de l'échelle) // man : plage exacte (molette, glisser) ; rng : mesurée à l'écran (échelle glissée à la main)
     else if (m) { delete m.rng; delete m.man; } } catch (e) { /* */ } }
   /** v1.120.4 : r = plage logique ou fonction qui la calcule. Graphique pas encore dimensionné (données arrivées avant la mise en page,
       ex. retour sur un onglet) : la plage est posée dès qu'il a sa largeur. Avant, elle était perdue et la vue tombait au zoom minimum (bougies tassées). */
-  setRange(r) { const ch = this.main.chart;
+  setRange(r) { const ch = this.main.chart; this.kvR = null;
     /* v1.156.0 : lwPaneW (et pas timeScale().width(), nul quand un panneau d'indicateur cache l'axe du temps du graphique principal) ; graphique pas encore dessiné :
        vue gardée en attente, reprise au premier changement de taille de n'importe quel graphique de la cellule (l'axe du temps visible est celui du dernier panneau) */
     if (!lwPaneW(ch)) { this.rangePend = r; if (this.rangeCh !== ch) { this.rangeCh = ch; const L = this.allCharts(), f = () => { if (!lwPaneW(ch)) return; L.forEach((c) => { try { c.timeScale().unsubscribeSizeChange(f); } catch (e) { /* */ } }); if (this.rangeCh === ch) this.rangeCh = null; const p = this.rangePend; this.rangePend = null; if (p && !this.dead && this.main.chart === ch) this.setRange(p); };
       L.forEach((c) => { try { c.timeScale().subscribeSizeChange(f); } catch (e) { /* */ } }); } return; }
     this.rangePend = null; const R = typeof r === "function" ? r() : r; this.syncing = true; try { this.allCharts().forEach((c) => c.timeScale().setVisibleLogicalRange(R)); } catch (e) { /* pas encore de données */ } this.syncing = false; }
+  /** v1.197.2 : refait le graphique (réglage, type de graphique, fuseau, séance) sans bouger la vue : mêmes heures à l'écran, même zoom. Avant, la bibliothèque
+   *  revenait aux dernières bougies à chaque case cochée dans Réglages (série retirée = échelle de temps vidée, puis espacement et marge par défaut), et
+   *  l'historique plus ancien se rechargeait pour rien (this.rebuild = pas de chargement pendant ce temps) */
+  keepView(fn) { const B = this.DB, n = B.length, iv = this.st.iv, busy = () => this.vrPend || this.rangePend || this.pendT != null || !!this.pendGo; let r = null;
+    try { r = n && !busy() ? this.kvR || this.main.chart.timeScale().getVisibleLogicalRange() : null; } catch (e) { /* */ } // kvR : vue remise mais pas encore dessinée (deux changements de suite)
+    const k = r ? { n, t0: B[0][0], a: tOfLi(B, iv, r.from), b: tOfLi(B, iv, r.to), w: r.to - r.from, off: r.to - (n - 1) } : null;
+    this.rebuild = true; try { fn(); } finally { this.rebuild = false; }
+    const C = this.DB, m = C.length; if (!k || !m || this.st.iv !== iv || busy()) return;
+    const R = m === k.n && C[0][0] === k.t0 ? { from: r.from, to: r.to } // mêmes bougies
+      : k.off >= 0 ? { from: m - 1 + k.off - k.w, to: m - 1 + k.off } // vue collée à la dernière bougie
+      : { from: liOf(C, iv, k.a), to: liOf(C, iv, k.b) }; // autres bougies (séance, Renko…) : mêmes heures
+    this.setRange(R); if (this.rangePend) return; this.kvR = R; this.kvN = (this.kvN || 0) + 1; requestAnimationFrame(() => { if (!--this.kvN) this.kvR = null; }); } // la bibliothèque pose la plage à l'image suivante
   /* v1.156.0 : zoom vertical à la molette sur l'échelle de prix d'un panneau, autour du curseur (échelle manuelle propre au panneau ; double-clic sur l'échelle = auto) */
   paneSer(p) { const L = []; this.IS.forEach((s) => { if (s._pane === p) L.push(s); }); return L; }
   paneZoom(p, cy, dy) { if (!p.wsc) p.wsc = ictWheelScale({ el: p.host, chart: () => p.chart, series: () => this.paneSer(p), scaleId: () => { const s = this.paneSer(p)[0]; return (s && s._sc) || "right"; }, onManual: () => {} });
@@ -18804,7 +18816,7 @@ class Cell {
   }
   /* v1.114.4 : étiquette des flèches d'exécution = flèche seule / flèche + nombre de contrats / tout (PR.execLbl ; ancien réglage trLbl = false → flèche seule) */
   markers() { const out = []; for (const x of this.st.inds) { const r = this.R[x.id]; if (r && r._marks) r._marks.forEach((m) => { if (this.T[m.i] != null) out.push({ time: this.T[m.i], position: m.position, shape: m.shape, color: m.color, text: m.text }); }); }
-    if (!Cell.noTr) (this.trades || []).forEach((m) => out.push(m)); out.sort((a, b) => a.time - b.time);
+    this.indMk = out.length > 0; if (!Cell.noTr) (this.trades || []).forEach((m) => out.push(m)); out.sort((a, b) => a.time - b.time);
     /* v1.143.0 : reposés seulement s'ils ont changé (avant : à chaque seconde). Copie des valeurs, pas des objets : un marqueur modifié sur place est vu. */
     const K = ["time", "position", "shape", "color", "text", "size", "id"], P = this.mkP; if (P && P.s === this.series && P.v.length === out.length && out.every((m, i) => K.every((k, j) => m[k] === P.v[i][j]))) return;
     this.mkP = { s: this.series, v: out.map((m) => K.map((k) => m[k])) }; try { this.series.setMarkers(out); } catch (e) { /* */ } }
@@ -18868,7 +18880,7 @@ class Cell {
     const ch = this.main.chart;
     ch.subscribeCrosshairMove((p) => { if (this.dead) return; this.cross = p && p.point ? p : null; if (p && p.point && !this.xRest && this.ptrIn) this.mouseP = { x: p.point.x, y: p.point.y }; if (this.xs) return; /* v1.94.7 : mouseP = vraie souris seulement (pas le curseur recopié depuis un autre graphique) */ this.xs = true; try { const i = p && p.logical != null && p.point ? Math.round(p.logical) : null; this.legend(i); this.hoverPanes(this.main, p); if (!Cell.xsync) { Cell.xsync = true; try { syncCross(this, p); } finally { Cell.xsync = false; } } this.newsTip(p); } finally { this.xs = false; } });
     ch.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && !this.dead) { clearTimeout(this.visTo); this.visTo = setTimeout(() => { if (this.dead) return; if (!this.vrPend && !this.rangePend) saveState(); /* v1.120.5 : vue enregistrée tout de suite (redémarrage) */ this.indExt(r); const v = this.visT(), k = v ? v.join(",") : ""; if (k === this.visK) return; this.visK = k; if (this.st.inds.some((y) => !y.hide && String(y.t).startsWith("pine:") && (() => { const d = indDef(y.t); return d && d.src && /(left|right)_visible_bar_time/.test(d.src.code || ""); })())) this.inds(true); }, 250); }
-      if (!r || this.dead) return; if (!this.syncing) { this.syncing = true; this.panes.forEach((p) => { try { p.chart.timeScale().setVisibleLogicalRange(r); } catch (e) { /* */ } }); this.syncing = false; syncTime(this); }
+      if (!r || this.dead || this.rebuild) return; if (!this.syncing) { this.syncing = true; this.panes.forEach((p) => { try { p.chart.timeScale().setVisibleLogicalRange(r); } catch (e) { /* */ } }); this.syncing = false; syncTime(this); }
       if (r.from < 30 && !this.dispEdge() && this.feed && !this.feed.done && !this.feed.more && this.feed.ready) this.feed.loadMore(); this.ilay.update(); });
     // souris sur le graphique principal : outils de dessin, sélection, déplacement
     const host = this.main.host;
@@ -19496,7 +19508,7 @@ const snapshotLayout = () => JSON.parse(JSON.stringify({ grid: STATE.grid, cells
 const rthLayout = () => (STATE.rth === undefined ? !!PR.rth : !!STATE.rth);
 /** v1.102 : séance ETH / RTH propre à chaque fenêtre (cellule) du graphique ; sans choix pour la fenêtre = séance de la mise en page. c = cellule (défaut : fenêtre active) */
 const rthOn = (c) => { const x = c === undefined ? activeCell() : c, st = x && (x.st || x); return st && st.rth !== undefined ? !!st.rth : rthLayout(); };
-function setCellRTH(c, on, quiet) { if (!c) return; c.st.rth = !!on; saveState(); c.full(false); refreshBottom(); if (!quiet) toast(`${symCode(c.st.sym)} : ${on ? "séance régulière (RTH 9:30 – 16:15 NY)" : "séance électronique complète (ETH)"}`); }
+function setCellRTH(c, on, quiet) { if (!c) return; c.st.rth = !!on; saveState(); c.keepView(() => c.full(false)); refreshBottom(); if (!quiet) toast(`${symCode(c.st.sym)} : ${on ? "séance régulière (RTH 9:30 – 16:15 NY)" : "séance électronique complète (ETH)"}`); }
 const saveState = debounce(() => { CELLS.forEach((c) => c.saveVR()); /* v1.120.5 : vues à jour aussi dans « gr-state » et la mise en page */ LS.set("gr-state", STATE); if (STATE.auto && STATE.layoutId) { const L = LAYOUTS.find((x) => x.id === STATE.layoutId); if (L) { L.state = snapshotLayout(); L.at = Date.now(); LS.set("gr-layouts", LAYOUTS); } }  if (typeof tabSave === "function") tabSave(); }, 600);
 /* ---------- v1.94 : onglets façon TradingView (chaque onglet = une mise en page ; groupes colorés, liaison, fenêtre détachée) ---------- */
 const SS = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } } };
@@ -19902,7 +19914,7 @@ function syncTime(src) { if (!STATE.sync.time || syncingT || CELLS.length < 2 ||
   const t0 = tOfLi(src.DB, src.st.iv, r.from), t1 = tOfLi(src.DB, src.st.iv, r.to); syncingT = true; CELLS.forEach((c) => { if (c === src || !c.DB.length) return; c.setRange({ from: liOf(c.DB, c.st.iv, t0), to: liOf(c.DB, c.st.iv, t1) }); }); syncingT = false; }
 Cell.prototype.setSym = function (s) { if (this.st.sym === s) return; this.st.sym = s; delete this.st.tvS; delete this.st.tvA; delete this.st.tvSet; delete this.st.tvAdj; /* v1.156.0 : SET / B-ADJ par défaut */ this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); if (this.st.scale) { delete this.st.scale.auto; delete this.st.scale.rng; delete this.st.scale.man; } if (this.wsc) this.wsc.reset(); this.mkMain(); this.scaleMode(); this.bind(); saveState(); refreshBottom(); }; // v1.118.0 : nouveau symbole = échelle de prix en auto (sinon on garde la plage de prix de l'ancien symbole)
 Cell.prototype.setIv = function (iv) { if (this.st.iv === iv) return; this.st.iv = iv; delete this.st.tvS; delete this.st.tvA; delete this.st.tvSet; delete this.st.tvAdj; /* v1.156.0 : SET / B-ADJ par défaut */ this.cmpS.forEach((x) => { try { this.main.chart.removeSeries(x); } catch (e) { /* */ } }); this.cmpS.clear(); this.applyFmt(); this.bind(); saveState(); };
-Cell.prototype.setType = function (t) { this.st.type = t; this.mkMain(); this.full(false); saveState(); refreshHeader(); };
+Cell.prototype.setType = function (t) { this.st.type = t; this.keepView(() => { this.mkMain(); this.full(false); }); saveState(); refreshHeader(); };
 const targets = (kind) => (STATE.sync[kind] ? CELLS : [activeCell()]).filter(Boolean);
 function applySym(s) { targets("sym").forEach((c) => c.setSym(s)); refreshHeader(); refreshPanels(); refreshBottom(); } // v1.109.1 : boutons B-ADJ / SET selon le symbole
 function applyIv(iv) { targets("iv").forEach((c) => c.setIv(iv)); refreshHeader(); }
@@ -19993,7 +20005,7 @@ function ivMenu(btn) {
 }
 function typeMenu(btn) { const c = activeCell(), items = []; let g = 0; // v1.167.0 : groupes séparés comme le menu de TopstepX
   CHART_TYPES.forEach(([k, n, gr]) => { if (g && gr !== g) items.push("-"); g = gr; items.push({ t: n, ic: ICO[k] || ICO.candles, on: c.st.type === k ? true : undefined, f: () => { targets("iv").forEach((x) => x.setType(k)); } }); });
-  const auto = (v) => (v ? fmtPx(+v, c.spec) : "auto (ATR 14)"), set = (k, v) => { c.st[k] = v; c.full(false); saveState(); }, S = {
+  const auto = (v) => (v ? fmtPx(+v, c.spec) : "auto (ATR 14)"), set = (k, v) => { c.st[k] = v; c.keepView(() => c.full(false)); saveState(); }, S = {
     renko: [{ t: `Renko : taille de brique ${auto(c.st.box)}…`, f: () => askNum("Taille de brique Renko (0 = auto ATR 14)", c.st.box || 0, (v) => set("box", v)) }],
     range: [{ t: `Range : taille ${auto(c.st.rng)}…`, f: () => askNum("Taille des barres de range (0 = auto ATR 14)", c.st.rng || 0, (v) => set("rng", v)) }],
     lb: [{ t: `Cassure de lignes : ${c.st.lb || 3} lignes…`, f: () => askNum("Nombre de lignes (cassure de lignes)", c.st.lb || 3, (v) => set("lb", Math.max(1, Math.round(v)))) }],
@@ -21567,7 +21579,7 @@ function clockTick() { const k = $r("#grClock"); if (!k) return; CELLS.forEach((
   try { nextNewsTick(RP.on ? RP.t : NOW()); } catch (e) { /* */ } const t = RP.on ? RP.t : NOW(), /* v1.137 : en replay, heure du replay */ d = new Date((t + tzOff(dispTZ(), t)) * 1000); k.textContent = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} (${tzAbbr(t)}) ${(TZS.find((z) => z[0] === dispTZ()) || [, dispTZ()])[1]}`; CELLS.forEach((c) => { if (PR.countdown && c.feed && ivIntra(c.st.iv)) c.lay && c.lay.update(); }); }
 $r("#grBot").onclick = (e) => { const c = activeCell(); if (!c) return; const rg = e.target.closest("[data-rg]"), b = e.target.closest("[data-b]");
   if (rg) { const r = RANGES.find((x) => x[0] === rg.dataset.rg); const t0 = r[2] === "ytd" ? nyTime(nyDate(NOW()).slice(0, 4) + "-01-01", 0, 0) : r[2] === "all" ? 0 : NOW() - r[2]; targets("range").forEach((x) => { x.pendT = t0; if (x.st.iv !== r[1]) x.setIv(r[1]); else x.full(false); }); refreshHeader(); return; }
-  if (!b) return; const k = b.dataset.b; if (k === "goto") openGoto(); if (k === "share") return shareSet(!SHARE.on); if (k === "paper") { STATE.ppanel = !STATE.ppanel; saveState(); refreshBottom(); renderPaperP(); return; } if (k === "tz") menuAt(b, ["h:Fuseau horaire", ...TZS.map(([z, n]) => ({ t: n, on: dispTZ() === z, f: () => { PR.tz = z; savePrefs(); CELLS.forEach((x) => { x.applyFmt(); x.full(false); }); refreshBottom(); } }))]);
+  if (!b) return; const k = b.dataset.b; if (k === "goto") openGoto(); if (k === "share") return shareSet(!SHARE.on); if (k === "paper") { STATE.ppanel = !STATE.ppanel; saveState(); refreshBottom(); renderPaperP(); return; } if (k === "tz") menuAt(b, ["h:Fuseau horaire", ...TZS.map(([z, n]) => ({ t: n, on: dispTZ() === z, f: () => { PR.tz = z; savePrefs(); CELLS.forEach((x) => x.keepView(() => { x.applyFmt(); x.full(false); })); refreshBottom(); } }))]);
   if (k === "tvclose") { // v1.162.0 : comme TradingView, « Clôture journalière » : prix de règlement (SET) ou dernier cours négocié (LTP), pour ce graphique
     const cur = tvOpt(c.st).set, opt = (set, n, tag, d) => ({ html: `<div class="gr-dcopt${cur === set ? " on" : ""}" data-dc="${set ? "set" : "ltp"}"><div class="gr-dct">${n}<span class="gr-dctag">${tag}</span></div><div class="gr-dcd">${d}</div></div>`,
       init: (w) => { w.onclick = () => { closeMenu(); if (tvOpt(c.st).set === set) return; c.st.tvS = set; saveState(); c.bind(); refreshBottom();
@@ -21665,19 +21677,20 @@ function openSettings(tab) {
   const cur = tabsDef.some(([k]) => k === tab) ? tab : tab === "app" ? "canvas" : tab === "data" ? "sym" : "sym";
   const body = `<div class="tv-wrap"><nav class="tv-nav">${tabsDef.map(([k, n]) => `<button class="tv-ni${k === cur ? " on" : ""}" data-p="${k}">${sv(IC[k])}<span>${n}</span></button>`).join("")}</nav><div class="tv-body">${tabsDef.map(([k, , h]) => `<div class="tv-pane" data-p="${k}" ${k === cur ? "" : "hidden"}>${h}</div>`).join("")}</div></div>`;
   const d = dlg("Réglages", body, { w: 780, cls: "gr-dset gr-tvset", ok: "D'accord", left: `<button class="gr-btn tv-tpl" data-ctpl="1">Modèle ▾</button>`, onCancel: () => { const evB = evMode(); PR = JSON.parse(before); if (evMode() !== evB) CELLS.forEach((c) => c.loadEvents()); if (sc && sc.st.rth !== rthBefore) { if (rthBefore === undefined) delete sc.st.rth; else sc.st.rth = rthBefore; saveState(); } applyPrefs(); }, onOk: () => { savePrefs(); } });
-  const root = d.el;
+  const root = d.el; prLast = prHeavy(); // graphiques à jour à l'ouverture : la 1re case cochée (trading, alertes…) ne reconstruit rien
+  const col0 = {}, colT = new Set(); root.querySelectorAll("[data-k^='p:']").forEach((e) => { const k = e.dataset.k.slice(2); col0[k] = readColor(root, "p:" + k); }); // v1.197.2 : couleur pas touchée = laissée telle quelle (« » = automatique)
   root.querySelector(".tv-nav").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; root.querySelectorAll(".tv-ni").forEach((x) => x.classList.toggle("on", x === b)); root.querySelectorAll(".tv-pane").forEach((x) => (x.hidden = x.dataset.p !== b.dataset.p)); };
   const apply = () => { root.querySelectorAll("[data-pk]").forEach((e) => (PR[e.dataset.pk] = e.checked));
     root.querySelectorAll("[data-ps]").forEach((e) => { const v = e.value; PR[e.dataset.ps] = v === "true" ? true : v === "false" ? false : v === "" ? "" : isNaN(+v) || /\//.test(v) ? v : +v; });
     root.querySelectorAll("[data-pn]").forEach((e) => { if (e.value !== "" && fin(+e.value)) PR[e.dataset.pn] = +e.value; });
     const cs = root.querySelector('[data-cs="rth"]'); if (cs && sc && (cs.value === "true") !== rthOn(sc)) setCellRTH(sc, cs.value === "true", true);
-    root.querySelectorAll("[data-k^='p:']").forEach((e) => { const k = e.dataset.k.slice(2); PR[k] = readColor(root, "p:" + k); });
+    root.querySelectorAll("[data-k^='p:']").forEach((e) => { const k = e.dataset.k.slice(2), v = readColor(root, "p:" + k); if (k !== "legC" && v === col0[k] && !colT.has(k)) return; colT.add(k); PR[k] = v; });
     { const la = root.querySelector("[data-legauto]"); if (la && la.checked) PR.legC = ""; } // v1.106 : couleur de la légende automatique
     applyPrefs(); };
   root.addEventListener("change", (e) => { if (e.target.closest("[data-grad]")) { PR.bg2 = e.target.value ? PR.bg2 || "#000000" : ""; apply(); const p = root.querySelector(".tv-ni.on").dataset.p; d.close(true); openSettings(p); return; } apply(); });
   root.addEventListener("input", (e) => { if (e.target.matches && e.target.matches('[data-k="p:legC"],[data-ko="p:legC"]')) { const la = root.querySelector("[data-legauto]"); if (la) la.checked = false; } }, true);
   root.addEventListener("change", (e) => { if (e.target.matches && e.target.matches('[data-k="p:legC"],[data-ko="p:legC"]')) { const la = root.querySelector("[data-legauto]"); if (la) la.checked = false; } }, true);
-  root.addEventListener("input", debounce(apply, 150));
+  root.addEventListener("input", debounce(() => { if (root.isConnected) apply(); }, 150)); // v1.197.2 : fenêtre fermée entre-temps (Annuler, Échap juste après un clic) = rien n'est remis
   execBox(root, apply);
   tvAccFill();
   root.addEventListener("click", (e) => { const t = e.target.closest("[data-theme]"); if (t) { PR.theme = t.dataset.theme; Object.assign(PR, t.dataset.theme === "light" ? LIGHT : { bg: PDEF.bg, bg2: "", txt: PDEF.txt, gridC: PDEF.gridC, crossC: PDEF.crossC, sessC: PDEF.sessC }); PR.vgridC = PR.hgridC = PR.scaleLineC = PR.wmC = ""; applyPrefs(); d.close(true); openSettings("canvas"); }
@@ -21710,7 +21723,14 @@ async function execBox(root, apply) { const box = root.querySelector("[data-exbo
 /** v1.119.0 : état du compte TradingView dans Réglages › Symbole */
 function tvAccFill() { const el = document.getElementById("grTvAcc"); if (!el || !D || !D.tvdAccount) return;
   D.tvdAccount().then((r) => { const on = !!(r && r.ok && r.data && r.data.logged); el.innerHTML = on ? `<span class="tv-mut" style="margin-right:8px">Connecté</span><button class="gr-btn" data-tvlogin="out">Se déconnecter</button>` : `<button class="gr-btn gr-pri" data-tvlogin="in">Se connecter à TradingView</button>`; }).catch(() => {}); }
-function applyPrefs() { prDerive(); CELLS.forEach((c) => { try { if (c.feed && c.feed.spec.src === "tv" && c.feed.key !== feedKey(c.st.sym, c.st.iv, tvO(c.st.sym, tvOpt(c.st)))) c.bind(); } catch (e) { /* */ } }); /* v1.156.0 : SET / B-ADJ par défaut changés */ ROOT.classList.toggle("light", PR.theme === "light"); ROOT.style.setProperty("--grbg", PR.bg); CELLS.forEach((c) => { c.applyFmt(); c.mkMain(); try { c.allCharts().forEach((ch) => ch.timeScale().applyOptions({ minBarSpacing: PR.zoomExt ? 0.02 : 0.3 })); } catch (e) { /* */ } c.full(false); c.redraw(); }); /* v1.118.0 : zoom arrière étendu */ refreshBottom(); try { PA.ovSig = ""; paLines(); paQuick(); } catch (e) { /* compte démo pas encore prêt */ } refreshTools(); if (STATE.panel === "al") renderAL(); /* v1.191.0 : œil des alertes */ }
+/* v1.197.2 : réglages qui ne changent ni les bougies ni les échelles (trading, exécutions, alertes, news, légende) : seuls leurs éléments sont redessinés, le graphique
+   n'est plus reconstruit. prLast = les autres réglages, tels qu'appliqués la dernière fois (différents = graphique refait, vue gardée par keepView) */
+const PR_LITE = /^(tr[A-Z0-9]\w*|trades|exec\w*|alert\w*|toastAuto|shotSign|ev[A-Z]\w*|events|leg[A-Z]\w*|ohlcHold|measMag)$/;
+const prHeavy = () => JSON.stringify(Object.keys(PR).filter((k) => !PR_LITE.test(k)).sort().map((k) => [k, PR[k]]));
+let prLast = null;
+function applyPrefs() { prDerive(); CELLS.forEach((c) => { try { if (c.feed && c.feed.spec.src === "tv" && c.feed.key !== feedKey(c.st.sym, c.st.iv, tvO(c.st.sym, tvOpt(c.st)))) c.bind(); } catch (e) { /* */ } }); /* v1.156.0 : SET / B-ADJ par défaut changés */ ROOT.classList.toggle("light", PR.theme === "light"); ROOT.style.setProperty("--grbg", PR.bg); const sig = prHeavy(), lite = sig === prLast; prLast = sig;
+  if (lite) CELLS.forEach((c) => { c.loadEvents(); c.futWs(); c.loadTrades(); c.legend(); c.redraw(); });
+  else CELLS.forEach((c) => { c.keepView(() => { c.applyFmt(); c.mkMain(); try { c.allCharts().forEach((ch) => ch.timeScale().applyOptions({ minBarSpacing: PR.zoomExt ? 0.02 : 0.3 })); } catch (e) { /* */ } c.full(false); }); c.redraw(); }); /* v1.118.0 : zoom arrière étendu */ refreshBottom(); try { PA.ovSig = ""; paLines(); paQuick(); } catch (e) { /* compte démo pas encore prêt */ } refreshTools(); if (STATE.panel === "al") renderAL(); /* v1.191.0 : œil des alertes */ }
 
 /* ---------- disposition, mises en page ---------- */
 const gridIco = (k, w = 28) => { const g = GRIDS[k] || GRIDS["1"], X = 5, Y = 5, S = 18, cw = S / g.c, ch = S / g.r; let d = "";
@@ -23032,7 +23052,7 @@ onView();
 if (ALERTS_ON()) setTimeout(() => { if (!liveTimer) liveLoop(); }, 4000); // alertes surveillées même hors de la page
 warmFeeds(6000); // v1.141.0 : graphiques de tous les onglets prêts avant même d'ouvrir la page (application seulement)
 addEventListener("ict-cal", debounce(() => { CELLS.forEach((c) => { try { c.loadEvents(); c.futWs(); c.redraw(); } catch (e) { /* graphique sans données */ } }); if (STATE.panel === "news") try { renderNews(); } catch (e) { /* */ } }, 400)); // v1.141.1
-window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) => selectD(d, c), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, checkAlerts, openAlert, alPlay, alSound, alStop, AL_SNDS, alertHours, condLevels, alerts: () => ALERTS, alertsDrawSync, undoRedo: (r) => undoRedo(r), histLen: () => [HIST.u.length, HIST.r.length], pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
+window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) => selectD(d, c), TSX_SRC: () => TSX_SRC, lastRoll, SYM, undOf, symCode, ctBackup, ctBackups, ctList, ctBkLayFix, dGroups, specMicro, posQty, qStep, openDrawSettings, paHot, brkGet, brkSet, paLoad, paPlace, nextNewsTick, tsxActChanged, nearRoll, paRange, paEngine, openIndSettings, vpfrTtl, openIndicators, indTail, indInputs, Cell, Feed, fireAlert, checkAlerts, openAlert, alPlay, alSound, alStop, AL_SNDS, alertHours, condLevels, alerts: () => ALERTS, alertsDrawSync, undoRedo: (r) => undoRedo(r), histLen: () => [HIST.u.length, HIST.r.length], pineSymApp, FEEDS: () => FEEDS, TPF: () => TPF, DRAW: () => DRAW, drawsOf, drawChanged, curLay, clip: () => DS.clip, LAYOUTS: () => LAYOUTS, shotCanvas: (o) => shot(o), PA, grPaper, paRefresh, tsxSeed, state: () => STATE, cells: () => CELLS, feeds: FEEDS, setMode, applySym, applyIv, addInd, removeInd, setTool, applyPrefs, openSettings, prefs: () => PR, PR, PDEF, LIGHT, T, IND, aggregate, keyFn, liOf, frontInfo, ivFromText, parseCsvText };
 })();
 
 </script>

@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.197.2] - 2026-12-29
+
+### Corrigé
+- Graphique : cocher « Marques d'exécution », ou n'importe quelle autre case des Réglages, ne déplace plus le graphique : il garde ses heures, son zoom et ses prix (il repartait aux dernières bougies)
+- Pareil en changeant le type de graphique, le fuseau horaire ou la séance (RTH / ETH)
+- Changer un réglage ne recharge plus l'historique pour rien : c'est immédiat
+- Réglages : « Annuler » ou Échap juste après un clic annule bien ce clic
+
 ## [1.197.1] - 2026-12-29
 
 ### Ajouté
