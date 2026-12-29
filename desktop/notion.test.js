@@ -64,3 +64,19 @@ test("writeMany : schéma lu une fois, création / mise à jour, relation, 429 r
   assert.deepEqual(r.map((x) => x.ok), [true, true, false]); assert.equal(calls.filter((c) => c[1].startsWith("/databases/")).length, 1); assert.equal(calls.filter((c) => c[1] === "/pages").length, 3);
   assert.deepEqual(calls[1][2].properties.Compte, { relation: [{ id: "c1" }] }); assert.deepEqual(calls[1][2].properties.Détail.rich_text.map((x) => x.text.content.length), [2000, 2000, 500]); assert.equal(calls[1][2].properties.Inconnu, undefined); assert.equal(calls[3][0], "PATCH");
 });
+
+test("v1.199.0 : pageShots : screens ajoutés à une fiche vide, gardés s'il y en a déjà, remplacés seulement sur une fiche sans texte", async () => {
+  const { pageShots } = require("./notion"), P = "a".repeat(32), im = [1, 2, 3].map((i) => ({ data: "data:image/png;base64,QUJD", name: `s${i}.png` }));
+  const fake = (kids, first429) => { const log = []; let up = 0, hit = first429 ? 1 : 0; const f = async (url, o) => { const m = o.method, path = url.replace("https://api.notion.com/v1", ""); log.push(m + " " + path.replace(P, "P").replace(/\?.*/, ""));
+      if (hit) { hit = 0; return { ok: false, status: 429, json: async () => ({ message: "trop" }) }; }
+      if (path.endsWith("/file_uploads")) return { ok: true, status: 200, json: async () => ({ id: "f" + ++up }) };
+      if (m === "PATCH") f.bodies.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => (m === "GET" ? { results: kids, has_more: false } : {}) }; }; f.log = log; f.bodies = []; return f; };
+  const img = (id) => ({ id, type: "image" }), txt = (id, t) => ({ id, type: "paragraph", paragraph: { rich_text: t ? [{ plain_text: t }] : [] } }), nap = async () => {}; let n = 0; const take = async () => (n++, im);
+  let f = fake([txt("v", "")], true), r = await pageShots("t", f, P, "Screens", take, false, nap);
+  assert.deepStrictEqual(r, { n: 3 }); assert.deepStrictEqual(f.bodies[0].children.map((b) => b.image.file_upload.id), ["f1", "f2", "f3"]); assert.deepStrictEqual(f.bodies[1], { properties: { Screens: { number: 3 } } }); assert.strictEqual(f.log.filter((x) => x.startsWith("DELETE")).length, 0);
+  f = fake([img("i1"), txt("t1", "ma note")]); r = await pageShots("t", f, P, "Screens", take, true, nap); // refaire demandé, mais tu as écrit dans la fiche : rien ne bouge
+  assert.deepStrictEqual([r, n, f.log], [{ n: 1, kept: true }, 1, ["GET /blocks/P/children", "PATCH /pages/P"]]);
+  f = fake([img("i1"), img("i2")]); r = await pageShots("t", f, P, "Screens", take, true, nap);
+  assert.deepStrictEqual([r, n, f.log.filter((x) => x.startsWith("DELETE"))], [{ n: 3 }, 2, ["DELETE /blocks/i1", "DELETE /blocks/i2"]]); assert.ok(f.log.indexOf("DELETE /blocks/i1") > f.log.indexOf("PATCH /blocks/P/children"));
+  f = fake([]); assert.deepStrictEqual([await pageShots("t", f, P, "Screens", async () => [], false, nap), f.log], [{ n: 0 }, ["GET /blocks/P/children"]]);
+});

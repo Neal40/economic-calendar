@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.199.0] - 2026-12-29
+
+### Ajouté
+- Stats TopstepX : un **Delta** à côté de « Hors strat » : ce que Time rapporte de plus (ou de moins) que Hors strat, pour le compte affiché ou pour tous
+- **Comptes tradés par jour** : « Remplir Notion » crée aussi une fiche par compte et par jour dans ton Private Journal, avec Time, Hors strat, Delta et les screens de la page Stats TopstepX, telle qu'elle était ce soir-là : solde, plancher MLL, calendrier, trades
+- Tout l'historique peut être remonté, anciens comptes Topstep et My Funded Futures compris (case à cocher ; sinon, les 14 derniers jours). Tu peux arrêter et reprendre plus tard, rien n'est fait en double
+- Apex : une fiche par jour avec le total, sans screen (Apex ne donne pas le détail des trades)
+- « Continuer tout seul » s'occupe aussi de la fiche de la veille
+
+### Modifié
+- Un trade relié après coup au Journal de Neal corrige les chiffres de sa fiche et refait ses screens, sauf si tu as écrit quelque chose dedans
+
 ## [1.198.0] - 2026-12-29
 
 ### Ajouté

@@ -192,6 +192,21 @@ async function appendBlocks(token, fetchFn, parentId, items) {
   const r = await call(`/blocks/${parentId}/children`, "PATCH", { children });
   return { ids: (r.results || []).slice(-children.length).map((b) => b.id) };
 }
+/** v1.199.0 : screens d'une fiche. take() rend les images ([{ data, name }]) ; prop = propriété « nombre » qui garde combien il y en a.
+ *  Une fiche qui a déjà des images garde les siennes (on note leur nombre), sauf redo (chiffres corrigés après coup) sur une fiche sans rien d'autre que des images : les nouvelles sont ajoutées, puis les anciennes retirées. */
+async function pageShots(token, fetchFn, pageId, prop, take, redo, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  const { call } = client(token, fetchFn), old = []; let other = 0, cursor;
+  const go = async (f) => { for (let k = 0; ; k++) { try { return await f(); } catch (e) { if (e.status !== 429 || k >= 5) throw e; await wait(2000 * (k + 1)); } } }; // trop de demandes : on attend
+  do { const r = await go(() => call(`/blocks/${pageId}/children?page_size=100${cursor ? "&start_cursor=" + cursor : ""}`));
+    for (const b of r.results || []) { if (b.type === "image") old.push(b.id); else if (b.type !== "paragraph" || plain(b.paragraph && b.paragraph.rich_text)) other++; } cursor = r.has_more ? r.next_cursor : null; } while (cursor);
+  const note = (n) => go(() => call(`/pages/${pageId}`, "PATCH", { properties: { [prop]: { number: n } } }));
+  if (old.length && (!redo || other)) { await note(old.length); return { n: old.length, kept: true }; }
+  const im = (await take()) || []; if (!im.length) return { n: 0 };
+  const ids = await Promise.all(im.map((x) => go(() => uploadImage(token, fetchFn, x.data, x.name))));
+  await go(() => call(`/blocks/${pageId}/children`, "PATCH", { children: ids.map((id) => ({ object: "block", type: "image", image: { type: "file_upload", file_upload: { id }, caption: [] } })) }));
+  for (const id of old) await go(() => call(`/blocks/${id}`, "DELETE"));
+  await note(ids.length); return { n: ids.length };
+}
 /** rename an image (its Notion caption) */
 async function setCaption(token, fetchFn, id, caption) { const { call } = client(token, fetchFn);
   await call(`/blocks/${id}`, "PATCH", { image: { caption: caption ? [{ type: "text", text: { content: String(caption).slice(0, 2000) } }] : [] } }); return { id, caption }; }
@@ -236,4 +251,4 @@ async function changedSince(token, fetchFn, items, since) {
   return { changed: false };
 }
 
-module.exports = { changedSince, queryDatabase, pageBlocks, check, access, createPage, updatePage, writeMany, archivePage, appendBlocks, deleteBlock, setCaption };
+module.exports = { changedSince, queryDatabase, pageBlocks, check, access, createPage, updatePage, writeMany, archivePage, appendBlocks, pageShots, deleteBlock, setCaption };

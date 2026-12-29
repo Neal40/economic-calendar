@@ -10,6 +10,7 @@ const fs = require("fs");
 const topstepx = require("./topstepx");
 const contracts = require("./contracts"); // v1.150.0 : bougies TopstepX contrat par contrat (plus de bougies de deux contrats mêlées au rollover)
 const notion = require("./notion");
+const SHOT = require("./shot");
 const backup = require("./backup");
 const propsync = require("./propsync");
 const fjnews = require("./fjnews"); // v1.178.0 : alertes des news rouges FinancialJuice
@@ -262,6 +263,12 @@ ipcMain.handle("notion:archive", (e, id) => wrap((t) => notion.archivePage(t, nf
 ipcMain.handle("notion:append", (e, parent, items) => wrap((t) => notion.appendBlocks(t, nfetch, parent, items)));
 ipcMain.handle("notion:caption", (e, id, c) => wrap((t) => notion.setCaption(t, nfetch, id, c)));
 ipcMain.handle("notion:delblock", (e, id) => wrap((t) => notion.deleteBlock(t, nfetch, id)));
+/* v1.199.0 : screens de Stats TopstepX pour les fiches « Comptes tradés par jour » : page de l'app dans une fenêtre cachée et isolée (shot.js), images envoyées dans la fiche Notion */
+let shotStore = null; const shots = () => (shotStore = shotStore || SHOT.create({ BrowserWindow, session, file: path.join(__dirname, "app", "index.html") }));
+ipcMain.handle("tsx:shotOpen", async (e, base) => { try { await shots().open(base); return { ok: true }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
+ipcMain.handle("tsx:shotTo", (e, pageId, o) => { const id = String(pageId || "").replace(/-/g, ""); if (!/^[0-9a-f]{32}$/i.test(id) || !o) return { ok: false, reason: "id" };
+  return wrap((t) => notion.pageShots(t, nfetch, id, "Screens", () => shots().take(o.day, o.acc), !!o.redo)); });
+ipcMain.handle("tsx:shotClose", () => { shots().close(); return { ok: true }; });
 
 /* ---------- News Forex Factory de la semaine (flux officiel, USD uniquement) : prévision / précédent pour le backtesteur ---------- */
 ipcMain.handle("news:week", async () => {
