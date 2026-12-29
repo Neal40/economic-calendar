@@ -163,6 +163,10 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 - **Visibilité par unité de temps**, modèles de style, copier / coller entre graphiques et actifs.
 - Rangés **par actif** (NQ et MNQ ensemble), pas par contrat : un rollover n'en efface aucun, et l'app propose de les décaler de l'écart entre les deux contrats (voir [Tes dessins au rollover](04-contrats-et-rollover.md#tes-dessins-au-rollover)). Une copie de secours aux prix de l'ancien contrat est gardée sur son ticker TradingView (`NQZ2026`…).
 
+### Modèles ICT : PO3 et MMXM
+
+L'icône **Modèles ICT** (barre de gauche, sous le texte) propose **PO3 (AMD)**, **MMXM Sell Model** et **MMXM Buy Model**. Choisis le modèle entier (un clic le pose, rangé dans un dossier) ou un seul élément, par exemple le rectangle rouge (M), puis place-le sur le graphique. Tout reste modifiable comme un dessin normal.
+
 ### Positions longue / courte
 
 - **Paramètres en entrée** : taille du compte, risque (en $, en % ou en contrats), entrée, objectif et stop en prix ou en ticks.
@@ -209,6 +213,7 @@ Aucun vrai ordre n'est passé depuis cette page.
 - Plusieurs **comptes démo**, et le panneau **Paper Trading** en bas (positions et ordres).
 - La **Checklist** peut verrouiller les nouveaux ordres démo pour la journée (verrou volontaire).
 - **Marques d'exécution** (trades TopstepX et Paper Trading) : une flèche à l'entrée (« Vente 6 @ 27646 ») et, depuis la v1.185.13, une flèche à la **sortie** avec son prix (« Achat 6 @ 27755.5 »), en plus du rond qui donne le P&L. Réglages du graphique › **Exécution de sortie (flèche + prix)** pour la masquer.
+- **Exécutions au même prix** (v1.197.0) : même sens, même prix et même bougie (ex. un trade copié sur plusieurs comptes) = une seule marque avec le total. Réglages › Trading pour les séparer.
 - **Micros (MNQ, MES…)** : quantités en contrats entiers, dans le ticket, la barre Acheter / Vendre et la position longue / courte (la virgule est refusée). Les minis (NQ, ES) gardent les dixièmes : 0,1 NQ = 1 MNQ.
 - **Réduire une position** : un ordre de sens inverse, pas plus gros que la position, la réduit (acheter 2 sur un short de 15 = short 13). Les TP / SL du ticket ne s'y appliquent pas ; ceux de la position passent à 13.
 - **Plusieurs niveaux de TP** : case **Stop au prix d'entrée après le 1er niveau** (v1.177.0), dans le ticket dès qu'il y a 2 niveaux. Le SL des contrats restants passe au prix d'entrée quand le 1er niveau est pris.

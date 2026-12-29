@@ -2,6 +2,20 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.197.0] - 2026-12-29
+
+### Ajouté
+- Graphique : nouvelle icône « Modèles ICT » dans la barre de gauche, sous le texte. **PO3 (AMD)** : le modèle entier, haussier ou baissier, ou seulement le rectangle bleu (A), rouge (M) ou vert (D). **MMXM** : Sell Model et Buy Model, entiers ou élément par élément
+- Un modèle entier se pose en un clic, rangé dans un dossier, et se déplace d'un bloc
+- Les exécutions au même prix sur la même bougie sont additionnées (longs et shorts) : une seule flèche avec le total des contrats et un seul P&L. Réglage dans Réglages › Trading
+
+### Modifié
+- En haut du graphique, la place de cotation (CME, CBOT, COMEX, NYMEX…) remplace « TopstepX » et « TradingView ». La source reste visible au survol et dans la recherche de symbole
+- La pastille « en direct » est plus grande : un rond vert avec un halo, comme sur TradingView
+
+### Corrigé
+- Un rectangle déplacé avec les flèches du clavier ne se déforme plus et ne disparaît plus. Un rectangle déjà écrasé par ce bug redevient visible
+
 ## [1.196.0] - 2026-12-29
 
 ### Ajouté
