@@ -932,6 +932,11 @@ try {
     for (const m of read(".github/workflows/" + f).matchAll(/^\s*-?\s*uses:\s*(\S+)/gm))
       if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(m[1]) && !/^\.\//.test(m[1])) errors.push(`${f} : action non épinglée par SHA (${m[1]}) : mets l'empreinte du commit + « # vX.Y.Z » en commentaire`);
 } catch (e) { errors.push("actions épinglées : " + e.message); }
+// relance automatique du build Mac : elle suit le build par son nom ; renommé d'un seul côté, elle ne partirait plus, sans rien dire
+try {
+  const nom = (/^name:\s*(.+?)\s*$/m.exec(read(".github/workflows/build-mac.yml")) || [])[1], suivi = (/^\s*workflows:\s*\["([^"]+)"\]/m.exec(read(".github/workflows/relance-mac.yml")) || [])[1];
+  if (!nom || nom !== suivi) errors.push(`relance-mac.yml suit « ${suivi} » mais build-mac.yml s'appelle « ${nom} »`);
+} catch (e) { errors.push("relance du build Mac : " + e.message); }
 
 // v1.157.0 : calendrier des contrats et bascule réelle de TopstepX : index.html (rollCal) = desktop/contracts.js (contractAt), mêmes dates
 try {
