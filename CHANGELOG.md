@@ -2,6 +2,26 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.198.0] - 2026-12-29
+
+### Ajouté
+- **Thèmes des exécutions** : Réglages › Trading › Marques d'exécution, six styles à choisir en voyant l'aperçu : Classique (celui d'avant), TradingView, TopstepX, Étiquettes, Entrée → sortie, Discret. Couleurs, taille du texte et gain à la sortie réglables ; chaque thème garde ses couleurs
+- Avec les nouveaux thèmes, les textes des exécutions ne se recouvrent plus, et passer la souris sur une marque donne le détail : contrats, prix, heure, résultat
+- Ticket, Limite ou Stop : l'entrée, le TP et le SL apparaissent près du prix, toujours à l'écran, prêts à glisser. Un TP ou un SL plus loin que l'écran garde son étiquette au bord, avec une flèche et son prix
+- Bouton Acheter / Vendre directement sur la ligne de l'ordre à placer
+- TP et SL sur un ordre limite ou stop en attente : tire l'étiquette grise « TP » ou « SL » à côté de l'ordre. Un simple clic dessus le pose tout près
+- Maj tenu en glissant une entrée : son TP et son SL la suivent. Échap annule un glisser en cours
+- Fibonacci : Ctrl+Entrée (ou Maj+Entrée) pour aller à la ligne dans le texte d'un niveau
+
+### Modifié
+- Thème d'ordres « TradingView » : position, ordres, TP et SL ont le même dessin que sur TradingView : lignes, étiquettes, ronds reliés entre eux, SL orange, prix encadré sur l'échelle. Pareil sur les autres graphiques et dans les captures
+- Limite ⇄ Stop et Acheter ⇄ Vendre dans le ticket : l'entrée, le TP et le SL passent tout seuls du bon côté du prix
+
+### Corrigé
+- Position vendeuse : l'étiquette grise SL est au-dessus et TP au-dessous (c'était l'inverse)
+- Retourner une position (⇅) retire ses anciens TP et SL : ils restaient et pouvaient agrandir la nouvelle position
+- Un ordre expiré emporte son TP et son SL : leurs lignes restaient sur le graphique
+
 ## [1.197.2] - 2026-12-29
 
 ### Corrigé

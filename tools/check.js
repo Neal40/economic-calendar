@@ -14,6 +14,8 @@ const html = read("index.html");
 for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
   const line = html.slice(0, m.index).split("\n").length;
   try { new vm.Script(m[1], { filename: `index.html (script ligne ${line})` }); } catch (e) { errors.push(`index.html script ligne ${line} : ${e.message}`); }
+  // v1.198.0 : deux fonctions du même nom au même niveau : la seconde remplace la première sans erreur (un « tvSpec » en double cassait tous les symboles TradingView)
+  const seen = new Set(); for (const f of m[1].matchAll(/^(?:async )?function\s*\*?\s+([\w$]+)\s*\(/gm)) { if (seen.has(f[1])) errors.push(`index.html script ligne ${line} : fonction « ${f[1]} » définie deux fois`); seen.add(f[1]); }
 }
 
 // stats du Journal backtest (btStats, fonction pure extraite d'index.html)
@@ -559,6 +561,18 @@ try {
   eq("annuler (avec sorties)", G.cancel(A, r.id), 2);
   eq("TP glissé depuis l'entrée", (() => { const B = G.fresh(1000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 2 }, px, S, 1); G.addExit(B, "MNQ", "tp", 102, 2); G.addExit(B, "MNQ", "sl", 99, 2); G.addExit(B, "MNQ", "sl", 99.5, 3);
     const l = G.live(B).map((o) => [o.kind, o.qty, o.price || o.stop]); G.tick(B, "MNQ", 99.5, 100, 0.25, 4, S); return [l, B.pos.MNQ, G.live(B).length, B.trades[0].pnl]; })(), [[["tp", 2, 102], ["sl", 2, 99.5]], undefined, 0, -3]);
+  // v1.198.0 : TP / SL tirés depuis un ordre en attente ; ordre expiré = ses TP / SL aussi (avant : lignes « en attente » pour toujours)
+  eq("TP / SL tirés sur un ordre en attente", (() => { const B = G.fresh(10000), o = G.place(B, { sym: "MNQ", side: "buy", type: "limit", qty: 3, price: 98 }, px, S, 1), bad = [G.addChild(B, o.id, "tp", 97, 2), G.addChild(B, o.id, "sl", 98, 2), G.addChild(B, 999, "sl", 90, 2)];
+    G.addChild(B, o.id, "tp", 104, 2); G.addChild(B, o.id, "sl", 96, 3); G.addChild(B, o.id, "sl", 95, 4); const a = G.live(B, "MNQ").map((x) => [x.kind || "ordre", x.st, x.qty, x.price || x.stop]), oc = new Set(G.live(B).filter((x) => x.kind).map((x) => x.oco)).size;
+    G.tick(B, "MNQ", 97, 99, 0.25, 5, S); const c = G.live(B, "MNQ").map((x) => [x.kind, x.st]); G.tick(B, "MNQ", 103, 104.5, 0.25, 6, S); return [bad, a, oc, c, B.pos.MNQ || null, G.live(B).length, B.trades[0].pnl]; })(),
+  [[null, null, null], [["ordre", "working", 3, 98], ["tp", "pending", 3, 104], ["sl", "pending", 3, 95]], 1, [["tp", "working"], ["sl", "working"]], null, 0, 36]);
+  eq("SL tiré sur un ordre à 2 TP : un stop par niveau", (() => { const B = G.fresh(10000), o = G.place(B, { sym: "MNQ", side: "sell", type: "stop", qty: 3, stop: 98, exits: [{ qty: 1, tp: 96 }, { qty: 1, tp: 94 }] }, px, S, 1); G.addChild(B, o.id, "sl", 101, 2);
+    const L = G.live(B).filter((x) => x.kind); return [L.filter((x) => x.kind === "sl").map((x) => [x.side, x.qty, x.stop]), L.filter((x) => x.kind === "tp").every((t) => L.some((x) => x.kind === "sl" && x.oco === t.oco))]; })(), [[["buy", 1, 101], ["buy", 1, 101], ["buy", 1, 101]], true]);
+  eq("ordre expiré : ses TP / SL aussi", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "limit", qty: 1, price: 90, exp: 5, exits: [{ qty: 1, tp: 104, sl: 88 }] }, px, S, 1); const n = G.live(B).length; G.tick(B, "MNQ", 99, 100, 0.25, 6, S); return [n, G.live(B).length]; })(), [3, 0]);
+  eq("anciens TP / SL orphelins retirés à l'enregistrement", (() => { const B = G.fresh(10000), o = G.place(B, { sym: "MNQ", side: "buy", type: "limit", qty: 1, price: 90, exits: [{ qty: 1, tp: 104, sl: 88 }] }, px, S, 1); B.orders.find((x) => x.id === o.id).st = "expired"; const n = G.live(B).length; G.prune(B); return [n, G.live(B).length]; })(), [2, 0]);
+  eq("position retournée : ses anciens TP / SL sont retirés", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 2, exits: [{ qty: 2, tp: 104, sl: 96 }] }, px, S, 1); G.place(B, { sym: "MNQ", side: "sell", type: "market", qty: 4 }, px, S, 2); const n = G.live(B).length; G.tick(B, "MNQ", 95, 105, 0.25, 3, S); return [B.pos.MNQ.q, n, B.pos.MNQ.q]; })(), [-2, 0, -2]);
+  eq("position retournée par un ordre qui a ses TP / SL : les siens restent", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 1, exits: [{ qty: 1, tp: 104, sl: 96 }] }, px, S, 1); G.place(B, { sym: "MNQ", side: "sell", type: "market", qty: 3, exits: [{ qty: 2, tp: 97, sl: 103 }] }, px, S, 2); return [B.pos.MNQ.q, G.live(B).map((o) => [o.kind, o.side, o.qty])]; })(), [-2, [["tp", "buy", 2], ["sl", "buy", 2]]]);
+  eq("ordre en attente qui finit par réduire une position : pas de TP / SL dans le mauvais sens", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "limit", qty: 2, price: 98, exits: [{ qty: 2, tp: 104, sl: 96 }] }, px, S, 1); G.place(B, { sym: "MNQ", side: "sell", type: "market", qty: 5 }, px, S, 2); G.tick(B, "MNQ", 97, 99, 0.25, 3, S); return [B.pos.MNQ.q, G.live(B).length]; })(), [-3, 0]);
   // v1.121.0 : sorties partielles depuis un dessin de position : 3 sorties, stop au prix d'entrée après la 1re (be)
   eq("paliers + stop à l'entrée", (() => { const B = G.fresh(10000); G.place(B, { sym: "MNQ", side: "buy", type: "market", qty: 3, be: true, exits: [{ qty: 1, tp: 101.25, sl: 99 }, { qty: 1, tp: 102.25, sl: 99 }, { qty: 1, tp: 103.25, sl: 99 }] }, px, S, 1);
     const f1 = G.tick(B, "MNQ", 100.5, 101.5, 0.25, 2, S).map((o) => o.kind), stops = G.live(B, "MNQ").filter((o) => o.kind === "sl").map((o) => o.stop);
