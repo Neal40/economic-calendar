@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.197.1] - 2026-12-29
+
+### Ajouté
+- Modèles PO3 et MMXM : un aperçu à la vraie taille suit la souris avant le clic
+- Les flèches du clavier déplacent tous les dessins sélectionnés, donc un modèle entier, avec un seul Ctrl+Z pour revenir
+- La pastille du direct dit la vérité : verte = les données arrivent en direct, orange = données en retard ou connexion perdue, grise = marché fermé. Aucune pastille pendant un replay
+
+### Corrigé
+- Un rectangle fait en 1 minute puis déplacé en Daily garde sa largeur (il était écrasé)
+- Dupliquer ou copier / coller un dessin garde sa forme (un côté pouvait partir sur une autre bougie)
+- Position longue / courte : le bord droit reste où tu l'as mis, même si une bougie touche pile l'objectif
+- Graphiques en secondes : changer la couleur d'un dessin ne décale plus ses points au début de la minute
+- Ligne d'un modèle MMXM : tirer un bout change le niveau de toute la ligne
+- Au survol de « CME », la source des données (TopstepX, TradingView…) s'affiche bien
+
 ## [1.197.0] - 2026-12-29
 
 ### Ajouté

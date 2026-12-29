@@ -16,6 +16,8 @@ Pour NQ, ES, MNQ et MES, l'historique ancien vient aussi de tes fichiers de boug
 
 **Historique chargé** (menu des unités de temps) : 5 000 bougies par défaut, ou **1 an** pour les unités de 1 à 59 minutes (utile pour les stratégies Pine).
 
+**Pastille du direct** (en haut du graphique, à côté de la place de cotation) : **verte** = les données arrivent en direct, **orange** = données en retard ou connexion perdue, **grise** = marché fermé. Passe la souris dessus pour le détail, et sur « CME » pour voir la source (TopstepX, TradingView…).
+
 ## Unités de temps
 
 De **1 seconde à 12 mois**, avec tes favorites dans la barre du haut. Les bougies sont alignées sur l'heure de New York (séance de 18:00 à 17:00).
@@ -165,7 +167,7 @@ L'éditeur **Pine** (barre de droite) fait tourner des scripts **Pine v5 / v6** 
 
 ### Modèles ICT : PO3 et MMXM
 
-L'icône **Modèles ICT** (barre de gauche, sous le texte) propose **PO3 (AMD)**, **MMXM Sell Model** et **MMXM Buy Model**. Choisis le modèle entier (un clic le pose, rangé dans un dossier) ou un seul élément, par exemple le rectangle rouge (M), puis place-le sur le graphique. Tout reste modifiable comme un dessin normal.
+L'icône **Modèles ICT** (barre de gauche, sous le texte) propose **PO3 (AMD)**, **MMXM Sell Model** et **MMXM Buy Model**. Choisis le modèle entier (un clic le pose, rangé dans un dossier) ou un seul élément, par exemple le rectangle rouge (M), puis place-le sur le graphique. Tout reste modifiable comme un dessin normal. Avant le clic, un aperçu suit la souris ; après, le modèle entier est sélectionné : glisse-le ou utilise les flèches du clavier pour le déplacer.
 
 ### Positions longue / courte
 

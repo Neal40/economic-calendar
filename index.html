@@ -1047,7 +1047,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 /* légende */
 .gr-pleg{position:absolute;left:8px;top:6px;right:90px;z-index:3;pointer-events:none;font-size:13px;display:flex;flex-direction:column;gap:2px}
 .gr-lrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.gr-ls{display:flex;align-items:baseline;gap:5px;color:var(--gt)}.gr-ls b{font-size:14px}.gr-ls i{color:var(--gm);font-style:normal}.gr-live{position:relative;flex:none;align-self:center;display:inline-block;width:16px;height:16px;margin-left:3px;border-radius:50%;background:color-mix(in srgb,#089981 24%,transparent)}.gr-live::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#089981}
+.gr-ls{display:flex;align-items:baseline;gap:5px;color:var(--gt)}.gr-ls b{font-size:14px}.gr-ls i{color:var(--gm);font-style:normal}.gr-live{--lv:#089981;position:relative;flex:none;align-self:center;display:inline-block;width:16px;height:16px;margin-left:3px;border-radius:50%;background:color-mix(in srgb,var(--lv) 24%,transparent)}.gr-live::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--lv)}.gr-live.late{--lv:#ff9800}.gr-live.off{--lv:#868993}.gr-lsrc,.gr-live{pointer-events:auto;cursor:default}.gr-ltip{position:fixed;z-index:60;background:var(--gp);color:var(--gt);border:1px solid var(--gl);border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.4;max-width:300px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none}
 @keyframes grBlink{50%{opacity:.25}}
 .gr-lo{display:flex;gap:6px;color:var(--gm)}.gr-lo b{font-weight:400;margin-left:2px}.gr-lo.up b{color:var(--gup)}.gr-lo.dn b{color:var(--gdn)}.gr-lc,.gr-lv{color:var(--gm)}.gr-lv b{font-weight:400;color:var(--gt)}
 .gr-ldv{pointer-events:auto;cursor:pointer;align-self:center;font-size:11px;line-height:16px;padding:0 7px;border-radius:9px;border:1px solid var(--ga);color:var(--ga);white-space:nowrap}.gr-ldv:hover{background:var(--ga);color:#fff}
@@ -16426,6 +16426,35 @@ function tvSpec(s) { const tv = s.slice(3), b = TVBASE.has(tv) ? SYMS.get(TVBASE
   return { s, n: b ? b.n : k.n || tv, x: "TradingView", cat: b ? b.cat : k.cat || "TradingView", tick: b ? b.tick : k.tick || 0.01, pv: b && b.src === "tsx" ? b.pv : 1, q: false, csv: false, tv, src: "tv", base: b ? b.s : null }; }
 const undOf = (s) => { const z = String(s); if (z.startsWith("TV:")) { const b = TVBASE.get(z.slice(3)); if (b) return UND[b] || b; const ct = tvContract(z.slice(3)); if (ct && UND[ct.root]) return ctSym(UND[ct.root], ct.m, ct.y) || s; } return UND[s] || s; }; // TV:CME_MINI:NQ1! = mêmes dessins que NQ ; v1.155.0 : contrat = ses propres dessins (MNQZ2026 avec NQZ2026)
 function SYM(s) { if (String(s).startsWith("TV:")) return tvSpec(String(s)); return SYMS.get(s) || (String(s).startsWith("CSV:") ? { s, n: "CSV importé · " + s.slice(4), x: "Fichier", cat: "CSV", tick: 0.01, pv: 1, q: false, csv: false, src: "csv" } : { s, n: s, x: "TopstepX", cat: "Autres", tick: 0.01, pv: 1, q: false, csv: false, src: "tsx" }); }
+/** v1.197.1 : source réelle des bougies d'un graphique */
+const srcName = (c) => { const sp = c.spec; return sp.src === "tsx" || (sp.ct && c.feed && c.feed.ctSrc === "tsx") ? "TopstepX" : sp.src === "ff" ? "Forex Factory" : sp.src === "csv" ? "fichier CSV" : sp.x; };
+/** v1.197.1 : marché fermé pour ce symbole ? raison, sinon "" (futures du CME : week-end, pause de 17h à 18h, jours fériés ; actions américaines : 9h30 à 16h ; crypto : jamais). Gardé une minute */
+const LVC = { m: 0, v: new Map() };
+function liveClosed(sp) { const t = NOW(), k = Math.floor(t / 60); if (LVC.m !== k) { LVC.m = k; LVC.v.clear(); } let r = LVC.v.get(sp.s); if (r !== undefined) return r; r = "";
+  const m = nyMin(t), dw = nyDow(t), b = sp.base && SYMS.get(sp.base), fut = sp.src === "tsx" || !!sp.ct || !!(b && b.src === "tsx");
+  if (sp.cat !== "Crypto" || fut) {
+    if (sp.src === "tv" && !fut && /^(NASDAQ|NYSE|AMEX|ARCA|BATS|CBOE)/.test(sp.tv || "")) r = dw === 0 || dw === 6 || m < 570 || m >= 960 ? "Marché fermé" : "";
+    else if (!marketOpen(sp, t)) r = "Marché fermé";
+    else if (fut) try { const c = window.tsxClose && window.tsxClose.cutoff(nyDate(t)); if (c && c.closed && m < 1080) r = `Marché fermé (${c.why})`; else if (c && c.early && m >= c.min + 15 && m < 1080) r = `Marché fermé, clôture anticipée (${c.why})`; } catch (e) { /* */ } }
+  LVC.v.set(sp.s, r); return r; }
+/** v1.197.1 : pastille de la légende = état réel des données : [« on » vert, « late » orange, « off » gris, texte] ; null = pas de pastille (replay, fichier CSV).
+ *  L'âge de la dernière bougie est compté à la dernière réponse reçue (f.okAt) : pas de clignotement en revenant sur la page */
+function liveState(c) { const f = c.feed, sp = c.spec; if (!f || !f.spec || RP.on || f.spec.src === "csv" || !(HAS_TSX || sp.src === "ff")) return null;
+  const src = srcName(c), iv = c.st.iv, b = f.last(), on = ["on", `Données en direct (${src})`];
+  if (f.err) return ["late", f.err === "login" ? `Connexion à ${src} à refaire : les données ne sont plus en direct` : `Données ${src} indisponibles pour l'instant`];
+  if ((f.fails || 0) >= 3 && Date.now() - (f.okAt || 0) > 15000) return ["late", `Connexion à ${src} interrompue : nouvel essai automatique en cours`];
+  if (!f.ready || !b) return ["off", "Chargement des données…"];
+  const cl = liveClosed(sp); if (!ivIntra(iv) || ivTick(iv)) return cl ? ["off", cl] : on;
+  const age = (f.okAt || Date.now()) / 1000 - b[0] - ivSec(iv), ago = age < 3600 ? Math.round(age / 60) + " min" : age < 172800 ? Math.round(age / 3600) + " h" : Math.round(age / 86400) + " j";
+  if (age <= 150) return cl && sp.src === "tsx" ? ["off", cl] : on;
+  if (cl || age > 1200) return ["off", cl || `Dernière bougie il y a ${ago} : marché fermé ou aucun échange`];
+  return ["late", `Dernière bougie il y a ${ago} : données différées ou peu d'échanges (${src})`]; }
+/** la légende n'est redessinée qu'à l'arrivée d'une bougie : la pastille est revue chaque seconde (clockTick), sinon elle resterait verte quand les données s'arrêtent */
+function liveDotUpd(c) { const e = c.main && c.main.leg && c.main.leg.querySelector(".gr-live"); if (!e) return; const lv = liveState(c), k = lv ? "gr-live " + lv[0] : ""; if (!lv) { e.remove(); return; } if (e.className !== k) e.className = k; if (e.dataset.tip !== lv[1]) e.dataset.tip = lv[1]; }
+/** bulle de la légende (source, état) : faite à la main, une bulle « title » disparaîtrait à chaque bougie (la légende est redessinée) */
+let LTIP = null;
+document.addEventListener("pointermove", (e) => { const t = e.target && e.target.closest ? e.target.closest(".gr-lsrc,.gr-live") : null; if (!t || e.buttons) { if (LTIP) { LTIP.remove(); LTIP = null; } return; }
+  if (!LTIP) { LTIP = el("div", "gr-ltip"); ROOT.append(LTIP); } if (LTIP.textContent !== t.dataset.tip) LTIP.textContent = t.dataset.tip; const r = t.getBoundingClientRect(), w = LTIP.offsetWidth; LTIP.style.left = clamp(r.left, 6, Math.max(6, innerWidth - w - 6)) + "px"; LTIP.style.top = r.bottom + 6 + "px"; }, true);
 /** v1.197.0 : légende du graphique : place de cotation (CME, CBOT, COMEX, NYMEX, NASDAQ…) à la place de la source ; la source reste au survol et dans la recherche de symbole */
 const legExch = (sp) => { if (sp.src === "tsx") return sp.x === "TopstepX" ? "CME" : sp.x; if (sp.src !== "tv") return sp.src === "csv" ? "CSV" : sp.x; const x = String(sp.tv || "").split(":")[0]; return x.replace(/_(MINI|DL|EOD|GBX).*$/, "") || sp.x; };
 const decOf = (tick) => { if (!fin(tick) || tick <= 0) return 2; let d = 0; while (d < 8 && Math.abs(Math.round(tick * 10 ** d) - tick * 10 ** d) > 1e-9) d++; return Math.min(d, 6); };
@@ -16793,7 +16822,7 @@ class Feed {
       try { this.err = ""; this.emit("loading"); const g0 = RP.gen, tL = RP.t; if (this.spec.src === "tsx" && this.spec.q) this.fc = frontInfo(this.spec).code; // v1.168.0 : contrat chargé
         const b = RP.on ? await rpHist(this, INIT_N(this.iv)) : ivTick(this.iv) ? await this.tickLoad() : await histOf(this, null, INIT_N(this.iv)); // v1.151.0 : ticks
         if (g0 !== RP.gen) { again = true; return; } // v1.137 : le replay a démarré / changé pendant le chargement -> on recharge (sinon les bougies du direct remplaçaient celles du replay)
-        this.bars = b; // v1.129 : en replay, bougies jusqu'à l'heure du replay
+        this.bars = b; this.okAt = Date.now(); // v1.129 : en replay, bougies jusqu'à l'heure du replay
         if (RP.on) { this.rpT = tL; if (RP.t !== tL) setTimeout(() => this.rpTick(tL), 0); } const s1 = ivSec(this.iv); this.done = ivTick(this.iv) ? !!this.tkEnd : HIST_1Y() && s1 >= 60 && s1 < 3600; this.ready = true; this.lastPoll = Date.now(); this.ver++; this.emit("reset"); // v1.81 : « 1 an » chargé d'un coup -> pas de chargement automatique au bord gauche (chaque ajout redessinait ~600 000 bougies et relançait les stratégies)
       } catch (e) { this.err = e.code === "login" ? "login" : String(e.message || e); this.errAt = Date.now(); this.ready = false; this.emit("error", this.err); }
       finally { this.loading = null; }
@@ -16814,9 +16843,9 @@ class Feed {
   async poll() {
     if (RP.on) return; // v1.129 : pas de direct pendant le replay
     if (!this.ready || this.loading || this.polling) return; this.polling = true; this.lastPoll = Date.now();
-    try { if (ivTick(this.iv)) { await this.tickPoll(); return; } // v1.151.0 : ticks
+    try { if (ivTick(this.iv)) { await this.tickPoll(); this.okAt = Date.now(); return; } // v1.151.0 : ticks
       if (this.spec.src === "tsx" && this.spec.q && this.fc && frontInfo(this.spec).code !== this.fc) { setTimeout(() => this.load(true), 0); return; } // v1.168.0 : bascule vers le contrat suivant : tout l'historique est relu sur lui
-      const got = await pollOf(this); if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
+      const got = await pollOf(this); this.okAt = Date.now(); /* v1.197.1 : dernière réponse reçue */ if (!got || !got.length || RP.on) return; // v1.137 : relecture du direct arrivée après le lancement du replay : ignorée
       const lb0 = this.bars[this.bars.length - 1], c0 = lb0 ? lb0[4] : NaN, t0 = lb0 ? lb0[0] : 0; // v1.165.0 : dernier prix avant la relecture
       const n0 = this.bars.length, at = mergeTail(this.bars, got, this.iv); if (at < 0) this.bars = mergeBars(this.bars, got, this.iv); const n1 = this.bars.length;
       const from = at < 0 ? Math.max(0, n0 - 1) : Math.max(0, Math.min(at, n0 - 1));
@@ -18814,7 +18843,7 @@ class Cell {
     let h = "";
     if (P.legLogo) h += symLogo(this.st.sym, "gr-slogo gr-llg") || `<span class="gr-llogo" title="${E(sp.n || symCode(this.st.sym))}">${E(String(undOf(this.st.sym)).replace(/^M(?=NQ|ES|YM|RTY|GC|CL)/, "").slice(0, 2))}</span>`;
     const ttl = P.legTitle === "name" ? sp.n || symCode(this.st.sym) : P.legTitle === "symname" ? symCode(this.st.sym) + " · " + (sp.n || "") : symCode(this.st.sym);
-    if (P.legSym !== false) h += `<span class="gr-ls"><b>${E(ttl)}</b><i>·</i>${E(ivLabel(this.st.iv))}<i>·</i><span title="${E("Données : " + (sp.src === "tsx" || (sp.ct && this.feed && this.feed.ctSrc === "tsx") ? "TopstepX" : sp.x))}">${E(legExch(sp))}</span>${this.feed && this.feed.spec.src !== "csv" && (HAS_TSX || sp.src === "ff") ? `<em class="gr-live" title="Données en direct"></em>` : ""}</span>`;
+    if (P.legSym !== false) h += `<span class="gr-ls"><b>${E(ttl)}</b><i>·</i>${E(ivLabel(this.st.iv))}<i>·</i><span class="gr-lsrc" data-tip="${E("Données : " + srcName(this))}">${E(legExch(sp))}</span>${((lv) => (lv ? `<em class="gr-live ${lv[0]}" data-tip="${E(lv[1])}"></em>` : ""))(liveState(this))}</span>`;
     if (this.st.div) h += `<span class="gr-ldv" title="Dessins affichés comme sur un graphique ${E(ivLabel(this.st.div, true))} (bougies en ${E(ivLabel(this.st.iv, true))}). Cliquer pour changer.">Dessins ${E(ivLabel(this.st.div))}</span>`; // v1.117.1
     if (b) { const prev = i > 0 ? B[i - 1][4] : b[1], ch = b[4] - prev, cls = b[4] >= b[1] ? "up" : "dn";
       if (P.legOhlc !== false) h += `<span class="gr-lo ${cls}">O<b>${f(b[1])}</b> H<b>${f(b[2])}</b> B<b>${f(b[3])}</b> C<b>${f(b[4])}</b></span>`;
@@ -18847,7 +18876,7 @@ class Cell {
     host.addEventListener("pointermove", (e) => this.move(e), true);
     host.addEventListener("dblclick", (e) => this.dbl(e), true);
     host.addEventListener("contextmenu", (e) => this.ctxMenu(e), true);
-    host.addEventListener("pointerleave", () => { if (DS.hover) { DS.hover = null; this.redraw(); } if (DS.cursor === "dot") this.redraw(); });
+    host.addEventListener("pointerleave", () => { if (DS.pre && DS.pre.at && DS.pre.at.c === this) { DS.pre.at = null; this.redraw(); } if (DS.hover) { DS.hover = null; this.redraw(); } if (DS.cursor === "dot") this.redraw(); });
     /* boutons d'un indicateur dans la légende : restent affichés pendant le survol même quand la légende se redessine (bougie en direct, curseur), et 1,2 s après la sortie */
     this.el.addEventListener("pointerover", (e) => { const r = e.target.closest(".gr-lind[data-ind]"); if (!r) return; clearTimeout(LEGHOV.t); if (LEGHOV.id !== r.dataset.ind) { LEGHOV.id = r.dataset.ind; ROOT.querySelectorAll(".gr-lind.hov").forEach((x) => x.classList.toggle("hov", x.dataset.ind === LEGHOV.id)); } r.classList.add("hov"); });
     this.el.addEventListener("pointerout", (e) => { const r = e.target.closest(".gr-lind[data-ind]"); if (!r) return; const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(".gr-lind[data-ind]") : null; if (to && to.dataset.ind === r.dataset.ind) return;
@@ -18880,11 +18909,18 @@ class Cell {
     const def = T[d.tool], free = d.tool === "vline" || (def && def.np === -1); const L = free ? null : this.lis(d, G); return d.p.map((q, i) => [free ? G.x(q.t) : G.lx(L[i]), G.y(q.p)]); } // v1.177.0 : points posés sur l'OHLC d'une bougie (qLi)
   /** v1.197.0 : unité de temps (secondes) où un point est posé, gardée dans q.v : un point posé ou déplacé en 1m n'est plus jamais pris pour le haut d'une bougie 5m, 15m… */
   vNow() { const iv = this.st.iv; return ivTick(iv) ? 1 : ivIntra(iv) ? ivSec(iv) : 86400; }
-  /** v1.197.0 : positions montrées des points ; les 2 côtés d'un rectangle ne tombent jamais sur la même bougie quand leurs heures sont deux bougies différentes */
-  lis(d, G) { const L = d.p.map((q) => this.qLi(q, G)); if (d.tool === "rect" && L.length === 2 && L[0] === L[1]) { const R = d.p.map((q) => G.li(q.t)); if (R[0] !== R[1] && R.every((r) => Math.abs(r - Math.round(r)) < 1e-6)) return R; } return L; }
+  /** v1.197.0 : positions montrées des points ; les 2 côtés d'un rectangle ne tombent jamais sur la même bougie quand leurs heures sont deux bougies différentes.
+   *  v1.197.1 : le bord droit d'une position longue / courte (objectif et stop) reste à son heure, même si une bougie fait pile son prix */
+  lis(d, G) { const pos = d.tool === "long" || d.tool === "short", L = d.p.map((q, i) => this.qLi(pos && i ? { t: q.t, p: q.p, v: 1 } : q, G)); if (d.tool === "rect" && L.length === 2 && L[0] === L[1]) { const R = d.p.map((q) => G.li(q.t)); if (R[0] !== R[1] && R.every((r) => Math.abs(r - Math.round(r)) < 1e-6)) return R; } return L; }
   /** v1.197.0 : avant de déplacer un dessin : chaque point posé sur un début de bougie prend l'heure de la bougie où il est montré (il ne resaute plus à chaque appui) */
-  fixPts(d, G) { if (!ivIntra(this.st.iv) || ivTick(this.st.iv) || d.tool === "vline" || (T[d.tool] && T[d.tool].np === -1)) return; const L = this.lis(d, G), v = this.vNow();
-    d.p.forEach((q, i) => { const r = G.li(q.t); if (Math.abs(r - Math.round(r)) > 1e-6) return; if (Math.abs(L[i] - r) > 1e-6) q.t = G.tOfL(L[i]); q.v = v; }); }
+  fixPts(d, G) { if (!ivIntra(this.st.iv) || ivTick(this.st.iv)) return; const L = d.tool === "vline" || (T[d.tool] && T[d.tool].np === -1) ? null : this.lis(d, G), v = this.vNow();
+    d.p.forEach((q, i) => { const r = G.li(q.t); if (Math.abs(r - Math.round(r)) > 1e-6) return; if (L && Math.abs(L[i] - r) > 1e-6) q.t = G.tOfL(L[i]); q.v = v; }); }
+  /** v1.197.1 : point déplacé de dl bougies depuis sa position montrée : { t, v }. Un point posé dans une unité plus petite (son heure tombe à l'intérieur de la bougie) garde
+   *  son heure dans la bougie : un rectangle fait en 1m puis déplacé en 15m, en 1h ou en D garde sa largeur et ses bougies en 1m (avant : écrasé sur le début de la bougie).
+   *  v = 1 : heure exacte, jamais ramenée sur une autre bougie */
+  mvT(q, G, dl) { const li = this.qLi(q, G), B = this.DB, iv = this.st.iv, intra = ivIntra(iv), b = !ivTick(iv) && Number.isInteger(li) ? B[li] : null;
+    if (b && (!intra || (q.t > b[0] && q.t < b[0] + ivSec(iv)))) return { t: q.t + ((B[li + dl] ? B[li + dl][0] : G.tOfL(li + dl)) - b[0]), v: intra ? q.v || 1 : q.v };
+    return { t: G.tOfL(li + dl), v: intra ? this.vNow() : q.v }; }
   /** v1.177.0 : position (indice logique) d'un point de dessin sur l'unité de temps de ce graphique. Un point posé sur l'ouverture, le plus haut, le plus bas
    *  ou la clôture d'une bougie (aimant) est montré sur la bougie qui porte ce prix : sur une unité plus grande, la bougie qui contient son heure (pas entre deux
    *  bougies) ; sur une unité plus petite, la bougie où ce plus haut / plus bas / cette clôture a été fait (le haut de la mèche reste le haut de la mèche en 1m,
@@ -18901,10 +18937,6 @@ class Cell {
   htfLi(t) { const B = this.DB, n = B.length, kf = keyFn(this.st.iv), k = kf.key(t); if (!n || k == null || k !== k) return null;
     let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (kf.key(B[m][0]) <= k) lo = m; else hi = m - 1; }
     return kf.key(B[lo][0]) === k ? lo : null; }
-  /** v1.185.16 : heure d'un point déplacé de dl bougies ; en D / W / M, le point garde son heure dans la bougie (un dessin fait en D et déplacé en M reste sur le bon jour) */
-  shiftT(q, G, dl) { const li = this.qLi(q, G), B = this.DB;
-    if (!ivIntra(this.st.iv) && !ivTick(this.st.iv) && Number.isInteger(li) && B[li] && B[li + dl]) return q.t + (B[li + dl][0] - B[li][0]);
-    return G.tOfL(li + dl); }
   anchorLi(t, p, v) { const B = this.DB, n = B.length, iv = this.st.iv; if (!n || !ivIntra(iv) || ivTick(iv) || t < B[0][0]) return null; const cur = ivSec(iv);
     const eq = (a) => Math.abs(a - p) < 1e-7, ohlc = (b) => eq(b[1]) || eq(b[2]) || eq(b[3]) || eq(b[4]);
     let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m][0] <= t) lo = m; else hi = m - 1; }
@@ -18912,8 +18944,8 @@ class Cell {
     if (b[0] !== t) { if (lo === n - 1 && t - b[0] >= cur) return null; return ohlc(b) ? lo : null; } // heure dans la bougie (point d'une unité plus petite) : sur cette bougie si c'est un de ses prix
     if (ohlc(b) || (v && v <= cur)) return null; // posé sur cette bougie (ou dans cette unité de temps, v1.197.0) : position normale
     /* heure = début de bougie ici, mais pas son prix : point d'une unité plus grande -> bougie de cette unité qui a fait ce prix (la plus petite unité qui colle) */
-    const v0 = v; const ivs = ["2", "3", "5", "10", "15", "30", "60", "120", "240"].filter((v) => { const sc = ivSec(v); return sc > cur && (!v0 || sc === v0) && sc % cur === 0 && keyFn(v).key(t) === t; });
-    const rng = ivs.map((v) => ({ end: t + ivSec(v) })); if (cur < 86400 && (!v0 || v0 >= 86400) && nyTime(sessDate(t), 9, 30) === t) { const sd = sessDate(t); let a = lo; while (a > 0 && sessDate(B[a - 1][0]) === sd) a--; let z = lo; while (z < n - 1 && sessDate(B[z + 1][0]) === sd) z++; rng.push({ a, z }); } // bougie jour : toute la séance
+    const v0 = v; const ivs = ["2", "3", "5", "10", "15", "30", "60", "120", "240"].filter((v) => { const sc = ivSec(v); return sc > cur && !v0 && sc % cur === 0 && keyFn(v).key(t) === t; });
+    const rng = v0 ? (v0 < 86400 ? [{ end: t + v0 }] : []) : ivs.map((v) => ({ end: t + ivSec(v) })); /* v1.197.1 : unité de la pose connue = seulement sa bougie (unités personnalisées comprises) */ if (cur < 86400 && (!v0 || v0 >= 86400) && nyTime(sessDate(t), 9, 30) === t) { const sd = sessDate(t); let a = lo; while (a > 0 && sessDate(B[a - 1][0]) === sd) a--; let z = lo; while (z < n - 1 && sessDate(B[z + 1][0]) === sd) z++; rng.push({ a, z }); } // bougie jour : toute la séance
     const pick = (a, z) => { let mh = -Infinity, ml = Infinity, ih = -1, il = -1; for (let i = a; i <= z; i++) { const x = B[i]; if (x[2] > mh) mh = x[2]; if (x[3] < ml) ml = x[3]; if (ih < 0 && eq(x[2])) ih = i; if (il < 0 && eq(x[3])) il = i; }
       if (eq(mh) && ih >= 0) return ih; if (eq(ml) && il >= 0) return il; if (eq(B[z][4])) return z; return null; };
     for (const R of rng) { let a = lo, z; if (R.a != null) { a = R.a; z = R.z; } else { z = lo; while (z < n - 1 && B[z + 1][0] < R.end) z++; } const r = pick(a, z); if (r != null) return r; }
@@ -18937,6 +18969,7 @@ class Cell {
       const isU = zUnder(d); if (isU !== under) { if (!under && isU && (sel === d.id || TSEL.has(d.id) || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); continue; }
       c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; const pen = new Pen(c, false); if (PR.txtGap !== false || want) { const pp = new PrePen(c); try { def.draw(pp, P, d, G); } catch (e) { } c.restore(); c.save(); c.globalAlpha = hov === d.id && sel !== d.id ? 0.85 : 1; if (want) tb.push(...pp.tb, ...(pp.tbg || [])); if (pp.tb.length && PR.txtGap !== false) pen.ag = pp.tb; } try { def.draw(pen, P, d, G); } catch (e) { console.error(e); } c.restore();
       if (!under && (sel === d.id || TSEL.has(d.id) || (DS.creating && DS.creating.d === d))) this.paintHandles(c, d, P, def); }
+    if (!under && DS.pre) ictGhost(this, c, G);
   }
   paintHandles(c, d, P, def) { const hs = def.handles ? def.handles(P, d) : P.map((q, i) => ({ x: q[0], y: q[1], i })); c.save(); c.setLineDash([]); hs.forEach((h) => { c.fillStyle = PR.bg; c.strokeStyle = "#2962ff"; c.lineWidth = 1.5; c.beginPath(); c.arc(h.x, h.y, 5, 0, PI2); c.fill(); c.stroke(); }); c.restore(); } // v1.94 : poignées toujours rondes (comme TradingView)
   paintInd(c, G) {
@@ -19016,8 +19049,8 @@ class Cell {
     return out;
   }
   taxisViews() { const out = [], d = selD(); if (!d || undOf(this.st.sym) !== undOf(d.sym || this.st.sym) || !drawsOf(this.st.sym).includes(d)) { for (const x of drawsOf(this.st.sym)) if (toolDef(x.tool) && toolDef(x.tool).taxis && this.visibleD(x)) out.push(this.tlbl(x.p[0].t, x.s.c)); return out; }
-    const G = this.geo(), def = T[d.tool], free = d.tool === "vline" || (def && def.np === -1);
-    d.p.forEach((q) => { const li = free ? null : this.qLi(q, G), b = li != null && Number.isInteger(li) && Math.abs(li - G.li(q.t)) > 1e-9 ? this.DB[li] : null; out.push(this.tlbl(b ? b[0] : q.t, "#2962ff")); }); return out; } // v1.177.0 : heure de la bougie où le point est montré (qLi)
+    const G = this.geo(), def = T[d.tool], free = d.tool === "vline" || (def && def.np === -1), LI = free ? null : this.lis(d, G);
+    d.p.forEach((q, i) => { const li = free ? null : LI[i], b = li != null && Number.isInteger(li) && Math.abs(li - G.li(q.t)) > 1e-9 ? this.DB[li] : null; out.push(this.tlbl(b ? b[0] : q.t, "#2962ff")); }); return out; } // v1.177.0 : heure de la bougie où le point est montré (qLi)
   tlbl(t, bg) { const G = this.geo(), intra = ivIntra(this.st.iv), ct = intra ? t + tzOff(dispTZ(), t) : (() => { const ds = sessDate(t); return Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 1000; })();
     return { coordinate: () => G.x(t), text: () => fmtTimeLbl(ct, intra, ivSec(this.st.iv) < 60), textColor: () => "#fff", backColor: () => bg, visible: () => { const x = G.x(t); return fin(x) && x >= 0 && x <= G.W; }, tickVisible: () => true }; } // v1.192.1 : la date part avec son trait quand il sort de l'écran (elle restait collée au bord)
   /** v1.120.3 : échelle enregistrée appliquée à la création de la fenêtre (avant, le bouton « auto » pouvait rester éteint sur une fenêtre affichée en auto).
@@ -19137,16 +19170,21 @@ function ictPick(m, e, full) { setTool(full ? "rect" : e.tool); DS.pre = full ? 
   toast(full ? full[2] + " : clique sur le graphique pour le poser (Échap pour annuler)" : ictName(e) + " : " + (e.tool === "rect" || e.tool === "trend" ? "place-le sur le graphique (2 clics ou glisser)" : "clique sur le graphique pour le poser")); }
 function ictMenu(btn) { const r = btn.closest(".gr-lg").getBoundingClientRect(), sw = (e) => { const c = e.c ? ICT_C[e.c] : legColor().t; return `<svg viewBox="0 0 28 28" width="28" height="28">${e.tool === "rect" ? `<rect x="6" y="8" width="16" height="12" rx="1.5" fill="${c}" fill-opacity=".6"${e.s.mid ? ` stroke="${c}"` : ""}/>${e.s.mid ? `<path d="M6 14h16" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>` : ""}` : e.tool === "text" ? `<path d="M8 9h12M14 9v11" stroke="${c}" stroke-width="2" fill="none"/>` : e.tool === "vline" ? `<path d="M14 5v18" stroke="${c}" stroke-width="2" stroke-dasharray="3 2"/>` : `<path d="M5 14h18" stroke="${c}" stroke-width="2"/>`}</svg>`; };
   menu(r.right + 4, r.top, ["h:Modèles ICT", ...Object.values(ICT_TPL).map((m) => ({ t: m.n, ic: ICO.icttpl, sub: [...m.full.map((f) => ({ t: f[0], ic: ICO.icttpl, f: () => ictPick(m, null, f) })), "-", "h:Élément par élément", ...m.el.map((e) => ({ t: e.tool === "text" ? "Texte « " + e.n + " »" : e.n, ic: sw(e), f: () => ictPick(m, e) }))] }))], { cls: "gr-fly gr-ictm" }); }
-/** modèle entier posé d'un clic, centré sur (x, y) : un seul pas d'annulation, un dossier, tout sélectionné (glisser un dessin déplace l'ensemble) */
-function ictPlace(c, G, x, y) { const pre = DS.pre, L = pre.all, xs = [], ys = []; L.forEach((e) => e.P.forEach((v, i) => { if (e.tool === "vline" && i) return; (i % 2 ? ys : xs).push(v); }));
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), kx = G.W * pre.k / (x1 - x0), ky = G.H * pre.h / (y1 - y0), tick = c.spec.tick || 0.01, v = c.vNow(), u = undOf(c.st.sym);
+/** dessins d'un modèle entier centré sur (x, y) : [{ e, p, s }] ; null s'il sort des prix connus */
+function ictMake(c, G, x, y, pre) { const L = pre.all, xs = [], ys = []; L.forEach((e) => e.P.forEach((v, i) => { if (e.tool === "vline" && i) return; (i % 2 ? ys : xs).push(v); }));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), kx = G.W * pre.k / (x1 - x0), ky = G.H * pre.h / (y1 - y0), tick = c.spec.tick || 0.01, v = c.vNow();
   const li = (q) => Math.round(G.lOfX(x + (q - (x0 + x1) / 2) * kx)), pr = (q) => +(Math.round(G.p(y + (q - (y0 + y1) / 2) * ky) / tick) * tick).toFixed(8);
-  const cx = document.createElement("canvas").getContext("2d"), wd = (e) => { cx.font = `bold ${e.s.fs}px "Trebuchet MS",Roboto,sans-serif`; return cx.measureText(e.txt).width; }; // textes : placés d'après leur vraie largeur
-  const D0 = L.map((e) => { const p = []; for (let i = 0; i < e.P.length; i += 2) p.push({ l: li(e.P[i]), p: pr(e.P[i + 1]) }); if (e.al) p[0].l = Math.round(p[0].l - wd(e) / (e.al === "c" ? 2 : 1) / G.bs); if (e.s.tv === "m" && e.txt.includes("[")) p[1].l = Math.round(p[1].l + (wd(e) + 8) / G.bs); if (p.length > 1 && p[1].l <= p[0].l) p[1].l = p[0].l + 1; return { e, p }; });
-  if (D0.some((q) => q.p.some((z) => !fin(z.p)))) { toast("Pas assez de place ici : dézoome puis réessaie.", true); return; }
-  snap(); const dg = dGroups(u), g = { id: uid(), name: pre.n, open: false, lay: curLay() }; dg.push(g); dGroupsSet(u, dg); const L0 = drawsOf(c.st.sym), out = D0.map(({ e, p }) => { const d = stampD({ id: uid(), tool: e.tool, sym: u, p: p.map((z) => ({ t: G.tOfL(z.l), p: z.p, v })), s: ictStyle(e), at: Date.now(), tpl: 1, done: true, name: e.n, grp: g.id }, c); if (e.txt) d.txt = e.txt; L0.push(d); return d; });
+  const cx = ictMake.cx || (ictMake.cx = document.createElement("canvas").getContext("2d")), wd = (e) => { cx.font = `bold ${e.s.fs}px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif`; return cx.measureText(e.txt).width; }; // textes : placés d'après leur vraie largeur
+  const D0 = L.map((e) => { const p = []; for (let i = 0; i < e.P.length; i += 2) p.push({ l: li(e.P[i]), p: pr(e.P[i + 1]) }); if (e.al) p[0].l = Math.round(p[0].l - wd(e) / (e.al === "c" ? 2 : 1) / G.bs); if (e.s.tv === "m" && e.txt.includes("[")) p[1].l = Math.round(p[1].l + (wd(e) + 8) / G.bs); if (p.length > 1 && p[1].l <= p[0].l) p[1].l = p[0].l + 1; return { e, p: p.map((z) => ({ t: G.tOfL(z.l), p: z.p, v })), s: ictStyle(e) }; });
+  return D0.some((q) => q.p.some((z) => !fin(z.p) || !fin(z.t))) ? null : D0; }
+/** v1.197.1 : aperçu du modèle entier sous la souris, à sa vraie taille, avant le clic */
+function ictGhost(c, cv, G) { const pre = DS.pre; if (!pre || !pre.all || !pre.at || pre.at.c !== c) return; const L = ictMake(c, G, pre.at.x, pre.at.y, pre); if (!L) return;
+  for (const { e, p, s } of L) { const d = { id: "ict", tool: e.tool, p, s, txt: e.txt || "" }, P = c.pts(d, G); if (P.some((q) => !fin(q[0]) || !fin(q[1]))) continue; cv.save(); cv.globalAlpha = 0.55; try { T[e.tool].draw(new Pen(cv, false), P, d, G); } catch (er) { /* */ } cv.restore(); } }
+/** modèle entier posé d'un clic, centré sur (x, y) : un seul pas d'annulation, un dossier, tout sélectionné (glisser un dessin ou les flèches déplacent l'ensemble) */
+function ictPlace(c, G, x, y) { const pre = DS.pre, u = undOf(c.st.sym), D0 = ictMake(c, G, x, y, pre); if (!D0) { toast("Pas assez de place ici : dézoome puis réessaie.", true); return; }
+  snap(); const dg = dGroups(u), g = { id: uid(), name: pre.n, open: false, lay: curLay() }; dg.push(g); dGroupsSet(u, dg); const L0 = drawsOf(c.st.sym), out = D0.map(({ e, p, s }) => { const d = stampD({ id: uid(), tool: e.tool, sym: u, p, s, at: Date.now(), tpl: 1, done: true, name: e.n, grp: g.id }, c); if (e.txt) d.txt = e.txt; L0.push(d); return d; });
   setTool(DS.cursor === "eraser" ? "cross" : DS.cursor, true); TSEL.clear(); out.forEach((d) => TSEL.add(d.id)); DS.sel = out[0].id; drawChanged(); floatSel(); refreshTree(); }
-function setTool(t, keep) { DS.pre = null; if (t === "img") { imgPick(activeCell()); return; } if (DS.creating) cancelCreate(); DS.tool = t; if (["cross", "dot", "arrow", "eraser"].includes(t)) { DS.cursor = t; DS.tool = t === "eraser" ? "eraser" : "cross"; CELLS.forEach((c) => c.allCharts().forEach((ch) => ch.applyOptions({ crosshair: { mode: t === "cross" ? (PR.crossMag ? 1 : 0) : 2 } }))); }
+function setTool(t, keep) { { const g = DS.pre && DS.pre.at; DS.pre = null; if (g) g.c.redraw(); } if (t === "img") { imgPick(activeCell()); return; } if (DS.creating) cancelCreate(); DS.tool = t; if (["cross", "dot", "arrow", "eraser"].includes(t)) { DS.cursor = t; DS.tool = t === "eraser" ? "eraser" : "cross"; CELLS.forEach((c) => c.allCharts().forEach((ch) => ch.applyOptions({ crosshair: { mode: t === "cross" ? (PR.crossMag ? 1 : 0) : 2 } }))); }
   /* v1.175.0 : l'icône d'un groupe de la barre de gauche = dernier outil choisi dans le menu du groupe (plus avec la barre de favoris, un raccourci ou la recherche) */
   CELLS.forEach((c) => (c.main.host.dataset.cur = t === "eraser" || DS.cursor === "eraser" ? "erase" : DS.cursor === "arrow" && t === "cross" ? "arrow" : T[t] && T[t].np !== -9 ? "draw" : "")); refreshTools(); }
 /** v1.98 : raccourci d'un outil à un point (lignes verticale / horizontale / rayon / croisée) = posé tout de suite sous la souris, sans clic */
@@ -19164,7 +19202,7 @@ function finishCreate(d, cell) {
 }
 function initPos(d, cell) { const G = cell.geo(), pt = d.p[0], tick = cell.spec.tick || 0.01, lo = G.p(G.H * 0.9), hi = G.p(G.H * 0.1), rng = fin(hi) && fin(lo) ? Math.abs(hi - lo) : pt.p * 0.01;
   const stp = Math.max(tick * 10, Math.round(rng * 0.05 / tick) * tick), dir = d.tool === "long" ? 1 : -1, t1 = G.tOfL(Math.round(G.li(pt.t)) + 25);
-  d.p = [{ t: pt.t, p: pt.p }, { t: t1, p: +(pt.p + dir * stp * 2).toFixed(8) }, { t: t1, p: +(pt.p - dir * stp).toFixed(8) }]; }
+  d.p = [{ t: pt.t, p: pt.p, v: pt.v }, { t: t1, p: +(pt.p + dir * stp * 2).toFixed(8), v: 1 }, { t: t1, p: +(pt.p - dir * stp).toFixed(8), v: 1 }]; }
 Cell.prototype.down = function (e) {
   if (e.button !== 0) return; KEYMOD.ctrl = e.ctrlKey || e.metaKey; KEYMOD.shift = e.shiftKey;
   const pd = { t: performance.now(), free: false }; this._pd = [pd, (this._pd || [])[0]]; // v1.175.0 : appui dans le vide (free) = double clic possible pour maximiser le volet
@@ -19245,15 +19283,16 @@ Cell.prototype.drag = function (e) { { const g0 = DS.drag || DS.creating; if (g0
     if (k === "c10") { d.p[1].t = pt.t; d.p[1].v = pt.v; d.p[0].p = pt.p; } else if (k === "c01") { d.p[0].t = pt.t; d.p[0].v = pt.v; d.p[1].p = pt.p; }
     else if (k === "e0") d.p[0].p = pt.p; else if (k === "e1") d.p[1].p = pt.p; else if (k === "l0") { d.p[0].t = pt.t; d.p[0].v = pt.v; } else if (k === "l1") { d.p[1].t = pt.t; d.p[1].v = pt.v; }
     else if (k === "tp") d.p[1].p = pt.p; else if (k === "sl") d.p[2].p = pt.p; else if (k === "w") { d.p[1].t = pt.t; d.p[2].t = pt.t; }
-    else if (k === "entry") { d.p[0] = { t: pt.t, p: pt.p }; }
-    else if (d.tool === "flat" && i === 2) d.p[2] = { t: d.p[2].t, p: pt.p };
+    else if (k === "entry") { d.p[0] = pt; }
+    else if (d.tool === "flat" && i === 2) d.p[2] = { ...d.p[2], p: pt.p };
     else if (d.tool === "hline") d.p[0].p = pt.p; else if (d.tool === "vline") d.p[0].t = pt.t;
+    else if (d.flat && d.p.length === 2) { d.p[i] = pt; d.p[1 - i] = { ...d.p[1 - i], p: pt.p }; } // v1.197.1 : ligne d'un modèle ICT : tirer un bout change le niveau de toute la ligne
     else d.p[i] = altFlat(d, i, pt, e); }
   else { const dl = Math.round(G.lOfX(x) - g.l0), pNow = G.p(y), tick = this.spec.tick || 0.01, dp = fin(pNow) && fin(g.p0) ? pNow - g.p0 : 0;
     /* v1.176.0 : comme TradingView (testé) : un dessin déplacé en entier suit la souris, sans aimant (le niveau bouge avec la main), écart arrondi au tick */
-    const dpr = Math.round(dp / tick) * tick, vk = ivIntra(this.st.iv) ? { v: this.vNow() } : {};
-    if (g.grp) { g.grp.forEach(({ d: q, o: oo }) => { q.p = oo.map((r) => ({ ...r, ...vk, t: q.tool === "hline" ? r.t : this.shiftT(r, G, dl), p: q.tool === "vline" ? r.p : +(r.p + dpr).toFixed(8) })); }); CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); }); return; }
-    d.p = o.map((q) => ({ ...q, ...vk, t: d.tool === "hline" ? q.t : this.shiftT(q, G, dl), p: d.tool === "vline" ? q.p : +(q.p + dpr).toFixed(8) })); }
+    const dpr = Math.round(dp / tick) * tick;
+    if (g.grp) { g.grp.forEach(({ d: q, o: oo }) => { q.p = oo.map((r) => ({ ...r, ...(q.tool === "hline" ? null : this.mvT(r, G, dl)), p: q.tool === "vline" ? r.p : +(r.p + dpr).toFixed(8) })); }); CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); }); return; }
+    d.p = o.map((q) => ({ ...q, ...(d.tool === "hline" ? null : this.mvT(q, G, dl)), p: d.tool === "vline" ? q.p : +(q.p + dpr).toFixed(8) })); }
   CELLS.forEach((cc) => { if (undOf(cc.st.sym) === undOf(this.st.sym)) cc.redraw(); });
 };
 Cell.prototype.up = function (e) {
@@ -19291,7 +19330,9 @@ Cell.prototype.magCross = function (x, y, G, now) { // v1.107.1 : now = tout de 
   cancelAnimationFrame(this.mcRaf); if (now) go(); else this.mcRaf = requestAnimationFrame(go); return true;
 };
 Cell.prototype.move = function (e) {
-  if (e.buttons) return; KEYMOD.ctrl = e.ctrlKey || e.metaKey; const { x, y } = this.evPos(e), G = this.geo(); this.magCross(x, y, G);
+  if (e.buttons) return; KEYMOD.ctrl = e.ctrlKey || e.metaKey; const { x, y } = this.evPos(e), G = this.geo();
+  if (DS.pre && DS.pre.all) { const o = DS.pre.at; DS.pre.at = this.inPlot(x, y, G) && this.DB.length ? { c: this, x, y } : null; this.redraw(); if (o && o.c !== this) o.c.redraw(); return; } // v1.197.1 : aperçu du modèle
+  this.magCross(x, y, G);
   if (DS.measure && DS.measure.cell === this && DS.measure.waiting && !DS.measure.done) { DS.measure.d.p[1] = this.ptAt(x, y, G, { mag: measMag() }); this.redraw(); return; }
   if (DS.creating && DS.creating.cell === this) { const c = DS.creating; if (T[c.d.tool].np !== -1) { c.d.p[c.k] = altFlat(c.d, c.k, this.ptAt(x, y, G), e); this.redraw(); } return; }
   if (DS.cursor === "dot") this.redraw();
@@ -19327,8 +19368,8 @@ function gapMake(pb, c, what) {
   const G = c.geo(), B = pb.B, t0 = G.tOfL(Math.round(pb.i1)), right = pb.ext ? Math.max(Math.round(pb.i2), c.DB.length - 1) + 20 : Math.round(pb.i2), t1 = G.tOfL(right), sym = undOf(c.st.sym), out = [];
   snap(); DS.noLast = true;
   try {
-    if (what !== "stdv") { const col = B.border_color && B.border_color !== "na" ? hex6(B.border_color) : "#2962ff"; const d = stampD({ id: uid(), tool: "rect", sym, p: [{ t: t0, p: pb.top }, { t: t1, p: pb.bot }], s: Object.assign(defStyle("rect"), { c: col, f: B.bgcolor && B.bgcolor !== "na" ? B.bgcolor : alpha(col, 0.15), w: 1, d: 0, er: !!pb.ext }), at: Date.now(), name: pb.name }, c); drawsOf(c.st.sym).push(d); out.push(d); }
-    if (what !== "rect") { const d = stampD({ id: uid(), tool: "fib", sym, p: [{ t: t0, p: pb.bot }, { t: t1, p: pb.top }], s: Object.assign(defStyle("fib"), { c: "#787b86", w: 1, lv: STDV_LV(), bg: false, lab: true, er: true, tl: false }), at: Date.now(), name: "STDV " + pb.name }, c); drawsOf(c.st.sym).push(d); out.push(d); }
+    if (what !== "stdv") { const col = B.border_color && B.border_color !== "na" ? hex6(B.border_color) : "#2962ff"; const d = stampD({ id: uid(), tool: "rect", sym, p: [{ t: t0, p: pb.top, v: 1 }, { t: t1, p: pb.bot, v: 1 }], s: Object.assign(defStyle("rect"), { c: col, f: B.bgcolor && B.bgcolor !== "na" ? B.bgcolor : alpha(col, 0.15), w: 1, d: 0, er: !!pb.ext }), at: Date.now(), name: pb.name }, c); drawsOf(c.st.sym).push(d); out.push(d); }
+    if (what !== "rect") { const d = stampD({ id: uid(), tool: "fib", sym, p: [{ t: t0, p: pb.bot, v: 1 }, { t: t1, p: pb.top, v: 1 }], s: Object.assign(defStyle("fib"), { c: "#787b86", w: 1, lv: STDV_LV(), bg: false, lab: true, er: true, tl: false }), at: Date.now(), name: "STDV " + pb.name }, c); drawsOf(c.st.sym).push(d); out.push(d); }
     out.forEach((d) => drawChanged(d)); if (out.length) selectD(out[0], c);
   } finally { DS.noLast = false; }
   toast(what === "stdv" ? `STDV de ${pb.name} activées (1 → 5, pas de 0,5)` : what === "rect" ? `${pb.name} : dessin modifiable créé (poignées pour prolonger / ajuster)` : `${pb.name} : dessin modifiable + STDV activées`);
@@ -20344,7 +20385,7 @@ function hideFloat() { const f = $r("#grFloat"); if (f) f.hidden = true; }
 /** v1.137.2 : la barre flottante suit la sélection (un ou plusieurs dessins : elle agit sur tous, voir showFloat) */
 function floatSel() { const d = selD(); if (d) showFloat(d); else hideFloat(); }
 function deleteSel() { if (TSEL.size > 1) { const M = [...TSEL].map((id) => findD(id)).filter((f) => f && !f.d.lock); if (DS.lockAll || !M.length) { toast("Dessins verrouillés"); return; } snap(); M.forEach((f) => { const g = findD(f.d.id); if (g) g.list.splice(g.i, 1); }); selectD(null); drawChanged(); return; } const d = selD(); if (!d) return; if (d.lock || DS.lockAll) { toast("Dessin verrouillé"); return; } snap(); const f = findD(d.id); if (f) f.list.splice(f.i, 1); selectD(null); drawChanged(); }
-function cloneD(d, c) { snap(); const cp = stampD(JSON.parse(JSON.stringify(d)), c, true); cp.id = uid(); delete cp.lock; delete cp.anch; const G = c.geo(); cp.p = cp.p.map((q) => ({ t: G.tOfL(G.li(q.t) + 5), p: q.p })); drawsOf(c.st.sym).push(cp); selectD(cp, c); drawChanged(cp); }
+function cloneD(d, c) { snap(); const cp = stampD(JSON.parse(JSON.stringify(d)), c, true); cp.id = uid(); delete cp.lock; delete cp.anch; const G = c.geo(); c.fixPts(cp, G); cp.p = cp.p.map((q) => ({ ...q, ...c.mvT(q, G, 5) })); /* v1.197.1 : même forme, depuis la position montrée */ drawsOf(c.st.sym).push(cp); selectD(cp, c); drawChanged(cp); }
 /* liste triable dans une fenêtre : glisser une ligne pour changer l'ordre, renommer, supprimer (modèles de dessins, mises en page) */
 function sortDlg(title, get, o) { const d = dlg(title, `<div class="gr-mut">Glisse une ligne (⋮⋮) pour changer l'ordre. Double-clic sur un nom pour le renommer.</div><div class="gr-sortl"></div>`, { w: 440, cancel: false, ok: "Fermer" }), box = d.el.querySelector(".gr-sortl");
   const draw = () => { const L = get(); box.innerHTML = L.length ? L.map((x) => `<div class="gr-sr" data-k="${E(x.k)}"><span class="gr-sg">⋮⋮</span><span class="gr-sn">${E(x.n)}</span>${x.on ? `<span class="gr-sb">${E(x.on)}</span>` : ""}${o.open ? `<button class="gr-ib" data-so="1" title="Ouvrir">${ICO.fwd || "↗"}</button>` : ""}<button class="gr-ib" data-sr="1" title="Renommer">✎</button><button class="gr-ib" data-sx="1" title="Supprimer">${ICO.trash}</button></div>`).join("") : `<div class="gr-empty">Rien pour l'instant.</div>`; };
@@ -20503,6 +20544,7 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     return `<div class="gr-fr"><span>Alignement du texte</span><select class="gr-in" data-n="tv">${op([["t", "Haut"], ["m", "Milieu"], ["b", "Bas"]], tv0)}</select><select class="gr-in" data-n="th">${op([["l", "Gauche"], ["c", "Centre"], ["r", "Droite"]], th0)}</select></div>`; })() : ""}` : "";
   const lvT = lvl ? `<div class="gr-mut">Coche un niveau pour afficher sa ligne.</div><div class="gr-lvl">${s.lv.map((l, i) => `<div class="gr-fr"><label class="gr-chk"><input type="checkbox" data-lo="${i}" ${l.on ? "checked" : ""}></label><input class="gr-in sm" type="number" step="any" data-lv="${i}" value="${l.v}">${colorInput("L:" + i, l.c)}<input class="gr-in sm gr-lvt" data-lt="${i}" value="${E(l.t || "")}" placeholder="Texte"><button class="gr-ib" data-ldel="${i}" title="Retirer">${ICO.x}</button></div>`).join("")}</div><button class="gr-btn" id="grLvAdd">+ Ajouter un niveau</button>` : "";
   const fmtIn = (t) => { const z = new Date((t + tzOff(dispTZ(), t)) * 1000).toISOString(); return z.slice(0, 16); };
+  const coP0 = d.p.map((q) => ({ t: q.t, p: q.p, v: q.v }));
   const coT = d.p.map((q, i) => `<div class="gr-fr"><span>Point ${i + 1}</span><input class="gr-in" type="datetime-local" data-ct="${i}" value="${fmtIn(q.t)}"><input class="gr-in sm" type="number" step="${(c && c.spec && c.spec.tick) || "any"}" data-cp="${i}" value="${q.p}"></div>`).join("") + `<div class="gr-mut">Heures en ${E(TZS.find((z) => z[0] === dispTZ()) ? TZS.find((z) => z[0] === dispTZ())[1] : dispTZ())}.</div>`;
   const sy0 = syncOf(d), syT = `<div class="gr-mut" style="margin-bottom:8px">Enregistré avec le dessin et dans ses modèles : un modèle peut ainsi créer ses dessins déjà synchronisés globalement, ou seulement dans leur mise en page.</div>`
     + SYNCS.map(([k, t, tip]) => `<label class="gr-chk" style="display:flex;margin:8px 0"><input type="radio" name="grSy" data-sy="${k}" ${sy0 === k ? "checked" : ""}><span><b style="font-weight:500">${E(t.replace("…", ""))}</b><br><small class="gr-mut">${E(tip)}</small></span></label>`).join("")
@@ -20551,7 +20593,8 @@ function openDrawSettings(d, c, others = []) { // v1.107 : others = autres dessi
     if (FIBT) { const ex = root.querySelector("[data-ext]"), bo = root.querySelector("[data-bo]"), oc = readColor(root, "one:c"); if (ex) { s.el = ex.value === "l" || ex.value === "both"; s.er = ex.value === "r" || ex.value === "both"; } if (bo) s.bo = +bo.value / 100; s.lab = true; s.pct = +s.pct || 0;
       if (oc && oc !== oneC) { oneC = oc; s.lv.forEach((l, i) => { l.c = oc; const ci = root.querySelector(`[data-k="L:${i}"]`), oi = root.querySelector(`[data-ko="L:${i}"]`), sw = ci && ci.parentNode.querySelector(".gr-cw i"); if (ci) ci.value = hex6(oc); if (oi) oi.value = Math.round(alphaOf(oc) * 100); if (sw) sw.style.setProperty("--c", oc); }); } }
     if (lvl) s.lv.forEach((l, i) => { const o = root.querySelector(`[data-lo="${i}"]`), v = root.querySelector(`[data-lv="${i}"]`), c2 = readColor(root, "L:" + i), tt = root.querySelector(`[data-lt="${i}"]`); if (o) l.on = o.checked; if (v && fin(+v.value)) l.v = +v.value; if (c2) l.c = c2; if (tt) { if (tt.value) l.t = tt.value; else delete l.t; } });
-    d.p.forEach((q, i) => { const t = root.querySelector(`[data-ct="${i}"]`), p = root.querySelector(`[data-cp="${i}"]`); if (t && t.value) { const ms = Date.parse(t.value + ":00Z") / 1000; if (fin(ms)) { let g = ms; for (let k = 0; k < 3; k++) g = ms - tzOff(dispTZ(), g); q.t = g; } } if (p && fin(+p.value)) q.p = +p.value; });
+    /* v1.197.1 : heure réécrite seulement si elle a été changée ici (le champ s'arrête à la minute : en secondes ou en ticks, changer une couleur ramenait les points au début de la minute) */
+    d.p.forEach((q, i) => { const t = root.querySelector(`[data-ct="${i}"]`), p = root.querySelector(`[data-cp="${i}"]`), q0 = coP0[i]; if (t && t.value && t.value !== t.defaultValue) { const ms = Date.parse(t.value + ":00Z") / 1000; if (fin(ms)) { let g = ms; for (let k = 0; k < 3; k++) g = ms - tzOff(dispTZ(), g); q.t = g; q.v = 1; } } else if (q0) { q.t = q0.t; if (q0.v) q.v = q0.v; else delete q.v; } if (p && fin(+p.value)) { q.p = +p.value; if (q0 && q.p !== q0.p) q.v = 1; } });
     { const r = root.querySelector("[data-sy]:checked"); if (r) { const k = r.dataset.sy, ls = [...root.querySelectorAll("[data-syl]")].filter((i) => i.checked).map((i) => i.dataset.syl), box = root.querySelector("[data-sylist]"); if (box) box.hidden = k !== "layouts";
         d.sync = k; d.lay = curLay(); d.s._sync = k; if (k === "layouts") { d.lays = ls.length ? ls : [curLay()]; d.s._lays = d.lays.slice(); } else { delete d.lays; delete d.s._lays; } } }
     { const V = {}; let any = false; root.querySelectorAll("[data-vb]").forEach((e) => { if (!e.checked) { V[e.dataset.vb] = false; any = true; } });
@@ -21520,7 +21563,8 @@ function nextNewsTick(t) {
   put(el, hi, "gr-nn"); put(em, md, "gr-nn med");
   const first = md && (!hi || md.t < hi.t) ? em : el, second = first === el ? em : el; if (first.nextElementSibling !== second) first.parentNode.insertBefore(first, second);
 }
-function clockTick() { const k = $r("#grClock"); if (!k) return; try { nextNewsTick(RP.on ? RP.t : NOW()); } catch (e) { /* */ } const t = RP.on ? RP.t : NOW(), /* v1.137 : en replay, heure du replay */ d = new Date((t + tzOff(dispTZ(), t)) * 1000); k.textContent = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} (${tzAbbr(t)}) ${(TZS.find((z) => z[0] === dispTZ()) || [, dispTZ()])[1]}`; CELLS.forEach((c) => { if (PR.countdown && c.feed && ivIntra(c.st.iv)) c.lay && c.lay.update(); }); }
+function clockTick() { const k = $r("#grClock"); if (!k) return; CELLS.forEach((c) => { try { liveDotUpd(c); } catch (e) { /* */ } }); // v1.197.1
+  try { nextNewsTick(RP.on ? RP.t : NOW()); } catch (e) { /* */ } const t = RP.on ? RP.t : NOW(), /* v1.137 : en replay, heure du replay */ d = new Date((t + tzOff(dispTZ(), t)) * 1000); k.textContent = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} (${tzAbbr(t)}) ${(TZS.find((z) => z[0] === dispTZ()) || [, dispTZ()])[1]}`; CELLS.forEach((c) => { if (PR.countdown && c.feed && ivIntra(c.st.iv)) c.lay && c.lay.update(); }); }
 $r("#grBot").onclick = (e) => { const c = activeCell(); if (!c) return; const rg = e.target.closest("[data-rg]"), b = e.target.closest("[data-b]");
   if (rg) { const r = RANGES.find((x) => x[0] === rg.dataset.rg); const t0 = r[2] === "ytd" ? nyTime(nyDate(NOW()).slice(0, 4) + "-01-01", 0, 0) : r[2] === "all" ? 0 : NOW() - r[2]; targets("range").forEach((x) => { x.pendT = t0; if (x.st.iv !== r[1]) x.setIv(r[1]); else x.full(false); }); refreshHeader(); return; }
   if (!b) return; const k = b.dataset.b; if (k === "goto") openGoto(); if (k === "share") return shareSet(!SHARE.on); if (k === "paper") { STATE.ppanel = !STATE.ppanel; saveState(); refreshBottom(); renderPaperP(); return; } if (k === "tz") menuAt(b, ["h:Fuseau horaire", ...TZS.map(([z, n]) => ({ t: n, on: dispTZ() === z, f: () => { PR.tz = z; savePrefs(); CELLS.forEach((x) => { x.applyFmt(); x.full(false); }); refreshBottom(); } }))]);
@@ -21759,9 +21803,9 @@ function clipSet(v, c) { if (v && v.kind !== "ind" && c) { try { const G = c.geo
 /** dessin collé : s'il vient d'un autre actif (NQ → ES) ou s'il serait hors de la vue, il est replacé dans la plage de prix (et de temps) visible */
 function clipPlace(cp, c) { const G = c.geo(), top = G.p(0), bot = G.p(G.H), f = cp._from; delete cp._from; if (!fin(top) || !fin(bot) || !cp.p || !cp.p.length) return;
   const lo = Math.min(top, bot), hi = Math.max(top, bot), ps = cp.p.map((q) => q.p).filter(fin), out = ps.some((p) => p < lo || p > hi), other = f && f.und && f.und !== undOf(c.st.sym);
-  if (ps.length && (other || out)) { if (f && fin(f.top) && fin(f.bot) && f.top !== f.bot && other) { const k = (top - bot) / (f.top - f.bot); cp.p.forEach((q) => { if (fin(q.p)) q.p = bot + (q.p - f.bot) * k; }); }
-    else { const mid = (Math.min(...ps) + Math.max(...ps)) / 2, d = (lo + hi) / 2 - mid; cp.p.forEach((q) => { if (fin(q.p)) q.p += d; }); } }
-  try { const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (r) { const L = cp.p.map((q) => G.li(q.t)); if (L.every((l) => l < r.from || l > r.to)) { const dl = Math.round((r.from + r.to) / 2 - Math.min(...L)); cp.p.forEach((q) => (q.t = G.tOfL(G.li(q.t) + dl))); } } } catch (e) { /* */ } }
+  if (ps.length && (other || out)) { if (f && fin(f.top) && fin(f.bot) && f.top !== f.bot && other) { const k = (top - bot) / (f.top - f.bot); cp.p.forEach((q) => { if (fin(q.p)) q.p = bot + (q.p - f.bot) * k; q.v = 1; }); } /* v1.197.1 : v = 1 : prix d'un autre actif, heure gardée telle quelle */
+    else { const mid = (Math.min(...ps) + Math.max(...ps)) / 2, d = (lo + hi) / 2 - mid; cp.p.forEach((q) => { if (fin(q.p)) q.p += d; q.v = 1; }); } }
+  try { const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (r) { const L = cp.p.map((q) => G.li(q.t)); if (L.every((l) => l < r.from || l > r.to)) { const dl = Math.round((r.from + r.to) / 2 - Math.min(...L)); cp.p.forEach((q) => { q.t = G.tOfL(G.li(q.t) + dl); q.v = 1; }); } } } catch (e) { /* */ } }
 /* ---------- v1.134.0 : plusieurs dessins à la fois (Ctrl+A, copier / coller une sélection, dossiers suivis) ---------- */
 /** sélection courante : tous les dessins choisis (Ctrl / Maj + clic dans l'arborescence ou sur le graphique, rectangle, Ctrl+A), dans l'ordre des calques */
 function selDraws() { const S = new Set(TSEL); if (DS.sel) S.add(DS.sel); const out = []; if (!S.size) return out; for (const k in DRAW) DRAW[k].forEach((d) => { if (S.has(d.id)) out.push(d); }); return out; }
@@ -21792,7 +21836,7 @@ function pasteDraws(c) { const clip = DS.clip; c = c || curC(); if (!clip || cli
     return (gmap[gid] = g ? g.id : null); };
   snap();
   const out = src.map((d0) => { const cp = stampD(JSON.parse(JSON.stringify(d0)), c, true); delete cp._from; delete cp.anch; cp.id = uid(); cp.sym = u;
-    cp.p = cp.p.map((q) => (same ? { t: G.tOfL(G.li(q.t) + 3), p: q.p } : Object.assign({}, q)));
+    if (same) c.fixPts(cp, G); cp.p = cp.p.map((q) => (same ? { ...q, ...c.mvT(q, G, 3) } : { ...q })); // v1.197.1 : même forme, depuis la position montrée
     const g = grpFor(cp.grp); if (g) cp.grp = g; else delete cp.grp; return cp; });
   // un seul dessin sur son graphique : ramené dans la vue comme avant ; autre actif : tous les points ensemble (la sélection garde sa forme)
   if (other || (same && out.length === 1)) clipPlace({ p: [].concat(...out.map((d) => d.p)), _from: from }, c);
@@ -21868,10 +21912,13 @@ function dragNudge(e) { const g = DS.drag || DS.creating, c = g && g.cell; if (!
   if (DS.drag && !DS.drag.moved) { snap(); DS.drag.moved = true; c.dragFix(DS.drag, c.geo()); } if (pe) c.drag(pe); return true; }
 /** v1.95 : dessin sélectionné + flèches = il bouge (↑ ↓ d'un tick, ← → d'une bougie ; Maj = ×10) au lieu du graphique */
 let arrowT = 0;
-function arrowMove(e) { const d = selD(), c = activeCell(); if (!d || !c || d.lock || DS.lockAll || !c.DB.length) return false; e.preventDefault(); e.stopPropagation();
+function arrowMove(e) { const d0 = selD(), c = activeCell(); if (!d0 || !c || DS.lockAll || !c.DB.length) return false;
+  /* v1.197.1 : plusieurs dessins sélectionnés (ex. un modèle PO3 / MMXM entier) = ils bougent ensemble, un seul pas d'annulation */
+  const LD = drawsOf(c.st.sym), S = TSEL.size > 1 && TSEL.has(d0.id) ? selDraws().filter((x) => !x.lock && !x.anch && LD.includes(x)) : d0.lock ? [] : [d0]; if (!S.length) return false; e.preventDefault(); e.stopPropagation();
   const now = Date.now(); if (now - arrowT > 800) snap(); arrowT = now; const G = c.geo(), m = e.shiftKey ? 10 : 1, tick = c.spec.tick || 0.01;
   const dl = e.key === "ArrowLeft" ? -m : e.key === "ArrowRight" ? m : 0, dp = e.key === "ArrowUp" ? m * tick : e.key === "ArrowDown" ? -m * tick : 0;
-  c.fixPts(d, G); d.p.forEach((q) => { if (dl && d.tool !== "hline") { q.t = G.tOfL(c.qLi(q, G) + dl); if (ivIntra(c.st.iv)) q.v = c.vNow(); } if (dp && d.tool !== "vline") q.p = +(q.p + dp).toFixed(8); }); drawChanged(d); return true; } // v1.177.0 : depuis la position montrée (qLi)
+  S.forEach((d) => { c.fixPts(d, G); d.p.forEach((q) => { if (dl && d.tool !== "hline") Object.assign(q, c.mvT(q, G, dl)); if (dp && d.tool !== "vline") q.p = +(q.p + dp).toFixed(8); }); }); // v1.177.0 : depuis la position montrée (qLi)
+  drawChanged(S.length === 1 ? S[0] : S.find((d) => d.id === PA.posLink)); return true; }
 // v1.94.4 : un clic sur un graphique lui rend le clavier (sinon l'éditeur Pine ou un champ gardait le focus et Alt+R & co. ne marchaient plus)
 document.addEventListener("pointerdown", (e) => { if (!viewOn() || !e.target.closest || !e.target.closest(".gr-cell")) return; const a = document.activeElement; if (a && a !== document.body && a.closest && a.closest("input, textarea, select, [contenteditable=true], .cm-editor, .monaco-editor") && !e.target.closest("input, textarea, select, [contenteditable=true]")) a.blur(); }, true);
 document.addEventListener("keydown", (e) => {

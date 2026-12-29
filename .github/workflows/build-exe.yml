@@ -6,6 +6,11 @@ on:
     paths: ["index.html", "vendor/**", "desktop/**", ".github/workflows/build-exe.yml"]
   workflow_dispatch:
 
+# une seule construction à la fois par branche, dans l'ordre des envois : une ancienne version ne peut plus être publiée après une plus récente
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
