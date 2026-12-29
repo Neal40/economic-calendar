@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.196.0] - 2026-12-29
+
+### Ajouté
+- Graphique, Réglages › Trading : choisis le ou les comptes dont les exécutions sont affichées. Coche les comptes TopstepX un par un (ou « Tous les comptes »), et un ou plusieurs comptes de Paper Trading
+- Avec plusieurs comptes de Paper Trading affichés, le nom du compte est écrit à côté de chaque exécution
+
 ## [1.195.1] - 2026-12-28
 
 ### Ajouté
