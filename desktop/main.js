@@ -82,6 +82,7 @@ function writeDb(d) { JDB.write(d); }
 /* ---------- TopstepX session token ---------- */
 function tsxWindow(show) {
   if (loginWin && !loginWin.isDestroyed()) { if (show) loginWin.show(); return loginWin; }
+  try { topstepx.noLive(session.fromPartition(PART)); } catch (e) { logErr({ kind: "principal", msg: "TopstepX, direct de la page cachée : " + (e.message || e) }); } // v1.207.0 : avant de charger la page (elle prenait le direct au navigateur)
   loginWin = new BrowserWindow({ width: 1100, height: 800, show, title: "Connexion TopstepX", autoHideMenuBar: true, parent: process.platform === "darwin" ? undefined : win || undefined, // Mac : une fenêtre enfant est toujours affichée avec sa fenêtre parente (fenêtre noire en trop)
     webPreferences: { partition: PART, contextIsolation: true, sandbox: true } });
   loginWin.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); loginWin.hide(); } });
@@ -308,6 +309,7 @@ const tvWrap = (fn) => async (e, o) => { try { return { ok: true, data: await fn
 ipcMain.handle("tvd:search", tvWrap((q) => tradingview.search(q)));
 ipcMain.handle("tvd:candles", tvWrap((o) => tradingview.candles(o || {})));
 ipcMain.handle("tvd:live", tvWrap((o) => tradingview.live(o || {})));
+ipcMain.handle("tvd:status", tvWrap((s) => tradingview.status(s))); // v1.207.0 : délai annoncé par TradingView (badge « 10 min de délai »)
 // compte TradingView facultatif (plus d'historique selon l'abonnement) : connexion dans une fenêtre tradingview.com de la session « persist:tradingview » ;
 // l'app lit seulement les cookies sessionid / sessionid_sign de cette session pour les demandes de bougies (jamais renvoyés à la page ni loggués)
 const TVU = "https://www.tradingview.com";

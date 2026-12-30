@@ -60,6 +60,11 @@ if (!args.has('--offline')) {
   await step('Infos symbole', async () => { const i = await tv.getSymbolInfo({ symbol: SYM, ...base }); const need = ['pricescale', 'timezone']; const miss = need.filter((k) => i && i[k] === undefined && !(i.raw && i.raw[k] !== undefined));
     if (!i) ko('Infos symbole : vide'); else if (miss.length) warn(`Infos symbole : champs absents ${miss.join(', ')} (clés : ${Object.keys(i).slice(0, 15).join(', ')})`); else ok(`Infos symbole : ${i.description || i.name || SYM}`); });
 
+  // v1.207.0 : délai annoncé (badge « 10 min de délai » de la page Graphique) : champ « update_mode » des cotations, lu par desktop/tradingview.js (status)
+  await step('Délai annoncé', async () => { const { createRequire } = await import('node:module'), { modeOf } = createRequire(import.meta.url)(join(ROOT, 'desktop', 'tradingview.js')), r = {};
+    for (const s of [SYM, 'SP:SPX', 'BINANCE:BTCUSDT']) r[s] = (await tv.getQuote({ symbol: s, fields: ['update_mode'], ...base })).update_mode; const L = Object.entries(r).map(([s, v]) => `${s} ${v}`).join(', ');
+    if (Object.values(r).every((v) => modeOf(v).mode) && modeOf(r['BINANCE:BTCUSDT']).mode === 'live') ok(`Délai annoncé : ${L}`); else warn(`Délai annoncé : valeur inconnue (${L}) → badge « … de délai » à revoir (modeOf de desktop/tradingview.js)`); });
+
   const D = {}; const q = (b, s) => ({ symbol: SYM, timeframe: 'D', count: 400, backAdjustment: b, settlementAsClose: s, ...base });
   for (const [k, b, s] of [['brut', false, false], ['set', false, true], ['badj', true, false], ['set+badj', true, true]]) D[k] = await step(`Daily ${k}`, () => tv.getCandles(q(b, s)));
   const okD = Object.entries(D).every(([k, c]) => validCandles(`Daily NQ1! ${k.toUpperCase()}`, c, 200));

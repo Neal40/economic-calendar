@@ -18,6 +18,8 @@ Pour NQ, ES, MNQ et MES, l'historique ancien vient aussi de tes fichiers de boug
 
 **Pastille du direct** (en haut du graphique, à côté de la place de cotation) : **verte** = les données arrivent en direct, **orange** = données en retard ou connexion perdue, **grise** = marché fermé. Passe la souris dessus pour le détail, et sur « CME » pour voir la source (TopstepX, TradingView…).
 
+**Badge « 10 min de délai »** (v1.207.0) : TradingView envoie les contrats du CME (NQ1!, ES1!…) avec 10 minutes de retard, sauf avec son abonnement temps réel. Le badge orange à côté du nom le rappelle, avec le délai que TradingView annonce pour ton compte (10 min, 15 min, ou « Fin de journée » sans compte TradingView connecté). Un niveau pris sur NQH27 n'apparaît donc sur NQ1! que 10 minutes plus tard : pour le direct, regarde le contrat TopstepX, indiqué dans la bulle du badge.
+
 ## Unités de temps
 
 De **1 seconde à 12 mois**, avec tes favorites dans la barre du haut. Les bougies sont alignées sur l'heure de New York (séance de 18:00 à 17:00).
@@ -186,6 +188,8 @@ L'icône **Modèles ICT** (barre de gauche, sous le texte) propose **PO3 (AMD)**
 ## Alertes
 
 Sur un prix, un dessin ou un croisement (clic droit sur un dessin › Ajouter une alerte, ou Alt+A). Une alerte déclenchée sonne, s'affiche, s'inscrit dans le journal des alertes et part sur **ton téléphone** si tu l'as activé (case « Téléphone » de chaque alerte). Voir [Paramètres](09-parametres.md#alertes-sur-le-téléphone).
+
+Une alerte posée sur NQ1! ou ES1! (TradingView, en retard) suit le prix **en direct** de TopstepX (v1.207.0). Si TopstepX est déconnecté, elle suit le prix en retard en attendant.
 
 **Fenêtre de l'alerte** (v1.185.22) :
 - **Prix de déclenchement :** toujours affiché. « Par rapport à » choisit un prix fixe, un niveau d'un dessin (haut, milieu ou bas d'un rectangle, niveau d'un Fibonacci) ou un indicateur affiché. Le prix suit le dessin ; taper un prix le fixe. Une alerte sur un indicateur n'est vérifiée que tant qu'il est affiché.

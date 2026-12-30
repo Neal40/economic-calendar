@@ -43,10 +43,25 @@ try {
   }
 } catch (e) { errors.push("Backtesteur nyOff : " + e.message); }
 
+// v1.207.0 : direct du Graphique : retirer les bougies relues à l'identique (trimSame) ne change jamais le résultat de la fusion, et une relecture normale ne touche que la dernière bougie
+try { const h = read("index.html"), cut = (n) => { const i = h.indexOf("\nfunction " + n + "("); if (i < 0) throw new Error(n + " introuvable"); return h.slice(i, h.indexOf("\n}", i) + 2); };
+  const F = new Function("keyFn", cut("mergeTail") + cut("trimSame") + "\nreturn { mergeTail, trimSame };")(() => ({ key: (t) => Math.floor(t / 60) }));
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bar = (t) => [t, ...Array.from({ length: 5 }, () => Math.round(rnd() * 40))], bad = [];
+  for (let k = 0; k < 4000 && !bad.length; k++) { const n = 1 + Math.floor(rnd() * 12), old = Array.from({ length: n }, (_, i) => bar(i * 60)), m = 1 + Math.floor(rnd() * 6), i0 = Math.max(0, n - Math.floor(rnd() * (m + 2)));
+    const neu = Array.from({ length: m }, (_, i) => (old[i0 + i] && rnd() < 0.8 ? old[i0 + i].slice() : bar((i0 + i) * 60))), A = old.map((b) => b.slice()), B = old.map((b) => b.slice()), t = F.trimSame(B, neu); F.mergeTail(A, neu); const at = F.mergeTail(B, t);
+    if (JSON.stringify(A) !== JSON.stringify(B) || !t.length || (at >= 0 && at < Math.min(n - 1, i0 + neu.findIndex((b, i) => JSON.stringify(b) !== JSON.stringify(old[i0 + i]) || i === m - 1)))) bad.push(JSON.stringify([old, neu, t, at])); }
+  if (bad.length) errors.push("Graphique trimSame : " + bad[0].slice(0, 300));
+} catch (e) { errors.push("Graphique trimSame : " + e.message); }
+
 // v1.183.12 : aucun lien ouvert vers Windows sans contrôle (desktop/navguard.js : http, https, mailto seulement)
 { const mj = read("desktop/main.js");
   if (/setWindowOpenHandler\(\(\{ url(?::\s*\w+)? \}\) => \{\s*shell\.openExternal\(/.test(mj)) errors.push("main.js : setWindowOpenHandler passe un lien à shell.openExternal sans contrôle (utiliser NAV.guard ou tester http/https)");
   if ((mj.match(/NAV\.guard\(/g) || []).length < 2) errors.push("main.js : la fenêtre principale et « Ouvrir une nouvelle fenêtre » doivent passer par NAV.guard"); }
+
+// v1.207.0 : la page TopstepX de l'app (session persist:topstepx) n'ouvre aucune connexion en direct : sinon TopstepX met en pause la plateforme du navigateur
+{ const mj = read("desktop/main.js"), w = /\nfunction tsxWindow\(show\) \{([\s\S]*?)\n\}/.exec(mj), i = w ? w[1].indexOf("topstepx.noLive(session.fromPartition(PART))") : -1;
+  if (!w || i < 0 || i > w[1].indexOf("new BrowserWindow(")) errors.push("main.js : tsxWindow doit appeler topstepx.noLive(session.fromPartition(PART)) avant de créer la fenêtre");
+  if ((mj.match(/partition: PART\b/g) || []).length !== 1) errors.push("main.js : une seule fenêtre peut utiliser la session TopstepX (tsxWindow)"); }
 
 // v1.185.1 : bougies TopstepX demandées avec un délai maximum (tfetch = 30 s), journal des erreurs branché (app:logErr / app:openLog)
 { const mj = read("desktop/main.js");

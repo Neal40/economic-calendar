@@ -29,6 +29,13 @@ C'est voulu depuis la v1.156.0 : il donne le solde si les paliers puis l'objecti
 **« Connexion TopstepX nécessaire » ou graphique vide sur un contrat TopstepX.**
 Ta session TopstepX a expiré. Clique **⟳ Synchro TopstepX** dans le Journal (ou reconnecte-toi depuis Chrome avec le favori « Synchro App & TopstepX »).
 
+**NQ1! et NQH27 n'affichent pas le même prix.**
+C'est un retard, pas un écart de prix : TradingView envoie NQ1! (et tous les contrats du CME) avec 10 minutes de retard, sauf avec son abonnement temps réel. NQH27 vient de TopstepX, en direct. Depuis la v1.207.0, le badge orange « 10 min de délai » le signale à côté du nom. Pour savoir si un niveau est pris, regarde NQH27.
+
+**TopstepX affiche « Market data is live on another device » dans mon navigateur.**
+TopstepX n'envoie le direct qu'à un seul appareil ou navigateur à la fois, le dernier connecté ([règle de Topstep](https://help.topstep.com/en/articles/14434175-topstepx)). Tes positions et tes ordres ne sont pas touchés, mais tant que la fenêtre est là tu ne peux ni passer ni modifier un ordre : clique sur **Stream live market data on this device**.
+Avant la v1.207.0, l'app pouvait en être la cause : à chaque lancement, elle ouvre une page TopstepX en arrière-plan pour lire tes comptes et tes trades, et cette page prenait le direct. Ce n'est plus le cas. Si la fenêtre revient, une autre session TopstepX est ouverte : autre navigateur, autre PC ou téléphone.
+
 **« Données indisponibles · History v2 : code 1 » en semaine ou en mois.**
 Corrigé en v1.170.1. TopstepX répond « code 1 » quand il n'a rien sur la période demandée (avant le début de son historique, en octobre 2025). L'app le prenait pour une erreur : après un défilement vers la gauche, la semaine et le mois étaient marqués « refusés » et ne se chargeaient plus. Mets à jour l'app : rien d'autre à faire.
 

@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.207.0] - 2026-12-30
+
+### Ajouté
+- Graphique : badge **10 min de délai** à côté du nom quand TradingView envoie un actif en retard (NQ1!, ES1!, SPX…), comme sur leur site. C'est le délai que TradingView annonce pour ton compte : 10 min, 15 min, ou « Fin de journée ». Passe la souris dessus : la bulle donne le contrat à regarder pour le direct (NQH27)
+
+### Modifié
+- Graphique : la pastille d'un actif en retard est orange. Elle restait verte en D, W et M, même avec 10 min de retard
+
+### Corrigé
+- Alertes : une alerte posée sur NQ1! pouvait ne jamais sonner tant que seul NQ1! était à l'écran (ES1! et les autres actifs TradingView aussi). Celles de NQ1! et ES1! suivent maintenant le prix en direct de TopstepX, sans les 10 min de retard
+- Alertes : après une déconnexion de TopstepX, le suivi des actifs qui ne sont pas à l'écran reprend tout seul
+- Graphique : NQ1!, ES1! et les autres actifs TradingView et Forex Factory étaient refaits en entier à chaque mise à jour du prix. Seule la dernière bougie change maintenant : l'app est plus légère
+- Lancer l'app ne met plus TopstepX en pause dans ton navigateur (« Market data is live on another device »). La page TopstepX que l'app ouvre en arrière-plan pour lire tes comptes et tes trades ne prend plus le direct : il reste à ton navigateur
+- Graphique : après avoir tiré l'échelle de prix, il arrivait que l'échelle puis le graphique ne bougent plus du tout au glisser suivant. Ils répondent maintenant à chaque fois
+- Graphique : glisser le graphique de haut en bas n'écrase plus les prix petit à petit (6 % au bout de 40 fois)
+
 ## [1.206.0] - 2026-12-30
 
 ### Ajouté

@@ -103,8 +103,23 @@ async function live(o) {
   return w.last;
 }
 setInterval(() => { const now = Date.now(); for (const [k, w] of W) if (now - w.at > 60000) { w.dead = true; if (w.stop) w.stop(); W.delete(k); } }, 15000).unref();
-function stopAll() { for (const w of W.values()) { w.dead = true; if (w.stop) w.stop(); } W.clear(); }
+function stopAll() { for (const w of W.values()) { w.dead = true; if (w.stop) w.stop(); } W.clear(); ST.clear(); }
+
+/* v1.207.0 : délai annoncé par TradingView pour un actif, vu du compte connecté (ou sans compte) : champ « update_mode » de ses cotations, celui du badge
+   « 10 min de délai » de leur site. Relevé le 30/12/2026 : « streaming » (direct), « delayed_streaming_600 » / « _900 » (secondes de retard : NQ1!, SPX / DAX, VIX),
+   « endofday » (séances terminées seulement : contrats du CME sans compte connecté). */
+function modeOf(v) { const s = String(v || "").toLowerCase(), m = /^delayed(?:_streaming)?(?:_(\d{1,6}))?$/.exec(s);
+  return m ? { mode: "late", sec: +m[1] || 0 } : s === "endofday" ? { mode: "eod", sec: 0 } : s === "streaming" ? { mode: "live", sec: 0 } : { mode: "", sec: 0 }; } // autre valeur : inconnu, rien d'affiché
+const ST = new Map(); // actif -> { at, v, p } : réponse gardée 30 min (2 min si elle est inconnue), une seule demande à la fois par actif
+async function status(sym) {
+  const symbol = String(sym || "").toUpperCase(); if (!SYM_RE.test(symbol)) throw new Error("symbole invalide");
+  const credentials = await creds(), acc = !!credentials, old = ST.get(symbol);
+  if (old && (old.p || Date.now() - old.at < (old.v.mode ? 30 : 2) * 60e3)) return old.p || old.v;
+  const x = { at: Date.now(), v: null, p: null }; ST.set(symbol, x);
+  return (x.p = slot(async () => { const tv = await lib(), q = await tv.getQuote({ symbol, fields: ["update_mode"], credentials, timeoutMs: 20000 }); return modeOf(q && q.update_mode); })
+    .catch(() => modeOf("")).then((v) => { x.v = Object.assign(v, { acc }); x.at = Date.now(); x.p = null; return x.v; }));
+}
 
 /** chargée tôt (au démarrage) : modules en mémoire, plus de lecture de fichiers au premier graphique TradingView */
 function preload() { setTimeout(() => { lib().catch(() => {}); }, 4000); }
-module.exports = { search, candles, live, stopAll, preload, setCreds, tfOf, check, _libDir: libDir, _runtimeFiles: runtimeFiles };
+module.exports = { search, candles, live, status, modeOf, stopAll, preload, setCreds, tfOf, check, _libDir: libDir, _runtimeFiles: runtimeFiles, _setLib: (l) => { modP = Promise.resolve(l); } }; // _setLib : tests

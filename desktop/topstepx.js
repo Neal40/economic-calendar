@@ -3,6 +3,12 @@
 "use strict";
 
 const API = "https://userapi.topstepx.com";
+/* v1.207.0 : la page TopstepX de l'app (fenêtre « Connexion TopstepX », cachée une fois connecté) ne sert qu'à garder la session : jeton lu dans la page,
+   renouvelé par elle au chargement puis toutes les heures avec de simples demandes HTTP. TopstepX ne donne le direct qu'à un appareil à la fois, le dernier
+   connecté (wss://chartapi…/hubs/chart) : à chaque lancement, cette page le prenait au navigateur (« Market data is live on another device »).
+   Ses connexions en direct sont donc toutes refusées ici, dans l'app ; les bougies et les trades passent par sfetch (HTTP), rien ne change pour eux. */
+const LIVE = { urls: ["wss://*.topstepx.com/*", "ws://*.topstepx.com/*"] };
+function noLive(ses) { ses.webRequest.onBeforeRequest(LIVE, (d, cb) => cb({ cancel: true })); }
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const r2 = (v) => Math.round(v * 100) / 100;
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -259,4 +265,4 @@ async function excursions(token, fetchFn, trades, { budgetMs = 25000, max = 80, 
   }
   return n;
 }
-module.exports = { bars, excursions, contractId, chartRoot, fits, rollWeek, EXC_V, EXC_M, sync, toRow, buildAccount, acctStatut, targetOf, archStatut, startGuess, mergeDb };
+module.exports = { LIVE, noLive, bars, excursions, contractId, chartRoot, fits, rollWeek, EXC_V, EXC_M, sync, toRow, buildAccount, acctStatut, targetOf, archStatut, startGuess, mergeDb };

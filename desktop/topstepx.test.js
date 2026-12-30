@@ -1,5 +1,5 @@
 const test = require("node:test"), assert = require("node:assert");
-const { mergeDb, buildAccount } = require("./topstepx");
+const { mergeDb, buildAccount, noLive } = require("./topstepx");
 
 test("mergeDb : une synchro ne supprime jamais un compte ni un trade déjà enregistré", () => {
   const old = { comptes: [{ "ID TopstepX": "1", Nom: "A", Statut: "Actif" }, { "ID TopstepX": "2", Nom: "Passé", Statut: "Passé" }],
@@ -179,4 +179,12 @@ test("excursions : TopstepX demande une reconnexion pendant la mesure (série du
   const chart = async () => { const e = new Error("login"); e.code = "login"; throw e; };
   await assert.rejects(excursions("tok", fakeFetch(() => [], log), [t], { now: (e1 + 3600) * 1000, chart }), (e) => e.code === "login");
   assert.strictEqual(t.Excursion, undefined); assert.strictEqual(t.ExcTry, undefined);
+});
+test("page TopstepX de l'app : ses connexions en direct sont refusées (le direct reste au navigateur), le reste passe", () => {
+  let f = null, cb = null, r = null; noLive({ webRequest: { onBeforeRequest: (a, b) => { f = a; cb = b; } } });
+  const rx = (p) => { const m = /^(\w+):\/\/(\*\.)?([^/]+)(\/.*)$/.exec(p); return new RegExp("^" + m[1] + "://" + (m[2] ? "([^/]+\\.)?" : "") + m[3].replace(/\./g, "\\.") + m[4].replace(/\*/g, ".*") + "$"); };
+  const hit = (u) => f.urls.some((p) => rx(p).test(u));
+  for (const u of ["wss://chartapi.topstepx.com/hubs/chart?access_token=x", "wss://userapi.topstepx.com/hubs/account?access_token=x", "wss://rtc.topstepx.com/hubs/market"]) assert.ok(hit(u), u);
+  for (const u of ["https://www.topstepx.com/trade", "https://chartapi.topstepx.com/History/v2?Symbol=/NQ", "https://userapi.topstepx.com/TradingAccount", "https://login.topstep.com/", "wss://autre-site.com/x"]) assert.ok(!hit(u), u);
+  cb({ url: "wss://chartapi.topstepx.com/hubs/chart" }, (x) => (r = x)); assert.deepStrictEqual(r, { cancel: true });
 });

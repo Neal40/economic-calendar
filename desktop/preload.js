@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld("desktop", {
   tvdSearch: (q) => ipcRenderer.invoke("tvd:search", q), // v1.109 : données TradingView (recherche, historique, direct)
   tvdCandles: (o) => ipcRenderer.invoke("tvd:candles", o),
   tvdLive: (o) => ipcRenderer.invoke("tvd:live", o),
+  tvdStatus: (s) => ipcRenderer.invoke("tvd:status", s), // v1.207.0 : délai annoncé par TradingView pour un actif
   tvdAccount: () => ipcRenderer.invoke("tvd:account"), // compte TradingView facultatif (historique plus long)
   tvdLogin: () => ipcRenderer.invoke("tvd:login"),
   tvdLogout: () => ipcRenderer.invoke("tvd:logout"),
