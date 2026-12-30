@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.208.0] - 2026-12-30
+
+### Ajouté
+- Comparateur › Firmes : **logos** des firmes et des plateformes, **drapeau** du pays, **ancienneté** et **fiabilité** sur 100. Un clic sur un titre de colonne trie le tableau
+- Comparateur › Offres : drapeau, étoiles et logos des plateformes sur chaque ligne
+
+### Corrigé
+- Comparateur : toutes les notes viennent maintenant de Trustpilot. Topstep passe de 3,7 à 3,5, et Phidias, TradeDay et FTMO ont leur note. Celle d'E8 est marquée « suspendue » : Trustpilot ne l'affiche plus
+
 ## [1.207.0] - 2026-12-30
 
 ### Ajouté
