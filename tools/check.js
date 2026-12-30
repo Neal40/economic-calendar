@@ -1101,6 +1101,8 @@ try {
   r = S([[1000]], { ...B, maxAccts: 3, reinvest: 100, delay: 2, perMonth: 10 }, { runs: 1 }); eq("scaleSim rachat", [r.bought, r.byMonth[1].acc], [2, 3]); eq("scaleSim vide", S([], B).ok, false);
   // classeur : signature zip, entrées, caractères interdits retirés, date en numéro de série
   const u = X([{ name: "A", table: "T_A", cols: [{ h: "J", t: "d" }, { h: "N" }], rows: [["2026-12-30", "a<b\u0001"]] }]), txt = Buffer.from(u).toString("utf8"); eq("xlsx", [Buffer.from(u).readUInt32LE(0), /<v>46386<\/v>/.test(txt), txt.includes("a&lt;b</t>"), Buffer.from(u).readUInt16LE(u.length - 12)], [0x04034b50, true, true, 8]);
+  // v1.203.1 : Préparer et Excel ont leurs propres couleurs (partagées avec Prof, elles disparaissaient quand Prof changeait : texte noir sur fond noir)
+  const css = /\n:is\(#v-prepa,#v-excel\)\{([^}]*)\}/.exec(html); for (const v of ["bg", "ink", "mute", "line", "card", "go", "stop", "warn", "sel", "onsel", "field"]) if (!css || !css[1].includes(`--ck-${v}:`)) errors.push(`Préparer / Excel : couleur --ck-${v} absente`);
   for (const f of ["api/cot.json"]) { const j = JSON.parse(read(f)); for (const m of P.MK) if (!(j.mk[m.k] || []).length) errors.push(`${f} : ${m.k} vide`); }
 } catch (e) { errors.push("v1.202 : " + e.message); }
 

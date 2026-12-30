@@ -2567,8 +2567,11 @@ table.tbl:has(#subT){min-width:900px}
 /* v1.116.6 : écran 4K = pas de flou transparent (voir econcal-litefx) */
 body.litefx *,body.litefx *::before,body.litefx *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
-/* Préparer la semaine et Excel (v1.202.0) : couleurs --ck-* partagées avec Prof ; pp-b = gros spéculateurs, saison de la période choisie */
-#v-prepa,#v-excel{--pp-b:#2563c9}body.noir #v-prepa,body.noir #v-excel{--pp-b:#6ea8ff}
+/* Préparer la semaine et Excel (v1.202.0) : leurs propres couleurs (v1.203.1 : ne plus les partager avec Prof), sombres comme les autres pages ; pp-b = gros spéculateurs, saison de la période choisie */
+:is(#v-prepa,#v-excel){--pp-b:#6ea8ff;--ck-bg:#0b0b0d;--ck-ink:#f3f4f6;--ck-mute:#a9adb7;--ck-line:rgba(255,255,255,.14);--ck-card:#121216;--ck-go:#34d399;--ck-stop:#ff6b6b;--ck-warn:#f5a524;--ck-sel:#f3f4f6;--ck-onsel:#0b0b10;--ck-field:#1a1a20;color:var(--ck-ink);color-scheme:dark}
+body.noir:not(.th-ascension) :is(#v-prepa,#v-excel){--ck-card:rgba(255,255,255,.04);--ck-field:rgba(255,255,255,.06)}
+body.thx:not(.th-ascension) :is(#v-prepa,#v-excel){--ck-ink:var(--ink);--ck-mute:var(--muted);--ck-line:var(--line);--ck-card:var(--glass);--ck-go:var(--up);--ck-sel:var(--acc);--ck-onsel:var(--acc-ink)}
+body.th-ascension :is(#v-prepa,#v-excel){--ck-ink:#e2eefc;--ck-mute:#8ea6c9;--ck-line:rgba(96,170,255,.2);--ck-card:rgba(10,24,54,.66);--ck-go:#1fc8a0;--ck-stop:#ff4d6d;--ck-warn:#ffb547;--ck-sel:#38bdff;--ck-onsel:#021022;--ck-field:var(--field)}
 .ppr{max-width:1240px;margin:0 auto;padding:20px 22px 56px;font:15px/1.5 Inter,system-ui,sans-serif;container-type:inline-size}
 .ppr *{box-sizing:border-box;min-width:0}
 .ppr h2,.ppr h3{font-family:"Space Grotesk",sans-serif;text-transform:none;letter-spacing:0;color:var(--ck-ink);text-shadow:none}

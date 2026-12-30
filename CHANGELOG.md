@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.203.1] - 2026-12-30
+
+### Corrigé
+- **Préparer** et **Excel** : les textes, les cadres et les boutons étaient presque noirs sur fond noir. Les deux pages sont de nouveau lisibles, en sombre comme le reste de l'app
+
 ## [1.203.0] - 2026-12-30
 
 ### Ajouté
