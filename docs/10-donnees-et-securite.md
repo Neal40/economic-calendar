@@ -11,7 +11,7 @@
 | Comptes prop firms | sites des prop firms, avec ta connexion, en lecture seule | connexion à chaque site |
 | Review | API officielle de Notion | token d'intégration Notion |
 | Bougies TradingView | TradingView (accès anonyme, ou ton compte) | rien, compte facultatif |
-| Saisonnalité | Yahoo Finance (clôtures journalières, mises à jour chaque soir) | rien |
+| Saisonnalité | TradingView (app Windows / Mac), Yahoo Finance pour les années plus anciennes, le web et le téléphone | rien |
 | Historique 2010+ | Databento | ta clé Databento (payant à l'usage) |
 | Coach IA | API Claude | ta clé API Claude |
 | Trade copier | API Tradovate | tes identifiants Tradovate |

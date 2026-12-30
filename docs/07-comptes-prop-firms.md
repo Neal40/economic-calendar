@@ -60,6 +60,15 @@ Onglet du Simulateur : ce que donnent plusieurs comptes funded copiés, une tail
 - Tous les comptes prennent les mêmes trades : ils gagnent et crament ensemble.
 - Modèle simplifié (Express Funded 50K Standard de Topstep au départ, tout est réglable) : sans limite de contrats par palier, ni DLL, ni creux pendant un trade.
 
+## Comparateur
+
+Les offres de 14 prop firms futures côte à côte : prix, activation, objectif, perte max, limite du jour, consistance, jours minimum et part des profits.
+
+- **Tes chances** : part des essais réussis sur 1 000, avec les mêmes journées que le Simulateur (à partir de 20 journées de trades, sinon « Mes chiffres »).
+- **Coût par réussite** : essais ratés, abonnement et activation compris, en moyenne.
+- Un clic sur une offre donne le détail et le bouton **Tester dans le Simulateur**.
+- « À vérifier » : la firme n'affiche pas l'information. Prix et règles sont relevés à la main, à la date écrite en haut de la page. Vérifie-les avant d'acheter.
+
 ## Affiliation
 
 **Paramètres › Affiliation** : une carte par prop firm avec la réduction, le code promo (bouton Copier) et le lien d'affiliation, modifiables.

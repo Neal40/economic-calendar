@@ -1105,9 +1105,23 @@ try {
   // classeur : signature zip, entrées, caractères interdits retirés, date en numéro de série
   const u = X([{ name: "A", table: "T_A", cols: [{ h: "J", t: "d" }, { h: "N" }], rows: [["2026-12-30", "a<b\u0001"]] }]), txt = Buffer.from(u).toString("utf8"); eq("xlsx", [Buffer.from(u).readUInt32LE(0), /<v>46386<\/v>/.test(txt), txt.includes("a&lt;b</t>"), Buffer.from(u).readUInt16LE(u.length - 12)], [0x04034b50, true, true, 8]);
   // v1.203.1 : Préparer et Excel ont leurs propres couleurs (partagées avec Prof, elles disparaissaient quand Prof changeait : texte noir sur fond noir)
-  const css = /\n:is\(#v-prepa,#v-excel\)\{([^}]*)\}/.exec(html); for (const v of ["bg", "ink", "mute", "line", "card", "go", "stop", "warn", "sel", "onsel", "field"]) if (!css || !css[1].includes(`--ck-${v}:`)) errors.push(`Préparer / Excel : couleur --ck-${v} absente`);
+  const css = /\n:is\(#v-prepa,#v-excel,#v-pfmatch\)\{([^}]*)\}/.exec(html); for (const v of ["bg", "ink", "mute", "line", "card", "go", "stop", "warn", "sel", "onsel", "field"]) if (!css || !css[1].includes(`--ck-${v}:`)) errors.push(`Préparer / Excel : couleur --ck-${v} absente`);
   for (const f of ["api/cot.json"]) { const j = JSON.parse(read(f)); for (const m of P.MK) if (!(j.mk[m.k] || []).length) errors.push(`${f} : ${m.k} vide`); }
 } catch (e) { errors.push("v1.202 : " + e.message); }
+
+// v1.205.0 : Comparateur de prop firms (pfMatch) et saisonnalité TradingView (seasonRows, seasonMerge)
+try {
+  const J = JSON.stringify, eq = (n, a, b) => { if (J(a) !== J(b)) errors.push(`v1.205 ${n} : ${J(a)} au lieu de ${J(b)}`); }, M = new Function(grab("pfMatch") + "; return pfMatch;")(), S = new Function(grab("seasonMerge") + "; return { seasonRows, seasonMerge };")();
+  if (new Set(M.L.map((x) => x.id)).size !== M.L.length) errors.push("pfMatch : offre en double");
+  for (const x of M.L) { if (!M.F[x.f]) errors.push("pfMatch : firme inconnue " + x.f); if (!(x.mll > 0 && x.mll < x.size) || !["eod", "intraday", "static"].includes(x.t) || (x.promo != null && !(x.promo < x.price)) || (!x.i && !(x.target > 0)) || !(x.cons >= 0 && x.cons < 100)) errors.push("pfMatch : ligne incohérente " + x.id); if (x.s && !M.F[x.f].pfm) errors.push("pfMatch : fiche Prop Firm Match absente " + x.id); }
+  // mêmes règles que les modèles du Backtesteur (PFR) quand l'offre existe des deux côtés ; consistance du Trading Combine à part : 55 % sur le site, 50 % voulu par Rudy dans PFR
+  const PF = new Function(grab("pfRules") + "; return PFR;")(); for (const [a, b] of [["topstep|Trading Combine", "ts-tc"], ["apex|Évaluation EOD", "ap-eod"], ["apex|Évaluation intraday", "ap-intra"], ["mffu|Rapid", "mf-rapid"], ["mffu|Pro", "mf-pro"], ["mffu|Builder", "mf-builder"], ["tradeify|Growth", "tf-growth"], ["tradeify|Select", "tf-select"], ["phidias|Fundamental", "ph-fund"], ["phidias|Premium", "ph-prem"], ["phidias|Express to Live", "ph-express"]])
+    for (const x of M.L.filter((z) => z.id.startsWith(a + "|"))) { const p = PF.rules(b, x.size); eq(x.id, [x.target, x.mll, x.t], [p.target, p.mll, p.mllType]); if (b !== "ts-tc") eq(x.id + " limites", [x.dll, x.cons], [p.dll, p.cons]); }
+  const x = { size: 5e4, price: 100, promo: 50, act: 20, m: 1 }, r = { ok: true, pass: 0.5, passDays: { mean: 30 }, failDays: { p50: 5 } }; eq("cost", [M.cost(x, r, false), M.cost(x, r, true), M.cost({ ...x, act: null }, r, true), M.cost(x, { ok: true, pass: 0 }, true)], [320, 170, null, null]);
+  eq("filter", [M.filter({ size: 5e4, kind: "inst" }).map((z) => z.plan), M.filter({ q: "évaluation eod" }).length, M.filter({ note: 4.9 }).every((z) => z.f === "mffu")], [["Lightning"], 4, true]); eq("sort", M.sort([{ v: null }, { v: 1 }, { v: 3 }], (z) => z.v, true).map((z) => z.v), [3, 1, null]);
+  const at = (z) => Date.parse(z) / 1000; eq("seasonRows", S.seasonRows([[at("2026-12-27T23:00:00Z"), 0, 0, 0, 5], [at("2026-12-28T22:00:00Z"), 0, 0, 0, 6], [at("2026-12-30T14:30:00Z"), 0, 0, 0, 7]]), [["2026-12-28", 5], ["2026-12-29", 6], ["2026-12-30", 7]]);
+  eq("seasonMerge", S.seasonMerge([["2020-01-02", 200], ["2020-01-03", 210]], [["2019-12-31", 90], ["2020-01-02", 100], ["2020-01-03", 104]]), [["2019-12-31", 180], ["2020-01-02", 200], ["2020-01-03", 210]]); eq("seasonMerge vide", [S.seasonMerge(null, [["a", 1]]), S.seasonMerge([["a", 1]], null)], [[["a", 1]], [["a", 1]]]);
+} catch (e) { errors.push("v1.205 : " + e.message); }
 
 // v1.171.0 : tout module local chargé par main.js (et par ses modules) doit être dans build.files de desktop/package.json, sinon l'exe ne démarre pas
 try {

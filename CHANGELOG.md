@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.205.0] - 2026-12-30
+
+### Ajouté
+- Comptes › **Comparateur** : 14 prop firms futures côte à côte. Prix avec ou sans promo, activation, objectif, perte max, limite du jour, consistance, jours minimum et part des profits
+- Comparateur : **tes chances de réussir** chaque challenge et le **coût moyen par réussite**, calculés sur les mêmes journées que le Simulateur. Une case montre ce que ça change en risquant moitié moins
+- Comparateur : filtres par taille, modèle, perte max, plateforme, budget et note. Un clic sur une offre donne le détail, et « Tester dans le Simulateur » y charge ses règles
+- **Saisonnalité** et **Préparer** : l'app Windows et Mac utilise maintenant les bougies de **TradingView**, avec Yahoo pour les années plus anciennes ou si TradingView ne répond pas. Dans Saisonnalité, un bouton permet de comparer les deux
+- Préparer : le Russell 2000 a maintenant plus de 25 ans d'historique dans l'app
+
 ## [1.204.1] - 2026-12-30
 
 ### Ajouté
