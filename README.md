@@ -19,7 +19,7 @@ Application de trading personnelle pour les futures **NQ / ES** et le trading en
 | [Backtesteur et replay](docs/05-backtesteur-et-replay.md) | rejouer le marché, sessions, stratégies, règles de prop firm |
 | [Journal, Review et Checklist](docs/06-journal-review-checklist.md) | statistiques, discipline, performance, Notion, routine du jour |
 | [Comptes prop firms](docs/07-comptes-prop-firms.md) | comptes, payouts, reçus, bilan, simulateur de challenge |
-| [Laboratoire](docs/08-laboratoire.md) | Saisonnalité, Skill IA et Coach IA, Excalidraw, Trade copier |
+| [Laboratoire](docs/08-laboratoire.md) | Prof, Saisonnalité, Skill IA et Coach IA, Excalidraw, Trade copier |
 | [Paramètres](docs/09-parametres.md) | thèmes, mise à jour, alertes sur le téléphone |
 | [Données et sécurité](docs/10-donnees-et-securite.md) | sources, stockage, secrets chiffrés |
 | [Questions fréquentes](docs/11-questions-frequentes.md) | les soucis courants |

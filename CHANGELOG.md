@@ -2,6 +2,17 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.200.0] - 2026-12-30
+
+### Ajouté
+- Nouvelle page **Prof** (menu Laboratoire, sous Checklist) : tu t'entraînes sur tes propres règles, avec des scénarios inventés
+- **Exos** : un setup avec l'heure, le drawdown, les jours validés, la SMT, ES et les news. Tu prends ou tu passes, tu dis pourquoi, quel risque et où tu sors. Correction tout de suite. Au clavier : 1, 2, 3… puis Entrée
+- **Contrôle** : 10 questions en 10 minutes, une note sur 20, la correction à la fin
+- **Dictée** : la voix décrit une séquence (Model 2022, AMD, Judas, MMBM, continuation), tu l'écris dans l'ordre ou tu la remets dans l'ordre. Tu peux ajouter tes séquences
+- **Suivi** : ta moyenne par thème et tes notes. Tes points faibles reviennent plus souvent, et le niveau monte ou descend tout seul
+- **Règles** : risque, seuil de drawdown, délai avant une news, BE, sorties… Les corrections suivent tes réglages
+- Journal de Neal : les nouveaux Time London, Premarket, Lunch et NY PM sont reconnus pour relier une fiche à son trade
+
 ## [1.199.0] - 2026-12-29
 
 ### Ajouté

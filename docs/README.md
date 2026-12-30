@@ -22,7 +22,7 @@ flowchart TB
     end
     subgraph LAB [Laboratoire]
         direction LR
-        G[Graphique] --- K[Checklist] --- B[Backtesteur] --- S[Saisonnalité] --- T[Trade copier] --- I["Skill IA et Coach IA"] --- E[Excalidraw]
+        G[Graphique] --- K[Checklist] --- P[Prof] --- B[Backtesteur] --- S[Saisonnalité] --- T[Trade copier] --- I["Skill IA et Coach IA"] --- E[Excalidraw]
     end
     subgraph CPT [Comptes]
         direction LR
@@ -39,7 +39,7 @@ flowchart TB
 | [Backtesteur et replay](05-backtesteur-et-replay.md) | Rejouer le marché bougie par bougie, sessions, stratégies, règles de prop firm |
 | [Journal, Review et Checklist](06-journal-review-checklist.md) | Statistiques de tes trades TopstepX, discipline, performance, review Notion, routine du jour |
 | [Comptes prop firms](07-comptes-prop-firms.md) | Tous tes comptes, payouts, reçus, bilan frais / payouts, simulateur de challenge |
-| [Laboratoire](08-laboratoire.md) | Saisonnalité, Skill IA et Coach IA, Excalidraw, Trade copier |
+| [Laboratoire](08-laboratoire.md) | Prof, Saisonnalité, Skill IA et Coach IA, Excalidraw, Trade copier |
 | [Paramètres](09-parametres.md) | Thèmes, apparence, mise à jour, alertes sur le téléphone, ordre du menu |
 | [Données et sécurité](10-donnees-et-securite.md) | D'où viennent les données, où elles sont rangées, ce qui reste sur ton PC |
 | [Questions fréquentes](11-questions-frequentes.md) | Les soucis courants et leur solution |
