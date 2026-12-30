@@ -2,6 +2,25 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.209.0] - 2026-12-30
+
+### Ajouté
+- **Plan du jour** (menu Laboratoire, sous Checklist) : ton carnet, une page par jour, dans le style de tes pages Excalidraw. Date, Daily Bias, les news du calendrier avec ta note et ton plan, puis tes parties (Pre-Market, Open…) avec tes notes et tes screens, chacun avec son intitulé
+- Plan du jour : colle tes screens avec Ctrl+V ou glisse-les sur la page. Tu peux aussi coller une page entière copiée dans Excalidraw (Ctrl+A puis Ctrl+C) : le biais, les parties, les notes et les images se rangent à leur place
+- Plan du jour : un jour, deux jours côte à côte ou la semaine, et **Copier la page en image** pour la publier
+- Graphique : **Ajouter au plan du jour** dans le menu de l'appareil photo envoie la capture dans la partie de ton choix
+- Graphique : icône **Mes écrans** en haut à droite, juste avant les modèles de fenêtre. Un clic ouvre Matrix sur l'écran de gauche et TopDown sur celui de droite. Un clic droit te laisse choisir quelles fenêtres, combien, sur quel écran et à quelle place (tout l'écran, une moitié ou un quart)
+- Mes écrans : une fenêtre déjà ouverte revient devant, à sa place, sans s'ouvrir en double. Tu peux aussi y mettre une page de l'app : Calendrier, FinancialJuice, Plan du jour…
+
+### Modifié
+- Menu rangé à la main : une nouvelle page arrive à côté de ses voisines d'origine, plus tout en bas de la section
+
+### Corrigé
+- Alertes : une alerte créée alors que tu n'en avais plus aucune pouvait sonner tout de suite, pour un prix déjà passé. Elle attend maintenant le prochain passage. Pareil quand tu la modifies, la déplaces ou la réactives
+- Plusieurs fenêtres ouvertes : une note du calendrier, une alerte, une mise en page, un réglage ou un trade du compte démo pouvait être effacé par une autre fenêtre. Ce que tu changes dans une fenêtre arrive maintenant tout de suite dans les autres
+- Plusieurs fenêtres ouvertes : une alerte ou une news rouge FinancialJuice sonnait dans chaque fenêtre et partait autant de fois sur ton téléphone. Elle sonne et part une seule fois, et le message s'affiche partout
+- Plusieurs fenêtres ouvertes : « Remplir Notion » en automatique ne tourne que dans une seule fenêtre, pour ne jamais créer deux fois la même fiche. Le stop et le TP du compte démo ne sont exécutés qu'une fois aussi
+
 ## [1.208.1] - 2026-12-30
 
 ### Corrigé

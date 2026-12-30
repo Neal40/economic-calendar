@@ -450,6 +450,11 @@ ipcMain.handle("excali:rename", (e, a, b) => exdTry((x) => x.rename(a, b)));
 ipcMain.handle("excali:duplicate", (e, a, b) => exdTry((x) => x.duplicate(a, b)));
 ipcMain.handle("excali:remove", (e, n) => exdTry((x) => x.remove(n)));
 ipcMain.handle("excali:export", (e, n, ext, b64) => exdTry((x) => { const f = x.exportImage(n, ext, b64); shell.showItemInFolder(f); return f; }));
+/* v1.209.0 : screens du « Plan du jour » dans Bureau\Inner Circle Trader\Plans du jour\ (un fichier par screen) */
+const planTry = (fn) => { try { return { ok: true, data: fn(require("./plans").make(path.join(ICT(), "Plans du jour"))) }; } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; } };
+ipcMain.handle("plan:save", (e, n, bytes) => planTry((x) => x.save(n, bytes)));
+ipcMain.handle("plan:read", (e, n) => planTry((x) => x.read(n)));
+ipcMain.handle("plan:remove", (e, n) => planTry((x) => x.remove(n)));
 /* v1.202.0 : page Excel (Bureau\Inner Circle Trader\Excel\Terminal ICT.xlsx) et earnings du Nasdaq (secours si api/earnings.json est vieux) */
 const xl = () => require("./excel").make(path.join(ICT(), "Excel"));
 ipcMain.handle("excel:info", () => xl().info());
@@ -527,14 +532,32 @@ function createWindow() {
   NAV.guard(win.webContents, shell, APP_URL()); // v1.183.12 : avant, tout lien (file:, ms-msdt:…) partait vers Windows et la fenêtre pouvait quitter l'app
 }
 
+/* v1.209.0 : icône « Mes écrans » du Graphique. app:screens = écrans branchés, de gauche à droite. app:newWindow avec o = { win, scr: { id, i }, place } : la fenêtre s'ouvre
+   sur cet écran, à cette place (calculs : winplace.js) ; une fenêtre déjà ouverte avec le même « win » revient devant, à sa place, au lieu d'être ouverte en double. */
+const WP = require("./winplace"), keyWins = new Map(), displays = () => WP.order(require("electron").screen.getAllDisplays());
+ipcMain.handle("app:screens", () => { const p = require("electron").screen.getPrimaryDisplay().id; return displays().map((d, i) => ({ id: d.id, i, main: d.id === p, x: d.bounds.x, y: d.bounds.y, w: d.bounds.width, h: d.bounds.height, k: d.scaleFactor })); });
+function placeWin(w, o) {
+  const { screen } = require("electron"), d = WP.pick(displays(), o.scr), full = !WP.PLACES.includes(o.place) || o.place === "full"; let r = null; if (w.isMinimized()) w.restore();
+  const here = !!d && screen.getDisplayMatching(w.getBounds()).id === d.id;
+  if (d && !w.isFullScreen() && !(full && here && w.isMaximized())) { // en plein écran (F11) ou déjà à sa place : seulement remise devant
+    if (w.isMaximized()) w.unmaximize(); const b = w.getBounds(), edge = process.platform === "win32" ? Math.max(0, Math.min(12, w.getContentBounds().x - b.x - 1)) : 0; r = WP.rect(d.workArea, o.place, edge); const n = WP.near(r);
+    if (full || !here) { w.setBounds(n); w.setBounds(n); } // 2 fois : la 1re peut encore compter avec l'échelle de l'autre écran
+    if (full) w.maximize(); else w.setBounds(r);
+  }
+  w.show(); w.focus(); if (!r || full) return;
+  // écrans d'échelles différentes (100 % et 150 %) : Windows peut changer la taille au moment où la fenêtre s'affiche ; on la remet à sa place
+  const fit = () => { if (w.isDestroyed() || w.isMaximized() || w.isFullScreen() || w.isMinimized()) return; const z = w.getBounds(); if (["x", "y", "width", "height"].some((k) => Math.abs(z[k] - r[k]) > 2)) w.setBounds(r); }; fit(); setTimeout(fit, 400);
+}
 // Backtesteur › ⋯ › Ouvrir une nouvelle fenêtre : même page, même préchargement, vue choisie par le hash
-ipcMain.handle("app:newWindow", (e, view) => {
-  const w = new BrowserWindow({ width: 1400, height: 900, minWidth: 900, minHeight: 600, backgroundColor: "#060607", title: "Inner Circle Trader",
-    icon: WIN_ICON, autoHideMenuBar: true,
+ipcMain.handle("app:newWindow", (e, view, o) => {
+  const key = o && /^[\w-]{4,40}$/.test(String(o.win || "")) ? String(o.win) : "", old = key && keyWins.get(key); if (old && !old.isDestroyed()) { placeWin(old, o); return { ok: true, reused: true }; }
+  const w = new BrowserWindow({ width: 1400, height: 900, minWidth: key ? 480 : 900, minHeight: key ? 320 : 600, backgroundColor: "#060607", title: "Inner Circle Trader",
+    icon: WIN_ICON, autoHideMenuBar: true, show: !key,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") } });
-  w.loadFile(path.join(__dirname, "app", "index.html"), { hash: /^[a-z]+(\/[a-z0-9-]+)*$/.test(view || "") ? view : "backtest" }); // v1.67 : sous-page (ex. backtest/chart)
+  w.loadFile(path.join(__dirname, "app", "index.html"), Object.assign({ hash: /^[a-z]+(\/[a-z0-9-]+)*$/.test(view || "") ? view : "backtest" }, { query: key ? { win: key } : { sub: "1" } })); // v1.67 : sous-page (ex. backtest/chart) ; v1.209.0 : win / sub = fenêtre en plus (index.html, ictLead : les tâches de fond restent à la fenêtre principale)
   NAV.guard(w.webContents, shell, APP_URL());
-  return true;
+  if (!key) return true;
+  keyWins.set(key, w); w.on("closed", () => { if (keyWins.get(key) === w) keyWins.delete(key); }); placeWin(w, o); return { ok: true, reused: false };
 });
 
 /* ---------- Market data (backtester): m1 + 1s bars -> CSV, auto-sync every evening at 23:01 ---------- */

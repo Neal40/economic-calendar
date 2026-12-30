@@ -79,6 +79,10 @@ contextBridge.exposeInMainWorld("desktop", {
   tvShow: (r) => ipcRenderer.invoke("tv:show", r),
   tvHide: () => ipcRenderer.invoke("tv:hide"),
   tvNav: (what) => ipcRenderer.invoke("tv:nav", what),
+  // Plan du jour : screens en fichiers dans Bureau\\Inner Circle Trader\\Plans du jour
+  planSave: (n, u8) => ipcRenderer.invoke("plan:save", n, u8),
+  planRead: (n) => ipcRenderer.invoke("plan:read", n),
+  planRemove: (n) => ipcRenderer.invoke("plan:remove", n),
   // Page Excel : fichier Terminal ICT.xlsx dans Bureau\\Inner Circle Trader\\Excel ; earnings du Nasdaq
   excelInfo: () => ipcRenderer.invoke("excel:info"),
   excelWrite: (u8) => ipcRenderer.invoke("excel:write", u8),
@@ -96,7 +100,8 @@ contextBridge.exposeInMainWorld("desktop", {
   excaliOpenDir: () => ipcRenderer.invoke("excali:openDir"),
   excaliOpenX: (text, b64) => ipcRenderer.invoke("excali:openX", text, b64),
   excaliPostX: (text, b64) => ipcRenderer.invoke("excali:postX", text, b64),
-  newWindow: (view) => ipcRenderer.invoke("app:newWindow", view),
+  newWindow: (view, o) => ipcRenderer.invoke("app:newWindow", view, o), // o = { win, scr: { id, i }, place } : icône « Mes écrans »
+  screens: () => ipcRenderer.invoke("app:screens"),
   // Paramètres › Profil › Application : version, dernière release GitHub, mise à jour lancée par l'utilisateur
   appInfo: () => ipcRenderer.invoke("app:info"),
   appUpdCheck: (force) => ipcRenderer.invoke("app:updCheck", force),

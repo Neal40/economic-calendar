@@ -29,6 +29,7 @@
 | `Bureau\Inner Circle Trader\databento` | historique Databento |
 | `Bureau\Inner Circle Trader\comptes\comptes.json` | tes comptes prop firms, payouts et achats |
 | `Bureau\Inner Circle Trader\Excalidraw` | tes tableaux Excalidraw et leurs exports |
+| `Bureau\Inner Circle Trader\Plans du jour` | les screens de ton Plan du jour, un dossier par mois (les textes sont dans le dossier de l'app) |
 | `Bureau\Inner Circle Trader\backups` | sauvegardes quotidiennes |
 | Version web | le stockage du navigateur (localStorage, IndexedDB) |
 

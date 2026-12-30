@@ -78,6 +78,9 @@ Panneau **Actualités** (ou Réglages › **Événements**) : choisis **Traits**
 2. Sur la page Graphique, moins de graphiques en direct et l'historique à 5 000 bougies allègent beaucoup.
 3. Si l'écran clignote ou reste lent : coupe l'**accélération graphique** au même endroit.
 
+**« Mes écrans » ouvre une fenêtre sur le mauvais écran, ou pas la bonne.**
+Clic droit sur l'icône aux deux écrans (page Graphique, en haut à droite) : le plan montre tes écrans tels que Windows ou macOS les place. Choisis l'écran de chaque fenêtre, puis « Enregistrer et ouvrir ». Si la gauche et la droite sont inversées sur le plan, corrige l'ordre des écrans dans les paramètres d'affichage de ton PC.
+
 **Windows demande d'autoriser l'app (« Electron ») sur les réseaux publics et privés.**
 - Clique **Autoriser**. Depuis la v1.180.0, l'app se lance toujours depuis le même dossier (`%TEMP%\InnerCircleTrader`) : Windows retient ta réponse et ne redemande plus, même après les mises à jour.
 - Pourquoi `%TEMP%` : l'app est un exe « portable », sans installation. Ce fichier unique est une archive qui contient le vrai programme (Chromium + l'app, plusieurs centaines de fichiers). À chaque lancement, il les décompresse dans le dossier temporaire de Windows, lance le programme depuis là, puis efface ce dossier quand tu fermes l'app.

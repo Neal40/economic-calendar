@@ -120,3 +120,17 @@ Contexte (gardé d'un trade à l'autre), setup et risque, avec un verdict **GO /
 Ton plan du matin, tes trades TopstepX du jour, une review en trois questions et le plan du lendemain, repris le matin suivant.
 
 > La Checklist calcule et affiche. Elle ne passe aucun ordre et ne décide d'aucun trade.
+
+## Plan du jour
+
+Ton carnet (page **Laboratoire › Plan du jour**, v1.209.0) : une page par jour de bourse, dans le style de tes pages Excalidraw.
+
+- **En haut de la page** : la date, ton **Daily Bias** (Bullish, Bearish, Neutral ; celui du check-in du matin est repris si tu n'as rien choisi), puis les **news du calendrier** avec ce que tu avais noté pour ce jour (ta décision en rouge et ton plan). Clique sur les news ou sur la note pour les modifier : c'est l'éditeur du calendrier, les deux pages restent d'accord. Les news affichées suivent les filtres du calendrier.
+- **Les parties** : Pre-Market et Open au départ. Change leur titre, ajoutes-en, retire-les, monte-les ou descends-les. Dans les notes, chaque ligne commence par un tiret, et Entrée le reprend.
+- **Les screens** : Ctrl+V, glisser-déposer ou « + Screen ». Écris l'intitulé dessous (NQ m1, 1st 6h Macro…). Glisse un screen pour le changer de place, de partie ou de jour. Un clic l'agrandit. Retiré par erreur : « Annuler » pendant 8 secondes.
+- **Depuis Excalidraw** : dans ton tableau, sélectionne la page (Ctrl+A), Ctrl+C, puis Ctrl+V dans le plan du jour. Le biais, les parties, les notes et les images se rangent à leur place.
+- **Depuis le Graphique** : appareil photo › **Ajouter au plan du jour**, puis la partie. L'actif et l'unité de temps sont déjà écrits dans l'intitulé.
+- **Affichage** : 1 jour, 2 jours côte à côte ou la semaine. ← et → changent de jour, et « Aujourd'hui » ramène à la page du jour. Un point dans l'onglet d'un jour = page déjà remplie, de la couleur de ton biais.
+- **Copier la page en image** : une image nette de la page, à coller sur X ou dans Discord.
+
+Les textes sont dans l'app. Les screens sont des fichiers à toi, dans `Bureau\Inner Circle Trader\Plans du jour`, un dossier par mois. Un screen retiré va dans `_supprimés` : il n'est pas effacé.

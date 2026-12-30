@@ -68,6 +68,13 @@ Bouton du type, à droite des unités de temps. La liste est rangée en groupes 
 - **Agrandir un graphique** : Alt + clic dans un graphique (ou Alt+Entrée) l'affiche seul. Une petite icône (un carré avec une flèche qui rentre dans un coin) apparaît alors dans la barre du haut, juste avant l'icône de disposition (v1.183.9) : un clic revient aux N graphiques. Alt+Entrée fait pareil.
 - **Onglets** (comme un navigateur), groupés et liés entre eux, et **fenêtres détachées**.
 - **Mises en page** enregistrées, et **modèles de fenêtre** (ex. un top-down M / W / D / H4 en un clic).
+- **Mes écrans** (v1.209.0) : l'icône aux deux écrans, en haut à droite, ouvre d'un clic tes fenêtres de trading, chacune sur son écran. Au départ : Matrix à gauche, TopDown à droite (côte à côte si tu n'as qu'un écran).
+  - **Clic droit sur l'icône** (ou Modèles de fenêtre › « Choisir les fenêtres de mes écrans… ») : ajoute ou retire des fenêtres (12 au plus), et choisis pour chacune ce qu'elle montre, son écran et sa place (tout l'écran, une moitié ou un quart). Le plan des écrans se met à jour en même temps.
+  - Une fenêtre peut montrer un **modèle de fenêtre** (les tiens aussi) ou une **page de l'app** (Calendrier, FinancialJuice, Plan du jour…).
+  - **Fenêtre déjà ouverte** : elle revient devant, à sa place, telle que tu l'as laissée. Si tu as changé son modèle entre-temps, elle passe au nouveau.
+  - **Écran débranché** : la fenêtre s'ouvre sur l'écran à la même place, sinon sur le dernier.
+  - Raccourci au choix dans Raccourcis clavier (« Ouvrir mes écrans »). Dans le navigateur, les fenêtres s'ouvrent sans être placées, et il faut autoriser les pop-up.
+- **Plusieurs fenêtres en même temps** (v1.209.0) : alertes, mises en page, dessins, réglages, favoris, compte démo et calendrier sont les mêmes partout, tout de suite. Une alerte sonne une seule fois, et son message s'affiche dans chaque fenêtre.
 - **Recherche rapide** : Ctrl+K (Cmd+K sur Mac).
 
 ## Indicateurs
@@ -190,6 +197,8 @@ L'icône **Modèles ICT** (barre de gauche, sous le texte) propose **PO3 (AMD)**
 Sur un prix, un dessin ou un croisement (clic droit sur un dessin › Ajouter une alerte, ou Alt+A). Une alerte déclenchée sonne, s'affiche, s'inscrit dans le journal des alertes et part sur **ton téléphone** si tu l'as activé (case « Téléphone » de chaque alerte). Voir [Paramètres](09-parametres.md#alertes-sur-le-téléphone).
 
 Une alerte posée sur NQ1! ou ES1! (TradingView, en retard) suit le prix **en direct** de TopstepX (v1.207.0). Si TopstepX est déconnecté, elle suit le prix en retard en attendant.
+
+Un croisement compte à partir du moment où tu crées, modifies, déplaces ou réactives l'alerte (v1.209.0) : un prix déjà passé avant ne la fait pas sonner. Avec plusieurs fenêtres ouvertes, elle sonne une seule fois et son message s'affiche dans chacune.
 
 **Fenêtre de l'alerte** (v1.185.22) :
 - **Prix de déclenchement :** toujours affiché. « Par rapport à » choisit un prix fixe, un niveau d'un dessin (haut, milieu ou bas d'un rectangle, niveau d'un Fibonacci) ou un indicateur affiché. Le prix suit le dessin ; taper un prix le fixe. Une alerte sur un indicateur n'est vérifiée que tant qu'il est affiché.

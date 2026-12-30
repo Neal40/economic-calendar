@@ -1377,6 +1377,11 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-dlg{background:var(--gp);color:var(--gt);border:1px solid var(--gl);border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.55);display:flex;flex-direction:column;max-width:96vw;max-height:90vh;font-size:13px}
 .gr-dh{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 10px 18px;cursor:move}.gr-dh b{font-size:16px;font-weight:600}.gr-dx{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:4px}.gr-dx:hover{background:var(--gh)}
 .gr-db{padding:4px 18px 14px;overflow:auto;flex:1;min-height:0;user-select:text;-webkit-user-select:text}
+/* v1.209.0 : fenêtre « Mes écrans » */
+.gr-wsm{position:relative;margin:14px auto 16px}.gr-wsd{position:absolute;border:1px solid var(--gl);border-radius:6px;background:var(--gb);padding:5px;display:flex;flex-direction:column;gap:4px;overflow:hidden}.gr-wsd small{color:var(--gm);font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gr-wsd>div{position:relative;flex:1;min-height:0}
+.gr-wsd span{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px;border:1px solid var(--ga);border-radius:4px;background:color-mix(in srgb,var(--ga) 16%,var(--gp));font-size:13px;font-weight:600;line-height:1.15;overflow:hidden}
+.gr-wsl{display:grid;gap:8px;margin:4px 0 10px}.gr-mut+.gr-wsl{margin-top:12px}.gr-wsr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr) 32px;gap:8px;align-items:center}.gr-wsr.web{grid-template-columns:minmax(0,1fr) 32px}.gr-wsr select{width:100%}.gr-wsw{color:#c77700;font-size:12.5px;line-height:1.35;margin:0 0 10px}.gr-wsw:empty{display:none}
+@media (max-width:620px){.gr-wsr{grid-template-columns:1fr 32px}.gr-wsr select:nth-of-type(n+2){grid-column:1}}
 .gr-df{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--gl)}
 .gr-btn{height:32px;padding:0 14px;border-radius:5px;border:1px solid var(--gl)!important;display:inline-flex;align-items:center;gap:6px;font-size:13px}.gr-btn:hover{background:var(--gh)}.gr-btn svg{width:18px;height:18px}
 .gr-btn.gr-pri{background:var(--ga);border-color:var(--ga)!important;color:#fff}.gr-btn.gr-pri:hover{background:#1e53e5}.gr-btn.sm{height:26px;padding:0 9px;font-size:12px}
@@ -2634,6 +2639,76 @@ body.th-ascension :is(#v-prepa,#v-excel,#v-pfmatch){--ck-ink:#e2eefc;--ck-mute:#
 /* Simulateur : onglets et montée en puissance */
 .sc-tabs{margin:0 0 16px}.ps-form.sc-lv{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.sc-k .kpi b{white-space:nowrap;font-size:20px!important}.sc-svg{width:100%;height:auto;display:block}.sc-band{fill:var(--pa-acc);opacity:.18}.sc-mid{fill:none;stroke:var(--pa-acc);stroke-width:2.2}
 @container main (max-width:560px){.ps-form.sc-lv{grid-template-columns:minmax(0,1fr)}}
+/* Plan du jour (v1.209.0) : carnet, une page par jour. Feuille blanche dans tous les thèmes (encadrés noirs, titres bleus, décision en rouge, police Nunito déjà livrée avec Excalidraw) ; la barre du haut suit le thème (--ck-*) */
+@font-face{font-family:"Plan Nunito";font-weight:500;font-display:swap;src:url("vendor/excalidraw/fonts/Nunito/Nunito-Regular-XRXI3I6Li01BKofiOc5wtlZ2di8HDIkhdTQ3j6zbXWjgeg.woff2") format("woff2")}
+#v-plan{--ck-ink:#f3f4f6;--ck-mute:#a9adb7;--ck-line:rgba(255,255,255,.16);--ck-field:#1a1a20;--ck-sel:#f3f4f6;--ck-onsel:#0b0b10;--ck-stop:#ff6b6b;color:var(--ck-ink);color-scheme:dark}
+body.noir:not(.th-ascension) #v-plan{--ck-field:rgba(255,255,255,.06)}
+body.thx:not(.th-ascension) #v-plan{--ck-ink:var(--ink);--ck-mute:var(--muted);--ck-line:var(--line);--ck-sel:var(--acc);--ck-onsel:var(--acc-ink)}
+body.th-ascension #v-plan{--ck-ink:#e2eefc;--ck-mute:#8ea6c9;--ck-line:rgba(96,170,255,.24);--ck-field:var(--field);--ck-sel:#38bdff;--ck-onsel:#021022;--ck-stop:#ff4d6d}
+#v-plan.view.on{height:100%;min-height:420px}
+#plRoot{height:100%;display:flex;flex-direction:column;font:15px/1.4 Inter,system-ui,sans-serif;position:relative}
+#plRoot *{box-sizing:border-box}
+.pj-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 24px 12px}
+.pj-bar h1{font:700 22px/1.1 "Space Grotesk",sans-serif;margin:0;color:var(--ck-ink);text-transform:none;letter-spacing:0;text-shadow:none}
+.pj-tabs,.pj-right{display:flex;align-items:center;gap:6px}.pj-right{margin-left:auto;flex-wrap:wrap}
+.pj-bar button,.pj-bar input{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--ck-line);background:var(--ck-field);color:var(--ck-ink);font:500 14px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:none}
+.pj-bar button:hover{border-color:var(--ck-mute)}.pj-bar button:disabled{opacity:.45;cursor:default}
+.pj-bar :is(button,input):focus-visible{outline:2px solid var(--ck-sel);outline-offset:2px}
+.pj-bar .pj-nav{width:36px;padding:0;font-size:18px}
+.pj-bar .pj-tab{border-color:transparent;background:transparent;color:var(--ck-mute);display:inline-flex;align-items:center;gap:7px}
+.pj-bar .pj-tab.now{color:var(--ck-ink)}.pj-bar .pj-tab.off{text-decoration:line-through;text-decoration-thickness:1px}
+.pj-bar .pj-tab[aria-current]{background:var(--ck-sel);border-color:var(--ck-sel);color:var(--ck-onsel)}
+.pj-bar .pj-tab{gap:0}.pj-tab span{white-space:pre}.pj-tab i{margin-left:7px;width:7px;height:7px;border-radius:50%;background:#8b909a;flex:none}.pj-tab i.Bullish{background:#2f9e44}.pj-tab i.Bearish{background:#e03131}
+.pj-seg{display:inline-flex;border:1px solid var(--ck-line);border-radius:9px;overflow:hidden}.pj-bar .pj-seg button{border:0;border-radius:0;min-height:34px;background:transparent;color:var(--ck-mute)}.pj-bar .pj-seg button[aria-pressed="true"]{background:var(--ck-sel);color:var(--ck-onsel)}
+.pj-bar .pj-seg button:focus-visible{outline-offset:-3px}
+/* le carnet : pages côte à côte, chacune défile pour elle-même */
+.pj-book{--gap:24px;flex:1;min-height:0;position:relative;display:flex;gap:var(--gap);padding:0 24px 16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-left:24px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--ck-line) transparent}
+.pj-page{flex:0 0 auto;width:calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;container-type:inline-size;background:#fff;color:#1e1e1e;color-scheme:light;border-radius:14px;scrollbar-width:thin;scrollbar-color:#ced4da transparent}
+.pj-book[data-pages="2"] .pj-page{max-width:980px}.pj-book[data-pages="5"] .pj-page{min-width:270px}
+.pj-book[data-pages="1"] .pj-page{background:none}.pj-book[data-pages="1"] .pj-sheet{background:#fff;border-radius:14px;min-height:100%}
+.pj-sheet{max-width:1100px;margin:0 auto;padding:1.7em 1.9em 3em;font:500 clamp(14px,2.35cqi,19px)/1.45 "Plan Nunito",Nunito,system-ui,sans-serif}
+.pj-sheet :is(input,textarea,select,button){font:inherit;color:inherit;letter-spacing:0;background:none;border:0;border-radius:6px;padding:0;margin:0;box-shadow:none;text-shadow:none;min-width:0}
+.pj-sheet :is(input,textarea)::placeholder{color:#7b828c;opacity:1}
+.pj-sheet :is(input,textarea):focus{outline:none;background:#eef4fb;box-shadow:0 0 0 .25em #eef4fb}
+.pj-sheet :is(button,select,img):focus-visible{outline:2px solid #1971c2;outline-offset:3px}
+.pj-top{display:flex;align-items:center;gap:.8em;margin:0 0 1em}
+.pj-top h2{margin:0;padding:.18em .7em;border:.09em solid #1e1e1e;border-radius:.4em;font:500 1.32em/1.35 "Plan Nunito",Nunito,sans-serif;color:#1e1e1e;letter-spacing:0;text-transform:none;text-shadow:none}.pj-top h2::after{display:none!important}
+.pj-wd{color:#626973;min-width:0;line-height:1.2}
+.pj-sheet .pj-pic{margin-left:auto;padding:.25em;color:#626973;cursor:pointer;opacity:0;transition:opacity .12s}.pj-pic svg{display:block}.pj-page:hover .pj-pic,.pj-pic:focus-visible{opacity:1}.pj-pic:hover{background:#eef4fb!important;color:#1971c2!important}
+.pj-bias{display:flex;align-items:center;gap:.35em;margin:0 0 .75em}.pj-sheet .pj-bias select{cursor:pointer;padding:.05em .3em;margin-left:-.05em;background:none;appearance:auto}.pj-bias select option{color:#1e1e1e;background:#fff}.pj-sheet .pj-bias select:has(option[value=""]:checked){color:#626973}
+.pj-sheet .pj-cal{display:block;width:100%;text-align:left;cursor:pointer;margin:0 0 1.1em;border-radius:.4em}.pj-cal:hover{background:#f6f7f9;box-shadow:0 0 0 .4em #f6f7f9}
+.pj-news{display:flex;gap:.7em;align-items:flex-start}.pj-news>span:first-child{flex:none;line-height:1.75}
+.pj-strip{flex:0 1 auto;display:grid;grid-template-columns:auto auto auto minmax(0,1fr);background:#e9ebf0;color:#2b2f36;font-size:.86em;min-width:0}
+.pj-ev{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;gap:0 .9em;padding:.32em .9em}.pj-ev+.pj-ev{border-top:1px solid #fff}
+.pj-ev time,.pj-ev small{color:#565d67;font-size:1em;white-space:nowrap}.pj-ev svg{width:1.15em;height:1.15em;display:block;color:#8b909a}.pj-ev.high svg{color:#e5484d}.pj-ev.med svg{color:#f2971b}.pj-ev.low svg{color:#e0b400}.pj-ev.fut svg{color:#7c5cd6}.pj-ev b{font-weight:500}
+.pj-none{color:#626973;line-height:1.75}
+.pj-note,.pj-say{display:block;white-space:pre-line}.pj-note{color:#d6262b;margin-top:.6em}.pj-say{margin-top:.15em}.pj-hint{display:block;color:#626973;margin-top:.5em}
+.pj-box{position:relative;border:.09em solid #1e1e1e;border-radius:.95em;padding:.6em .85em .85em;margin:0 0 .85em;transition:box-shadow .12s}
+.pj-box.act{box-shadow:0 0 0 .2em rgba(25,113,194,.2)}.pj-box.drop{box-shadow:0 0 0 .2em #1971c2}
+.pj-bh{display:flex;align-items:baseline;color:#1971c2;margin:0 0 .15em}.pj-sheet .pj-bt{field-sizing:content;min-width:3ch;max-width:calc(100% - 6.5em)}.pj-bh>i{font-style:normal}.pj-sheet input::-webkit-calendar-picker-indicator{display:none!important}
+.pj-tools{margin-left:auto;display:flex;gap:.1em;flex:none;opacity:0;transition:opacity .12s}.pj-box:hover>.pj-bh .pj-tools,.pj-box:focus-within>.pj-bh .pj-tools,.pj-fig:hover .pj-tools,.pj-fig:focus-within .pj-tools{opacity:1}
+.pj-sheet .pj-tools button{width:1.75em;height:1.6em;color:#626973;cursor:pointer;line-height:1}.pj-tools button:hover{background:#e9ebf0!important;color:#1e1e1e!important}.pj-tools button:disabled{visibility:hidden}
+.pj-still .pj-sheet{max-width:none;background:#fff}.pj-still .pj-txt{white-space:pre-wrap;overflow-wrap:anywhere}.pj-still .pj-bias>span+span{margin-left:.1em}.pj-still .pj-imgs{grid-template-columns:none}.pj-still .pj-fig img{background:none}
+.pj-sheet .pj-txt{display:block;width:100%;resize:none;overflow:hidden;field-sizing:content;min-height:1.45em;line-height:1.45}
+.pj-imgs{display:grid;gap:.9em}.pj-imgs:not(:empty){margin-top:.7em}
+@container (max-width:430px){.pj-news{flex-direction:column;gap:.15em}.pj-ev small{display:none}.pj-strip{grid-template-columns:auto auto minmax(0,1fr)}.pj-strip{width:100%}}
+@container (min-width:860px){.pj-imgs:has(>:nth-child(2)){grid-template-columns:1fr 1fr}}
+.pj-fig{margin:0;min-width:0;position:relative}.pj-fc{display:flex;align-items:baseline;gap:.5em;margin:0 0 .3em}.pj-sheet .pj-cap{flex:1;text-overflow:ellipsis}
+.pj-fig img{display:block;width:100%;height:auto;background:#f1f3f5;cursor:zoom-in;border-radius:3px}.pj-fig.ins{box-shadow:0 -.35em 0 -.1em #1971c2}
+.pj-fig.gone img{display:none}.pj-gone{display:none;color:#626973;background:#f1f3f5;padding:1em;border-radius:3px}.pj-fig.gone .pj-gone{display:block}
+.pj-sheet .pj-add{display:inline-flex;align-items:center;gap:.45em;margin-top:.7em;padding:.25em .55em;margin-left:-.55em;color:#4a515b;cursor:pointer}.pj-add small{font-size:.86em;color:#626973}.pj-add:hover,.pj-more:hover{background:#eef4fb!important;color:#1971c2!important}
+.pj-sheet .pj-add.more{position:absolute;left:50%;bottom:-1em;transform:translateX(-50%);margin:0;padding:.2em .9em;background:#fff;border:.09em solid #1971c2;border-radius:99px;color:#1971c2;opacity:0;transition:opacity .12s;z-index:2}.pj-box:hover>.pj-add.more,.pj-box:focus-within>.pj-add.more{opacity:1}
+.pj-sheet .pj-more{padding:.3em .55em;margin-left:-.55em;color:#626973;cursor:pointer}
+.pj-toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:30;max-width:min(620px,92%);display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:12px;background:#1e1e1e;color:#fff;font-size:14.5px;box-shadow:0 8px 30px rgba(0,0,0,.35)}.pj-toast.err{background:#a61e1e}.pj-toast button{border:0;background:none;color:#8ec5ff;font:600 14.5px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 6px;border-radius:6px}.pj-toast button:focus-visible{outline:2px solid #8ec5ff}
+.pj-lb{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(8,9,12,.94);display:flex;flex-direction:column;color:#f3f4f6;font:500 15px/1.4 Inter,system-ui,sans-serif}
+.pj-lb header{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px}.pj-lb header b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pj-lb header span{color:#a9adb7;white-space:nowrap}.pj-lb header i{flex:1}
+.pj-lb button{min-height:38px;padding:0 13px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.pj-lb button:hover{background:rgba(255,255,255,.16)}.pj-lb button:disabled{opacity:.35;cursor:default}.pj-lb button:focus-visible{outline:2px solid #8ec5ff;outline-offset:2px}
+.pj-lb div{flex:1;min-height:0;overflow:auto;display:flex;padding:0 16px 16px}.pj-lb img{margin:auto;max-width:100%;max-height:100%;cursor:zoom-in;border-radius:4px}.pj-lb.big img{max-width:none;max-height:none;cursor:zoom-out}
+@container main (max-width:1420px){.pj-bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* titre déjà dans le menu : la barre reste sur une ligne */
+@container main (max-width:1200px){.pj-bar{gap:10px 8px}.pj-tab span{display:none}.pj-bar .pj-tab{padding:0 9px}}
+@media (hover:none){.pj-tools,.pj-sheet .pj-pic,.pj-sheet .pj-add.more{opacity:1}}
+@media (max-width:760px){.pj-bar{padding:10px 12px;gap:8px}.pj-tabs{width:100%;gap:2px;justify-content:space-between}.pj-bar .pj-tab{padding:0 5px;font-size:13px}.pj-tab span{display:none}.pj-tab i{margin-left:4px;width:6px;height:6px}.pj-bar .pj-nav{width:28px;flex:none}.pj-seg{display:none}.pj-right{margin:0;width:100%}.pj-book{--gap:12px;padding:0 12px 10px;scroll-padding-left:12px}.pj-sheet{padding:1.2em 1.1em 2.4em;font-size:16px}.pj-add small{display:none}}
+@media (prefers-reduced-motion:reduce){#v-plan *{transition:none!important}}
 /* ---------- Checklist pré-trade (v1.117.0) ---------- */
 /* Prof (v1.200.0) : mêmes couleurs que la Checklist (--ck-*) */
 #v-prof{--ck-bg:#ffffff;--ck-ink:#0b0b10;--ck-mute:#5b6168;--ck-line:#e3e6e8;--ck-card:#f6f8f7;--ck-go:#00804c;--ck-mist:#eafaf2;--ck-stop:#d93b30;--ck-warn:#a86300;--ck-sel:#0b0b10;--ck-onsel:#fff;--ck-field:#fff;background:var(--ck-bg);color:var(--ck-ink);color-scheme:light}
@@ -3147,6 +3222,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
       <button class="nav sub" data-go="review"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Review</span></button>
       <button class="nav sub" data-go="graphique"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v3M7 17v4M17 5v3M17 16v3"/><rect x="5" y="6" width="4" height="11" rx="1"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg><span>Graphique</span></button>
       <button class="nav sub" data-go="checklist"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h3M14 14h3"/></svg><span>Checklist</span></button>
+      <button class="nav sub" data-go="plan"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 3v18M3 8h4M3 12h4M3 16h4M12.5 8H17M12.5 12H17"/></svg><span>Plan du jour</span></button>
       <button class="nav sub" data-go="prof"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.2V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.8M22 9v6"/></svg><span>Prof</span></button>
       <button class="nav sub" data-go="backtest"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>Backtesteur</span></button>
       <button class="nav sub" data-go="saison"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M6 15c2-6 4-6 6-2s4 4 6-4"/><path d="M6 9c2 3 4 4 6 2"/></svg><span>Saisonnalité</span></button>
@@ -3280,6 +3356,7 @@ body.th-ascension #v-checklist .ses-ecard .ses-sum{background:none;border:0;box-
 </div></section>
 
 <section class="view" id="v-prof"><div id="prRoot"></div></section>
+<section class="view" id="v-plan"><div id="plRoot"></div></section>
 <section class="view" id="v-checklist"><div class="ck" id="ckRoot">
   <h1>Checklist</h1>
   <p class="ck-sub">ICT Kesik · MNQ / MES · Topstep</p>
@@ -3806,10 +3883,25 @@ if(!S.planFix){ // v1.192.0 : anciennes notes rangées une fois (rouge = la déc
   if(window.desktop&&window.desktop.platform==="win32") for(const k in X){ const o=S.days[k], [a,b,c,d]=X[k]; if(!o||q(o.note)!==q(a)||q(o.plan)!==q(b)) continue; (S.planOld=S.planOld||{})[k]={note:o.note||"",plan:o.plan||""}; o.note=c; if(d) o.plan=d; else delete o.plan; } }
 S.seedV=5; SEED.seedV=5;
 if(S.brand&&S.brand.name===undefined){S.brand.name="Neal";} if(S.brand&&!S.brand.notion) S.brand.notion=SEED.brand.notion; S.subs=S.subs||[]; S.bills=S.bills||[]; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+/* v1.209.0 : plusieurs fenêtres de l'app ouvertes en même temps (icône « Mes écrans » du Graphique, modèles de fenêtre) : une seule s'occupe des tâches de fond. Avant, news relues, plan de la semaine, earnings,
+   Notion, rappels et sirène FinancialJuice tournaient dans chaque fenêtre. ictLead() = vrai dans cette fenêtre-là. localStorage ict-lead = { w: fenêtre, t: dernier signe de vie, r: rang } ;
+   rang = visible (2) + fenêtre principale (1). Un rang plus haut prend la place ; fermée, muette depuis 16 s (80 s si elle est cachée : ses minuteurs sont ralentis) = remplacée. */
+window.ictLead=(()=>{ const K="ict-lead", me=Math.random().toString(36).slice(2,10), sub=/[?&](win|sub)=/.test(location.search), rank=()=>(document.hidden?0:2)+(sub?0:1);
+  const rd=()=>{ try{ return JSON.parse(localStorage.getItem(K)||"null"); }catch(e){ return null; } };
+  const beat=()=>{ const L=rd(), now=Date.now(), r=rank(), mine=!!L&&L.w===me; if(mine&&L.r===r&&now>=L.t&&now-L.t<4000) return true;
+    if(L&&!mine&&r<=L.r&&now-L.t<=(L.r<2?80e3:16e3)&&L.t<=now+60e3) return false; try{ localStorage.setItem(K,JSON.stringify({w:me,t:now,r})); }catch(e){ /* stockage plein : les tâches continuent quand même */ } return true; };
+  beat(); setInterval(beat,5000); document.addEventListener("visibilitychange",beat); addEventListener("storage",e=>{ if(e.key===K&&!e.newValue) beat(); });
+  addEventListener("pagehide",()=>{ const L=rd(); if(L&&L.w===me) try{ localStorage.removeItem(K); }catch(e){ /* */ } });
+  return beat; })();
 const DS=window.desktop;
 let storeReady=false; // app Windows : on n'écrit app-data.json qu'après l'avoir relu (sinon des factures vides pourraient l'écraser)
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(DS&&DS.storeSet&&storeReady) DS.storeSet({subs:S.subs||[],bills:S.bills||[]});
   clearTimeout(save.t); save.t=setTimeout(()=>{ try{ window.dispatchEvent(new Event("ict-cal")); }catch(e){} },300); }; // v1.141.1 : news du Graphique remises à jour
+/* v1.209.0 : une autre fenêtre de l'app vient d'enregistrer le calendrier : on reprend sa version, sinon la prochaine sauvegarde d'ici effacerait ses notes, ses news ou ses factures */
+addEventListener("storage",e=>{ if(e.key!==KEY||!e.newValue) return; let n=null; try{ n=JSON.parse(localStorage.getItem(KEY)); }catch(x){ return; } if(!n||!n.events) return;
+  const T=[["subs",renderSubs],["bills",renderBills],["affil",renderAff]], was=T.map(([k])=>JSON.stringify(S[k]||[])); S=n; S.subs=S.subs||[]; S.bills=S.bills||[];
+  T.forEach(([k,f],i)=>{ if(JSON.stringify(S[k]||[])!==was[i]) try{ f(); }catch(x){ console.error("Données d'une autre fenêtre",x); } });
+  clearTimeout(save.r); save.r=setTimeout(()=>{ try{ render(); }catch(x){ console.error("Calendrier d'une autre fenêtre",x); } window.dispatchEvent(new Event("ict-cal")); },250); }); // affichage groupé : on tape peut-être une note là-bas
 /* ffMerge:start — v1.136.0 : fusion des news Forex Factory d'un jour (api/ff-calendar.json, relu chaque soir) dans les événements de l'app.
    Une news de l'app est gardée, avec son nom regroupé (ex. « CPI & Core CPI (m/m, y/y) »), si Forex Factory a, à la même heure, une news qui
    partage un mot-clé (CPI, FOMC, Claims…) ; elle prend l'impact de Forex Factory (le plus fort du groupe) et un nom « (est.) » prend celui de
@@ -3854,7 +3946,7 @@ const FF_RAW="https://raw.githubusercontent.com/Neal40/economic-calendar/main/ap
 let ffBusy=false, ffLast=0;
 const ffAddK=(k,n)=>{ const [y,m,d]=k.split("-").map(Number); return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10); };
 async function ffSync(force,noApp){
-  if(ffBusy) return; ffBusy=true; ffLast=Date.now();
+  if(ffBusy||(!force&&!ictLead())) return; ffBusy=true; ffLast=Date.now(); // v1.209.0 : une seule fenêtre
   try{
     const parts=[]; let j=null, at0=S.ffAppAt;
     for(const u of (/^https?:$/.test(location.protocol)?["api/ff-calendar.json",FF_RAW]:[FF_RAW])){
@@ -4284,7 +4376,7 @@ const planFor=k=>{ const [Y,M,Dd]=k.split("-").map(Number), d=D(Y,M-1,Dd), h=hol
   return planAuto({dow:d.getDay(),st,evs:S.events[k],next:S.events[iso(addD(d,1))],last:M===12&&Dd===31}); };
 const putPlan=(k,p)=>{ const o={note:p.note,plan:p.plan,auto:1}; if(p.st) o.st=p.st; if(p.acc) o.acc=p.acc; const a=S.days[k]; if(a&&JSON.stringify(a)===JSON.stringify(o)) return false; S.days[k]=o; return true; };
 function planWeek(){
-  if(!autoOn()||(editDay&&$("ovDay").classList.contains("show"))) return 0;
+  if(!autoOn()||!ictLead()||(editDay&&$("ovDay").classList.contains("show"))) return 0;
   const t=nyDate(), wd=t.getDay(), hr=+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",hourCycle:"h23"}).format(new Date());
   if(wd===6||(wd===0&&hr<12)) return 0;
   const mon=mondayOf(t), w=iso(mon), today=nyToday(), first=!(S.planW=S.planW||{})[w]; let n=0;
@@ -4496,7 +4588,7 @@ const navBtn=go=>document.querySelector('.side .items > .nav[data-go="'+go+'"]')
 function navOrdGet(){ try{ const o=JSON.parse(localStorage.getItem(NAVKEY)||"null"); if(o&&typeof o==="object") return o; }catch(e){} return null; }
 function navOrdApply(o){ o=o||NAVDEF; const seen=new Set();
   NAVGRP.forEach(g=>{ const it=$(g)&&$(g).querySelector(".items"); if(!it) return; (o[g]||[]).forEach(go=>{ const b=navBtn(go); if(b&&!seen.has(go)){ seen.add(go); it.appendChild(b); } }); });
-  NAVGRP.forEach(g=>{ const it=$(g)&&$(g).querySelector(".items"); if(!it) return; NAVDEF[g].forEach(go=>{ if(!seen.has(go)){ const b=navBtn(go); if(b){ seen.add(go); it.appendChild(b); } } }); });
+  NAVGRP.forEach(g=>{ const it=$(g)&&$(g).querySelector(".items"); if(!it) return; NAVDEF[g].forEach((go,i)=>{ if(!seen.has(go)){ const b=navBtn(go); if(b){ seen.add(go); const pv=i&&navBtn(NAVDEF[g][i-1]); if(pv) pv.after(b); else it.prepend(b); } } }); });
   /* pages masquées (le Profil, où on les remet, s'ouvre toujours par l'avatar en haut du menu) ; section sans page visible = masquée */
   const H=new Set(Array.isArray(o.hidden)?o.hidden:[]); H.delete("profil");
   document.querySelectorAll(".side .items > .nav[data-go]").forEach(b=>{ b.hidden=H.has(b.dataset.go); });
@@ -4525,7 +4617,7 @@ function navOrdDraw(keep){ const box=$("navOrd"); if(!box) return; if(!keep||!na
 })();
 
 /* ---------- shell / routing ---------- */
-const VIEWS=["marche","calendrier","financialjuice","journal","review","graphique","backtest","copier","comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","pfmatch","bilan","simu","profil","affiliation","abonnement","factures","skillia","excalidraw","saison","checklist","prof","prepa","excel"];
+const VIEWS=["marche","calendrier","financialjuice","journal","review","graphique","backtest","copier","comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","pfmatch","bilan","simu","profil","affiliation","abonnement","factures","skillia","excalidraw","saison","checklist","plan","prof","prepa","excel"];
 function shell(){
   const b=S.brand; $("sName").textContent=b.name||"Trader"; $("sHandle").textContent=b.handle||"";
   $("sAv").innerHTML=b.img?`<img src="${b.img}" alt="">`:esc(b.logo||"");
@@ -4542,7 +4634,7 @@ function go(v){ v=String(v||""); let sub=""; { const i=v.indexOf("/"); if(i>0&&v
   if(v!=="journal") document.body.classList.remove("jt-neal-on","jt-bt-on","jt-p80-on","jt-disc-on","jt-perf-on"); else { let t="tsx"; try{t=localStorage.getItem("econcal-jtab")||"tsx"}catch(e){} document.body.classList.toggle("jt-neal-on", t==="neal"); document.body.classList.toggle("jt-bt-on", t==="bt"); document.body.classList.toggle("jt-p80-on", t==="p80"); document.body.classList.toggle("jt-disc-on", t==="disc"); document.body.classList.toggle("jt-perf-on", t==="perf"); if(t==="bt") setTimeout(()=>window.btJournal&&btJournal(),0); if(t==="p80") setTimeout(()=>window.p80Render&&p80Render(),0); if(t==="disc") setTimeout(()=>window.discRender&&discRender(),0); if(t==="perf") setTimeout(()=>window.perfRender&&perfRender(),0); setTimeout(jtabCenter,0); }
   if(["comptes","topstep","apex","mffu","tradeify","phidias","payouts","recus","bilan","simu"].includes(v) && window.comptesRender) comptesRender(v);
   if(v==="excalidraw"&&window.exdShow) exdShow(); else if(window.exdHide) exdHide();
-  if(v==="saison"&&window.saisonShow) saisonShow(); if(v==="checklist"&&window.ckShow) ckShow(); if(v==="prof"&&window.profShow) profShow(); if(v==="prepa"&&window.prepaShow) prepaShow(); if(v==="excel"&&window.excelShow) excelShow(); if(v==="pfmatch"&&window.pfmatchShow) pfmatchShow(); if(v==="financialjuice") loadFJ(); if(v==="marche"&&window.marcheShow) marcheShow(); if(v==="profil"){ loadProfile(); if(window.appVerRender) appVerRender(); navOrdDraw(); } if(v==="skillia"){ setTimeout(()=>window.profilRender&&profilRender(),0); if(window.comptesLoad) comptesLoad().then(()=>window.profilRender&&profilRender()); } if(v==="affiliation") renderAff(); if(v==="abonnement") renderSubs(); if(v==="factures") renderBills(); if(v==="journal") setTimeout(()=>window.jdash&&jdash.redraw(),0); if(v==="backtest") setTimeout(()=>window.bt&&(bt.route?bt.route(sub):bt.show()),0); if(v==="copier") setTimeout(()=>window.copierUI&&copierUI.show(),0);
+  if(v==="saison"&&window.saisonShow) saisonShow(); if(v==="checklist"&&window.ckShow) ckShow(); if(v==="plan"&&window.planShow) planShow(); if(v==="prof"&&window.profShow) profShow(); if(v==="prepa"&&window.prepaShow) prepaShow(); if(v==="excel"&&window.excelShow) excelShow(); if(v==="pfmatch"&&window.pfmatchShow) pfmatchShow(); if(v==="financialjuice") loadFJ(); if(v==="marche"&&window.marcheShow) marcheShow(); if(v==="profil"){ loadProfile(); if(window.appVerRender) appVerRender(); navOrdDraw(); } if(v==="skillia"){ setTimeout(()=>window.profilRender&&profilRender(),0); if(window.comptesLoad) comptesLoad().then(()=>window.profilRender&&profilRender()); } if(v==="affiliation") renderAff(); if(v==="abonnement") renderSubs(); if(v==="factures") renderBills(); if(v==="journal") setTimeout(()=>window.jdash&&jdash.redraw(),0); if(v==="backtest") setTimeout(()=>window.bt&&(bt.route?bt.route(sub):bt.show()),0); if(v==="copier") setTimeout(()=>window.copierUI&&copierUI.show(),0);
   try{ const h=v+(sub?"/"+sub:""); if(location.hash.slice(1)!==h) history.replaceState(null,"","#"+h) }catch(e){}
   $("app").querySelector(".main").scrollTop=0;
 }
@@ -6005,7 +6097,7 @@ function tsxJours(S, comptes, rows, o) {
       const t = el("div", "", "Écriture…"), b = bt("Arrêter", true, () => { stop = true; b.disabled = true; }); say(t, b); const r = await write(P, J, (d, n2, sh) => (t.textContent = sh ? `Screens des fiches : ${d} / ${n2}` : `Écriture dans Notion : ${d} / ${n2}`)); say(el("div", "", (stop && !r.fail ? "Arrêté. " : "") + sumUp(r)), close()); }
     catch (e) { say(el("div", "", "Échec : " + String((e && e.message) || e)), close()); } finally { busy = false; } };
   /* automatique : trades des jours passés seulement, pour te laisser le temps d'écrire la fiche du jour (sinon un trade macro partirait en « hors strat ») */
-  const tick = async () => { if (busy || !auto() || Date.now() - lastAuto < 1800000 || !(window.jdash && jdash.strat && jdash.strat())) return; busy = true; stop = false; lastAuto = Date.now();
+  const tick = async () => { if (busy || !ictLead() || !auto() || Date.now() - lastAuto < 1800000 || !(window.jdash && jdash.strat && jdash.strat())) return; busy = true; stop = false; lastAuto = Date.now();
     try { const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()), R = await read(day); if (R.P && (R.P.add.length || R.P.upd.length || R.P.accs.length || R.J.add.length || R.J.upd.length || R.J.shots.length)) await write(R.P, R.J, () => {}); } catch (e) { console.warn("Notion auto", e); } finally { busy = false; } };
   setInterval(tick, 60000);
 })();
@@ -7731,7 +7823,7 @@ function propSim(days, R, o) {
   const r1 = (v) => (v >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10)).replace(".", ",");
   const mo = (b) => Math.round(b / 1048576) + " Mo";
   const viewNow = () => { const v = document.querySelector(".view.on"); return v ? v.id.replace(/^v-/, "") : "?"; };
-  const VN = { profil: "Paramètres › Profil", graphique: "Graphique", calendrier: "Calendrier Économique", marche: "Marché", backtest: "Backtesteur", journal: "Journal de trading", checklist: "Checklist", prof: "Prof", review: "Review" };
+  const VN = { profil: "Paramètres › Profil", graphique: "Graphique", calendrier: "Calendrier Économique", marche: "Marché", backtest: "Backtesteur", journal: "Journal de trading", checklist: "Checklist", plan: "Plan du jour", prof: "Prof", review: "Review" };
   const viewName = (v) => { if (VN[v]) return VN[v]; const b = document.querySelector('.nav[data-go="' + v + '"]'); return (b && b.textContent.replace(/\s+/g, " ").trim()) || v; };
   function gpuName() { try { const c = document.createElement("canvas"), g = c.getContext("webgl") || c.getContext("experimental-webgl"); if (!g) return "WebGL indisponible"; const x = g.getExtension("WEBGL_debug_renderer_info"); return String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { return "?"; } }
   let run = null, last = null;
@@ -7888,7 +7980,7 @@ function propSim(days, R, o) {
     let r = null; try { r = await D.fjHeadlines(); } catch (e) { r = null; }
     if (r && r.ok) { fails = 0; err = ""; okAt = Date.now(); const L = r.data || [], R = L.filter((x) => x.red);
       if (!red) red = new Set(R.map((x) => x.id)); // au lancement : rien d'ancien n'est annoncé
-      else { const now = R.filter((x) => !red.has(x.id)); now.forEach((x) => red.add(x.id)); now.filter(keep).reverse().forEach((x) => fire(x)); if (red.size > 3000) red = new Set(R.map((x) => x.id)); } }
+      else { const now = R.filter((x) => !red.has(x.id)); now.forEach((x) => red.add(x.id)); { const one = ictLead(); now.filter(keep).reverse().forEach((x) => (one ? fire(x) : flash(x))); } /* v1.209.0 : bandeau dans chaque fenêtre, son et envois une seule fois */ if (red.size > 3000) red = new Set(R.map((x) => x.id)); } }
     else { fails++; err = (r && r.reason) || "FinancialJuice injoignable"; }
     render(); timer = setTimeout(poll, fails ? Math.min(300000, 20000 * 2 ** Math.min(fails, 4)) : 20000);
   }
@@ -7922,6 +8014,7 @@ function propSim(days, R, o) {
     b.addEventListener("input", (e) => { const t = e.target; if (t.dataset.fa === "vol") { C.vol = Math.max(0, Math.min(100, +t.value || 0)); save(); const s = t.parentElement.querySelector("span"); if (s) s.textContent = C.vol + " %"; }
       else if (t.dataset.fa === "skip") { C.skip = t.value; save(); } });
   }
+  addEventListener("storage", (e) => { if (e.key === "econcal-fjalert") { const on = C.on; C = Object.assign({}, C0, G("econcal-fjalert", {})); if (C.on !== on) { red = null; if (C.on) poll(); } render(); } else if (e.key === "econcal-fjalert-log") { LOG = G("econcal-fjalert-log", []); render(); } }); // v1.209.0
   const start = () => { wire(); render(); if (can && C.on) timer = setTimeout(poll, 4000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   window.fjAlert = { poll, keep, isData, cfg: () => C, log: () => LOG }; // tests
@@ -7975,7 +8068,7 @@ function propSim(days, R, o) {
   function tick(now) {
     now = now || Date.now(); const n = nyP(now), c = cutoff(n.ymd); cur = c;
     if (!c || c.closed || n.min >= c.min) { unbanner(); return; }
-    if (!C.on) return;
+    if (!C.on || !ictLead()) return;
     if (n.min >= c.min - mins() && G("econcal-tsxclose-sent", "") !== n.ymd) { S("econcal-tsxclose-sent", n.ymd); fire(c, c.min - n.min); }
   }
   /** jours de semaine à venir (21 jours) dont l'heure limite n'est pas 16h10 */
@@ -8000,6 +8093,7 @@ function propSim(days, R, o) {
     b.addEventListener("input", (e) => { if (e.target.dataset.tc === "vol") { C.vol = +e.target.value; const v = b.querySelector("[data-tcv]"); if (v) v.textContent = C.vol + " %"; } });
     b.addEventListener("click", (e) => { if (e.target.closest('[data-tcb="test"]')) { const n = nyP(Date.now()), c = (cutoff(n.ymd) || {}).min ? cutoff(n.ymd) : { min: 16 * 60 + 10, why: "", early: false }; fire(c, mins(), true); } });
   }
+  addEventListener("storage", (e) => { if (e.key === "econcal-tsxclose") { C = Object.assign({}, C0, G("econcal-tsxclose", {})); box(); } }); // v1.209.0 : changé dans une autre fenêtre
   const init = () => { wire(); box(); tick(); timer = setInterval(() => { tick(); }, 20000); setInterval(box, 300000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   window.tsxClose = { tick, cutoff, msg, special, cfg: () => C, box }; // tests
@@ -8030,7 +8124,7 @@ function propSim(days, R, o) {
     o.days = [...new Set((Array.isArray(o.days) ? o.days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
     o.bourse = o.bourse !== false; o.snd = SNDS.some(([k]) => k === o.snd) ? o.snd : "ding"; o.vol = int(o.vol, 0, 100, 70); o.notif = o.notif !== false; o.push = o.push !== false; return o;
   }
-  let R = (() => { const o = G("econcal-rappels", null), L = o && Array.isArray(o.list) ? o.list : [BELL()]; return L.map(fix).filter(Boolean); })();
+  const rdR = () => { const o = G("econcal-rappels", null), L = o && Array.isArray(o.list) ? o.list : [BELL()]; return L.map(fix).filter(Boolean); }; let R = rdR();
   let editId = null, delAsk = null;
   const save = () => S("econcal-rappels", { v: 1, list: R });
 
@@ -8083,7 +8177,7 @@ function propSim(days, R, o) {
   }
   /** toutes les 20 s : chaque rappel actif part une fois par jour, de son heure (moins « min avant ») à 15 min après */
   function tick(now) {
-    now = now || Date.now(); const sent = G("econcal-rappels-sent", {}); let ch = false;
+    if (!ictLead()) return; now = now || Date.now(); const sent = G("econcal-rappels-sent", {}); let ch = false;
     for (const r of R) { if (!r.on) continue; const k = today(r, now); if (sent[r.id] === k || !dayOk(r, k)) continue;
       const ev = evAt(r, k), at = ev - r.lead * 60e3; if (now >= at && now < at + 15 * 60e3) { sent[r.id] = k; ch = true; fire(r, ev, Math.max(0, Math.ceil((ev - now) / 60e3))); } }
     if (ch) S("econcal-rappels-sent", sent);
@@ -8140,6 +8234,7 @@ function propSim(days, R, o) {
       else if (k === "del") { if (delAsk !== r.id) { delAsk = r.id; box(); const f = b.querySelector(`.rp-ed[data-rid="${CSS.escape(r.id)}"] [data-rpb="del"]`); if (f) f.focus(); return; }
         R = R.filter((x) => x !== r); editId = null; delAsk = null; save(); box(); } });
   }
+  addEventListener("storage", (e) => { if (e.key === "econcal-rappels") { R = rdR(); if (editId && !R.some((r) => r.id === editId)) editId = null; box(); } }); // v1.209.0 : changé dans une autre fenêtre
   const init = () => { wire(); box(); tick(); setInterval(() => tick(), 20000); setInterval(() => { if (!editId) box(); }, 300000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   window.ictRappels = { tick, next, list: () => R, nyMs, tradingDay, box }; // tests
@@ -8250,7 +8345,7 @@ function propSim(days, R, o) {
   const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const mark = (k) => { const X = G("econcal-push-sent", {}); X[k] = Date.now(); const K = Object.keys(X); if (K.length > 300) K.sort((a, b) => X[a] - X[b]).slice(0, K.length - 300).forEach((x) => delete X[x]); S("econcal-push-sent", X); };
   function tick() {
-    const p = pref(); if (!p.on || !st.ok) return; const n = ny(Date.now()), X = G("econcal-push-sent", {});
+    const p = pref(); if (!p.on || !st.ok || !ictLead()) return; const n = ny(Date.now()), X = G("econcal-push-sent", {});
     if (p.news && typeof window.calEvents === "function") { const by = new Map(), W = Math.max(1, Math.min(60, +p.newsMin || 5));
       (window.calEvents(n.ymd) || []).forEach((e) => { if (!e || e.i !== "high" || (e.k && e.k !== "ev")) return; const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(e.t || ""); if (!m) return; const t = (+m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + +m[2]; if (!by.has(t)) by.set(t, []); by.get(t).push(e.n); });
       by.forEach((names, t) => { const k = `n:${n.ymd}:${t}`, dt = t - n.min - n.sec / 60; if (X[k] || !(dt > 0 && dt <= W)) return; mark(k);
@@ -8304,6 +8399,7 @@ function propSim(days, R, o) {
         if (!window.confirm(v === "discord" ? "Oublier le webhook Discord ? Plus rien ne sera envoyé dans ce salon." : "Oublier le sujet ntfy ? Plus rien ne sera envoyé sur ton téléphone par ntfy.")) return;
         await setSec({ via: v, remove: true }); await status(); if (!st.ok) setPref({ on: false }); U.via = null; box(); say(v === "discord" ? "Webhook Discord oublié." : "Sujet ntfy oublié."); } });
   }
+  addEventListener("storage", (e) => { if (e.key === "econcal-push") status().then(box); }); // v1.209.0 : changé dans une autre fenêtre
   const init = () => { wire(); box(); status().then(box); setInterval(tick, 20000); setTimeout(tick, 4000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   window.ictPushTick = tick; // tests
@@ -8423,6 +8519,7 @@ function propSim(days, R, o) {
     checklist:'<path class="d" d="M7.5 4h9A2.5 2.5 0 0 1 19 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-12A2.5 2.5 0 0 1 7.5 4z"/><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 2.8h6v2.6H9zM8.5 11l1.4 1.4 2.6-2.6M8.5 16l1.4 1.4 2.6-2.6M14.5 11.2h2M14.5 16.2h2"/>',
     prepa:'<path class="d" d="M3.5 9h17v11.5h-17z"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h5M7 17h9"/>',
     excel:'<path class="d" d="M3 4h6v16H3z"/><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9 4v16"/>',
+    plan:'<path class="d" d="M9 3.5h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H9z"/><rect x="5" y="3.5" width="15" height="17" rx="2"/><path d="M9 3.5v17M3 8h4M3 12h4M3 16h4M12.5 8H17M12.5 11.5H17"/><path class="f" d="m14.7 14 1.6 1.7-1.6 1.7-1.6-1.7z"/>',
     prof:'<path class="d" d="m2.5 9 9.5-4.8L21.5 9 12 13.8z"/><path d="m2.5 9 9.5-4.8L21.5 9 12 13.8zM6.5 11.2v4.6c0 1.4 2.5 2.7 5.5 2.7s5.5-1.3 5.5-2.7v-4.6M21.5 9v5.5"/><circle class="f" cx="21.5" cy="16" r="1.2"/>',
     backtest:'<circle class="d" cx="12" cy="12" r="7.5"/><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7"/><path class="f" d="m10.6 9 4.4 3-4.4 3z"/>',
     saison:'<path class="d" d="M3 15c2.5 0 3-7 6-7s3.5 9 6.5 9S19 11 21 11v9H3z"/><path d="M3 20h18M3 15c2.5 0 3-7 6-7s3.5 9 6.5 9S19 11 21 11"/><circle class="f" cx="9" cy="8" r="1.4"/>',
@@ -8681,6 +8778,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
   let checking = false, lastAuto = 0, lastIds = 0; // une seule vérification à la fois (si Notion répond lentement)
   async function autoTick() {
     if (!D || !autoOn() || syncing || checking || document.hidden) return;
+    if (!ictLead() && !document.querySelector("#v-review.on, #v-journal.on")) return; // v1.209.0 : plusieurs fenêtres ouvertes = une seule interroge Notion (et celle où tu regardes la Review ou le Journal)
     const a = document.activeElement; // never refresh under the user's fingers
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
     if (document.querySelector(".ov.show, dialog[open]")) return;
@@ -9795,7 +9893,7 @@ document.querySelectorAll('.jtab[data-jt="neal"]').forEach((b) => (b.textContent
     wire();
   };
   R.autoFill = async () => {
-    if (afRun || !D.notionUpdate || !R.state.macro || !window.jdash || jdash.data("fills_calc").status !== "ok") return; afRun = true; legN = 0; let n = 0;
+    if (afRun || !ictLead() || !D.notionUpdate || !R.state.macro || !window.jdash || jdash.data("fills_calc").status !== "ok") return; afRun = true; legN = 0; let n = 0;
     try {
       for (const r of R.state.macro.rows) {
         if (Date.now() - (afTried.get(r._id) || 0) < 10 * 60 * 1000) continue; // une tentative par setup toutes les 10 min (la fiche ouverte force)
@@ -19954,14 +20052,15 @@ function setCellRTH(c, on, quiet) { if (!c) return; c.st.rth = !!on; saveState()
 const saveState = debounce(() => { CELLS.forEach((c) => c.saveVR()); /* v1.120.5 : vues à jour aussi dans « gr-state » et la mise en page */ LS.set("gr-state", STATE); if (STATE.auto && STATE.layoutId) { const L = LAYOUTS.find((x) => x.id === STATE.layoutId); if (L) { L.state = snapshotLayout(); L.at = Date.now(); LS.set("gr-layouts", LAYOUTS); } }  if (typeof tabSave === "function") tabSave(); }, 600);
 /* ---------- v1.94 : onglets façon TradingView (chaque onglet = une mise en page ; groupes colorés, liaison, fenêtre détachée) ---------- */
 const SS = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } } };
-let TABWIN = SS.get("gr-win") || "";
+const WINID = Math.random().toString(36).slice(2, 10), WSID = (/[?&]win=(ws-[\w-]{2,36})(?:&|$)/.exec(location.search) || [])[1] || "", WSKEY = "gr-tabopen-" + WSID; // v1.209.0 : cette fenêtre ; WSID = ouverte par l'icône « Mes écrans »
+let TABWIN = WSID || SS.get("gr-win") || "";
 const TLINK = [["#2962ff", "Bleu"], ["#f23645", "Rouge"], ["#089981", "Vert"], ["#ff9800", "Orange"], ["#9c27b0", "Violet"], ["#00bcd4", "Cyan"], ["#e91e63", "Rose"]];
 const tabId = () => "t" + Math.random().toString(36).slice(2, 10);
 const tabMk = (state, o) => Object.assign({ id: tabId(), state: state || { grid: "1", cells: [DEF_CELL()], active: 0, sync: Object.assign({}, STATE.sync) }, layoutId: null }, o || {});
 let TABS;
 (function tabInit() {
-  const hand = LS.get("gr-tabopen", null);
-  if (!TABWIN && hand && (hand.tab || (Array.isArray(hand.tabs) && hand.tabs.length)) && Date.now() - hand.at < 20000) { TABWIN = "w" + Math.random().toString(36).slice(2, 8); SS.set("gr-win", TABWIN); LS.set("gr-tabopen", null);
+  const hand = LS.get(WSID ? WSKEY : "gr-tabopen", null); if (WSID && hand) { SS.set("gr-win-tpl", hand.tpl || ""); try { localStorage.removeItem(WSKEY); } catch (e) { /* */ } }
+  if ((WSID || !TABWIN) && hand && (hand.tab || (Array.isArray(hand.tabs) && hand.tabs.length)) && Date.now() - hand.at < (WSID ? 300000 : 20000)) { if (!WSID) { TABWIN = "w" + Math.random().toString(36).slice(2, 8); SS.set("gr-win", TABWIN); LS.set("gr-tabopen", null); }
     const list = Array.isArray(hand.tabs) && hand.tabs.length ? hand.tabs : [hand.tab]; TABS = { v: 1, list, cur: list.some((x) => x.id === hand.cur) ? hand.cur : list[0].id, groups: [], links: hand.links || {} }; } // v1.123.0 : modèle de fenêtre = plusieurs onglets
   else TABS = LS.get(TABWIN ? "gr-tabs-" + TABWIN : "gr-tabs", null);
   if (!TABS || TABS.v !== 1 || !Array.isArray(TABS.list) || !TABS.list.length) { const t = tabMk(snapshotLayout(), { layoutId: STATE.layoutId || null }); TABS = { v: 1, list: [t], cur: t.id, groups: [], links: {} }; }
@@ -20014,7 +20113,7 @@ async function tabCopyLink(t) { const u = tabLink(t); try { await navigator.clip
 /** nouvelle fenêtre (Maj + clic sur +, Détacher l'onglet) : l'onglet passe par localStorage */
 function tabWindow(t, detach) { tabSnap(); const tab = t ? JSON.parse(JSON.stringify(t)) : tabMk(undefined, {}); if (!t) { const c = activeCell(); tab.state.cells = [DEF_CELL(c ? { sym: c.st.sym, iv: c.st.iv } : {})]; }
   delete tab.group; LS.set("gr-tabopen", { at: Date.now(), tab, links: TABS.links });
-  if (D && D.newWindow) D.newWindow("graphique"); else window.open(location.href.split("#")[0] + "#graphique", "_blank");
+  if (D && D.newWindow) D.newWindow("graphique"); else window.open(location.href.split("#")[0].replace(/[?&]win=[\w-]+/, "") + "#graphique", "_blank");
   if (detach && t) { const i = TABS.list.indexOf(t); TABS.list.splice(i, 1); if (!TABS.list.length) TABS.list.push(tabMk()); if (TABS.cur === t.id) { TABS.cur = TABS.list[Math.min(i, TABS.list.length - 1)].id; tabApply(tabCur()); } LS.set(TABKEY(), TABS); renderTabs(); toast("Onglet détaché dans une nouvelle fenêtre"); } }
 /* v1.123.0 : modèles de fenêtre (icône à gauche de « Nouvelle fenêtre ») : un modèle ouvre une nouvelle fenêtre avec ses onglets.
    Onglet de modèle : { title (titre de l'onglet), layout (nom de la mise en page), grid?, ivs? (unité de chaque fenêtre, dans l'ordre de la grille), sym? (« NQ », « ES » : symbole de toutes les fenêtres), state? (onglet enregistré tel quel) } */
@@ -20050,7 +20149,7 @@ function wtplTab(x, miss) { const L = x.layout ? layByName(x.layout) : null; let
   return tabMk(st, { layoutId: L ? L.id : null, custom: x.title || undefined }); }
 function wtplOpen(T) { if (!T) return; tabSnap(); LS.set(TABKEY(), TABS); const miss = [], tabs = (T.tabs || []).map((x) => wtplTab(x, miss)); if (!tabs.length) { toast("Ce modèle n'a pas d'onglet", true); return; }
   LS.set("gr-tabopen", { at: Date.now(), tabs, cur: tabs[0].id, links: TABS.links });
-  if (D && D.newWindow) D.newWindow("graphique"); else window.open(location.href.split("#")[0] + "#graphique", "_blank");
+  if (D && D.newWindow) D.newWindow("graphique"); else window.open(location.href.split("#")[0].replace(/[?&]win=[\w-]+/, "") + "#graphique", "_blank");
   const m = [...new Set(miss)]; toast(`Modèle « ${T.name} » ouvert dans une nouvelle fenêtre (${tabs.length} onglet${tabs.length > 1 ? "s" : ""})` + (m.length ? ` — mise${m.length > 1 ? "s" : ""} en page introuvable${m.length > 1 ? "s" : ""} : ${m.join(", ")} (onglet vide)` : ""), !!m.length); }
 function wtplSave() { tabSnap(); askText("Enregistrer cette fenêtre comme modèle", "", (n) => {
     const tabs = TABS.list.map((t) => { const L = t.layoutId && LAYOUTS.find((x) => x.id === t.layoutId); return { title: t.custom || undefined, layout: L ? L.name : undefined, state: JSON.parse(JSON.stringify(t.state || {})) }; });
@@ -20063,8 +20162,57 @@ function wtplManage() { sortDlg("Modèles de fenêtre", () => (WTPL = wtplGet() 
 function wtplMenu(btn) { WTPL = wtplGet() || WTPL; const missDef = WTPL_DEF().filter((d) => !WTPL.some((T) => T.id === d.id));
   menuAt(btn, ["h:Modèles de fenêtre", ...WTPL.map((T) => ({ t: T.name, tip: "Ouvre une nouvelle fenêtre : " + (T.tabs || []).map((x) => x.title || x.layout || "onglet").join(" · "), f: () => wtplOpen(T),
       del: () => { wtplPut((L) => L.filter((x) => x.id !== T.id)); toast("Modèle « " + T.name + " » supprimé"); } })),
-    "-", { t: "Enregistrer cette fenêtre comme modèle…", f: wtplSave }, WTPL.length ? { t: "Gérer et réordonner les modèles…", f: wtplManage } : null,
+    "-", { t: "Enregistrer cette fenêtre comme modèle…", f: wtplSave }, WTPL.length ? { t: "Gérer et réordonner les modèles…", f: wtplManage } : null, { t: "Choisir les fenêtres de mes écrans…", f: () => wsDlg() },
     missDef.length ? { t: "Recréer les modèles de départ (" + missDef.map((d) => d.name).join(", ") + ")", f: () => { wtplPut((L) => [...L, ...missDef.filter((d) => !L.some((T) => T.id === d.id))]); toast("Modèles recréés"); } } : null].filter(Boolean)); }
+/* v1.209.0 : icône « Mes écrans » (barre des onglets) : un clic ouvre les fenêtres choisies, chacune sur son écran ; clic droit = choisir lesquelles, combien, où.
+   localStorage gr-wscreens = { v, list: [{ id: « ws-… » (nom de la fenêtre), tpl: id d'un modèle de fenêtre ou « v:<page> », n: son nom, scr: { id, i }, place }] } ; absent = Matrix sur l'écran de gauche
+   et TopDown sur celui de droite (moitiés d'écran s'il n'y en a qu'un). App Windows / Mac : app:screens + app:newWindow (desktop/winplace.js) ; web : fenêtres ouvertes sans être placées. */
+const WS_PLACES = [["full", "Tout l'écran", 0, 0, 1, 1], ["l", "Moitié gauche", 0, 0, 0.5, 1], ["r", "Moitié droite", 0.5, 0, 0.5, 1], ["t", "Moitié haute", 0, 0, 1, 0.5], ["b", "Moitié basse", 0, 0.5, 1, 0.5], ["tl", "Quart haut gauche", 0, 0, 0.5, 0.5], ["tr", "Quart haut droit", 0.5, 0, 0.5, 0.5], ["bl", "Quart bas gauche", 0, 0.5, 0.5, 0.5], ["br", "Quart bas droit", 0.5, 0.5, 0.5, 0.5]];
+const wsId = () => "ws-" + Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+const wsGet = () => { const v = LS.get("gr-wscreens", null); return v && Array.isArray(v.list) ? v.list.filter((r) => r && /^ws-[\w-]{2,36}$/.test(r.id || "") && r.tpl) : null; };
+/** pages de l'app qu'on peut mettre dans l'icône (celles du menu de gauche, sauf le Graphique : il passe par les modèles) */
+const wsViews = () => [...document.querySelectorAll('.side .items > .nav[data-go]')].filter((b) => !b.hidden && b.dataset.go !== "graphique").map((b) => ["v:" + b.dataset.go, (b.querySelector("span") || b).textContent.trim()]);
+const wsName = (r) => { const T = WTPL.find((x) => x.id === r.tpl); return T ? T.name : (wsViews().find(([k]) => k === r.tpl) || [])[1] || ""; };
+async function wsScreens() { try { const L = D && D.screens ? await D.screens() : null; if (Array.isArray(L) && L.length) return L; } catch (e) { /* ancienne app */ } return [{ id: 0, i: 0, main: true, x: 0, y: 0, w: screen.width || 1920, h: screen.height || 1080, k: 1 }]; }
+/** nom d'un écran d'après sa place : gauche / droite, haut / bas, centre à trois côte à côte, sinon son numéro */
+function wsScrName(S, i) { const n = S.length, row = S.every((d) => S.every((x) => x === d || d.x + d.w <= x.x || x.x + x.w <= d.x)), col = S.every((d) => S.every((x) => x === d || d.y + d.h <= x.y || x.y + x.h <= d.y));
+  if (n === 1) return "Écran"; if (n === 2 && !row && col) return S[i].y <= S[1 - i].y ? "Écran du haut" : "Écran du bas"; if (n === 2) return i ? "Écran de droite" : "Écran de gauche"; if (n === 3 && row) return ["Écran de gauche", "Écran du centre", "Écran de droite"][i]; return "Écran " + (i + 1); }
+/** écran d'une ligne : le même s'il est branché, sinon à la même place, sinon le dernier (comme desktop/winplace.js) */
+const wsScrIdx = (S, r) => { const s = r.scr || {}, k = s.id != null ? S.findIndex((d) => d.id === s.id) : -1; return k >= 0 ? k : Math.max(0, Math.min(S.length - 1, Math.trunc(+s.i) || 0)); };
+function wsDef(S) { WTPL = wtplGet() || WTPL; const a = WTPL.find((T) => /matrix/i.test(T.name)), b = WTPL.find((T) => /top[\s-]*down/i.test(T.name)), L = a && b ? [a, b] : WTPL.slice(0, 2);
+  return L.map((T, i) => ({ id: "ws-depart" + (i + 1), tpl: T.id, n: T.name, scr: { i: i ? S.length - 1 : 0 }, place: S.length > 1 || L.length < 2 ? "full" : i ? "r" : "l" })); }
+const wsTxt = (S, L) => L.map((r) => `${wsName(r) || r.n || "?"} (${wsScrName(S, wsScrIdx(S, r)).toLowerCase()}${r.place && r.place !== "full" ? ", " + WS_PLACES.find((p) => p[0] === r.place)[1].toLowerCase() : ""})`).join(", ");
+async function wsOpen(list) {
+  const S = await wsScreens(); WTPL = wtplGet() || WTPL; const L = list || wsGet() || wsDef(S); if (!L.length) { wsDlg(); return; } tabSnap(); LS.set(TABKEY(), TABS); const miss = [], lost = [], done = []; let back = 0, block = 0;
+  for (const r of L) {
+    const T = WTPL.find((x) => x.id === r.tpl), v = /^v:([a-z]+)$/.exec(r.tpl), page = v ? v[1] : "graphique", h = { at: Date.now(), tpl: r.tpl, page }; if (!T && !v) { lost.push(r.n || "?"); continue; } let x = null;
+    if (T) { h.tabs = (T.tabs || []).map((y) => wtplTab(y, miss)); if (!h.tabs.length) { lost.push(T.name); continue; } h.cur = h.tabs[0].id; h.links = TABS.links; } LS.set("gr-tabopen-" + r.id, h); // relu par la fenêtre (wsHand)
+    if (D && D.newWindow) x = await D.newWindow(page, { win: r.id, scr: r.scr || { i: 0 }, place: r.place || "full" });
+    else { const w = window.open(location.href.split(/[?#]/)[0] + "?win=" + r.id + "#" + page, r.id); if (!w) { block++; continue; } }
+    if (x && x.reused) back++; done.push(r); // fenêtre déjà ouverte : elle revient devant, telle qu'elle est
+  }
+  const m = [...new Set(miss)], t = [done.length ? (back === done.length ? "Fenêtres ramenées devant : " : "Mes écrans : ") + wsTxt(S, done) + (list || wsGet() ? "" : ". Clic droit sur l'icône pour choisir") : "", lost.length ? `modèle introuvable : ${lost.join(", ")} (clic droit sur l'icône pour choisir)` : "", m.length ? `mise en page introuvable : ${m.join(", ")} (onglet vide)` : "", block ? "fenêtre bloquée par le navigateur : autorise les pop-up" : ""].filter(Boolean).join(". "); toast(t || "Rien à ouvrir", !!(lost.length || m.length || block || !done.length));
+}
+/** fenêtre de choix : une ligne par fenêtre (laquelle, quel écran, quelle place) et le plan des écrans */
+async function wsDlg() {
+  const S = await wsScreens(), app = !!(D && D.screens); WTPL = wtplGet() || WTPL; let R = JSON.parse(JSON.stringify(wsGet() || wsDef(S))); const V = wsViews();
+  const opt = (v, t, on, x) => `<option value="${E(v)}"${on ? " selected" : ""}${x || ""}>${E(t)}</option>`;
+  const d = dlg("Mes écrans", `<div class="gr-mut">Un clic sur l'icône ouvre ces fenêtres, chacune à sa place. Une fenêtre déjà ouverte revient devant.</div>${app ? `<div class="gr-wsm"></div>` : `<div class="gr-mut">Dans le navigateur, les fenêtres s'ouvrent sans être placées : l'app Windows ou Mac les met sur le bon écran.</div>`}<div class="gr-wsl"></div><div class="gr-wsw" role="status"></div><button type="button" class="gr-btn" data-ws="add">${ICO.plus} Ajouter une fenêtre</button>`,
+    { w: 660, ok: "Enregistrer", left: `<button type="button" class="gr-btn" data-ws="go">Enregistrer et ouvrir</button>`, onOk: () => { save(); toast(R.length ? "Mes écrans : " + wsTxt(S, R) : "Mes écrans : aucune fenêtre"); } });
+  const save = () => { R.forEach((r) => { r.n = wsName(r) || r.n; const k = wsScrIdx(S, r); r.scr = { id: S[k].id, i: k }; }); LS.set("gr-wscreens", { v: 1, list: R }); renderTabs(); };
+  const map = () => { const el0 = d.el.querySelector(".gr-wsm"); if (!el0) return; const x0 = Math.min(...S.map((z) => z.x)), y0 = Math.min(...S.map((z) => z.y)), W = Math.max(...S.map((z) => z.x + z.w)) - x0, H = Math.max(...S.map((z) => z.y + z.h)) - y0, k = Math.min(600 / W, 190 / H), px = (v) => Math.round(v * k) + "px";
+    el0.style.width = px(W); el0.style.height = px(H); el0.innerHTML = S.map((z, i) => { const seen = {}; return `<div class="gr-wsd" style="left:${px(z.x - x0)};top:${px(z.y - y0)};width:calc(${px(z.w)} - 6px);height:calc(${px(z.h)} - 6px)"><small>${E(wsScrName(S, i))}${z.main && S.length > 1 ? " (principal)" : ""}</small><div>${R.filter((r) => wsScrIdx(S, r) === i).map((r) => { const p = WS_PLACES.find((q) => q[0] === r.place) || WS_PLACES[0], o = (seen[p[0]] = (seen[p[0]] || 0) + 1) - 1; return `<span style="left:${p[2] * 100}%;top:${p[3] * 100}%;width:${p[4] * 100}%;height:${p[5] * 100}%;transform:translate(${o * 9}px,${o * 9}px)">${E(wsName(r) || r.n || "?")}</span>`; }).join("")}</div></div>`; }).join(""); };
+  const warn = () => { const cover = R.some((a, i) => R.some((b, j) => { if (j <= i || wsScrIdx(S, a) !== wsScrIdx(S, b)) return false; const p = WS_PLACES.find((q) => q[0] === (a.place || "full")), q = WS_PLACES.find((z) => z[0] === (b.place || "full")); return p[2] < q[2] + q[4] && q[2] < p[2] + p[4] && p[3] < q[3] + q[5] && q[3] < p[3] + p[5]; })); d.el.querySelector(".gr-wsw").textContent = app && cover ? "Des fenêtres se couvrent sur le même écran : change leur place, ou garde-les l'une derrière l'autre." : ""; };
+  const draw = () => { d.el.querySelector(".gr-wsl").innerHTML = R.length ? R.map((r, i) => `<div class="gr-wsr${app ? "" : " web"}" data-i="${i}"><select class="gr-in" data-k="tpl" aria-label="Fenêtre ${i + 1}">${wsName(r) ? "" : opt(r.tpl, (r.n || "?") + " (introuvable)", true)}<optgroup label="Modèles de fenêtre">${WTPL.map((T) => opt(T.id, T.name, T.id === r.tpl)).join("")}</optgroup><optgroup label="Pages de l'app">${V.map(([k, n]) => opt(k, n, k === r.tpl)).join("")}</optgroup></select>${app ? `<select class="gr-in" data-k="scr" aria-label="Écran de la fenêtre ${i + 1}">${S.map((z, j) => opt(j, `${wsScrName(S, j)}, ${Math.round(z.w * z.k)} × ${Math.round(z.h * z.k)}`, wsScrIdx(S, r) === j)).join("")}</select><select class="gr-in" data-k="place" aria-label="Place de la fenêtre ${i + 1}">${WS_PLACES.map(([k, n]) => opt(k, n, k === (r.place || "full"))).join("")}</select>` : ""}<button type="button" class="gr-ib" data-ws="del" title="Retirer cette fenêtre" aria-label="Retirer la fenêtre ${i + 1}">${ICO.trash}</button></div>`).join("") : `<div class="gr-empty">Aucune fenêtre : ajoutes-en une.</div>`; map(); warn(); };
+  d.el.addEventListener("change", (e) => { const s = e.target.closest("[data-k]"), w = s && s.closest("[data-i]"); if (!w) return; const r = R[+w.dataset.i]; if (s.dataset.k === "scr") r.scr = { id: S[+s.value].id, i: +s.value }; else r[s.dataset.k] = s.value; if (s.dataset.k === "tpl") { r.n = wsName(r); draw(); d.el.querySelector(`[data-i="${w.dataset.i}"] [data-k="tpl"]`).focus(); } else { map(); warn(); } });
+  d.el.addEventListener("click", (e) => { const b = e.target.closest("[data-ws]"); if (!b) return; const a = b.dataset.ws; if (a === "del") { R.splice(+b.closest("[data-i]").dataset.i, 1); draw(); } else if (a === "go") { save(); d.close(false); wsOpen(R); }
+    else if (R.length > 11) toast("12 fenêtres au plus", true); else { const T = WTPL.find((t) => !R.some((r) => r.tpl === t.id)) || WTPL[0], n = S.map((_, i) => R.filter((r) => wsScrIdx(S, r) === i).length), i = n.indexOf(Math.min(...n)); R.push({ id: wsId(), tpl: T ? T.id : (V[0] || [""])[0], n: T ? T.name : "", scr: { id: S[i].id, i }, place: "full" }); draw(); d.el.querySelector(".gr-wsl").lastElementChild.querySelector("select").focus(); } });
+  draw(); return d;
+}
+const wsTitle = () => { const L = wsGet(); return "Ouvrir mes écrans" + (L ? (L.length ? " : " + L.map((r) => wsName(r) || r.n || "?").join(", ") : "") : " : Matrix à gauche, TopDown à droite") + ". Clic droit : choisir les fenêtres et les écrans"; };
+/** fenêtre ouverte par l'icône (WSID) : un autre choix pour elle arrive par le stockage. Même chose déjà affichée = rien ne bouge, autre page = elle y va, autre modèle = elle se recharge avec ses onglets */
+if (WSID) addEventListener("storage", (e) => { if (e.key !== WSKEY || !e.newValue) return; const h = LS.get(WSKEY, null), drop = () => { try { localStorage.removeItem(WSKEY); } catch (x) { /* */ } }; if (!h) return; if (h.tpl === SS.get("gr-win-tpl")) return drop();
+  if (h.tabs) { location.hash = "graphique"; location.reload(); } else { SS.set("gr-win-tpl", h.tpl); drop(); location.hash = h.page; } });
 function tabMove(t, to) { const L = TABS.list, i = L.indexOf(t); L.splice(i, 1); L.splice(clamp(to > i ? to - 1 : to, 0, L.length), 0, t); }
 function tabToGroup(t, g) { t.group = g ? g.id : null; if (g) { const last = TABS.list.reduce((a, x, i) => (x.group === g.id && x !== t ? i : a), -1); if (last >= 0) tabMove(t, last + 1); g.col = false; }
   TABS.groups = TABS.groups.filter((x) => TABS.list.some((y) => y.group === x.id)); LS.set(TABKEY(), TABS); renderTabs(); }
@@ -20116,6 +20264,7 @@ function renderTabs() { const bar = $r("#grTabs"); if (!bar) return; const L = T
       ${t.link ? `<i class="gr-tabl"></i>` : ""}${t.pin ? `<span class="gr-tabp">📌 ${E(tabTitle(t))}</span>` : `<span class="gr-tabn">${E(tabTitle(t))}</span><button hidden class="gr-tabx" data-x="1" title="Fermer l'onglet (Ctrl+W)">×</button>`}</div>`; });
   h += `<button class="gr-tabadd" id="grTabAdd" title="Nouvel onglet (Ctrl+T) — Maj + clic : nouvelle fenêtre">${ICO.plus}</button><span class="gr-tabsp"></span>`;
   // v1.94.1 : à droite comme TradingView : nouvelle fenêtre ; dans une fenêtre secondaire, fermer seulement cette fenêtre (l'app reste ouverte)
+  h += `<button class="gr-tabw" id="grTabScr" title="${E(wsTitle())}" aria-label="Ouvrir mes écrans"><svg viewBox="0 0 24 20" width="21" height="18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="4" width="9.5" height="8.5" rx="1.2"/><rect x="13" y="4" width="9.5" height="8.5" rx="1.2"/><path d="M6.2 12.5V15M17.8 12.5V15M3.8 15.2h5M15.3 15.2h5"/></svg></button>`; // v1.209.0
   h += `<button class="gr-tabw" id="grTabTpl" title="Modèles de fenêtre"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M7 3.5v4M11.5 3.5v4M5.5 10.5h5M5.5 13.2h8"/></svg></button>`; // v1.123.0
   h += `<button class="gr-tabw" id="grTabWin" title="Nouvelle fenêtre"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M10 13.5v3M6.5 16.5h7M2.5 6.5h15"/></svg></button>`;
   if (TABWIN) h += `<button class="gr-tabw gr-tabq" id="grTabQuit" title="Fermer cette fenêtre (l'app reste ouverte)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3.5H4.5a1 1 0 00-1 1v11a1 1 0 001 1H8M12 6.5l3.5 3.5-3.5 3.5M15.5 10H7.5"/></svg></button>`;
@@ -20127,6 +20276,7 @@ function respWire() { const top = $r("#grTop"); if (!top || top._rw) return; top
 function tabsWire() { const bar = $r("#grTabs"); if (!bar || bar._w) return; bar._w = 1;
   bar.addEventListener("click", (e) => { const add = e.target.closest("#grTabAdd"); if (add) { if (e.shiftKey) tabWindow(null); else tabNew(); return; }
     if (e.target.closest("#grTabWin")) { tabWindow(null); return; }
+    if (e.target.closest("#grTabScr")) { wsOpen(); return; }
     if (e.target.closest("#grTabTpl")) { wtplMenu(e.target.closest("#grTabTpl")); return; }
     if (e.target.closest("#grTabQuit")) { tabSnap(); LS.set(TABKEY(), TABS); window.close(); return; }
     const gb = e.target.closest("[data-g]"); if (gb) { const g = TABS.groups.find((x) => x.id === gb.dataset.g); if (g) { g.col = !g.col; LS.set(TABKEY(), TABS); renderTabs(); } return; }
@@ -20134,7 +20284,7 @@ function tabsWire() { const bar = $r("#grTabs"); if (!bar || bar._w) return; bar
     if (e.target.closest("[data-x]")) { e.stopPropagation(); tabClose(t); return; } tabGo(t.id); });
   bar.addEventListener("auxclick", (e) => { if (e.button !== 1) return; const tb = e.target.closest("[data-t]"); if (!tb) return; const t = TABS.list.find((x) => x.id === tb.dataset.t); if (t && !t.pin) tabClose(t); });
   bar.addEventListener("dblclick", (e) => { if (e.target === bar) tabNew(); });
-  bar.addEventListener("contextmenu", (e) => { e.preventDefault(); const gb = e.target.closest("[data-g]"); if (gb) { const g = TABS.groups.find((x) => x.id === gb.dataset.g); if (g) groupMenu(g, e.clientX, e.clientY); return; }
+  bar.addEventListener("contextmenu", (e) => { e.preventDefault(); if (e.target.closest("#grTabScr")) { wsDlg(); return; } const gb = e.target.closest("[data-g]"); if (gb) { const g = TABS.groups.find((x) => x.id === gb.dataset.g); if (g) groupMenu(g, e.clientX, e.clientY); return; }
     const tb = e.target.closest("[data-t]"); const t = tb && TABS.list.find((x) => x.id === tb.dataset.t); if (t) tabMenu(t, e.clientX, e.clientY); });
   let dragId = null;
   bar.addEventListener("dragstart", (e) => { const tb = e.target.closest("[data-t]"); if (!tb) return; dragId = tb.dataset.t; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragId); } catch (x) { /* */ } });
@@ -20386,7 +20536,10 @@ $r("#grLayBtn").onclick = (e) => layoutMenu(e.currentTarget);
 $r("#grSaveBtn").onclick = () => saveLayout();
 $r("#grSetBtn").onclick = () => openSettings();
 $r("#grFullBtn").onclick = () => toggleFull();
-$r("#grShotBtn").onclick = (e) => menuAt(e.currentTarget, [{ t: "Télécharger l'image", k: "Ctrl+Alt+S", f: () => shot(false) }, { t: "Copier l'image", k: "Alt+Maj+S", f: () => shot(true) }]);
+$r("#grShotBtn").onclick = (e) => menuAt(e.currentTarget, [{ t: "Télécharger l'image", k: "Ctrl+Alt+S", f: () => shot(false) }, { t: "Copier l'image", k: "Alt+Maj+S", f: () => shot(true) }, "-", { t: "Ajouter au plan du jour", sub: planSub() }]);
+/* v1.209.0 : la capture va dans une partie de la page Plan du jour (aujourd'hui ou jour de bourse suivant), intitulé = actif et unités affichés */
+function planSub() { return (window.planDays ? window.planDays() : []).flatMap((p) => ["h:" + p.n, ...p.blocks.map((b) => ({ t: b.t, f: () => shot({ d: p.d, b: b.id }) }))]); }
+const shotTitle = () => { const M = new Map(); CELLS.forEach((c) => { if (STATE.max && c.idx !== STATE.active) return; const k = symCode(c.st.sym); if (!M.has(k)) M.set(k, []); const u = ivLabel(c.st.iv); if (!M.get(k).includes(u)) M.get(k).push(u); }); return [...M].map(([k, u]) => k + " " + u.join(", ")).join(" / "); };
 $r("#grMode").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); };
 function undoRedo(redo) { const from = redo ? HIST.r : HIST.u, to = redo ? HIST.u : HIST.r; if (!from.length) return;
   { let e3 = null; try { e3 = JSON.parse(from[from.length - 1]); } catch (x) { /* */ } // v1.183.14 : pas « indicateurs »
@@ -21260,17 +21413,22 @@ function alertHours(a, t = NOW()) { if (!a.sch) return true; const m = nyMin(t),
 const CLOSES = new Map(); // « actif|unité » -> bougie en cours { k, open, last, pc, at }
 function closeTicks(u, px) { const ev = {}; for (const tf of new Set(ALERTS.filter((a) => a.on && a.tf && undOf(a.sym) === u).map((a) => a.tf))) { const id = u + "|" + tf, t = NOW(), k = keyFn(tf).key(t); let s = CLOSES.get(id);
     if (!s) { CLOSES.set(id, { k, open: px, last: px, pc: null, at: t }); continue; } if (k !== s.k) { if (t - s.at < 300) ev[tf] = { prev: s.pc ?? s.open, px: s.last }; s.pc = t - s.at < 300 ? s.last : null; s.k = k; s.open = px; } s.last = px; s.at = t; } return ev; }
+/** v1.209.0 : la première fenêtre qui voit une alerte se déclencher la prend pour elle : les autres ne sonnent pas une 2e fois (45 s : une fenêtre qui relit cet actif moins souvent voit le même croisement plus tard) */
+const alClaim = (a) => { const M = LS.get("gr-alfired", null) || {}, now = Date.now(), x = M[a.id]; if (x && x.w !== WINID && now - x.t < 45000 && now >= x.t) return false; Object.keys(M).forEach((k) => { if (now - M[k].t > 60000) delete M[k]; }); M[a.id] = { w: WINID, t: now }; LS.set("gr-alfired", M); return true; };
+/* v1.209.0 : un croisement compte à partir de la création de l'alerte (a.at) ou de son dernier changement (a.mod : modifiée, déplacée, réactivée ; alChg : alerte ou dessin changé dans une autre fenêtre).
+   LASTAT = heure du dernier prix lu (3 s de marge dans la fenêtre où l'alerte est posée : le prix qu'on y voit). Un prix plus ancien ne sert pas de point de départ : l'alerte sonnait aussitôt créée */
+let alChg = 0; const LASTAT = new Map(); addEventListener("storage", (e) => { if (e.key === "gr-alerts" || e.key === "gr-draw") alChg = Date.now(); });
 const LASTTV = new Map(); // v1.207.0 : dernier prix venu de TradingView (en retard) ? Au changement de source, pas de croisement entre un prix en direct et un prix d'il y a 10 min
-function checkAlerts(sym, bar) { if (!bar || !ALERTS.length) return; const lk = alertLive(sym), tv = lk !== sym; if (tv && (WLP.get(lk) || {}).err !== "login") return; // v1.207.0 : prix en retard de NQ1! jamais lu, sauf si TopstepX est déconnecté
-  const px = bar[4], u = undOf(sym), prev = !!LASTTV.get(u) === tv ? LASTPX.get(u) : null; LASTTV.set(u, tv); LASTPX.set(u, px); pxPush(u, px); const cl = closeTicks(u, px); let ch = false;
+function checkAlerts(sym, bar) { if (!bar) return; /* v1.209.0 : prix suivi même sans alerte, pour que la prochaine parte du vrai dernier prix */ const lk = alertLive(sym), tv = lk !== sym; if (tv && (WLP.get(lk) || {}).err !== "login") return; // v1.207.0 : prix en retard de NQ1! jamais lu, sauf si TopstepX est déconnecté
+  const px = bar[4], u = undOf(sym), prev = !!LASTTV.get(u) === tv ? LASTPX.get(u) : null, seen = LASTAT.get(u) || 0; LASTAT.set(u, Date.now()); LASTTV.set(u, tv); LASTPX.set(u, px); if (!ALERTS.length) return; pxPush(u, px); const cl = closeTicks(u, px); let ch = false;
   for (const a of ALERTS.slice()) { if (!a.on || undOf(a.sym) !== u) continue; if (a.exp && NOW() > a.exp) { a.on = false; ch = true; continue; }
-    const e = a.tf ? cl[a.tf] : { prev, px }; if (!e || !fin(e.px)) continue; const H = alertConds(a).map((C) => condHit(C, u, e.prev, e.px)); if (H.some((v) => v == null)) continue;
-    if (Date.now() - (a.last || 0) > (a.once === false && a.gap ? a.gap * 1000 : 15000)) { fireAlert(a, e.px, H[0]); ch = true; } }
+    const e = a.tf ? cl[a.tf] : { prev: seen < Math.max(Math.max(a.at || 0, a.mod || 0) - 3000, alChg) ? null : prev, px }; if (!e || !fin(e.px)) continue; const H = alertConds(a).map((C) => condHit(C, u, e.prev, e.px)); if (H.some((v) => v == null)) continue;
+    if (Date.now() - (a.last || 0) > (a.once === false && a.gap ? a.gap * 1000 : 15000) && alClaim(a)) { fireAlert(a, e.px, H[0]); ch = true; } }
   if (ch) { saveAlerts(); if (STATE.panel === "al") renderAL(); CELLS.forEach((c) => c.redraw()); } }
 function fireAlert(a, px, lv) { a.last = Date.now(); a.n = (a.n || 0) + 1; if (a.once !== false) a.on = false; const sp = SYM(a.sym), msg = alertMsg(a, px, lv), live = alertHours(a);
   ALOG.unshift({ at: Date.now(), sym: a.sym, msg, px }); if (!a.on && PR.alertDel !== false) ALERTS = ALERTS.filter((x) => x !== a); // v1.183.10 : déclenchée = retirée de la liste (le Journal la garde), sauf si décoché dans Réglages › Alertes
   if (!live) return; // hors de sa plage horaire : Journal seulement
-  if (a.toast !== false) toast("⏰ " + msg + " (" + fmtPx(px, sp) + ")", false, PR.toastAuto === false);
+  if (a.toast !== false) { const t = "⏰ " + msg + " (" + fmtPx(px, sp) + ")"; toast(t, false, PR.toastAuto === false); LS.set("gr-altoast", { t: Date.now(), m: t }); } // v1.209.0 : aussi affiché dans les autres fenêtres
   if (a.notif !== false && "Notification" in window) { try { if (Notification.permission === "granted") new Notification("Alerte · " + (a.nm || symCode(a.sym)), { body: msg + "\nPrix : " + fmtPx(px, sp), silent: a.sound !== false || PR.alertSnd === false }); /* v1.172.0 : un seul son, celui choisi */ else if (Notification.permission !== "denied") Notification.requestPermission(); } catch (e) { /* */ } }
   if (a.sound !== false && PR.alertSnd !== false) alPlay(a.snd || "bip", a.vol ?? 50, a.dur || 0, msg); // v1.183.10 : Réglages › Alertes › Son des alertes
   if (a.push !== false && window.ictPush) window.ictPush("chart", { title: "Alerte · " + (a.nm || symCode(a.sym)), body: msg + "\nPrix : " + fmtPx(px, sp), prio: "high", tag: "chart_with_upwards_trend" }); } // v1.146.0 : sur le téléphone (Profil)
@@ -21403,7 +21561,7 @@ function openAlert(o) {
   { w: 468, cls: "gr-aldlg", ok: ed ? "Sauvegarder" : "Créer", left: ed ? `<button type="button" class="al-del" id="grAlDel" title="Supprimer l'alerte" aria-label="Supprimer l'alerte">${ICO.trash}</button>` : "", onCancel: () => { if (alPop.close) alPop.close(); alStop(); }, onOk: () => { if (pg !== "main") { page("main", true); return false; } read(); const sp = SYM(a.sym), u = undOf(a.sym);
     for (const C of alertConds(a)) { const good = COND_MV.includes(C.cond) ? Math.abs(+C.val) > 0 : COND_CH.includes(C.cond) ? !!condChan(C) : condLevels(C, u).length > 0; if (!good) { toast(C.draw && !COND_CH.includes(C.cond) ? "Ce dessin n'a pas de prix en ce moment : choisis un de ses points ou une valeur" : "Il manque un prix dans la condition", true); return false; } }
     if (exk === "date") { const m = /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/.exec(exd), t = m ? zTime(m[1], +m[2], +m[3]) : 0; if (!(t > NOW())) { toast("Choisis une date d'expiration à venir", true); return false; } a.exp = t; } else a.exp = expOf(exk);
-    alStop(); a.on = true; LS.set("gr-alsnd", { snd: a.snd, vol: a.vol, dur: a.dur }); // v1.172.0
+    alStop(); a.on = true; a.mod = Date.now(); LS.set("gr-alsnd", { snd: a.snd, vol: a.vol, dur: a.dur }); // v1.172.0
     if (ed) { Object.keys(ed).forEach((k) => { if (!(k in a)) delete ed[k]; }); Object.assign(ed, a); if (!ALERTS.includes(ed)) ALERTS.push(ed); } else ALERTS.push(a); saveAlerts(); toast(ed ? "Alerte modifiée" : "Alerte créée : " + alertDef(a)); if ("Notification" in window && Notification.permission === "default") try { Notification.requestPermission(); } catch (er) { /* */ } if (STATE.panel === "al") renderAL(); CELLS.forEach((c) => c.redraw()); } });
   const q = (s) => d.el.querySelector(s), num = (v) => (v === "" || v == null ? NaN : +v);
   const refs = () => { const u = undOf(a.sym), c = activeCell(), own = new Set(alertConds(a).map((C) => C.draw).filter(Boolean)), D = [];
@@ -21499,9 +21657,9 @@ function renderAL() { const P = $r("#grRPanel"), tab = renderAL.tab || "a", act 
   const clearHit = () => { ALERTS = ALERTS.filter((x) => x.on || !x.n); alRefresh(); toast("Alertes déclenchées supprimées (le Journal les garde)"); }, clearLog = () => { ALOG = []; saveAlerts(); renderAL(); };
   P.onclick = (e) => { const g = (k) => e.target.closest(`[${k}]`); if (g("data-pclose")) return; if (g("data-ahide")) { setAlHid(!alHid()); toast(alHid() ? "Alertes masquées sur le graphique : elles restent actives" : "Alertes affichées sur le graphique"); return; } if (g("data-anew")) { const c = activeCell(); openAlert({ sym: c.st.sym, val: c.DB.length ? c.DB[c.DB.length - 1][4] : 0 }); return; }
     if (g("data-asrch")) { renderAL.srch = !renderAL.srch; renderAL.q = ""; renderAL.foc = renderAL.srch; return renderAL(); } if (g("data-asort")) return menuAt(g("data-asort"), AL_SORT.map(([k, n]) => ({ t: n, on: k === so, f: () => { LS.set("gr-alsort", k); renderAL(); } })));
-    if (g("data-amore")) { const on = ALERTS.some((a) => a.on), pz = ALERTS.some((a) => !a.on && !a.n); return menuAt(g("data-amore"), [{ t: "Mettre toutes les alertes en pause", dis: !on, f: () => { ALERTS.forEach((a) => { a.on = false; }); alRefresh(); } }, { t: "Réactiver les alertes en pause", dis: !pz, f: () => { ALERTS.forEach((a) => { if (!a.on && !a.n && !(a.exp && NOW() > a.exp)) { a.on = true; a.last = 0; } }); alRefresh(); } }, "-", { t: "Supprimer les alertes déclenchées", dis: !nHit, f: clearHit }, { t: "Vider le journal", dis: !ALOG.length, f: clearLog }, "-", { t: "Réglages des alertes…", f: () => openSettings("al") }]); }
+    if (g("data-amore")) { const on = ALERTS.some((a) => a.on), pz = ALERTS.some((a) => !a.on && !a.n); return menuAt(g("data-amore"), [{ t: "Mettre toutes les alertes en pause", dis: !on, f: () => { ALERTS.forEach((a) => { a.on = false; }); alRefresh(); } }, { t: "Réactiver les alertes en pause", dis: !pz, f: () => { ALERTS.forEach((a) => { if (!a.on && !a.n && !(a.exp && NOW() > a.exp)) { a.on = true; a.last = 0; a.mod = Date.now(); } }); alRefresh(); } }, "-", { t: "Supprimer les alertes déclenchées", dis: !nHit, f: clearHit }, { t: "Vider le journal", dis: !ALOG.length, f: clearLog }, "-", { t: "Réglages des alertes…", f: () => openSettings("al") }]); }
     if (g("data-at")) { renderAL.tab = g("data-at").dataset.at; return renderAL(); } if (g("data-aclr")) return clearLog(); if (g("data-adall")) return clearHit();
-    if (g("data-ap")) { const a = ALERTS.find((x) => x.id === g("data-ap").dataset.ap); a.on = !a.on; if (a.on) a.last = 0; return alRefresh(); } if (g("data-ad")) return alDel(g("data-ad").dataset.ad);
+    if (g("data-ap")) { const a = ALERTS.find((x) => x.id === g("data-ap").dataset.ap); a.on = !a.on; if (a.on) { a.last = 0; a.mod = Date.now(); } return alRefresh(); } if (g("data-ad")) return alDel(g("data-ad").dataset.ad);
     const id = g("data-ae") ? g("data-ae").dataset.ae : g("data-id") && g("data-id").dataset.id; if (id) openAlert({ edit: id }); }; }
 /* v1.194.0 : repères d'alerte : petit triangle contre l'échelle pour un prix fixe, horloge (sans texte) sur le dessin ou l'indicateur suivi.
    Éléments posés au-dessus du graphique (.gr-alov) : survol = étiquette et poubelle, clic = modifier, triangle glissé = nouveau prix */
@@ -21531,7 +21689,7 @@ function alWire(cell, ov) { let tm = 0, drag = null; const keyOf = (e) => { cons
   ov.addEventListener("pointerover", (e) => { const k = keyOf(e); if (!k || drag) return; clearTimeout(tm); if (cell._altip !== k) alTip(cell, k); }); ov.addEventListener("pointerout", (e) => { if (drag || (e.relatedTarget && ov.contains(e.relatedTarget) && e.relatedTarget !== ov)) return; clearTimeout(tm); tm = setTimeout(() => alTip(cell, null), 220); });
   ov.addEventListener("pointerdown", (e) => { const k = keyOf(e), m = k && ov._M.find((x) => x.k === k); if (!m || e.button) return; e.preventDefault(); e.stopPropagation(); if (!m.ln || !e.target.closest(".tri.al-m,.al-dot")) return; const C = m.a, ky = COND_CH.includes(C.cond) && C.val !== m.p ? "val2" : "val", y0 = e.clientY; drag = { k, C, ky, moved: false, was: C[ky], tap: e.pointerType !== "mouse" && cell._altip !== k };
     const top = () => cell.main.host.getBoundingClientRect().top, mv = (ev) => { if (!drag.moved && Math.abs(ev.clientY - y0) < 4) return; drag.moved = true; const p = cell.series.coordinateToPrice(clamp(ev.clientY - top(), 0, ov._G.H)); if (!fin(p)) return; C[ky] = paRound(p, cell.spec.tick); cell._altip = k; CELLS.forEach((c) => c.redraw()); };
-    const end = (keep) => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", cx); removeEventListener("keydown", esc, true); const D = drag; drag = null; if (!keep) { C[ky] = D.was; CELLS.forEach((c) => c.redraw()); return; } if (D.moved) { alRefresh(); toast("Alerte déplacée à " + fmtPx(C[ky], cell.spec)); } else if (D.tap) alTip(cell, k); else openAlert({ edit: C.id }); };
+    const end = (keep) => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", cx); removeEventListener("keydown", esc, true); const D = drag; drag = null; if (!keep) { C[ky] = D.was; CELLS.forEach((c) => c.redraw()); return; } if (D.moved) { C.mod = Date.now(); alRefresh(); toast("Alerte déplacée à " + fmtPx(C[ky], cell.spec)); } else if (D.tap) alTip(cell, k); else openAlert({ edit: C.id }); };
     const up = () => end(true), cx = () => end(false), esc = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); end(false); } }; addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", cx); addEventListener("keydown", esc, true); });
   ov.addEventListener("click", (e) => { const k = keyOf(e), m = k && ov._M.find((x) => x.k === k); if (!m) return; e.stopPropagation(); if (e.target.closest(".al-td")) { alTip(cell, null); alDel(m.a.id); toast("Alerte supprimée"); return; } if (e.target.closest(".al-tx") || e.target.closest(".clk.al-m")) openAlert({ edit: m.a.id }); }); }
 // ----- actualités / calendrier économique (données du calendrier de l'app, heure NY) -----
@@ -22252,11 +22410,11 @@ function layManage() { sortDlg("Mises en page", () => LAYOUTS.map((L) => ({ k: L
   rename: (k, n) => { const L = LAYOUTS.find((x) => x.id === k); if (L && n) { L.name = n; LS.set("gr-layouts", LAYOUTS); refreshHeader(); } },
   del: (k) => { LAYOUTS = LAYOUTS.filter((x) => x.id !== k); if (STATE.layoutId === k) STATE.layoutId = null; LS.set("gr-layouts", LAYOUTS); saveState(); refreshHeader(); },
   open: (k) => loadLayout(LAYOUTS.find((x) => x.id === k)) }); }
-function exportAll() { const blob = new Blob([JSON.stringify({ app: "Inner Circle Trader · Graphique", v: 1, at: new Date().toISOString(), state: STATE, layouts: LAYOUTS, draw: DRAW, alerts: ALERTS, prefs: PR, wl: WL, ivfav: IVFAV, ivcustom: IVCUS, indtpl: LS.get("gr-indtpl", []), tpl: LS.get("gr-tpl", {}), tpldef: LS.get("gr-tpldef", {}), wintpl: LS.get("gr-wintpl", null), alpresets: LS.get("gr-alpresets", []) }, null, 1)], { type: "application/json" });
+function exportAll() { const blob = new Blob([JSON.stringify({ app: "Inner Circle Trader · Graphique", v: 1, at: new Date().toISOString(), state: STATE, layouts: LAYOUTS, draw: DRAW, alerts: ALERTS, prefs: PR, wl: WL, ivfav: IVFAV, ivcustom: IVCUS, indtpl: LS.get("gr-indtpl", []), tpl: LS.get("gr-tpl", {}), tpldef: LS.get("gr-tpldef", {}), wintpl: LS.get("gr-wintpl", null), wscreens: LS.get("gr-wscreens", null), alpresets: LS.get("gr-alpresets", []) }, null, 1)], { type: "application/json" });
   const a = el("a"); a.href = URL.createObjectURL(blob); a.download = "graphique-ict-" + nyDate(NOW()) + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function importAll() { const inp = el("input"); inp.type = "file"; inp.accept = ".json"; inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); if (!j || !j.state) throw new Error("fichier non reconnu");
   LAYOUTS = j.layouts || LAYOUTS; DRAW = Object.assign(DRAW, j.draw || {}); ALERTS = j.alerts || ALERTS; if (Array.isArray(j.alpresets)) LS.set("gr-alpresets", j.alpresets); if (j.prefs) PR = Object.assign({}, PDEF, j.prefs); if (j.wl) WL = j.wl; if (j.ivfav) IVFAV = j.ivfav; IVCUS = ivCusNorm((Array.isArray(j.ivcustom) ? j.ivcustom : IVCUS).concat(IVFAV)); LS.set("gr-ivcustom", IVCUS);
-  ["indtpl", "tpl", "tpldef", "wintpl"].forEach((k) => j[k] && LS.set("gr-" + k, j[k])); if (Array.isArray(j.wintpl)) WTPL = j.wintpl; LS.set("gr-layouts", LAYOUTS); LS.set("gr-draw", DRAW); saveAlerts(); savePrefs(); LS.set("gr-wl", WL); LS.set("gr-ivfav", IVFAV); Object.assign(STATE, j.state); renderGrid(); applyPrefs(); toast("Import terminé"); } catch (e) { toast("Import impossible : " + e.message, true); } }; inp.click(); }
+  ["indtpl", "tpl", "tpldef", "wintpl", "wscreens"].forEach((k) => j[k] && LS.set("gr-" + k, j[k])); if (Array.isArray(j.wintpl)) WTPL = j.wintpl; LS.set("gr-layouts", LAYOUTS); LS.set("gr-draw", DRAW); saveAlerts(); savePrefs(); LS.set("gr-wl", WL); LS.set("gr-ivfav", IVFAV); Object.assign(STATE, j.state); renderGrid(); applyPrefs(); toast("Import terminé"); } catch (e) { toast("Import impossible : " + e.message, true); } }; inp.click(); }
 
 /* ---------- instantané, plein écran ---------- */
 function shot(copy) {
@@ -22273,7 +22431,7 @@ function shot(copy) {
     g.fillText(`${symCode(c.st.sym)} · ${ivLabel(c.st.iv)} · ${sp.src === "ff" ? "Forex Factory" : sp.x}${b ? `   O ${fmtPx(b[1], sp)}  H ${fmtPx(b[2], sp)}  B ${fmtPx(b[3], sp)}  C ${fmtPx(b[4], sp)}` : ""}`, r0.left - rr.left + 10, r0.top - rr.top + 20); }
   if (!withTr) { Cell.noTr = false; CELLS.forEach((c) => { c.markers(); if (c.olay) c.olay.update(); }); paLines(); }
   if (PR.shotSign) { g.font = "11px -apple-system,Roboto,sans-serif"; g.fillStyle = alpha(PR.txt, 0.7); g.fillText(`Inner Circle Trader · @Neal_ICT · ${new Date().toLocaleString("fr-FR", { timeZone: dispTZ() })} (${tzAbbr()})`, 10, rr.height - 8); } /* v1.114.3 : signature des captures en option (coupée par défaut), réglage Trading › shotSign */
-  cv.toBlob(async (blob) => { if (!blob) return; if (copy) { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Image copiée dans le presse-papiers"); } catch (e) { toast("Copie impossible : " + e.message, true); } return; }
+  cv.toBlob(async (blob) => { if (!blob) return; if (copy && copy.d) { const x = await window.planAdd(copy.d, copy.b, blob, shotTitle()); toast(x.n ? `Capture ajoutée au plan du ${copy.d.slice(8)}/${copy.d.slice(5, 7)} (${x.t})` : "Capture pas ajoutée au plan : " + (x.err || "image illisible"), !x.n); return; } if (copy) { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Image copiée dans le presse-papiers"); } catch (e) { toast("Copie impossible : " + e.message, true); } return; }
     const c = activeCell(), a = el("a"); a.href = URL.createObjectURL(blob); a.download = `${symCode(c.st.sym)}_${ivLabel(c.st.iv)}_${nyDate(NOW())}_${nyHMtxt(NOW()).replace(":", "h")}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Image téléchargée"); }, "image/png");
 }
 /** étiquettes HTML du compte démo (position, ordres, TP / SL) dessinées dans la capture */
@@ -22367,6 +22525,7 @@ const KDEF = [
   ["copy", "Copier les dessins sélectionnés", ["Ctrl+C"], () => copyDraws(null, curC())], ["paste", "Coller les dessins", ["Ctrl+V"], () => { if (!DS.clip) return; if (DS.clip.kind === "ind") { pasteInd(curC(), DS.clip.x); return; } pasteDraws(curC()); }],
   ["zin", "Zoom avant", ["Ctrl+ArrowUp"], () => zoomBy(0.8)], ["zout", "Zoom arrière", ["Ctrl+ArrowDown"], () => zoomBy(1.25)], ["left", "Défiler à gauche", ["ArrowLeft"], () => scrollBy(-10)], ["right", "Défiler à droite", ["ArrowRight"], () => scrollBy(10)],
   ["tabNew", "Nouvel onglet", ["Ctrl+T"], () => tabNew()], ["tabDup", "Dupliquer l'onglet", ["Ctrl+U"], () => tabDup()], ["tabReload", "Recharger l'onglet", ["Ctrl+R"], tabReload], ["tabClose", "Fermer l'onglet", ["Ctrl+W"], () => tabClose()],
+  ["screens", "Ouvrir mes écrans (fenêtres choisies, chacune sur son écran)", [], () => wsOpen()],
   ["tabNext", "Onglet suivant", ["Ctrl+Tab", "Ctrl+PageDown"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i + 1) % L.length].id); }], ["tabPrev", "Onglet précédent", ["Ctrl+Shift+Tab", "Ctrl+PageUp"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i - 1 + L.length) % L.length].id); }],
   ["help", "Aide des raccourcis", ["?", "F1"], openKeys], ["esc", "Annuler / désélectionner", ["Escape"], () => { if (MENU) { closeMenu(); return; } if (DS.creating) cancelCreate(); else if (DS.measure) { DS.measure = null; CELLS.forEach((c) => c.redraw()); } else if (DS.tool !== "cross") setTool("cross"); else if (DS.sel) selectD(null); }],
 ];
@@ -22839,8 +22998,10 @@ function paPLtxt(s, pts, qty, unit) {
   return money(v).replace(" $", " USD");
 }
 const plOn = (k) => PR.trPL !== false && PR[k] !== false;
-const paLoad = () => { if (!PA.A) { const a = LS.get(paKey(paReg().cur), null); PA.A = a && a.v === 1 ? a : grPaper.fresh(100000); } return PA.A; };
-const paSave = () => { grPaper.prune(PA.A); LS.set(paKey(paReg().cur), PA.A); if (RP.on && RP.ses) rpSesSync(true); };
+/** v1.209.0 : une seule fenêtre exécute les ordres du compte démo : celle du dernier ordre passé ou, si elle est fermée, cachée ou muette depuis 4 s, la première où le Graphique est affiché */
+const paLead = (take) => { const L = LS.get("gr-palead", null), now = Date.now(); if (!take && L && L.w !== WINID && now - L.t < 4000 && now >= L.t) return false; if ((take || (viewOn() && !document.hidden)) && (!L || L.w !== WINID || now - L.t > 1500 || now < L.t)) LS.set("gr-palead", { w: WINID, t: now }); return true; };
+const paLoad = () => { if (!PA.A) { const id = paReg().cur, a = LS.get(paKey(id), null); PA.id = id; PA.A = a && a.v === 1 ? a : grPaper.fresh(100000); } return PA.A; };
+const paSave = () => { grPaper.prune(PA.A); LS.set(paKey(PA.id || paReg().cur), PA.A); if (!RP.on) paLead(true); if (RP.on && RP.ses) rpSesSync(true); };
 const paSpec = (s) => { const sp = SYM(s); return { tick: sp.tick || 0.01, pv: sp.pv || 1 }; };
 const paRound = (p, tick) => (fin(p) && tick > 0 ? +(Math.round(p / tick) * tick).toFixed(decOf(tick)) : p);
 /** Bid = dernier prix du flux, Ask = Bid + écart (ticks) */
@@ -22983,8 +23144,8 @@ function paRange(s) {
 /* ----- moteur : exécution des ordres en attente à chaque nouveau prix ----- */
 function paEngine() {
   if (RP.on) return; // v1.130 : en replay, les ordres sont exécutés par rpFill() à chaque pas, bougie fine par bougie fine
-  const A = PA.A; if (!A) return; const syms = new Set([...grPaper.live(A).map((o) => o.sym), ...Object.keys(A.pos)]); let ch = false;
-  for (const s of syms) { const px = paPx(s); if (!px) continue; const sp = px.ask - px.bid, pv = PA.prev.get(s), rg = paRange(s); PA.prev.set(s, px.bid);
+  const A = PA.A; if (!A) return; const syms = new Set([...grPaper.live(A).map((o) => o.sym), ...Object.keys(A.pos)]), lead = !syms.size || paLead(); let ch = false;
+  for (const s of syms) { const px = paPx(s); if (!px) continue; const sp = px.ask - px.bid, pv = PA.prev.get(s), rg = paRange(s); PA.prev.set(s, px.bid); if (!lead) continue; // v1.209.0 : une autre fenêtre s'en occupe
     let lo = fin(pv) ? Math.min(pv, px.bid) : px.bid, hi = fin(pv) ? Math.max(pv, px.bid) : px.bid; if (rg) { if (fin(rg[0])) lo = Math.min(lo, rg[0]); if (fin(rg[1])) hi = Math.max(hi, rg[1]); } // v1.165.0 : mèches comprises
     const before = JSON.stringify(grPaper.live(A, s).map((o) => o.st)), f = grPaper.tick(A, s, lo, hi, sp, PNOW(), paSpec(s));
     if (f.length) paSound(); f.forEach((o) => paNote(`Démo : ${o.kind === "tp" ? "take profit" : o.kind === "sl" ? "stop loss" : "ordre"} exécuté — ${o.side === "buy" ? "achat" : "vente"} ${o.qty} ${symCode(s)} à ${fmtPx(o.fpx, SYM(s))}`));
@@ -23479,6 +23640,33 @@ function tkLive(d) { const P = $r("#grRPanel"); if (!P || STATE.panel !== "trade
   if (k === "pv" && TPF.pxMode !== "ticks") put(P.querySelector("#dtPx"), d.price); if (k === "pvx") { const m = /^pv(tp|sl)(\d+)$/.exec(d.key), x = m && TPF.ex[+m[2]]; if (x) put(P.querySelector(`[data-xv="${m[2]}:${m[1]}"]`), x[m[1] + "M"] === "price" ? d.price : Math.round(Math.abs(d.price - d.it.ref.avg) / tick)); } }
 addEventListener("keydown", (e) => { if (e.key !== "Escape" || !PA.drag) return; e.stopImmediatePropagation(); e.preventDefault(); PA.drag = null; document.body.style.cursor = ""; paRefresh(); }, true); // v1.198.0 : Échap = glisser abandonné, rien n'est changé
 addEventListener("pointerup", (e) => { if (!PA.drag) return; e.stopImmediatePropagation(); const d = PA.drag; PA.drag = null; document.body.style.cursor = ""; paDropOv(d); }, true);
+/* v1.209.0 : plusieurs fenêtres ouvertes en même temps (icône « Mes écrans », modèles de fenêtre, onglet détaché). Avant, chaque fenêtre gardait la copie prise à son ouverture des alertes, des mises en
+   page, du compte démo, des réglages et des favoris : en enregistrant, elle effaçait ce que les autres avaient écrit depuis. Maintenant ce qu'une fenêtre enregistre est relu par les autres (évènement
+   « storage », les objets déjà là sont gardés : une fenêtre de réglage ou un glisser en cours continue). Une alerte sonne une seule fois (alClaim) et son message s'affiche partout ; les ordres du compte
+   démo sont exécutés par une seule fenêtre (paLead). Les dessins ont leur propre relecture (gr-draw, v1.95). */
+const winMerge = (old, L) => { const M = new Map(old.map((x) => [x.id, x])); return L.filter((x) => x && x.id).map((n) => { const o = M.get(n.id); if (!o) return n; for (const k in o) if (!(k in n)) delete o[k]; return Object.assign(o, n); }); };
+const winArr = (k, fn) => () => { const L = LS.get(k, null); if (Array.isArray(L)) fn(L); };
+/** réglages changés ailleurs : appliqués tout de suite, ou dès que la page Graphique est affichée et qu'aucun glisser n'est en cours */
+const winPref = () => { if (!CELLS.length) return prDerive(); if (!viewOn()) { winPref.late = true; return; } if (DS.creating || DS.drag || PA.drag) { setTimeout(winPref, 300); return; } winPref.late = false; applyPrefs(); };
+addEventListener("ict-view", (e) => { if (e.detail === "graphique" && winPref.late) setTimeout(winPref, 150); });
+const WINSYNC = {
+  "gr-alerts": winArr("gr-alerts", (L) => { ALERTS = winMerge(ALERTS, L); if (STATE.panel === "al") renderAL(); CELLS.forEach((c) => c.redraw()); }),
+  "gr-alertlog": winArr("gr-alertlog", (L) => { ALOG = L; if (STATE.panel === "al") renderAL(); }),
+  "gr-layouts": winArr("gr-layouts", (L) => { LAYOUTS = winMerge(LAYOUTS, L); refreshHeader(); renderTabs(); }),
+  "gr-wl": winArr("gr-wl", (L) => { WL = L; if (STATE.panel === "wl") renderWL(); }),
+  "gr-ivfav": winArr("gr-ivfav", (L) => { IVFAV = L; refreshHeader(); }), "gr-ivcustom": winArr("gr-ivcustom", (L) => { IVCUS = ivCusNorm(L); refreshHeader(); }),
+  "gr-favtools": winArr("gr-favtools", (L) => { FAVTOOLS = L; renderFavBar(); }), "gr-indfav": winArr("gr-indfav", (L) => { INDFAV = L; }),
+  "gr-keys": () => { KEYS = LS.get("gr-keys", {}) || {}; buildKmap(); }, "gr-tvsyms": () => Object.assign(TVSYMS, LS.get("gr-tvsyms", {})),
+  "gr-prefs": () => { PR = Object.assign({}, PDEF, LS.get("gr-prefs", {})); winPref(); },
+  "gr-wscreens": () => renderTabs(), "gr-wintpl": () => { WTPL = wtplGet() || WTPL; renderTabs(); },
+  "gr-altoast": () => { const x = LS.get("gr-altoast", null); if (x && x.m && Math.abs(Date.now() - x.t) < 15000) toast(x.m, false, PR.toastAuto === false); }
+};
+/** compte démo enregistré ou choisi dans une autre fenêtre */
+function paReread(k) { if (RP.on || !PA.A) return; const id = paReg().cur; if (id !== PA.id) { PA.A = null; PA.prev.clear(); paLoad(); paRefresh(); return; }
+  if (k !== "gr-paper-accts") { if (k !== paKey(id)) return; const a = LS.get(k, null); if (!a || a.v !== 1) return; PA.A = a; } paRefresh(); }
+addEventListener("storage", (e) => { const k = e.key || ""; if (!k.startsWith("gr-") || e.newValue == null) return; try { if (WINSYNC[k]) WINSYNC[k](); else if (/^gr-paper(-|$)/.test(k)) paReread(k); } catch (x) { console.error("Synchro des fenêtres : " + k, x); } });
+/* fenêtre fermée : ses ordres démo et ses alertes passent tout de suite aux autres */
+addEventListener("pagehide", () => { const L = LS.get("gr-palead", null), M = LS.get("gr-alfired", null); if (L && L.w === WINID) try { localStorage.removeItem("gr-palead"); } catch (e) { /* */ } if (M && Object.values(M).some((x) => x.w === WINID)) LS.set("gr-alfired", Object.fromEntries(Object.entries(M).filter(([, x]) => x.w !== WINID))); });
 paLoad();
 setInterval(() => { paEngine(); if (viewOn()) { paTickUI(); paLines(); if (RP.on) { txTick(); rpCheck(); rpAcUI(); if (RP.sync && rpBar) { const b = rpBar.querySelector("[data-rp=stepm]"), v = rpStepLbl(rpStepNow()) + " ⇄ ▾"; if (b && b.textContent !== v) b.textContent = v; } } } }, 500);
 
@@ -24292,6 +24480,290 @@ window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) =
   addEventListener("popstate", () => { if (b.classList.contains("mdrawer")) b.classList.remove("mdrawer"); });
   // calendrier sur téléphone : faire défiler jusqu'à aujourd'hui
   if (matchMedia("(max-width:760px)").matches) setTimeout(() => { const t = document.querySelector(".day.today"); if (t && (location.hash || "#calendrier") === "#calendrier") t.scrollIntoView({ block: "start" }); }, 400);
+})();
+</script>
+<script>
+/* ---------- Plan du jour (v1.209.0) : page #plan, sous Checklist, un carnet avec une page par jour de bourse ----------
+   Haut de page : date, Daily Bias (à défaut celui du check-in de la Checklist), news et note du jour lues dans le Calendrier Économique (S.events / S.days, jamais recopiées : clic = dayEdit).
+   Dessous, des parties encadrées (Pre-Market et Open au départ) : notes à tirets et screens avec leur intitulé (Ctrl+V, glisser, choisir, ou depuis l'appareil photo du Graphique : planDays / planAdd).
+   Textes : localStorage econcal-plans ; pages affichées (1, 2 ou 5) : econcal-plan-ui. Screens : app Windows / Mac = fichiers (desktop/plans.js, IPC plan:*), web = IndexedDB ict-plans.
+   Logique pure planCalc (marqueurs planCalc:start / end, testée par tools/check.js). */
+/* planCalc:start — Plan du jour : jours de bourse, page d'un jour, tirets des notes, page copiée dans Excalidraw. Fonctions pures (aucun DOM), testées par tools/check.js. */
+const planCalc = (() => {
+  const BIAS = ["Bullish", "Bearish", "Neutral"], CK = { Haussier: "Bullish", Baissier: "Bearish", Neutre: "Neutral" }; // CK : mots du check-in (Checklist)
+  const at = (d) => new Date(d + "T12:00:00Z"), wd = (d) => at(d).getUTCDay(), addDay = (d, n) => { const x = at(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  /** samedi / dimanche -> le lundi qui suit */
+  const near = (d) => (wd(d) === 6 ? addDay(d, 2) : wd(d) === 0 ? addDay(d, 1) : d), monday = (d) => { d = near(d); return addDay(d, 1 - wd(d)); };
+  /** n jours de semaine plus loin (ou plus tôt) */
+  const step = (d, n) => { d = near(d); const s = n < 0 ? -1 : 1; for (let i = Math.abs(n); i > 0; ) { d = addDay(d, s); if (wd(d) % 6) i--; } return d; };
+  const page0 = () => ({ blocks: [["pre", "Pre-Market"], ["open", "Open"]].map(([id, t]) => ({ id, t, txt: "", imgs: [] })) });
+  const cut = (v, n) => (v == null ? "" : String(v)).slice(0, n), num = (v) => (isFinite(+v) && +v > 0 ? Math.round(+v) : 0);
+  /** page relue : champs bornés, identifiants uniques ; page absente = les deux parties de départ, vides */
+  function fix(o) {
+    const L = o && typeof o === "object" && Array.isArray(o.blocks) ? o.blocks : null, r = page0(), ids = new Set();
+    if (L) r.blocks = L.filter((b) => b && typeof b === "object").map((b, i) => { let id = cut(b.id, 24).replace(/[^\w-]/g, "") || "b" + i; while (ids.has(id)) id += "x"; ids.add(id);
+      return { id, t: cut(b.t, 80), txt: cut(b.txt, 12000), imgs: (Array.isArray(b.imgs) ? b.imgs : []).filter((m) => m && typeof m === "object" && m.k).map((m) => ({ k: cut(m.k, 80), t: cut(m.t, 140), w: num(m.w), h: num(m.h) })) }; });
+    if (o && BIAS.includes(o.bias)) r.bias = o.bias; return r;
+  }
+  const noted = (t) => !!String(t || "").replace(/^[\s\-•–*]+$/, "").trim();
+  /** la page contient quelque chose (biais, notes ou screens) */
+  const filled = (r) => !!r && (!!r.bias || (r.blocks || []).some((b) => noted(b.txt) || (b.imgs || []).length));
+  /** page restée comme au départ : rien à enregistrer */
+  const blank = (r) => { const z = page0().blocks; return !r.bias && r.blocks.length === z.length && r.blocks.every((b, i) => b.t === z[i].t && !b.txt && !b.imgs.length); };
+  /** Entrée dans les notes, curseur en a : { from, to, ins } = ce que l'app écrit (tiret repris, ou tiret vide retiré), null = Entrée normale */
+  function dash(v, a) {
+    const i = v.lastIndexOf("\n", a - 1) + 1, m = /^[ \t]*[-•–*] ?/.exec(v.slice(i, a)); if (!m) return null;
+    const j = v.indexOf("\n", a), end = j < 0 ? v.length : j; return v.slice(i, end).trim() === m[0].trim() ? { from: i, to: end, ins: "" } : { from: a, to: a, ins: "\n" + m[0] };
+  }
+  const word = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(), ttl = (s) => String(s || "").replace(/\s*:\s*$/, "").trim();
+  /** dessin copié dans Excalidraw (Ctrl+C) -> { bias, blocks: [{ t, txt, imgs: [{ id, crop }] }], txt, imgs } ou null. Un cadre = une partie (sa 1re ligne = le titre) ; hors cadre : la date, le biais,
+      « News » avec l'image posée sur sa ligne et la note du calendrier (note) sont reconnus et pas recopiés, le reste revient dans txt / imgs. */
+  function exd(j, note) {
+    if (!j || !/^excalidraw(\/clipboard)?$/.test(j.type) || !Array.isArray(j.elements)) return null;
+    const F = j.files || {}, Z = (e) => { const w = +e.width || 0, h = +e.height || 0; return { e, x: (+e.x || 0) + Math.min(0, w), y: (+e.y || 0) + Math.min(0, h), w: Math.abs(w), h: Math.abs(h) }; };
+    const L = j.elements.filter((e) => e && !e.isDeleted).map(Z), up = (a, b) => a.y - b.y || a.x - b.x, tx = (z) => String(z.e.originalText || z.e.text || "").replace(/\r/g, "").trim();
+    const T = L.filter((z) => z.e.type === "text" && tx(z)).sort(up), I = L.filter((z) => z.e.type === "image" && F[z.e.fileId] && F[z.e.fileId].dataURL).sort(up), R = L.filter((z) => z.e.type === "rectangle" || z.e.type === "frame");
+    if (!T.length && !I.length) return null;
+    const inR = (z) => { const cx = z.x + z.w / 2, cy = z.y + z.h / 2; return R.filter((r) => cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h).sort((a, b) => a.w * a.h - b.w * b.h)[0] || null; };
+    const isDate = (s) => /^\d{1,2}\s*[\/.\-]\s*\d{1,2}(\s*[\/.\-]\s*\d{2,4})?$/.test(s), im = (z) => ({ id: z.e.fileId, crop: z.e.crop || null }), G = new Map(), out = { bias: "", blocks: [], txt: "", imgs: [] }, lt = [], li = [];
+    for (const z of T) { const r = isDate(tx(z)) ? undefined : inR(z); if (r === undefined) continue; if (r) { if (!G.has(r)) G.set(r, { t: [], i: [] }); G.get(r).t.push(z); } else lt.push(z); }
+    for (const z of I) { const r = inR(z); if (r) { if (!G.has(r)) G.set(r, { t: [], i: [] }); G.get(r).i.push(z); } else li.push(z); }
+    for (const [, g] of [...G].sort((a, b) => up(a[0], b[0]))) { const W = g.t.map(tx).join("\n").split("\n"), one = g.t.length > 1 && !tx(g.t[0]).includes("\n"), t = W.length && (/:\s*$/.test(W[0]) || (one && !/^\s*[-•–*]/.test(W[0]) && W[0].length <= 40)) ? ttl(W.shift()) : ""; out.blocks.push({ t, txt: W.join("\n").trim(), imgs: g.i.map(im) }); }
+    let news = null; const rest = [];
+    for (const z of lt) { const s = tx(z), m = /^daily\s*bias\s*:?\s*(.*)$/i.exec(s); if (m) { out.bias = /bull|hauss/i.test(m[1]) ? "Bullish" : /bear|baiss/i.test(m[1]) ? "Bearish" : /neut/i.test(m[1]) ? "Neutral" : out.bias; continue; }
+      if (/^news?\s*:?$/i.test(s)) { news = z; continue; } if (note && word(s).length >= 8 && word(note).includes(word(s))) continue; rest.push(s); }
+    out.txt = rest.join("\n"); out.imgs = li.filter((z) => !(news && Math.abs(z.y + z.h / 2 - news.y - news.h / 2) < Math.max(news.h * 1.5, z.h) && z.h < news.h * 6)).map(im); return out;
+  }
+  return { BIAS, CK, addDay, wd, near, monday, step, page0, fix, noted, filled, blank, dash, exd, word, ttl };
+})();
+/* planCalc:end */
+(() => {
+  const P = planCalc, $ = (id) => document.getElementById(id), root = $("plRoot"), view = $("v-plan"), KEY = "econcal-plans", UI = "econcal-plan-ui", DT = window.desktop && window.desktop.planSave ? window.desktop : null; if (!root) return;
+  const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const JL = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  const NYF = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const ny = () => { const p = {}; NYF.formatToParts(new Date()).forEach((x) => { p[x.type] = x.value; }); return p; }, today = () => { const p = ny(); return `${p.year}-${p.month}-${p.day}`; };
+  const full = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, dm = (d) => `${+d.slice(8)} ${MO[d.slice(5, 7) - 1]}`, long = (d) => `${JL[P.wd(d)]} ${dm(d)}`;
+  const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches || document.body.classList.contains("calm"), on = () => view.classList.contains("on");
+  const CF = { n: 2 }; try { const o = JSON.parse(localStorage.getItem(UI) || "{}"); if ([1, 2, 5].includes(o.n)) CF.n = o.n; } catch (e) { /* */ }
+  const N = () => (matchMedia("(max-width:760px)").matches ? 1 : CF.n);
+
+  /* ----- pages (textes) : localStorage econcal-plans = { v, days: { AAAA-MM-JJ: { bias, blocks: [{ id, t, txt, imgs: [{ k, t, w, h }] }], at } } } ; une page restée vide n'est pas enregistrée ----- */
+  let DB = {}, stuck = false;
+  function load() { if (stuck) return; const raw = localStorage.getItem(KEY); try { const o = JSON.parse(raw || "null"); DB = o && o.days && typeof o.days === "object" ? o.days : {}; } catch (e) { DB = {}; try { localStorage.setItem(KEY + "-illisible", raw); } catch (x) { /* */ } } } // contenu abîmé : gardé à part, jamais écrasé en silence
+  const rec = (d) => P.fix(DB[d]);
+  function put(d, fn) {
+    load(); const r = rec(d); fn(r); r.at = Date.now(); if (P.blank(r)) delete DB[d]; else DB[d] = r;
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, days: DB })); stuck = false; return true; } catch (e) { stuck = true; toast("Stockage plein : ta page n'est pas enregistrée. Libère de la place (Paramètres › Profil › Données), puis réécris un mot.", { err: 1 }); return false; }
+  }
+  const Q = new Map(); let qt = 0; // saisie en cours : enregistrée 350 ms après la dernière touche
+  const later = (d, id, fn) => { Q.set(d + "|" + id, [d, fn]); clearTimeout(qt); qt = setTimeout(flush, 350); };
+  function flush() { clearTimeout(qt); if (!Q.size) return; const by = new Map(); Q.forEach(([d, fn]) => { if (!by.has(d)) by.set(d, []); by.get(d).push(fn); }); Q.clear(); by.forEach((L, d) => put(d, (r) => L.forEach((f) => f(r)))); tabs(); }
+  const box = (r, id) => r.blocks.find((b) => b.id === id), uid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+  /* ----- screens : app Windows / Mac = fichiers dans Bureau\Inner Circle Trader\Plans du jour ; web = IndexedDB « ict-plans » ----- */
+  const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" }, MIME = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
+  const IMG = (() => {
+    let p = null; const open = () => p || (p = new Promise((ok, ko) => { const q = indexedDB.open("ict-plans", 1); q.onupgradeneeded = () => q.result.createObjectStore("img"); q.onsuccess = () => ok(q.result); q.onerror = () => { p = null; ko(q.error); }; }));
+    const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, ko) => { const t = db.transaction("img", mode), q = fn(t.objectStore("img")); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ko(t.error || new Error("écriture impossible")); }); }, U = new Map();
+    const blob = async (k) => { if (DT) { const r = await DT.planRead(k); return r && r.ok && r.data ? new Blob([r.data], { type: MIME[k.split(".").pop()] || "image/png" }) : null; } return (await tx("readonly", (o) => o.get(k))) || null; };
+    return {
+      blob, async save(k, b) { if (DT) { const r = await DT.planSave(k, new Uint8Array(await b.arrayBuffer())); if (!r || !r.ok) throw new Error((r && r.reason) || "écriture impossible"); } else await tx("readwrite", (o) => o.put(b, k)); },
+      url(k) { if (!U.has(k)) U.set(k, blob(k).then((b) => { if (b) return URL.createObjectURL(b); U.delete(k); return null; }, () => { U.delete(k); return null; })); return U.get(k); },
+      free(k) { const u = U.get(k); if (u) { U.delete(k); u.then((x) => x && URL.revokeObjectURL(x)); } },
+      async del(k) { this.free(k); if (DT) await DT.planRemove(k); else await tx("readwrite", (o) => o.delete(k)); }
+    };
+  })();
+  const paint = async (b, s, mime, crop) => { const m = await createImageBitmap(b), c = crop && crop.width > 0 && crop.height > 0 ? { x: (crop.x * m.width) / (crop.naturalWidth || m.width), y: (crop.y * m.height) / (crop.naturalHeight || m.height), w: (crop.width * m.width) / (crop.naturalWidth || m.width), h: (crop.height * m.height) / (crop.naturalHeight || m.height) } : { x: 0, y: 0, w: m.width, h: m.height };
+    const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(c.w * s)); cv.height = Math.max(1, Math.round(c.h * s)); cv.getContext("2d").drawImage(m, c.x, c.y, c.w, c.h, 0, 0, cv.width, cv.height); m.close(); return new Promise((ok) => cv.toBlob(ok, mime, 0.92)); };
+  /** image rangée telle quelle (refaite en WebP seulement si le format est inconnu ou le fichier très lourd) -> { k, w, h } */
+  async function store(d, b) {
+    let w, h; try { const m = await createImageBitmap(b); w = m.width; h = m.height; m.close(); } catch (e) { throw new Error("Image illisible : prends un PNG, un JPEG ou un WebP."); }
+    if (!EXT[b.type] || b.size > (DT ? 8e6 : 3e6)) { const s = Math.min(1, 4096 / Math.max(w, h)); b = await paint(b, s, "image/webp"); w = Math.round(w * s); h = Math.round(h * s); }
+    const p = ny(), k = `${d}_${p.hour}${p.minute}${p.second}-${Math.random().toString(36).slice(2, 6).padEnd(4, "0")}.${EXT[b.type] || "png"}`; await IMG.save(k, b); return { k, w, h };
+  }
+  const used = (k) => Object.values(DB).some((r) => (r.blocks || []).some((b) => (b.imgs || []).some((m) => m.k === k)));
+
+  /* ----- rendu d'une page ----- */
+  const FOLD = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.6a1 1 0 0 1 1-1h3.3L7.4 4.3h6.1a1 1 0 0 1 1 1v7.1a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>', IMP = { high: "impact fort", med: "impact moyen", low: "impact faible", hol: "jour férié", fut: "échéance" };
+  const ckBias = (d) => { try { const r = window.sessCheck && window.sessCheck.days()[d]; return (r && r.bias && P.CK[r.bias.d]) || ""; } catch (e) { return ""; } }, info = (d) => { const [y, m, j] = d.split("-").map(Number); return dayInfo(new Date(y, m - 1, j, 12)); };
+  /** news et note du jour : celles du Calendrier Économique, avec ses filtres (High, Medium, Low, Earnings) ; rien n'est recopié ici */
+  function newsHTML(d) {
+    const i = info(d), raw = evsOf(d), he = holEv(i, raw), L = (he ? [he] : []).concat(raw).filter(evShow);
+    const R = L.map((e) => { const ev = e.k === "ev"; return `<span class="pj-ev ${ev ? E(e.i || "med") : "earn"}"${e.f || e.p ? ` title="${E([e.f && "prévision " + e.f, e.p && "précédent " + e.p].filter(Boolean).join(", "))}"` : ""}><time>${E(ev ? e.t : { after: "After close", pre: "Pre-market" }[e.k] || "Time TBD")}</time><small>USD</small><span role="img" aria-label="${ev ? IMP[e.i] || IMP.med : "résultats"}">${FOLD}</span><b>${E(e.n)}</b></span>`; }).join("");
+    return `<span class="pj-news"><span>News:</span>${R ? `<span class="pj-strip">${R}</span>` : `<span class="pj-none">No news</span>`}</span>${i.note ? `<span class="pj-note">${E(i.note)}</span>` : ""}${i.plan ? `<span class="pj-say">${E(i.plan)}</span>` : ""}${i.note || i.plan ? "" : `<span class="pj-hint">Écris ta note du jour (elle va aussi dans le calendrier)</span>`}`;
+  }
+  const tool = (a, t, g, off) => `<button type="button" data-act="${a}" title="${t}" aria-label="${t}"${off ? " disabled" : ""}>${g}</button>`;
+  const figHTML = (m, i, n) => `<figure class="pj-fig" data-k="${E(m.k)}"><div class="pj-fc"><input class="pj-cap" data-f="cap" value="${E(m.t)}" maxlength="140" list="plCaps" placeholder="Intitulé du screen" aria-label="Intitulé du screen"><span class="pj-tools">${tool("imgup", "Monter ce screen", "↑", !i)}${tool("imgdn", "Descendre ce screen", "↓", i === n - 1)}${tool("imgdel", "Retirer ce screen", "×")}</span></div><img alt="${E(m.t || "Screen")}" data-act="view" role="button" tabindex="0" draggable="true"${m.w && m.h ? ` style="aspect-ratio:${m.w}/${m.h}"` : ""}><div class="pj-gone">Image introuvable${DT ? " dans le dossier Plans du jour" : ""}.</div></figure>`;
+  const boxHTML = (d, b, i, n) => `<section class="pj-box${act && act.d === d && act.b === b.id ? " act" : ""}" data-b="${E(b.id)}" aria-label="${E(b.t || "Partie sans titre")}"><div class="pj-bh"><input class="pj-bt" data-f="t" value="${E(b.t)}" maxlength="80" size="${Math.max(6, b.t.length)}" list="plTitles" placeholder="Titre" aria-label="Titre de la partie"><i>:</i><span class="pj-tools">${tool("boxup", "Monter cette partie", "↑", !i)}${tool("boxdn", "Descendre cette partie", "↓", i === n - 1)}${tool("boxdel", "Retirer cette partie", "×")}</span></div>
+    <textarea class="pj-txt" data-f="txt" rows="1" maxlength="12000" placeholder="-Tes notes" aria-label="Notes, ${E(b.t || "partie sans titre")}">${E(b.txt)}</textarea><div class="pj-imgs">${b.imgs.map((m, j) => figHTML(m, j, b.imgs.length)).join("")}</div><button type="button" class="pj-add${b.imgs.length ? " more" : ""}" data-act="pick">+ Screen <small>ou Ctrl+V</small></button></section>`;
+  function pageHTML(d) {
+    const r = rec(d), v = r.bias || ckBias(d);
+    return `<div class="pj-sheet"><div class="pj-top"><h2>${full(d)}</h2><span class="pj-wd">${JL[P.wd(d)]}${d === today() ? ", aujourd'hui" : ""}</span><button type="button" class="pj-pic" data-act="shot" title="Copier la page en image (à coller sur X, Discord…)" aria-label="Copier la page du ${long(d)} en image"><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1M8.5 18.5l3.5-3.5 2.5 2.5 2.5-3 3.5 4"/></svg></button></div>
+      <label class="pj-bias"><span>Daily Bias:</span><select data-bias aria-label="Daily Bias, ${long(d)}"><option value="">à choisir</option>${P.BIAS.map((x) => `<option${x === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+      <button type="button" class="pj-cal" data-act="cal" title="Modifier les news et ta note (calendrier)">${newsHTML(d)}</button>
+      ${r.blocks.map((b, i) => boxHTML(d, b, i, r.blocks.length)).join("")}<button type="button" class="pj-more" data-act="addbox">+ Ajouter une partie</button></div>`;
+  }
+
+  /* ----- le carnet : 6 pages avant et après celles affichées, le reste arrive en tournant les pages ----- */
+  let built = false, book = null, bar = null, cur = "", sel = "", act = null, seen = "", toastN = null, toastT = 0, toastEnd = null;
+  const pageEl = (d) => book && book.querySelector(`.pj-page[data-day="${d}"]`), pad = () => parseFloat(getComputedStyle(book).paddingLeft) || 0, FS = !!(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
+  const grow = (t) => { if (FS || !t || t.tagName !== "TEXTAREA") return; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
+  function align() { const p = pageEl(cur); if (p) book.scrollTo({ left: p.offsetLeft - pad(), behavior: "instant" }); }
+  function fill() {
+    book.style.setProperty("--n", N()); book.dataset.pages = N(); const L = []; for (let i = -6; i <= N() + 6; i++) L.push(P.step(cur, i)); const want = new Set(L), foc = document.activeElement && document.activeElement.closest && document.activeElement.closest(".pj-page");
+    [...book.children].forEach((p) => { if (want.has(p.dataset.day) || p === foc) return; p.querySelectorAll(".pj-fig").forEach((g) => IMG.free(g.dataset.k)); p.remove(); });
+    for (const d of L) { if (pageEl(d)) continue; const p = document.createElement("article"); p.className = "pj-page"; p.dataset.day = d; p.setAttribute("aria-label", "Plan du " + long(d)); p.innerHTML = pageHTML(d); book.insertBefore(p, [...book.children].find((x) => x.dataset.day > d) || null); p.querySelectorAll(".pj-txt").forEach(grow); }
+    align(); pics();
+  }
+  /** images des pages visibles (et de leurs voisines) seulement */
+  function pics() { for (let i = -1; i <= N(); i++) { const p = pageEl(P.step(cur, i)); if (p) p.querySelectorAll(".pj-fig img:not([src])").forEach((im) => { const g = im.closest(".pj-fig"); IMG.url(g.dataset.k).then((u) => { if (u) im.src = u; else g.classList.add("gone"); }); }); } }
+  /** page redessinée, champ en cours de saisie gardé (texte, curseur) */
+  function draw(d) {
+    const p = pageEl(d); if (!p) return; const f = document.activeElement, b = f && p.contains(f) && f.closest(".pj-box"), g = b && f.closest(".pj-fig"), s = b && f.dataset.f, q = s && `.pj-box[data-b="${b.dataset.b}"] ${g ? `.pj-fig[data-k="${g.dataset.k}"] ` : ""}[data-f="${s}"]`, a = s && f.selectionStart, z = s && f.selectionEnd, y = p.scrollTop;
+    p.innerHTML = pageHTML(d); p.querySelectorAll(".pj-txt").forEach(grow); p.scrollTop = y; if (q) { const n = p.querySelector(q); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(a, z); } catch (e) { /* */ } } } pics();
+  }
+  function tabs() {
+    if (!bar) return; const mon = P.monday(sel || cur), t = today();
+    bar.innerHTML = `<button type="button" class="pj-nav" data-act="prevw" title="Semaine d'avant" aria-label="Semaine d'avant">‹</button>` + [0, 1, 2, 3, 4].map((i) => { const d = P.addDay(mon, i), r = DB[d], bs = (r && r.bias) || ckBias(d), st = info(d).st;
+      return `<button type="button" class="pj-tab${d === t ? " now" : ""}${st === "closed" ? " off" : ""}" data-day="${d}"${d === sel ? ' aria-current="date"' : ""} title="${E(long(d))}${st === "closed" ? ", marché fermé" : ""}${bs ? ", " + bs : ""}">${JL[i + 1].slice(0, 3)}. ${+d.slice(8)}<span> ${MO[d.slice(5, 7) - 1]}</span>${P.filled(r) || bs ? `<i class="${bs}"></i>` : ""}</button>`; }).join("") + `<button type="button" class="pj-nav" data-act="nextw" title="Semaine d'après" aria-label="Semaine d'après">›</button>`;
+    $("plDate").value = sel; $("plToday").disabled = sel === P.near(t); root.querySelectorAll(".pj-seg [data-n]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.n === CF.n)));
+  }
+  function goDay(d, smooth) {
+    flush(); d = P.near(d); sel = d; const left = N() === 5 ? P.monday(d) : d, p = pageEl(left); if (left === cur && p) { tabs(); align(); return; }
+    cur = left; tabs(); if (smooth && p && !calm()) { book.scrollTo({ left: p.offsetLeft - pad(), behavior: "smooth" }); pics(); } else fill();
+  }
+  /** fin d'un défilement à la main : la page la plus à gauche devient la page en cours */
+  function settle() {
+    if (!on() || !book.clientWidth) return; const x = book.scrollLeft + pad(); let best = null, far = Infinity; for (const p of book.children) { const q = Math.abs(p.offsetLeft - x); if (q < far) { far = q; best = p.dataset.day; } }
+    if (best && best !== cur) { cur = best; if (N() !== 5 || P.monday(sel) !== P.monday(best)) sel = best; } fill(); tabs();
+  }
+
+  /* ----- messages, avec « Annuler » : l'image retirée ne part (dossier _supprimés) qu'une fois le message fermé ----- */
+  function toast(msg, o = {}) {
+    clearTimeout(toastT); if (toastN) toastN.remove(); if (toastEnd) { const f = toastEnd; toastEnd = null; f(); }
+    const n = toastN = document.createElement("div"); n.className = "pj-toast" + (o.err ? " err" : ""); n.setAttribute("role", o.err ? "alert" : "status"); n.append(Object.assign(document.createElement("span"), { textContent: msg })); toastEnd = o.done || null;
+    if (o.undo) { const b = Object.assign(document.createElement("button"), { type: "button", textContent: "Annuler" }); b.onclick = () => { clearTimeout(toastT); toastEnd = null; n.remove(); o.undo(); }; n.append(b); }
+    root.append(n); toastT = setTimeout(() => { n.remove(); if (toastEnd) { const f = toastEnd; toastEnd = null; f(); } }, o.undo || o.err ? 8000 : 4000);
+  }
+  const drop = (L) => { load(); L.forEach((m) => { if (!used(m.k)) IMG.del(m.k).catch(() => {}); }); };
+
+  /* ----- actions ----- */
+  const setAct = (d, b) => { act = { d, b }; book.querySelectorAll(".pj-box.act").forEach((x) => x.classList.remove("act")); const p = pageEl(d), e = p && p.querySelector(`.pj-box[data-b="${b}"]`); if (e) e.classList.add("act"); };
+  /** partie visée par Ctrl+V : celle où l'on écrit, sinon sous la souris, sinon la dernière choisie, sinon la 1re sans screen de la page en cours */
+  function target() {
+    const f = document.activeElement, w = (e) => e && { d: e.closest(".pj-page").dataset.day, b: e.dataset.b }, a = f && f.closest && f.closest(".pj-box"); if (a) return w(a); const h = book.querySelector(".pj-box:hover"); if (h) return w(h);
+    if (act && act.d === sel && box(rec(act.d), act.b)) return act; const B = rec(sel).blocks, z = B.find((x) => !x.imgs.length) || B[B.length - 1]; return { d: sel, b: z ? z.id : "" };
+  }
+  const need = (r, id, t) => { let b = box(r, id); if (!b) { b = { id: uid(), t: t || "Notes", txt: "", imgs: [] }; r.blocks.push(b); } return b; };
+  async function addFiles(d, bid, files, names, quiet) {
+    flush(); const L = []; let err = ""; for (const [i, f] of [...files].entries()) { try { const m = await store(d, f); L.push({ k: m.k, t: (names && names[i]) || "", w: m.w, h: m.h }); } catch (e) { err = e.message || String(e); } }
+    let t = ""; if (L.length) { flush(); if (!put(d, (r) => { const b = need(r, bid); b.imgs.push(...L); bid = b.id; t = b.t; })) return { n: 0, t, err: "stockage plein" }; draw(d); tabs(); const p = !quiet && pageEl(d), n = p && p.querySelector(`.pj-fig[data-k="${L[0].k}"] .pj-cap`); if (n) { setAct(d, bid); n.closest(".pj-fig").scrollIntoView({ block: "nearest", behavior: calm() ? "instant" : "smooth" }); n.focus({ preventScroll: true }); } }
+    if (err && !quiet) toast(err, { err: 1 }); return { n: L.length, t, err };
+  }
+  function delImg(d, bid, k) { flush(); let m = null, i = -1; put(d, (r) => { const b = box(r, bid); i = b ? b.imgs.findIndex((x) => x.k === k) : -1; if (i >= 0) [m] = b.imgs.splice(i, 1); }); if (!m) return; draw(d); tabs(); toast("Screen retiré.", { undo: () => { put(d, (r) => need(r, bid).imgs.splice(i, 0, m)); draw(d); tabs(); }, done: () => drop([m]) }); }
+  function delBox(d, bid) { flush(); let b = null, i = -1; put(d, (r) => { i = r.blocks.findIndex((x) => x.id === bid); if (i >= 0) [b] = r.blocks.splice(i, 1); }); if (!b) return; draw(d); tabs(); toast(`« ${b.t || "Sans titre"} » retiré de la page.`, { undo: () => { put(d, (r) => r.blocks.splice(i, 0, b)); draw(d); tabs(); }, done: () => drop(b.imgs) }); }
+  const swap = (L, i, s) => { const j = i + s; if (i < 0 || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; };
+  function moveImg(a, z) { if (!a) return; flush(); let m = null; put(a.d, (r) => { const b = box(r, a.b), i = b ? b.imgs.findIndex((x) => x.k === a.k) : -1; if (i < 0) return; if (a.d === z.d && a.b === z.b) { const L = b.imgs, [x] = L.splice(i, 1); L.splice(z.i > i ? z.i - 1 : z.i, 0, x); } else [m] = b.imgs.splice(i, 1); }); if (m) put(z.d, (r) => need(r, z.b).imgs.splice(z.i, 0, m)); draw(a.d); if (z.d !== a.d) draw(z.d); tabs(); }
+  /** page ou morceau copié dans Excalidraw : chaque cadre va dans la partie du même nom (créée au besoin), le reste dans la partie visée */
+  async function pasteExd(at, j) {
+    let i = {}; try { i = info(at.d); } catch (e) { /* */ } const x = P.exd(j, [i.note, i.plan].filter(Boolean).join(" ")); if (!x) { toast("Rien à reprendre : sélectionne du texte ou des images dans Excalidraw.", { err: 1 }); return; } flush(); let bad = 0, np = 0;
+    const get = async (L) => { const out = []; for (const m of L) { try { let b = await (await fetch(j.files[m.id].dataURL)).blob(); if (m.crop) b = await paint(b, 1, "image/png", m.crop); const s = await store(at.d, b); out.push({ k: s.k, t: "", w: s.w, h: s.h }); np++; } catch (e) { bad++; } } return out; };
+    const B = []; for (const b of x.blocks) B.push({ t: b.t, txt: b.txt, imgs: await get(b.imgs) }); const W = x.txt.split("\n"), t0 = !B.length && W.length > 1 && /:\s*$/.test(W[0]) ? P.ttl(W.shift()) : "", rest = { txt: W.join("\n"), imgs: await get(x.imgs) };
+    flush(); put(at.d, (r) => { const by = (t) => (t ? r.blocks.find((z) => P.word(z.t) === P.word(t)) : null), add = (b, y) => { if (y.txt && !b.txt.includes(y.txt)) b.txt = (P.noted(b.txt) ? b.txt.replace(/\s+$/, "") + "\n" : "") + y.txt; b.imgs.push(...y.imgs); };
+      if (x.bias) r.bias = x.bias; B.forEach((y) => { if (y.t || y.txt || y.imgs.length) add(by(y.t) || need(r, "", y.t), y); }); if (rest.txt || rest.imgs.length) add(B.length ? by("Notes") || need(r, "", "Notes") : (t0 ? by(t0) || need(r, "", t0) : need(r, at.b)), rest); });
+    draw(at.d); tabs(); toast(`Repris d'Excalidraw sur la page du ${full(at.d)}${np ? ` : ${np} screen${np > 1 ? "s" : ""}` : ""}.${bad ? ` ${bad} image${bad > 1 ? "s" : ""} illisible${bad > 1 ? "s" : ""}.` : ""}`);
+  }
+  /** screen en grand : flèches = screens de la même page, clic = taille réelle, Copier = presse-papiers */
+  function light(d, k) {
+    flush(); const L = rec(d).blocks.flatMap((b) => b.imgs.map((m) => ({ ...m, b: b.t }))); let i = L.findIndex((m) => m.k === k); if (i < 0) return; const back = document.activeElement, o = document.createElement("dialog"); o.className = "pj-lb"; o.setAttribute("aria-label", "Screen en grand");
+    o.innerHTML = `<header><b></b><span></span><i></i><button type="button" data-x="-1" aria-label="Screen précédent">‹</button><button type="button" data-x="1" aria-label="Screen suivant">›</button><button type="button" data-x="copy">Copier</button><button type="button" data-x="end">Fermer</button></header><div><img alt=""></div>`;
+    const im = o.querySelector("img"), show = () => { const m = L[i]; o.classList.remove("big"); o.querySelector("b").textContent = m.t || m.b || "Screen"; o.querySelector("span").textContent = `${m.t && m.b ? m.b + ", " : ""}${full(d)}${L.length > 1 ? `, ${i + 1} sur ${L.length}` : ""}`; o.querySelector('[data-x="-1"]').disabled = !i; o.querySelector('[data-x="1"]').disabled = i === L.length - 1; im.alt = m.t || "Screen"; IMG.url(m.k).then((u) => { if (u) im.src = u; }); };
+    const go1 = (s) => { if (L[i + s]) { i += s; show(); } }, end = () => { removeEventListener("keydown", key, true); o.close(); o.remove(); if (back && back.isConnected) back.focus({ preventScroll: true }); };
+    const key = (e) => { if (e.key === "Escape") end(); else if (e.key === "ArrowLeft") go1(-1); else if (e.key === "ArrowRight") go1(1); else return; e.preventDefault(); e.stopImmediatePropagation(); };
+    o.onclick = async (e) => { const b = e.target.closest("button"); if (!b) { if (e.target === im) { const big = o.classList.toggle("big"), z = im.parentNode; if (big) { z.scrollLeft = (z.scrollWidth - z.clientWidth) / 2; z.scrollTop = (z.scrollHeight - z.clientHeight) / 2; } } else if (!e.target.closest("header")) end(); return; }
+      if (b.dataset.x === "end") end(); else if (b.dataset.x === "copy") { try { let bl = await IMG.blob(L[i].k); if (bl.type !== "image/png") bl = await paint(bl, 1, "image/png"); await navigator.clipboard.write([new ClipboardItem({ "image/png": bl })]); b.textContent = "Copié"; } catch (x) { b.textContent = "Copie impossible"; } setTimeout(() => { b.textContent = "Copier"; }, 1600); } else go1(+b.dataset.x); };
+    addEventListener("keydown", key, true); document.body.append(o); show(); o.showModal(); o.querySelector('[data-x="end"]').focus();
+  }
+
+  /** la page telle qu'on la lit (sans boutons ni parties vides) en PNG de 2 400 px de large, dans le presse-papiers. Texte : SVG foreignObject avec les styles .pj-* et la police ; screens : dessinés par-dessus depuis l'original */
+  async function pageImage(d) {
+    flush(); const W = 1100, S = 2400 / W, src = pageEl(d).querySelector(".pj-sheet"), z = src.cloneNode(true), host = document.createElement("div"), swapEl = (e, t, tag) => { const n = document.createElement(tag || "span"); n.className = e.className; n.textContent = t; e.replaceWith(n); };
+    const V = [...src.querySelectorAll("input,textarea,select")].map((e) => (e.tagName === "SELECT" ? e.value : e.value)); [...z.querySelectorAll("input,textarea,select")].forEach((e, i) => { const t = V[i]; if (e.tagName === "SELECT") { if (t) swapEl(e, t); else e.closest(".pj-bias").remove(); } else if (!t.trim()) (e.matches(".pj-cap") ? e.closest(".pj-fc") : e).remove(); else swapEl(e, t, e.tagName === "TEXTAREA" ? "div" : "span"); });
+    z.querySelectorAll(".pj-tools,.pj-add,.pj-more,.pj-pic,.pj-hint,.pj-fig.gone").forEach((e) => e.remove()); z.querySelectorAll(".pj-box").forEach((b) => { b.classList.remove("act"); if (!b.querySelector(".pj-txt,.pj-fig")) b.remove(); }); z.querySelector(".pj-wd").textContent = JL[P.wd(d)];
+    host.className = "pj-page pj-still"; host.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;height:auto;overflow:visible;border-radius:0`; host.append(z); root.append(host);
+    try {
+      z.style.fontSize = getComputedStyle(z).fontSize; await document.fonts.ready; const o = z.getBoundingClientRect(), H = Math.ceil(o.height), I = [...z.querySelectorAll(".pj-fig")].map((g) => { const q = g.querySelector("img").getBoundingClientRect(); g.querySelector("img").removeAttribute("src"); return { k: g.dataset.k, x: q.left - o.left, y: q.top - o.top, w: q.width, h: q.height }; });
+      let css = "*{box-sizing:border-box}", ff = ""; for (const sh of document.styleSheets) { let L; try { L = [...sh.cssRules]; } catch (e) { continue; } for (const x of L) { if (/\.pj-/.test(x.cssText)) css += x.cssText; else if (!ff && x.type === 5 && /Plan Nunito/.test(x.cssText)) ff = x.style.getPropertyValue("src"); } }
+      const m = /url\("?([^")]+)"?\)/.exec(ff); if (m) { try { const f = new Uint8Array(await (await fetch(new URL(m[1], document.baseURI))).arrayBuffer()); let t = ""; for (let i = 0; i < f.length; i += 8192) t += String.fromCharCode(...f.subarray(i, i + 8192)); css += `@font-face{font-family:"Plan Nunito";font-weight:500;src:url(data:font/woff2;base64,${btoa(t)}) format("woff2")}`; } catch (e) { /* police du système */ } }
+      host.style.cssText = `width:${W}px;height:${H}px;overflow:hidden;border-radius:0`; const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}"><style xmlns="http://www.w3.org/1999/xhtml">${css.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</style>${new XMLSerializer().serializeToString(host)}</foreignObject></svg>`;
+      const im = new Image(); im.width = W; im.height = H; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await im.decode(); const cv = document.createElement("canvas"); cv.width = Math.round(W * S); cv.height = Math.round(H * S); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, cv.width, cv.height);
+      for (const x of I) { const b = await IMG.blob(x.k).catch(() => null); if (!b) continue; const q = await createImageBitmap(b); g.drawImage(q, x.x * S, x.y * S, x.w * S, x.h * S); q.close(); } return await new Promise((ok) => cv.toBlob(ok, "image/png"));
+    } finally { host.remove(); }
+  }
+  async function shotPage(d) { const b = pageImage(d); await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); toast(`Page du ${full(d)} copiée en image : colle-la avec Ctrl+V.`); }
+
+  /* ----- construction et évènements ----- */
+  function build() {
+    built = true;
+    root.innerHTML = `<div class="pj-bar"><h1>Plan du jour</h1><nav class="pj-tabs" id="plTabs" aria-label="Jours de la semaine"></nav><div class="pj-right"><button type="button" id="plToday" data-act="today">Aujourd'hui</button><input type="date" id="plDate" title="Aller à une date" aria-label="Aller à une date"><span class="pj-seg" role="group" aria-label="Pages affichées"><button type="button" data-n="1">1 jour</button><button type="button" data-n="2">2 jours</button><button type="button" data-n="5">Semaine</button></span></div></div>
+      <div class="pj-book" id="plBook"></div><input type="file" id="plFile" accept="image/*" multiple hidden>
+      <datalist id="plTitles">${["Pre-Market", "Open", "Open Range", "Macro 9:50", "Silver Bullet", "Macro 10:50", "Lunch", "NY PM", "Review"].map((x) => `<option value="${x}">`).join("")}</datalist><datalist id="plCaps">${["H4", "H1", "m15", "m5", "m1"].flatMap((u) => ["NQ " + u, "ES " + u]).concat(["NWOG & 1st", "RTH ORG", "STDV", "SMT NQ / ES", "Exécution"]).map((x) => `<option value="${E(x)}">`).join("")}</datalist>`;
+    book = $("plBook"); bar = $("plTabs"); let pick = null, drag = null, st = 0;
+    root.addEventListener("click", (e) => {
+      const n = e.target.closest(".pj-seg [data-n]"); if (n) { CF.n = +n.dataset.n; try { localStorage.setItem(UI, JSON.stringify(CF)); } catch (x) { /* */ } flush(); cur = N() === 5 ? P.monday(sel) : sel; fill(); tabs(); return; }
+      const t = e.target.closest(".pj-tab"); if (t) { goDay(t.dataset.day, true); return; }
+      const p = e.target.closest(".pj-page"), d = p && p.dataset.day, b = e.target.closest(".pj-box"), id = b && b.dataset.b, g = e.target.closest(".pj-fig"), k = g && g.dataset.k, a = (e.target.closest("[data-act]") || { dataset: {} }).dataset.act; if (p && d !== sel) { sel = d; tabs(); } if (b) setAct(d, id);
+      if (!a) { if (b && (e.target === b || e.target.closest(".pj-bh") === e.target)) { const x = b.querySelector(".pj-txt"); x.focus(); x.setSelectionRange(x.value.length, x.value.length); } return; }
+      if (a === "prevw" || a === "nextw") goDay(P.addDay(P.monday(sel), a === "prevw" ? -7 : 7), true); else if (a === "today") goDay(today(), true); else if (a === "cal") { flush(); dayEdit(d); }
+      else if (a === "shot") shotPage(d).catch((x) => toast("Copie impossible : " + (x.message || x), { err: 1 })); else if (a === "view") light(d, k); else if (a === "pick") { pick = { d, b: id }; $("plFile").click(); } else if (a === "imgdel") delImg(d, id, k); else if (a === "boxdel") delBox(d, id);
+      else if (a === "addbox") { flush(); const z = uid(); put(d, (r) => r.blocks.push({ id: z, t: "", txt: "", imgs: [] })); draw(d); const x = pageEl(d).querySelector(`.pj-box[data-b="${z}"] .pj-bt`); setAct(d, z); x.scrollIntoView({ block: "center" }); x.focus(); }
+      else { const s = /up$/.test(a) ? -1 : 1; flush(); put(d, (r) => { if (/^box/.test(a)) swap(r.blocks, r.blocks.findIndex((x) => x.id === id), s); else { const L = box(r, id).imgs; swap(L, L.findIndex((x) => x.k === k), s); } }); draw(d); const x = pageEl(d).querySelector(`.pj-box[data-b="${id}"] ${k ? `.pj-fig[data-k="${k}"] ` : ".pj-bh "}[data-act="${a}"]`); if (x && !x.disabled) x.focus(); }
+    });
+    root.addEventListener("input", (e) => {
+      const t = e.target, f = t.dataset.f, b = t.closest(".pj-box"), p = t.closest(".pj-page"); if (!f || !b || !p) return; const id = b.dataset.b, g = t.closest(".pj-fig"), k = g ? g.dataset.k : "";
+      if (f === "txt" && e.inputType === "insertText" && !e.isComposing && e.data && t.value === e.data && !/^[-•–*\s]/.test(t.value)) { t.value = "-" + t.value; t.setSelectionRange(t.value.length, t.value.length); } // 1re lettre d'une note vide : le tiret vient tout seul
+      const v = t.value; grow(t); if (!FS && f === "t") t.size = Math.max(6, v.length); if (f === "cap") g.querySelector("img").alt = v || "Screen";
+      later(p.dataset.day, id + "|" + f + "|" + k, (r) => { const x = box(r, id); if (!x) return; if (f === "cap") { const m = x.imgs.find((y) => y.k === k); if (m) m.t = v; } else x[f] = v; });
+    });
+    root.addEventListener("change", (e) => {
+      const t = e.target; if (t.id === "plDate") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) goDay(t.value, false); else tabs(); return; } if (t.id === "plFile") { const L = [...t.files]; t.value = ""; if (pick && L.length) addFiles(pick.d, pick.b, L); return; }
+      if (t.dataset.bias != null) { const d = t.closest(".pj-page").dataset.day, v = t.value; flush(); put(d, (r) => { if (v) r.bias = v; else delete r.bias; }); if (!v) draw(d); tabs(); } });
+    root.addEventListener("keydown", (e) => {
+      const t = e.target; if (e.key !== "Enter" && e.key !== " ") return; if (t.dataset.act === "view") { e.preventDefault(); light(t.closest(".pj-page").dataset.day, t.closest(".pj-fig").dataset.k); return; } if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      if (t.matches(".pj-bt")) { e.preventDefault(); t.closest(".pj-box").querySelector(".pj-txt").focus(); return; } if (t.matches(".pj-cap")) { e.preventDefault(); t.blur(); return; }
+      if (!t.matches(".pj-txt") || t.selectionStart !== t.selectionEnd) return; const q = P.dash(t.value, t.selectionStart); if (!q) return; e.preventDefault(); t.setSelectionRange(q.from, q.to);
+      let ok = false; try { ok = document.execCommand(q.ins ? "insertText" : "delete", false, q.ins); } catch (x) { /* */ } if (!ok) { t.setRangeText(q.ins, q.from, q.to, "end"); t.dispatchEvent(new Event("input", { bubbles: true })); } }); // execCommand : Ctrl+Z du champ gardé
+    root.addEventListener("focusin", (e) => { const b = e.target.closest(".pj-box"), p = b && b.closest(".pj-page"); if (b) { if (p.dataset.day !== sel) { sel = p.dataset.day; tabs(); } setAct(sel, b.dataset.b); } }); root.addEventListener("focusout", () => flush());
+    /* glisser : un screen vers une autre place, ou des images venues de l'ordinateur */
+    const at = (e) => { const p = e.target.closest && e.target.closest(".pj-page"); if (!p) return null; const g = e.target.closest(".pj-fig"); let b = e.target.closest(".pj-box"); if (!b) { let far = Infinity; p.querySelectorAll(".pj-box").forEach((x) => { const r = x.getBoundingClientRect(), q = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0; if (q < far) { far = q; b = x; } }); }
+      const L = b ? [...b.querySelectorAll(".pj-fig")] : [], r = g && g.getBoundingClientRect(), i = g ? L.indexOf(g) + (e.clientY > r.top + r.height / 2 ? 1 : 0) : L.length; return { d: p.dataset.day, b: b ? b.dataset.b : "", i, el: b, fig: L[i] || null }; };
+    const clear = () => root.querySelectorAll(".drop,.ins").forEach((x) => x.classList.remove("drop", "ins"));
+    root.addEventListener("dragstart", (e) => { const g = e.target.closest && e.target.closest(".pj-fig"); if (!g || e.target.tagName !== "IMG") return; drag = { d: g.closest(".pj-page").dataset.day, b: g.closest(".pj-box").dataset.b, k: g.dataset.k }; e.dataTransfer.effectAllowed = "copyMove"; });
+    root.addEventListener("dragover", (e) => { if (!drag && ![...e.dataTransfer.types].includes("Files")) return; e.preventDefault(); const z = at(e); clear(); e.dataTransfer.dropEffect = !z ? "none" : drag ? "move" : "copy"; if (z && z.el) { z.el.classList.add("drop"); if (drag && z.fig) z.fig.classList.add("ins"); } });
+    root.addEventListener("dragleave", (e) => { if (!e.relatedTarget || !root.contains(e.relatedTarget)) clear(); }); root.addEventListener("dragend", () => { drag = null; clear(); });
+    root.addEventListener("drop", (e) => { const z = at(e), a = drag; drag = null; clear(); if (!a && ![...e.dataTransfer.types].includes("Files")) return; e.preventDefault(); if (!z) return; if (a) { moveImg(a, z); return; } const F = [...e.dataTransfer.files].filter((f) => /^image\//.test(f.type)); if (F.length) addFiles(z.d, z.b, F); else toast("Ce fichier n'est pas une image.", { err: 1 }); });
+    const soon = () => { clearTimeout(st); st = setTimeout(settle, 60); }; if ("onscrollend" in window) book.addEventListener("scrollend", (e) => { if (e.target === book) soon(); }); else book.addEventListener("scroll", () => { clearTimeout(st); st = setTimeout(settle, 180); }, { passive: true });
+    let w0 = 0; new ResizeObserver(() => { const w = book.clientWidth; if (!w || w === w0) return; const n = +book.dataset.pages; w0 = w; if (n && n !== N()) { cur = N() === 5 ? P.monday(sel) : sel; fill(); } else align(); }).observe(book);
+  }
+  document.addEventListener("paste", (e) => {
+    if (!built || !on() || document.querySelector(".ov.show,.pj-lb")) return; const c = e.clipboardData, f = document.activeElement, field = !!f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName); if (!c || (field && !book.contains(f))) return; const s = c.getData("text/plain") || "";
+    if (/^\s*\{\s*"type"\s*:\s*"excalidraw/.test(s)) { let j = null; try { j = JSON.parse(s); } catch (x) { return; } e.preventDefault(); pasteExd(target(), j).catch((x) => toast("Reprise impossible : " + (x.message || x), { err: 1 })); return; }
+    const F = [...c.files].filter((x) => /^image\//.test(x.type)); if (!F.length || (field && s.trim())) return; e.preventDefault(); const t = target(); addFiles(t.d, t.b, F);
+  });
+  /* ← / → : page d'avant / d'après, quand on n'écrit pas (en capture : le calendrier écoute aussi ces touches) */
+  addEventListener("keydown", (e) => { if (!built || !on() || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || document.querySelector(".ov.show,.pj-lb") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; e.preventDefault(); e.stopImmediatePropagation(); goDay(P.step(cur, (e.key === "ArrowLeft" ? -1 : 1) * (N() === 5 ? 5 : 1)), true); }, true);
+  const news = () => { if (!built || !on()) return; book.querySelectorAll(".pj-page").forEach((p) => { const c = p.querySelector(".pj-cal"); if (c) c.innerHTML = newsHTML(p.dataset.day); }); tabs(); };
+  addEventListener("ict-cal", news); addEventListener("storage", (e) => { if (e.key !== KEY || !built) return; flush(); load(); [...book.children].forEach((p) => draw(p.dataset.day)); tabs(); }); // autre fenêtre de l'app
+  addEventListener("pagehide", flush); addEventListener("beforeunload", flush); addEventListener("ict-view", (e) => { if (e.detail !== "plan") flush(); });
+  window.planShow = () => { const t = today(), first = !built; if (first) build(); flush(); load(); if (first || t !== seen) { seen = t; sel = P.near(t); cur = N() === 5 ? P.monday(sel) : sel; [...book.children].forEach((p) => p.remove()); fill(); tabs(); } else { [...book.children].forEach((p) => draw(p.dataset.day)); align(); tabs(); } };
+  /* app laissée ouverte la nuit : la page du nouveau jour (New York) au retour, jamais pendant qu'on écrit */
+  const newDay = () => { if (built && on() && !document.hidden && today() !== seen && !document.querySelector(".ov.show,.pj-lb") && !(document.activeElement && book.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) window.planShow(); };
+  setInterval(newDay, 60e3); addEventListener("focus", newDay); document.addEventListener("visibilitychange", newDay);
+  /* page Graphique (menu de l'appareil photo) : envoyer la capture dans une partie du plan d'aujourd'hui ou du jour de bourse suivant */
+  window.planDays = () => { flush(); load(); const a = P.near(today()); return [a, P.step(a, 1)].map((d) => ({ d, n: (d === today() ? "Aujourd'hui, " : "") + long(d), blocks: rec(d).blocks.map((b) => ({ id: b.id, t: b.t || "Sans titre" })).concat(rec(d).blocks.length ? [] : [{ id: "", t: "Notes" }]) })); };
+  window.planAdd = (d, bid, blob, title) => addFiles(d, bid, [blob], [title || ""], true);
+  if (on()) window.planShow();
 })();
 </script>
 <script>
@@ -26499,6 +26971,7 @@ function xlsxMake(sheets) {
 
   /* earnings du Nasdaq : api/earnings.json (chaque soir) ; app Windows / Mac : le Nasdaq en direct si ce fichier a plus de 3 jours. Seulement les jours à venir ; S.earnAt = dernière fusion */
   async function earnSync() {
+    if (!ictLead()) return; // v1.209.0 : une seule fenêtre
     let j = await json("api/earnings.json"); const old = !j || !j.days || Date.now() - Date.parse(j.generated_at) > 3 * 864e5;
     if (old && window.desktop && desktop.earnDays && Date.now() - (S.earnTry || 0) > 12 * 36e5) { S.earnTry = Date.now(); save(); try { const r = await desktop.earnDays(today()); if (r && r.ok) j = { generated_at: new Date().toISOString(), days: r.days }; } catch (e) { /* hors ligne */ } }
     if (!j || !j.days || S.earnAt === j.generated_at) return; let n = 0; const t = today();
