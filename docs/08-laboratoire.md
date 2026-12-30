@@ -6,9 +6,10 @@ Les pages d'analyse et d'outils : Graphique, Checklist et Backtesteur ont leur p
 
 Pour t'entraîner sur tes propres règles, avec des scénarios inventés (jamais le marché en direct, aucun ordre).
 
-- **Exos** : une question à la fois, corrigée tout de suite. Un scénario donne l'heure, le setup, le DOL, le drawdown, la SMT, ES et les news : tu prends ou tu passes, puis tu donnes la raison, ou le risque et la sortie. D'autres questions portent sur la gestion, le risque, le payout et les créneaux.
+- **Exos** : une question à la fois, corrigée tout de suite. Un scénario donne l'heure, le setup, le DOL, le drawdown, la SMT, ES et les news : tu prends ou tu passes, puis tu donnes la raison, ou le risque et la sortie. Les faits sont rangés comme ta routine : news, biais et narrative, puis la checklist, puis ton compte. D'autres questions portent sur la gestion, le risque, le payout et les créneaux.
 - **Contrôle** : 10 questions, 10 minutes, une note sur 20 et la correction à la fin.
 - **Dictée** : la voix décrit une séquence, tu l'écris (abréviations acceptées) ou tu la remets dans l'ordre. **Mes séquences** ajoute les tiennes.
+- **Ce que dit ton Journal de Neal** (en bas du Suivi) : tes trades réels avec ou sans SMT, par conditions, par type et par séquence. Il faut avoir synchronisé Notion dans Review.
 - **Suivi** : moyenne des 12 dernières réponses par thème et notes des contrôles. Un thème raté revient plus souvent ; 20 réponses de suite à 85 % ou plus font monter d'un niveau (3 au total).
 - **Règles** : les réglages qui servent à corriger. Les changer change les bonnes réponses.
 

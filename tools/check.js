@@ -664,32 +664,38 @@ try {
   const P = new Function(grab("profCalc") + "; return profCalc;")(), eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errors.push(`profCalc ${n} : ${JSON.stringify(a)} au lieu de ${JSON.stringify(b)}`); };
   const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
   eq("créneaux", [462, 475, 555, 585, 602, 643, 660, 125, 200, 700, 745, 800, 146].map(P.slot), ["Premarket", "Macro 8h", null, "Open Range 2", "Macro 10h", "Silver Bullet NY AM", "Macro 11h", "Macro 2h", "Silver Bullet London", null, "Lunch", "NY PM", "Mini macro 2h30"]);
-  const s = { t: 602, type: "rev", smt: true, big: false, ctx: false, esDone: false, rr: 3.4, news: null, missed: false, dd: 1900, days: 2 };
+  const s = { t: 602, type: "rev", up: true, bias: 1, smt: true, big: false, q: false, hr: false, esDone: false, rr: 3.4, news: null, missed: false, dd: 1900, days: 2 };
   eq("reversal propre", P.judge(s, {}), { take: true, why: [], risk: 500, tp: 3 });
   eq("DD sous le seuil = ÷ 2 (1 500 pile = normal)", [P.judge({ ...s, dd: 1499 }, {}).risk, P.judge({ ...s, dd: 1500 }, {}).risk], [250, 500]);
   eq("news dans 4 min / 15 min / 16 min / passée", [596, 585, 584, 601].map((t) => P.judge({ ...s, t, news: { n: "ISM", at: 600 } }, {}).why.join()), ["news", "news", "", ""]);
   eq("taux : 30 min d'attente", [846, 869, 870].map((t) => P.judge({ ...s, t, news: { n: "FOMC", at: 840, rate: 1 } }, {}).why.join()), ["news", "news", ""]);
-  eq("reversal sans SMT", [[true, false], [false, true], [true, true]].map(([big, ctx]) => P.judge({ ...s, smt: false, big, ctx }, {}).take), [false, false, true]);
+  eq("reversal sans SMT : grosse prise, puis option quadrant / niveau", [{}, { align: true }].map((c) => [[true, false], [false, true], [true, true]].map(([big, q]) => P.judge({ ...s, smt: false, big, q }, c).take)), [[true, false, true], [false, false, true]]);
+  eq("biais", [P.judge({ ...s, bias: -1 }, {}).why, P.judge({ ...s, bias: 0 }, {}).why, P.judge({ ...s, up: false, bias: -1 }, {}).why, P.judge({ ...s, bias: -1, big: true }, { contra: true }).why, P.judge({ ...s, bias: -1 }, { contra: true }).why], [["bias"], [], [], [], ["bias"]]);
+  eq("limites du jour", [P.judge({ ...s, tp: true }, {}).why, P.judge({ ...s, tp: true }, { oneTp: false }).why, P.judge({ ...s, loss: 250 }, {}).why, P.judge({ ...s, loss: 250, dd: 1400 }, {}).why, P.judge({ ...s, loss: 300, dd: 1400 }, {}).why], [["day"], [], ["day"], [], ["day"]]);
+  eq("sortie défensive", [P.judge({ ...s, hr: true }, {}).tp, P.judge({ ...s, dd: 1480 }, {}).tp, P.judge({ ...s, dd: 1480, hr: true }, { def: false }).tp, P.judge({ ...s, type: "cont" }, {}).tp], [2, 2, 3, 2]);
   eq("continuation, ES déjà servi", P.judge({ ...s, type: "cont", smt: false, esDone: true }, {}).why, ["es"]);
   eq("entrée ratée, 2e entrée permise ou non", [P.judge({ ...s, missed: true, conf: true }, {}).why, P.judge({ ...s, missed: true, conf: true }, { second: true }).why, P.judge({ ...s, missed: true, conf: true, rr: 1.6 }, { second: true }).why], [["rate"], [], ["rate", "rr"]]);
   eq("gestion", [["cont", 1.2], ["cont", 1.5], ["cont", 2], ["rev", 2], ["rev", 3]].map(([type, r]) => P.manage({ type, r }, {})), ["hold", "be", "out", "be", "out"]);
   eq("gestion, ES sur un PD array opposé", [P.manage({ type: "cont", r: 1.2, pda: true }, {}), P.manage({ type: "cont", r: 1.2, pda: true }, { esBe: 1.2 })], ["hold", "be"]);
   eq("payout", [[3000, 4], [3000, 5], [5000, 5], [200, 5]].map(([b, d]) => P.payout(b, d)), [0, 1500, 2000, 0]);
   eq("réglages abîmés", P.fix({ base: "abc", be: "1,2", esBe: 9, newsMin: null }), { ...P.DEF, be: 1.2, esBe: 1.2 });
-  // 6 000 questions : une seule bonne réponse proposée, la bonne branche donne 100 %, la mauvaise 0, chaque piège annoncé est réel
-  for (const cfg of [{}, { second: true, esBe: 1.2, base: 250 }, { rrMin: 3, tpR: 2, newsMin: 0 }]) { const R = rng(7), seen = {};
-    for (let i = 0; i < 2000; i++) { const lvl = 1 + i % 3, th = Object.keys(P.TH)[i % 9], q = P.make(R, lvl, th, cfg), vals = q.opts.map((o) => o.v); seen[q.kind + q.ans] = 1;
+  // 8 000 questions : une seule bonne réponse proposée, la bonne branche donne 100 %, la mauvaise 0, chaque piège annoncé est réel
+  for (const cfg of [{}, { second: true, esBe: 1.2, base: 250 }, { rrMin: 3, tpR: 2, newsMin: 0 }, { align: true, contra: true, def: false, oneTp: false, dayMax: 1500 }]) { const R = rng(7), seen = {};
+    for (let i = 0; i < 2000; i++) { const lvl = 1 + i % 3, th = Object.keys(P.TH)[i % 11], q = P.make(R, lvl, th, cfg), vals = q.opts.map((o) => o.v); seen[q.kind + q.ans] = 1;
       if (new Set(vals).size !== vals.length || !vals.includes(q.ans) || vals.length < 2) { errors.push(`profCalc question ${th} : choix ${JSON.stringify(vals)}, réponse ${q.ans}`); break; }
       if (q.why.some((w) => !w || /undefined|NaN|null/.test(w)) || /undefined|NaN/.test(JSON.stringify(q.facts))) { errors.push(`profCalc texte ${th} : ${JSON.stringify([q.why, q.facts])}`); break; }
+      if (q.kind === "trade" && ((/TS du (STL|low)/.test(q.s.seq) && !q.s.up) || (/TS du (STH|high)/.test(q.s.seq) && q.s.up) || (/High|PDH|REQH|STH/.test(q.s.liq) && q.s.up) || (/Low|PDL|REQL|STL/.test(q.s.liq) && !q.s.up) || (/Low|PDL|REQL/.test(q.s.dol) && q.s.up) || !q.facts.some((f) => f[0] === "Biais Daily"))) { errors.push("profCalc sens incohérent : " + JSON.stringify(q.s)); break; }
       const S = q.kind === "trade" ? q[q.ans] : [], more = S.map((x) => x.ans[0]); if (S.some((x) => !x.ans.every((a) => x.opts.some((o) => o.v === a)))) { errors.push(`profCalc ${th} : bonne réponse absente ${JSON.stringify(S)}`); break; }
       if (P.grade(q, { v: q.ans, more }).ok !== 1 || P.grade(q, { v: vals.find((v) => v !== q.ans), more: [] }).ok !== 0) { errors.push(`profCalc correction ${th}`); break; } }
     if (!seen.tradeyes || !seen.tradeno) errors.push("profCalc : toujours la même réponse"); }
   const h = (th, ok, n) => Array.from({ length: n }, (_, i) => ({ at: i + 1, th, ok }));
   eq("points faibles", P.weak([...h("news", 0, 4), ...h("rr", 1, 5), ...h("smt", 0.5, 3), ...h("es", 0, 2)]).map((x) => x.k), ["news", "smt"]);
-  { const R = rng(3), H = [...h("news", 0, 6), ...["rate", "smt", "es", "rr", "fen", "gest", "dd", "payout"].flatMap((k) => h(k, 1, 6))]; let n = 0; for (let i = 0; i < 1000; i++) n += P.choose(R, H) === "news"; if (n < 350 || n > 650) errors.push("profCalc : point faible tiré " + n + " fois sur 1000"); }
+  { const R = rng(3), H = [...h("news", 0, 6), ...["bias", "day", "rate", "smt", "es", "rr", "fen", "gest", "dd", "payout"].flatMap((k) => h(k, 1, 6))]; let n = 0; for (let i = 0; i < 1000; i++) n += P.choose(R, H) === "news"; if (n < 350 || n > 650) errors.push("profCalc : point faible tiré " + n + " fois sur 1000"); }
   eq("niveaux", [P.level(1, h("news", 1, 19)), P.level(1, h("news", 1, 20)), P.level(3, h("news", 1, 20)), P.level(2, h("news", 0, 20)), P.level(1, h("news", 1, 20), 5)], [1, 2, 3, 1, 1]);
   eq("contrôle : 10 questions, note sur 20", [P.exam(rng(5), [], 2, {}).length, P.note20([{ ok: 1 }, { ok: 0.5 }, { ok: 0 }, { ok: 1 }])], [10, 12.5]);
   eq("série (week-end neutre)", [P.streak({ "2026-12-30": 1, "2026-12-29": 2, "2026-12-28": 1, "2026-12-25": 1 }, "2026-12-30"), P.streak({ "2026-12-29": 1 }, "2026-12-30"), P.streak({ "2026-12-28": 1 }, "2026-12-30"), P.streak({}, "2026-12-30")], [4, 1, 0, 0]);
+  { const row = (v, st, liq, x) => ({ "RR fait": v, Status: [st], "Prise de liquidité": liq, ...x }), J = P.jstats([row(2, "TP", ["SMT"], { "Séquences": ["A"], Conditions: ["HLRL"] }), row(2.8, "SL", ["Grosse prise de liquidités"], { "Séquences": ["A"] }), row(-1, "SL", ["Petite prise de liquidités"], { Compte: ["Paper"] }), row(3, "Pas pris (TP)", ["SMT"]), row(0, "BE (SL)", ["Petite prise de liquidités", "TS"], { Compte: ["Funded"] }), { Status: ["TP"] }]);
+    eq("journal", [J.n, J.liq, J.co, J.seq], [3, [{ n: "Avec SMT", c: 1, w: 1, l: 0, r: 2 }, { n: "Sans SMT, grosse prise de liquidité", c: 1, w: 0, l: 1, r: -1 }, { n: "Sans SMT, petite prise", c: 1, w: 0, l: 0, r: 0 }], [{ n: "HRLR", c: 1, w: 1, l: 0, r: 2 }], [{ n: "A", c: 2, w: 1, l: 1, r: 1 }]]); eq("journal vide", P.jstats(null).n, 0); }
   const m22 = P.SEQS.find((x) => x.id === "m22");
   eq("dictée écrite", [P.gradeText("TS\nMSS\nFVG\nentrée\nDOL", m22).ok, P.gradeText("ts → fvg → mss → entree → dol", m22).ok, P.gradeText("mss", m22).got, P.gradeText("", m22).ok], [1, 0.8, [false, true, false, false, false], 0]);
   P.SEQS.forEach((q) => { if (P.gradeText(q.steps.map((x) => x.t).join("\n"), q).ok !== 1) errors.push("profCalc : la solution de « " + q.n + " » n'a pas 20 / 20"); });

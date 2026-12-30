@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.203.0] - 2026-12-30
+
+### Ajouté
+- Prof : chaque setup suit ta page « Mon temple » : **Routine du matin** (news, biais, narrative), **Checklist** (heure, séquence, liquidité, SMT, PD array M1, DOL, conditions), puis ton compte
+- Prof : le **biais** haussier, baissier ou neutre. La séquence est écrite dans le bon sens : TS d'un STL pour un long, d'un STH pour un short
+- Prof : 10 models tirés de tes séquences (continuation, propulsion, IOFED, 2022, TS IFVG, V-Shape, Judas Swing, Unicorn, SMT + 1st P.FVG reclaimed, MMBM / MMSM)
+- Prof : deux nouveaux thèmes, **Biais et sens** et **Limites du jour** (1 TP par jour, perte max par jour)
+- Prof › Payout : combien de drawdown il te reste après un payout, et quel risque prendre ensuite
+- Prof › Suivi : **Ce que dit ton Journal de Neal**, tes résultats avec ou sans SMT, par conditions, par type et par séquence
+- Prof › Dictée : Routine du matin, Checklist avant le trade et TS IFVG
+
+### Modifié
+- Prof : un reversal sans SMT se prend avec une grosse prise de liquidité. Une case de Règles ajoute l'exigence du quadrant ou du niveau
+- Prof : un reversal sort à 2 R au lieu de 3 R en conditions HRLR ou sous ton seuil de drawdown (gestion défensive de ta fiche du 09/12). Une case de Règles l'enlève
+- Prof : les raisons de passer sont plus claires (« Pas assez de RR jusqu'au DOL »)
+
 ## [1.202.0] - 2026-12-30
 
 ### Ajouté
