@@ -1,0 +1,41 @@
+name: COT (CFTC) et earnings (Nasdaq)
+
+on:
+  schedule:
+    - cron: "47 21 * * 1-5" # chaque soir de semaine, après la publication du COT (15:30 à New York, le vendredi ou un autre jour les semaines de férié)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cot-earnings
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: COT
+        id: cot
+        continue-on-error: true
+        run: node tools/export-cot.js
+      - name: Earnings
+        id: earn
+        continue-on-error: true
+        run: node tools/export-earnings.js
+      - name: Commit
+        run: |
+          git config user.name "cot-bot"
+          git config user.email "actions@users.noreply.github.com"
+          for f in api/cot.json api/earnings.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --cached --quiet || (git commit -m "COT et earnings: données du soir" && git pull --rebase && git push)
+      - name: Une source en échec
+        if: steps.cot.outcome == 'failure' || steps.earn.outcome == 'failure'
+        run: |
+          echo "COT : ${{ steps.cot.outcome }} · earnings : ${{ steps.earn.outcome }}"
+          exit 1

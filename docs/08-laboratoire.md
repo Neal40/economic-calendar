@@ -48,6 +48,15 @@ Claude lit ton rapport complet (score, critères, stratégie, payouts, comptes) 
 - Il parle **discipline, risque et process** seulement, jamais du sens du marché.
 - Il faut ta propre clé API Claude, chiffrée sur ton PC ; elle ne quitte jamais l'app autrement que pour appeler Claude.
 
+## Excel
+
+Tes données dans un classeur, un tableau par feuille : trades, journées, comptes, payouts, achats, calendrier, COT, saisonnalité.
+
+- **App Windows / Mac** : `Bureau\Inner Circle Trader\Excel\Terminal ICT.xlsx`, réécrit après chaque synchro si « Garder le fichier à jour » est coché.
+- Fais tes analyses dans **un autre classeur**, relié par Données › Obtenir des données › À partir d'un classeur Excel, puis Actualiser tout. L'app réécrit son fichier en entier.
+- « Terminal ICT.xlsx » ouvert dans Excel ne peut pas être réécrit : ferme-le.
+- Le sens est unique : de l'app vers Excel. Rien n'est envoyé sur Internet.
+
 ## Excalidraw
 
 Un tableau blanc ([Excalidraw](https://github.com/excalidraw/excalidraw)) dans l'app, en français.

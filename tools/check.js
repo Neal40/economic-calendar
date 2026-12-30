@@ -1071,6 +1071,33 @@ try {
   for (const r of [[], [{ via: "ntfy", ok: true }], [{ via: "ntfy", ok: true }, { via: "discord", ok: false, reason: "HTTP 404" }]]) eqj("summary " + J(r), PC.summary(r), PJ.summary(r));
 } catch (e) { errors.push("pushCore : " + e.message); }
 
+// v1.202.0 : page Préparer (prepCalc : COT, saisonnalité, earnMerge), Montée en puissance (scaleSim), classeur Excel (xlsxMake)
+try {
+  const J = JSON.stringify, eq = (n, a, b) => { if (J(a) !== J(b)) errors.push(`v1.202 ${n} : ${J(a)} au lieu de ${J(b)}`); }, near = (n, a, b) => { if (!(Math.abs(a - b) < 0.05)) errors.push(`v1.202 ${n} : ${a} au lieu de ${b}`); };
+  const { P, earnMerge } = new Function(grab("prepCalc") + "; return { P: prepCalc, earnMerge };")(), S = new Function(grab("scaleSim") + "; return scaleSim;")(), X = new Function(grab("xlsxMake") + "; return xlsxMake;")();
+  // semaine à préparer, mois en arrière, échéance
+  eq("weekFor", ["2026-12-30", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"].map(P.weekFor), ["2026-12-28", "2026-12-28", "2027-01-04", "2027-01-04", "2027-01-04"]);
+  eq("monthsBack", [P.monthsBack("2026-08-31", 6), P.monthsBack("2026-12-21", 12)], ["2026-02-28", "2025-12-21"]); eq("expiry", [P.expiry("2026-12-14", "2026-12-21"), P.expiry("2026-12-18", "2026-12-25"), P.expiry("2026-11-10", "2026-11-24")], ["2026-12-18", null, null]);
+  // COT : lignes de la CFTC, doublon, code inconnu ; variation contre le rapport d'au moins 6 jours plus tôt ; indice 0-100
+  const raw = (d, c, s) => ({ k: "20974+", d: d + "T00:00:00.000", cl: String(c), cs: "0", nl: "0", ns: String(-s), pl: "1", ps: "0" });
+  const R = P.cotRows([raw("2026-12-21", 40, 5), raw("2026-12-14", 10, 7), raw("2026-12-16", 90, 9), raw("2026-12-01", 0, 1), raw("2026-05-01", -500, 0), { k: "x", d: "2026-12-21" }]).nq, c = P.cotStat(R, 6);
+  eq("cotRows", R.map((r) => r.slice(0, 3)), [["2026-05-01", -500, 0], ["2026-12-01", 0, 1], ["2026-12-14", 10, 7], ["2026-12-16", 90, 9], ["2026-12-21", 40, 5]]); eq("cotStat", [c.prev, c.comm.net, c.comm.chg, c.spec.chg, c.exp, c.n], ["2026-12-14", 40, 30, -2, "2026-12-18", 4]); near("indice", c.comm.idx, 40 / 90 * 100); near("indice spec", c.spec.idx, 50);
+  eq("cotKnown", [P.cotKnown(R, "2026-12-14", "2026-12-28").length, P.cotKnown(R, "2026-12-28", "2026-12-28").length], [2, 5]);
+  // vraies données : chiffres vérifiés sur la CFTC et Yahoo le 30/12/2026 (ES : semaine du 28 déc. sur 15 ans, une semaine quelconque)
+  const W = P.weekly(JSON.parse(read("api/saison-spx.json")).rows), s = P.seasonWeek(W, "2026-12-28", 15); eq("saison ES", [s.wk.n, s.wk.up, s.list[14].mon], [15, 5, "2025-12-29"]); near("saison ES moyenne", s.wk.avg, 0.15); near("saison ES médiane", s.wk.med, -0.36); near("saison ES quelconque", s.any.avg, 0.24);
+  // earnings : ajout, remplacement à la relecture, société déjà écrite à la main, rien à faire
+  const cur = [{ t: "8:30 AM", n: "CPI", i: "high", k: "ev" }, { n: "NVDA earnings", k: "after" }], e1 = earnMerge(cur, [{ s: "NVDA", k: "tbd" }, { s: "MSFT", k: "tbd" }, { s: "META", k: "tbd" }]);
+  eq("earnMerge", e1.events.slice(2), [{ n: "MSFT · META earnings", k: "tbd", er: 1 }]); eq("earnMerge relu", [earnMerge(e1.events, [{ s: "MSFT", k: "tbd" }, { s: "META", k: "tbd" }]).changed, earnMerge(e1.events, []).events.length], [false, 2]);
+  // montée en puissance : calculs faits à la main
+  const B = { accts: 1, maxAccts: 1, mll: 2000, payWins: 5, winMin: 150, payPct: 50, payCap: 2000, payMin: 125, split: 90, cost: 100, months: 1, perMonth: 20, levels: [{ at: 0, x: 1 }] };
+  let r = S([[200]], B, { runs: 2 }); eq("scaleSim +200 $ par jour", [r.net.p50, r.pays, r.blown], [2656.25, 4, 0]); r = S([[-700]], B, { runs: 2 }); eq("scaleSim cramé", [r.net.p50, r.blown, r.alive, r.loss], [-100, 1, 0, 1]);
+  r = S([[500], [-1200]], { ...B, payWins: 99, months: 1, perMonth: 2 }, { runs: 1, seq: [0, 1] }); eq("scaleSim plancher suit le plus haut", r.blown, 0); r = S([[500], [-1200]], { ...B, payWins: 99, perMonth: 2, levels: [{ at: 0, x: 1 }, { at: 500, x: 2 }] }, { runs: 1, seq: [0, 1] }); eq("scaleSim palier ×2", r.blown, 1);
+  r = S([[1000]], { ...B, maxAccts: 3, reinvest: 100, delay: 2, perMonth: 10 }, { runs: 1 }); eq("scaleSim rachat", [r.bought, r.byMonth[1].acc], [2, 3]); eq("scaleSim vide", S([], B).ok, false);
+  // classeur : signature zip, entrées, caractères interdits retirés, date en numéro de série
+  const u = X([{ name: "A", table: "T_A", cols: [{ h: "J", t: "d" }, { h: "N" }], rows: [["2026-12-30", "a<b\u0001"]] }]), txt = Buffer.from(u).toString("utf8"); eq("xlsx", [Buffer.from(u).readUInt32LE(0), /<v>46386<\/v>/.test(txt), txt.includes("a&lt;b</t>"), Buffer.from(u).readUInt16LE(u.length - 12)], [0x04034b50, true, true, 8]);
+  for (const f of ["api/cot.json"]) { const j = JSON.parse(read(f)); for (const m of P.MK) if (!(j.mk[m.k] || []).length) errors.push(`${f} : ${m.k} vide`); }
+} catch (e) { errors.push("v1.202 : " + e.message); }
+
 // v1.171.0 : tout module local chargé par main.js (et par ses modules) doit être dans build.files de desktop/package.json, sinon l'exe ne démarre pas
 try {
   const DK = path.join(__dirname, "..", "desktop"), files = JSON.parse(fs.readFileSync(path.join(DK, "package.json"), "utf8")).build.files;

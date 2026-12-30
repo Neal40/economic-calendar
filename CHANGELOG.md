@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.202.0] - 2026-12-30
+
+### Ajouté
+- Nouvelle page **Préparer** (menu Laboratoire, sous Calendrier Économique) : ta semaine sur un seul écran, avec les 5 jours (news, earnings, fériés, ton plan), le COT et la saisonnalité de NQ, ES, YM, RTY, DXY, euro, livre, or et pétrole. Dès le samedi, elle montre la semaine suivante
+- **COT** : positions nettes des commerciaux et des gros spéculateurs, variation sur la semaine et place de 0 à 100 sur 6 mois, 12 mois ou 3 ans. Données de la CFTC, relues chaque soir
+- **Saisonnalité de la semaine** : la moyenne et les années en hausse sur 5 à 25 ans, comparées à une semaine quelconque. Un clic sur un marché ouvre ses courbes
+- **Earnings automatiques** : les grosses sociétés du NQ et de l'ES s'ajoutent au calendrier jusqu'à 9 semaines à l'avance, avec ◌ quand l'heure n'est pas confirmée. Janvier 2027 n'en avait aucun
+- Simulateur : nouvel onglet **Montée en puissance**. Plus de comptes, plus de taille par paliers, payouts remis dans de nouveaux comptes : ce que ça donne avec tes vraies journées, et le risque de finir en perte
+- Nouvelle page **Excel** : tes trades, journées, comptes, payouts, achats, calendrier, COT et saisonnalité dans un classeur. Dans l'app Windows ou Mac, il peut rester à jour après chaque synchro pour nourrir ton propre classeur
+
 ## [1.201.1] - 2026-12-30
 
 ### Modifié

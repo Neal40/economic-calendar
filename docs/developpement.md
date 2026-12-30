@@ -60,6 +60,7 @@ cd desktop && node --test  # modules du processus principal (contrats, données,
 | `calendrier.yml` | chaque soir | `api/ff-calendar.json` |
 | `marche.yml` | toutes les 30 min, du dimanche au vendredi | `api/marche-*.json` |
 | `saison.yml` | chaque soir de semaine | `api/saison-*.json` |
+| `cot-earnings.yml` | chaque soir de semaine | `api/cot.json`, `api/earnings.json` |
 | `tv-check.yml` | chaque jour | ticket si TradingView change |
 
 Règles :

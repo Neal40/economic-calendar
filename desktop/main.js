@@ -448,6 +448,12 @@ ipcMain.handle("excali:rename", (e, a, b) => exdTry((x) => x.rename(a, b)));
 ipcMain.handle("excali:duplicate", (e, a, b) => exdTry((x) => x.duplicate(a, b)));
 ipcMain.handle("excali:remove", (e, n) => exdTry((x) => x.remove(n)));
 ipcMain.handle("excali:export", (e, n, ext, b64) => exdTry((x) => { const f = x.exportImage(n, ext, b64); shell.showItemInFolder(f); return f; }));
+/* v1.202.0 : page Excel (Bureau\Inner Circle Trader\Excel\Terminal ICT.xlsx) et earnings du Nasdaq (secours si api/earnings.json est vieux) */
+const xl = () => require("./excel").make(path.join(ICT(), "Excel"));
+ipcMain.handle("excel:info", () => xl().info());
+ipcMain.handle("excel:write", (e, data) => xl().write(data));
+ipcMain.handle("excel:open", async (e, dir) => { const x = xl(); fs.mkdirSync(x.dir, { recursive: true }); const err = await shell.openPath(!dir && x.info().at ? x.file : x.dir); return { ok: !err, reason: err || "" }; });
+ipcMain.handle("earn:days", async (e, from) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(from))) return { ok: false }; const days = await require("./earnings").days((u, o) => net.fetch(u, o), from, 30); return { ok: Object.keys(days).length > 0, days }; });
 ipcMain.handle("excali:openDir", () => { const x = exd(); fs.mkdirSync(x.dir, { recursive: true }); return shell.openPath(x.dir); });
 // post X en brouillon dans Chrome (où l'utilisateur est connecté) : texte prérempli, image mise dans le presse-papiers puis collée dans le post (Ctrl+V envoyé à l'onglet X sous Windows)
 ipcMain.handle("excali:openX", (e, text, b64) => {

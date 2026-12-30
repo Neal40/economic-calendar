@@ -36,10 +36,26 @@ Clique un jour pour ouvrir son éditeur : tes notes, ton plan et le statut de la
 - **App Windows / Mac** : les deux semaines suivantes sont aussi lues, pour voir les news à venir avant le dimanche.
 - La ligne **Sources** sous le calendrier indique quand la dernière relecture a eu lieu.
 
+### Earnings
+
+Les résultats des grosses sociétés du NQ et de l'ES viennent du calendrier du Nasdaq, relu chaque soir. ◌ = heure pas encore confirmée : la date peut aussi bouger. Une société que tu as écrite toi-même n'est jamais modifiée ni répétée.
+
 ### Autres outils de la page
 
 - **Stats — ce à quoi s'attendre chaque jour** : quel jour tombent habituellement le CPI, le PPI, le NFP, le FOMC…
 - **Earnings tracker** : les résultats d'entreprises des 30 prochains jours.
+
+## Préparer
+
+Ta semaine sur un seul écran. Dès le samedi, la page montre la semaine suivante.
+
+- **Les 5 jours** : news rouges et orange, earnings, fériés et ton plan. Un clic ouvre l'éditeur du jour.
+- **COT** : positions nettes des commerciaux et des gros spéculateurs (rapport « legacy » de la CFTC, futures seuls ; NQ, ES et YM avec les micros). « Sur la semaine » compare au rapport d'il y a une semaine. « Place, 0 à 100 » : 0 = position la plus basse de la période choisie, 100 = la plus haute.
+- **Saisonnalité** : ce que le marché a fait la même semaine (lundi → vendredi) les années d'avant, à côté d'une semaine quelconque des mêmes années.
+- Les semaines d'échéance (3e vendredi de mars, juin, septembre, décembre), la variation du COT des indices est gonflée par le changement de contrat : la page le signale.
+- « Actualiser » lit directement la CFTC. Elle publie en général le vendredi à 15:30, heure de New York, avec les positions du mardi.
+
+C'est du contexte, pas un signal.
 
 ## Marché
 

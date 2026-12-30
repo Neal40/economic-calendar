@@ -52,6 +52,14 @@ Le simulateur rejoue des milliers de challenges en tirant au hasard **tes vraies
 
 > Une simulation n'est pas une promesse : elle suppose que tes prochaines journées ressemblent aux anciennes.
 
+### Montée en puissance
+
+Onglet du Simulateur : ce que donnent plusieurs comptes funded copiés, une taille qui monte par paliers de profit, et une part des payouts remise dans de nouveaux comptes.
+
+- Mêmes journées que « Passer un challenge », 1 000 parcours, comparés à « rester comme au départ » et à « doubler la taille tout de suite ».
+- Tous les comptes prennent les mêmes trades : ils gagnent et crament ensemble.
+- Modèle simplifié (Express Funded 50K Standard de Topstep au départ, tout est réglable) : sans limite de contrats par palier, ni DLL, ni creux pendant un trade.
+
 ## Affiliation
 
 **Paramètres › Affiliation** : une carte par prop firm avec la réduction, le code promo (bouton Copier) et le lien d'affiliation, modifiables.

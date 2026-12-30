@@ -78,6 +78,11 @@ contextBridge.exposeInMainWorld("desktop", {
   tvShow: (r) => ipcRenderer.invoke("tv:show", r),
   tvHide: () => ipcRenderer.invoke("tv:hide"),
   tvNav: (what) => ipcRenderer.invoke("tv:nav", what),
+  // Page Excel : fichier Terminal ICT.xlsx dans Bureau\\Inner Circle Trader\\Excel ; earnings du Nasdaq
+  excelInfo: () => ipcRenderer.invoke("excel:info"),
+  excelWrite: (u8) => ipcRenderer.invoke("excel:write", u8),
+  excelOpen: (dir) => ipcRenderer.invoke("excel:open", !!dir),
+  earnDays: (from) => ipcRenderer.invoke("earn:days", from),
   // Excalidraw : dessins en fichiers .excalidraw dans Bureau\Inner Circle Trader\Excalidraw\
   excaliList: () => ipcRenderer.invoke("excali:list"),
   excaliRead: (n) => ipcRenderer.invoke("excali:read", n),
