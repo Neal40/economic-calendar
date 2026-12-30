@@ -11,7 +11,7 @@ Pour t'entraîner sur tes propres règles, avec des scénarios inventés (jamais
 - **Dictée** : la voix décrit une séquence, tu l'écris (abréviations acceptées) ou tu la remets dans l'ordre. **Mes séquences** ajoute les tiennes.
 - **Ce que dit ton Journal de Neal** (en bas du Suivi) : tes trades réels avec ou sans SMT, par conditions, par type et par séquence. Il faut avoir synchronisé Notion dans Review.
 - **Suivi** : moyenne des 12 dernières réponses par thème et notes des contrôles. Un thème raté revient plus souvent ; 20 réponses de suite à 85 % ou plus font monter d'un niveau (3 au total).
-- **Règles** : les réglages qui servent à corriger. Les changer change les bonnes réponses.
+- **Règles** : les réglages qui servent à corriger. Les changer change les bonnes réponses. Tu peux aussi couper des thèmes, et mettre tes propres créneaux et tes propres models. Sur Mac, la page part de zéro : chacun ses règles.
 
 Tout reste sur ton appareil. La voix est celle du système : sans voix, utilise **Lire le texte**.
 

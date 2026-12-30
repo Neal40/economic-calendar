@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.206.0] - 2026-12-30
+
+### Ajouté
+- Prof : **tes propres règles, chacun les siennes**. Dans Règles, ajoute tes models, tes créneaux horaires, et choisis les thèmes sur lesquels tu veux être interrogé. Tout reste sur ton appareil
+- Prof sur **Mac (Woods)** : rien n'est repris de la stratégie de Neal. Au premier lancement, tu règles ta page, puis les exos commencent
+- Prof : une séquence s'écrit une seule fois, pour un long. L'app la retourne pour un short (low devient high, STL devient STH, haussier devient baissier…)
+- Prof : deux models de continuation, **FVG m5 + IFVG** et **PD array Daily + IFVG**. Un model de continuation peut aussi servir avec un biais neutre, et sort à ton RR de continuation
+- Prof : règle **Setups A+ seulement**. Un reversal qui cumule HRLR, petite prise de liquidité et PD array M1 sans quadrant ni niveau se passe, même avec SMT. Aligné sur un quadrant ou un niveau, il reste A+
+
+### Corrigé
+- Prof : quand tu passais un bon trade, aucune des raisons proposées n'était juste. La réponse « Rien ne bloque, je le prends » est maintenant toujours là : elle te rattrape pour la moitié des points sur un bon trade, et compte comme une erreur sur un mauvais
+
 ## [1.205.0] - 2026-12-30
 
 ### Ajouté

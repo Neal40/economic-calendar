@@ -2690,9 +2690,10 @@ body.th-ascension #v-prof{--ck-ink:#e2eefc;--ck-mute:#8ea6c9;--ck-line:rgba(96,1
 .pr-svg{width:100%;height:auto;display:block}.pr-svg line{stroke:var(--ck-line)}.pr-svg polyline{fill:none;stroke:var(--ck-ink);stroke-width:2}.pr-svg circle{fill:var(--ck-ink)}
 .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 .pr-chk{display:flex;gap:10px;align-items:flex-start;margin:6px 0 14px}.pr-chk input{width:20px;height:20px;flex:none;margin:2px 0 0;accent-color:var(--ck-go)}
+.pr-grid.two{gap:4px 10px}.pr-mine{list-style:none;margin:0 0 14px;padding:0}.pr-mine li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--ck-line);font-size:15px}.pr-mine span{overflow-wrap:anywhere}.pr-mine button{flex:none}.pr-mine small{color:var(--ck-mute)}
 .pr-fix{margin:0 0 8px;padding-left:20px;color:var(--ck-mute);font-size:14px}
 @media (max-width:760px){.pr-facts{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.pr-tab th:last-child,.pr-tab td:last-child{display:none}#prRoot .pr-tabs{gap:0;justify-content:space-between}#prRoot .pr-tabs button{padding:8px 6px;font-size:14px}.pr-two,.pr-grid{grid-template-columns:1fr}.pr-kpi div{padding:12px 10px}.pr-kpi b{font-size:17px}.pr-th{grid-template-columns:minmax(0,1fr) 90px 48px}}
+@media (max-width:560px){.pr-tab th:last-child,.pr-tab td:last-child{display:none}#prRoot .pr-tabs{gap:0;justify-content:space-between}#prRoot .pr-tabs button{padding:8px 6px;font-size:14px}.pr-two,.pr-grid:not(.two){grid-template-columns:1fr}.pr-kpi div{padding:12px 10px}.pr-kpi b{font-size:17px}.pr-th{grid-template-columns:minmax(0,1fr) 90px 48px}}
 #v-checklist{--ck-bg:#ffffff;--ck-ink:#0b0b10;--ck-mute:#5b6168;--ck-line:#e3e6e8;--ck-card:#f6f8f7;--ck-go:#00a862;--ck-mist:#eafaf2;--ck-stop:#d93b30;background:var(--ck-bg);color:var(--ck-ink)}
 .ck{max-width:560px;margin:0 auto;padding:16px 14px 40px;font:16px/1.5 Inter,system-ui,sans-serif}
 .ck *{box-sizing:border-box;min-width:0}
@@ -24264,11 +24265,18 @@ window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) =
    Logique pure profCalc (marqueurs profCalc:start / end, testée par tools/check.js). La page interroge et corrige : elle ne passe aucun ordre. */
 /* profCalc:start — Prof : créneaux de New York, jugement d'un scénario d'après les règles, tirage des questions, correction, suivi. Fonctions pures (aucun DOM), testées par tools/check.js. */
 const profCalc = (() => {
-  const TH = { news: "News", bias: "Biais et sens", smt: "SMT et liquidité", es: "NQ et ES", rr: "RR jusqu'au DOL", fen: "Créneaux horaires", rate: "Trade raté / FOMO", day: "Limites du jour", dd: "Risque et drawdown", gest: "Gestion (BE, sortie)", payout: "Payout", seq: "Séquences" };
-  const RL = { news: "News trop proche", bias: "Contre le biais", smt: "Pas de SMT, rien pour compenser", es: "ES a déjà pris son objectif", rr: "Pas assez de RR jusqu'au DOL", fen: "Hors créneau", rate: "Trade raté juste avant (FOMO)", day: "Limite du jour atteinte" };
-  const DEF = { base: 500, ddMin: 1500, dayMax: 500, newsMin: 15, be: 1.5, esBe: 0, tpC: 2, tpR: 3, rrMin: 2, second: false, oneTp: true, align: false, contra: false, def: true };
+  const TH = { news: "News", bias: "Biais et sens", smt: "SMT et liquidité", aplus: "Setup A+", es: "NQ et ES", rr: "RR jusqu'au DOL", fen: "Créneaux horaires", rate: "Trade raté / FOMO", day: "Limites du jour", dd: "Risque et drawdown", gest: "Gestion (BE, sortie)", payout: "Payout", seq: "Séquences" };
+  const RL = { news: "News trop proche", bias: "Contre le biais", smt: "Pas de SMT, rien pour compenser", aplus: "Pas un setup A+", es: "ES a déjà pris son objectif", rr: "Pas assez de RR jusqu'au DOL", fen: "Hors créneau", rate: "Trade raté juste avant (FOMO)", day: "Limite du jour atteinte" };
+  const OFFABLE = ["news", "bias", "smt", "es", "rr", "fen", "rate", "day", "payout"];
+  const DEF = { base: 500, ddMin: 1500, dayMax: 500, newsMin: 15, be: 1.5, esBe: 0, tpC: 2, tpR: 3, rrMin: 2, second: false, oneTp: true, align: false, contra: false, def: true, aplus: true, off: [], models: [], slots: [] };
   const LIM = { base: [50, 5000], ddMin: [0, 10000], dayMax: [50, 20000], newsMin: [0, 60], be: [0.5, 5], esBe: [0, 5], tpC: [1, 10], tpR: [1, 10], rrMin: [1, 5] };
-  const fix = (c) => { const o = { ...DEF }; c = c || {}; for (const k in LIM) { const v = c[k] === "" || c[k] == null ? NaN : Number(String(c[k]).replace(",", ".")); if (isFinite(v)) o[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], v)); } for (const k of ["second", "oneTp", "align", "contra", "def"]) if (c[k] != null) o[k] = !!c[k]; if (o.esBe > o.be) o.esBe = o.be; if (o.dayMax < o.base) o.dayMax = o.base; return o; };
+  const fix = (c) => { const o = { ...DEF }; c = c || {}; for (const k in LIM) { const v = c[k] === "" || c[k] == null ? NaN : Number(String(c[k]).replace(",", ".")); if (isFinite(v)) o[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], v)); } for (const k of ["second", "oneTp", "align", "contra", "def", "aplus"]) if (c[k] != null) o[k] = !!c[k]; if (o.esBe > o.be) o.esBe = o.be; if (o.dayMax < o.base) o.dayMax = o.base;
+    /* à chacun ses règles : thèmes coupés, models et créneaux personnels (vides = ceux de l'app) */
+    const L = (v) => Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : [], tx = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+    o.off = OFFABLE.filter((k) => Array.isArray(c.off) && c.off.includes(k));
+    o.models = L(c.models).map((m) => ({ n: tx(m.n, 60), type: m.type === "rev" ? "rev" : "cont", x: tx(m.x, 200), pd: tx(m.pd, 60) || "PD array M1" })).filter((m) => m.n && m.x).slice(0, 30);
+    o.slots = L(c.slots).map((s) => ({ n: tx(s.n, 40), a: Math.round(+s.a), b: Math.round(+s.b) })).filter((s) => s.n && s.a >= 0 && s.b <= 1440 && s.b > s.a).slice(0, 16);
+    return o; };
   const hm = (m) => Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0");
   const usd = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, " ") + " $";
   const rTxt = (r) => String(Math.round(r * 100) / 100).replace(".", ",") + " R";
@@ -24288,6 +24296,17 @@ const profCalc = (() => {
     return null;
   };
   const SLOTS = ["Macro 3h", "Macro 8h", "Macro 9h", "Macro 10h", "Macro 11h", "Open Range", "Open Range 2", "Silver Bullet London", "Silver Bullet NY AM", "London", "Premarket", "Lunch", "NY PM"];
+  /* créneau d'après les réglages : le premier créneau personnel qui contient l'heure, sinon ceux de l'app */
+  const slotOf = (m, c) => c.slots.length ? (c.slots.find((s) => m >= s.a && m < s.b) || { n: null }).n : slot(m);
+  const okT = (c) => c.slots.length ? c.slots.flatMap((s) => { const L = []; for (let t = s.a; t < s.b; t += Math.max(1, Math.ceil((s.b - s.a) / 12))) L.push(t); return L; }) : OKT;
+  const notT = (c) => { if (!c.slots.length) return NOT; const L = []; for (let t = 122; t < 960; t += 11) if (!slotOf(t, c)) L.push(t); return L; };
+  /* séquence écrite pour un long → pour un short, et inversement */
+  const PAIRS = [["low", "high"], ["lows", "highs"], ["stl", "sth"], ["itl", "ith"], ["ltl", "lth"], ["pdl", "pdh"], ["pwl", "pwh"], ["eql", "eqh"], ["reql", "reqh"], ["ssl", "bsl"], ["sell-side", "buy-side"], ["mmbm", "mmsm"], ["bisi", "sibi"], ["discount", "premium"], ["long", "short"], ["bullish", "bearish"], ["haussier", "baissier"], ["haussiers", "baissiers"], ["haussière", "baissière"], ["haussières", "baissières"], ["au-dessus", "en dessous"], ["achat", "vente"]], FLIP = Object.fromEntries(PAIRS.flatMap(([a, b]) => [[a, b], [b, a]]));
+  const FRE = new RegExp("(?<![\\p{L}\\d-])(" + Object.keys(FLIP).sort((a, b) => b.length - a.length).join("|") + ")(?![\\p{L}\\d-])", "giu");
+  const flip = (t) => String(t).replace(FRE, (w) => { const r = FLIP[w.toLowerCase()]; return w.length > 1 && w === w.toUpperCase() ? r.toUpperCase() : w[0] !== w[0].toLowerCase() ? r[0].toUpperCase() + r.slice(1) : r; });
+  const modelsOf = (c) => c.models.length ? c.models.map((m) => ({ type: m.type, n: (u) => u ? m.n : flip(m.n), x: (u) => u ? m.x : flip(m.x), pd: m.pd, pf: flip(m.pd) })) : MODELS;
+  const typesOf = (c) => ["cont", "rev"].filter((t) => modelsOf(c).some((m) => m.type === t));
+  const trapsOf = (type, c) => TRAPS[type].filter((k) => !c.off.includes(k) && (k !== "aplus" || c.aplus) && !(k === "fen" && !notT(c).length));
   /* s = { t, type: cont | rev, up (long), bias: 1 | -1 | 0, smt, big, q (PD array sur quadrant ou niveau), hr (HRLR), esDone, rr, news: { n, at, rate }, missed, conf, dd, days, tp (TP déjà pris), loss } */
   const riskOf = (s, c) => s.dd < c.ddMin ? c.base / 2 : c.base;
   const defd = (s, c) => c.def && (s.hr || s.dd < c.ddMin);
@@ -24301,8 +24320,10 @@ const profCalc = (() => {
     if (s.type === "rev" && !s.smt && !(s.big && (!c.align || s.q))) why.push("smt");
     if (s.type === "cont" && s.esDone) why.push("es");
     if (s.rr < c.rrMin) why.push("rr");
-    if (!slot(s.t)) why.push("fen");
-    return { take: !why.length, why, risk, tp: tpOf(s, c) };
+    if (!slotOf(s.t, c)) why.push("fen");
+    if (c.aplus && s.type === "rev" && s.hr && !s.big && !s.q) why.push("aplus");
+    const W = why.filter((k) => !c.off.includes(k));
+    return { take: !W.length, why: W, risk, tp: tpOf(s, c) };
   };
   const reason = (k, s, cfg) => { const c = fix(cfg), N = s.news; return {
     news: N && (s.t >= N.at ? `${N.n} est sorti à ${hm(N.at)} : avec une décision de taux, tu attends 30 minutes, donc ${hm(N.at + 30)}.` : `${N.n} sort à ${hm(N.at)}, ${N.at - s.t} min après ton entrée. Ta limite est de ${c.newsMin} min.`),
@@ -24310,6 +24331,7 @@ const profCalc = (() => {
     day: c.oneTp && s.tp ? "Tu as déjà ton TP du jour. Ta règle : 1 TP par jour." : `Déjà ${usd(s.loss || 0)} perdus. Avec ${usd(riskOf(s, c))} de plus, tu dépasses ta limite de ${usd(c.dayMax)} par jour.`,
     rate: c.second ? `Tu viens de rater l'entrée. Ta 2e entrée demande une bougie qui confirme et au moins ${rTxt(c.rrMin)} restants.` : "Tu viens de rater l'entrée. Reprendre juste après, c'est du FOMO : tu passes.",
     smt: s.big ? "Pas de SMT : la grosse prise de liquidité est là, mais ton PD array M1 n'est ni sur un quadrant ni sur un niveau." : `Pas de SMT et petite prise de liquidité : rien ne compense.${c.align ? " Il te faut une grosse prise et un PD array M1 sur un quadrant ou un niveau." : " Sans SMT, il te faut une grosse prise de liquidité."}`,
+    aplus: "Pas A+ : HRLR, petite prise de liquidité et PD array M1 sans quadrant ni niveau, les trois à la fois." + (s.smt ? " La SMT seule ne suffit pas." : ""),
     es: "ES a déjà pris son objectif et NQ traîne : il reste moins de carburant pour aller au bout de la continuation.",
     rr: `Il ne reste que ${rTxt(s.rr)} jusqu'au DOL. Ton minimum est ${rTxt(c.rrMin)}.`,
     fen: `${hm(s.t)} ne tombe dans aucun de tes créneaux.` }[k]; };
@@ -24321,13 +24343,15 @@ const profCalc = (() => {
   const mix = (a, R) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const OKT = [472, 478, 485, 533, 541, 546, 572, 578, 584, 592, 597, 604, 607, 613, 628, 642, 651, 657, 664, 668, 233, 247, 293, 304], NOT = [553, 562, 681, 694, 318, 337, 965];
   const NEWS = [["CPI", 510], ["PPI", 510], ["NFP", 510], ["ISM Manufacturing PMI", 600], ["ISM Services PMI", 600], ["CB Consumer Confidence", 600]];
-  const TRAPS = { cont: ["news", "bias", "es", "rr", "fen", "rate", "day"], rev: ["news", "bias", "smt", "rr", "fen", "rate", "day"] };
+  const TRAPS = { cont: ["news", "bias", "es", "rr", "fen", "rate", "day"], rev: ["news", "bias", "smt", "aplus", "rr", "fen", "rate", "day"] };
   /* models du Journal de Neal (Séquences) : x(u) = la séquence écrite dans le sens du trade (u = long), pd = PD array d'entrée, when = heures possibles */
   const lo = (u) => u ? "low" : "high", hb = (u) => u ? "haussier" : "baissier";
   const MODELS = [
     { type: "cont", n: () => "Model de continuation", x: (u) => `retour sur l'OB ${hb(u)}, TS du ${u ? "STL" : "STH"}, puis PB`, pd: "PB" },
     { type: "cont", n: () => "Propulsion sur la 1st P.FVG", x: (u) => `clôture ${u ? "au-dessus" : "en dessous"} de la 1st P.FVG, le PB tient`, pd: "PB + 1st P.FVG", when: (t) => t >= 575 },
     { type: "cont", n: () => "OB + PB m5, entrée IOFED", x: (u) => `OB et PB m5 ${u ? "haussiers" : "baissiers"} respectés, entrée au début de la FVG M1`, pd: "FVG" },
+    { type: "cont", n: () => "FVG m5 + IFVG", x: (u) => `retour dans la FVG m5 ${u ? "haussière" : "baissière"}, TS du ${u ? "STL" : "STH"}, clôture à travers la FVG M1 opposée`, pd: "IFVG" },
+    { type: "cont", n: () => "PD array Daily + IFVG", x: (u) => `le prix touche le ${u ? "high du BISI" : "low du SIBI"} Daily, traverse l'IFVG, avec un ${u ? "SIBI" : "BISI"} M1 en face`, pd: "IFVG" },
     { type: "rev", n: () => "2022 Model", x: (u) => `TS du ${lo(u)}, MSS ${hb(u)} avec displacement, retour dans la FVG M1`, pd: "FVG" },
     { type: "rev", n: () => "TS IFVG", x: (u) => `TS du ${lo(u)}, la FVG ${hb(!u).replace("er", "ère")} est traversée et devient une IFVG`, pd: "IFVG" },
     { type: "rev", n: () => "V-Shape", x: (u) => `TS du ${lo(u)}, retournement en V, retour sur l'OB M1`, pd: "OB" },
@@ -24339,34 +24363,40 @@ const profCalc = (() => {
   const lvl2 = (t, high) => [high ? "PDH" : "PDL", ...(t < 1080 && t >= 60 ? [high ? "Asian High" : "Asian Low"] : []), ...(t >= 300 ? [high ? "London High" : "London Low"] : [])];
   /* scénario : on part d'un trade propre, puis on ajoute un piège (trap) ou un leurre = le même sujet, mais dans les règles */
   const scene = (R, lvl, th, cfg) => {
-    const c = fix(cfg), type = th === "smt" ? "rev" : th === "es" ? "cont" : pick(["cont", "rev"], R), T = TRAPS[type], up = R() < 0.5, dir = up ? 1 : -1;
-    const s = { t: pick(OKT, R), type, up, bias: type === "rev" && R() < 0.25 ? 0 : dir, smt: type === "rev" ? true : R() < 0.5, big: type === "rev" && R() < 0.5, q: R() < 0.5, hr: R() < 0.35, esDone: false, news: null, missed: false, conf: false, tp: false, loss: 0,
+    const c = fix(cfg), TY = typesOf(c), want = th === "smt" || th === "aplus" ? "rev" : th === "es" ? "cont" : pick(TY, R), type = TY.includes(want) ? want : TY[0], T = trapsOf(type, c), OK = okT(c), up = R() < 0.5, dir = up ? 1 : -1;
+    const s = { t: pick(OK, R), type, up, bias: R() < (type === "rev" ? 0.25 : 0.15) ? 0 : dir, smt: type === "rev" ? true : R() < 0.5, big: type === "rev" && R() < 0.5, q: R() < 0.5, hr: R() < 0.35, esDone: false, news: null, missed: false, conf: false, tp: false, loss: 0,
       rr: Math.round((Math.max(type === "rev" ? c.tpR : c.tpC, c.rrMin) + 0.1 + R() * 1.4) * 10) / 10, dd: pick([1150, 1280, 1420, 1480, 1550, 1700, 1850, 2000], R), days: Math.floor(R() * 5) };
-    const f = T.includes(th) ? th : pick(T, R), put = (k, bad) => {
+    const f = T.includes(th) ? th : pick(T, R); let ax = false; const put = (k, bad) => {
       if (k === "news") {
-        if (bad && R() < 0.3) { s.news = { n: "Décision de taux du FOMC", at: 840, rate: 1 }; s.t = pick([831, 836, 846, 852, 858], R); if (840 - s.t > c.newsMin) s.t = 846; }
+        if (bad && R() < 0.3 && (!c.slots.length || slotOf(846, c))) { s.news = { n: "Décision de taux du FOMC", at: 840, rate: 1 }; s.t = pick([831, 836, 846, 852, 858], R); if (840 - s.t > c.newsMin) s.t = 846; }
+        else if (c.slots.length) { /* créneaux personnels : la news tombe près de l'entrée (piège) ou loin (leurre) */
+          const near = (t, n) => n[1] >= t && n[1] - t <= c.newsMin, L = OK.flatMap((t) => NEWS.filter((n) => near(t, n) === bad).map((n) => [t, n])), x = pick(L, R);
+          if (x) { s.t = x[0]; s.news = { n: x[1][0], at: x[1][1] }; } else if (bad) { const N = pick(NEWS, R); s.news = { n: N[0], at: N[1] }; s.t = N[1] - Math.floor(c.newsMin / 2); } }
         else { const N = pick(NEWS, R); s.news = { n: N[0], at: N[1] }; s.t = bad ? N[1] - Math.max(1, Math.round((0.2 + R() * 0.6) * c.newsMin)) : pick(N[1] === 510 ? [472, 478, 533, 541, 546] : [572, 607, 613, 651, 657], R); if (!bad && N[1] >= s.t && N[1] - s.t <= c.newsMin) s.t = N[1] + 7; }
       }
-      if (k === "bias") s.bias = bad ? -dir : type === "rev" ? 0 : dir;
+      if (k === "bias") s.bias = bad ? -dir : type === "rev" || R() < 0.3 ? 0 : dir;
       if (k === "rate") { if (bad) { s.missed = true; s.conf = c.second ? false : R() < 0.5; } else if (c.second) { s.missed = true; s.conf = true; } }
       if (k === "smt") { s.smt = false; if (bad) { s.big = c.align && R() < 0.5; s.q = s.big ? false : R() < 0.6; } else { s.big = true; if (c.align) s.q = true; } }
+      /* leurre : un ou deux points faibles sur trois, le setup reste A+ */
+      if (k === "aplus") { s.hr = true; if (bad) { ax = true; s.big = s.q = false; } else if (!s.big && !s.q) { if (R() < 0.5) s.big = true; else s.q = true; } }
       if (k === "es") s.esDone = bad;
       if (k === "rr" && bad) s.rr = Math.round((c.rrMin - 0.2 - R() * 0.8) * 10) / 10;
-      if (k === "fen" && bad) s.t = pick(NOT, R);
+      if (k === "fen" && bad) s.t = pick(notT(c), R);
       if (k === "day") { const room = c.dayMax - riskOf(s, c); if (bad) { if (c.oneTp && R() < 0.5) s.tp = true; else s.loss = Math.round(room + c.base / 4); } else s.loss = room; }
     };
     const bad = R() < 0.55; put(f, bad);
     if (lvl > 1 && R() < 0.6) { const g = pick(T.filter((k) => k !== f && !(k === "fen" && f === "news") && !(k === "news" && f === "fen")), R); if (g) put(g, bad && lvl > 2 && R() < 0.5); }
     s.f = f; if (s.bias && (s.bias > 0) !== up && f === "bias" && c.contra) s.big = false;
-    const m = pick(MODELS.filter((x) => x.type === type && (!x.when || x.when(s.t)) && (!x.smt || s.smt) && (!x.big || s.big)), R);
-    s.m = m.n(up); s.seq = m.x(up); s.pd = m.pd; s.liq = s.big ? pick(lvl2(s.t, !up), R) : type === "cont" ? (up ? "STL M1" : "STH M1") : pick(up ? ["STL M1", "REQL M1"] : ["STH M1", "REQH M1"], R);
+    if (c.aplus && !ax && type === "rev" && !s.big && !s.q) s.hr = false; /* pas de « pas A+ » par hasard */
+    const m = pick(modelsOf(c).filter((x) => x.type === type && (!x.when || x.when(s.t)) && (!x.smt || s.smt) && (!x.big || s.big)), R);
+    s.m = m.n(up); s.seq = m.x(up); s.pd = !up && m.pf || m.pd; s.liq = s.big ? pick(lvl2(s.t, !up), R) : type === "cont" ? (up ? "STL M1" : "STH M1") : pick(up ? ["STL M1", "REQL M1"] : ["STH M1", "REQH M1"], R);
     s.dol = pick([...lvl2(s.t, up), up ? "REQH H1" : "REQL H1"], R); s.nar = pick(NARR[s.bias], R); return s;
   };
   const BT = { "1": "haussier", "-1": "baissier", "0": "neutre" };
   /* faits [nom, valeur, groupe] : routine du matin, checklist, compte (page « Mon temple ») */
-  const facts = (s, lvl) => {
+  const facts = (s, lvl, c) => {
     const A = "Routine du matin", B = "Checklist", K = "Compte", L = [["News rouges", s.news ? s.news.n + " à " + hm(s.news.at) : "aucune", A], ["Biais Daily", BT[s.bias], A], ["Narrative", s.nar, A],
-      ["Heure", hm(s.t) + (lvl < 2 && slot(s.t) ? " · " + slot(s.t) : ""), B], ["Setup", (s.up ? "Long" : "Short") + (s.type === "rev" ? " · reversal" : " · continuation"), B], [s.m, s.seq, B, 1],
+      ["Heure", hm(s.t) + (lvl < 2 && slotOf(s.t, c) ? " · " + slotOf(s.t, c) : ""), B], ["Setup", (s.up ? "Long" : "Short") + (s.type === "rev" ? " · reversal" : " · continuation"), B], [s.m, s.seq, B, 1],
       ["Liquidité prise", (s.big ? "grosse" : "petite") + " : " + s.liq, B], ["SMT avec ES", s.smt ? "oui" : "non", B], ["PD array M1", s.pd + (s.q ? ", sur un quadrant ou un niveau" : ", sans quadrant ni niveau"), B], ["DOL", s.dol + ", à " + rTxt(s.rr), B], ["Conditions", s.hr ? "HRLR, liquidité difficile à aller chercher" : "LRLR, le chemin est dégagé", B]];
     if (s.type === "cont") L.push(["ES", s.esDone ? `a déjà pris son ${s.up ? "high" : "low"}, NQ pas encore` : "n'a pas encore pris son objectif", B]);
     if (s.missed) L.push(["Juste avant", "limit manqué de 2 ticks, le prix est parti sans toi" + (s.conf ? ", puis revient et une bougie M1 confirme" : ", puis revient"), B]);
@@ -24376,12 +24406,12 @@ const profCalc = (() => {
   const o = (v, l) => ({ v, l });
   const near = (v, list) => { const s = [...new Set([v, ...list.filter((x) => x > 0)])].slice(0, 4).sort((a, b) => a - b); return s; };
   const qTrade = (R, lvl, th, cfg) => {
-    const c = fix(cfg), s = scene(R, lvl, th, c), J = judge(s, c), T = TRAPS[s.type];
-    return { kind: "trade", th: J.take ? s.f : J.why[0], s, facts: facts(s, lvl), q: "Tu prends ce trade ?", opts: [o("yes", "Je prends"), o("no", "Je passe")], ans: J.take ? "yes" : "no",
+    const c = fix(cfg), s = scene(R, lvl, th, c), J = judge(s, c), T = trapsOf(s.type, c);
+    return { kind: "trade", th: J.take ? s.f : J.why[0], s, facts: facts(s, lvl, c), q: "Tu prends ce trade ?", opts: [o("yes", "Je prends"), o("no", "Je passe")], ans: J.take ? "yes" : "no",
       yes: [{ th: "dd", q: "Quel risque, au total ?", opts: near(J.risk, [c.base / 2, c.base, c.base * 1.5, c.base / 4]).map((v) => o(v, usd(v))), ans: [J.risk], why: s.dd < c.ddMin ? `${usd(s.dd)} de drawdown, sous ${usd(c.ddMin)} : risque divisé par 2, donc ${usd(J.risk)}.` : `${usd(s.dd)} de drawdown, au-dessus de ${usd(c.ddMin)} : risque normal, ${usd(J.risk)}.` },
         { th: "gest", q: "Où prends-tu tes profits ?", opts: near(J.tp, [1, c.tpC, c.tpR, 5]).map((v) => o(v, "à " + rTxt(v))), ans: [J.tp], why: tpWhy(s, c) }],
-      no: [{ q: "Qu'est-ce qui bloque ?", opts: mix([...J.why, ...mix(T.filter((k) => !J.why.includes(k)), R).slice(0, Math.max(1, 5 - J.why.length))], R).map((k) => o(k, RL[k])), ans: J.why, why: "" }],
-      why: J.take ? [s.type === "rev" && !s.smt ? `Pas de SMT, mais une grosse prise de liquidité (${s.liq})${c.align ? " et un PD array M1 aligné" : " et un PD array M1"}, dans un ${s.m} : c'est dans tes règles.` : "Rien ne bloque : news, biais, créneau, liquidité, RR et limites du jour sont dans tes règles."] : J.why.map((k) => reason(k, s, c)) };
+      no: [{ q: "Qu'est-ce qui bloque ?", opts: [...mix([...J.why, ...mix(T.filter((k) => !J.why.includes(k)), R).slice(0, Math.max(1, 4 - J.why.length))], R).map((k) => o(k, RL[k])), o("none", "Rien ne bloque, je le prends")], ans: J.why.length ? J.why : ["none"], why: "" }],
+      why: J.take ? [s.type === "rev" && !s.smt ? `Pas de SMT, mais une grosse prise de liquidité (${s.liq})${c.align ? " et un PD array M1 aligné" : " et un PD array M1"}, dans un ${s.m} : c'est dans tes règles.` : "Rien ne bloque : tout est dans tes règles.", ...(s.type === "rev" && s.hr && !s.big && s.q && c.aplus ? ["HRLR et petite prise de liquidité, mais ton PD array M1 est aligné sur un quadrant ou un niveau : le setup reste A+."] : []), ...(s.type === "cont" && !s.bias ? [`Biais neutre : un model de continuation peut servir aussi à prendre un retournement. Il garde sa sortie, ${rTxt(c.tpC)}.`] : [])] : J.why.map((k) => reason(k, s, c)) };
   };
   const one = (th, title, F, q, opts, ans, why) => ({ kind: "one", th, title, facts: F, q, opts, ans, why: [why] });
   const qGest = (R, lvl, cfg) => {
@@ -24399,7 +24429,7 @@ const profCalc = (() => {
   };
   const qDd = (R, lvl, cfg) => {
     const c = fix(cfg), dd = pick([900, 1100, 1300, 1450, 1490, 1500, 1600, 1750, 1950, 2000], R), risk = dd < c.ddMin ? c.base / 2 : c.base;
-    if (lvl > 1 && R() < 0.5) { const v = Math.round(150 / risk * 100) / 100, L = near(v, [Math.round(v * 200) / 100, Math.round(v * 50) / 100, 1, 2]); return one("dd", "Valider la journée", [["Drawdown restant", usd(dd)], ["Journée gagnante Topstep", "150 $ ou plus"]], "Combien de R te suffisent, avec le risque de ta règle ?", L.map((x) => o(x, rTxt(x))), v, `Ta règle donne ${usd(risk)} de risque. 150 ÷ ${risk} = ${rTxt(v)}.`); }
+    if (lvl > 1 && !c.off.includes("payout") && R() < 0.5) { const v = Math.round(150 / risk * 100) / 100, L = near(v, [Math.round(v * 200) / 100, Math.round(v * 50) / 100, 1, 2]); return one("dd", "Valider la journée", [["Drawdown restant", usd(dd)], ["Journée gagnante Topstep", "150 $ ou plus"]], "Combien de R te suffisent, avec le risque de ta règle ?", L.map((x) => o(x, rTxt(x))), v, `Ta règle donne ${usd(risk)} de risque. 150 ÷ ${risk} = ${rTxt(v)}.`); }
     return one("dd", "Avant la session", [["Drawdown restant", usd(dd)], ["Jours validés", Math.floor(R() * 5) + " sur 5"]], "Quel risque pour ton prochain trade ?", near(risk, [c.base / 4, c.base / 2, c.base, c.base * 1.5]).map((v) => o(v, usd(v))), risk, dd < c.ddMin ? `Sous ${usd(c.ddMin)}, tu divises par 2 : ${usd(risk)}.` : `À ${usd(c.ddMin)} ou plus, risque normal : ${usd(risk)}.`);
   };
   const qPay = (R, cfg) => {
@@ -24413,12 +24443,19 @@ const profCalc = (() => {
     return one("payout", "Demande de payout", [CO, ["Solde du compte", "+" + usd(bal)], ["Jours à 150 $ ou plus", String(days)]], "Combien peux-tu demander au maximum ?", [...new Set([0, v, bal / 2, 2000, bal])].slice(0, 4).sort((a, b) => a - b).map((x) => o(x, x ? usd(x) : "Rien pour l'instant")), v,
       days < 5 ? `Il faut 5 jours à 150 $ ou plus, tu en as ${days}.` : (bal / 2 > 2000 ? `50 % de ${usd(bal)} = ${usd(bal / 2)}, mais le plafond est de 2 000 $.` : `50 % du solde : ${usd(v)}.`) + ` Il te restera ${usd(bal - v)} de drawdown.`);
   };
-  const qSlot = (R) => { let t, a; do { t = 125 + Math.floor(R() * 830); a = slot(t); } while (!a && R() < 0.8 || !SLOTS.concat([null]).includes(a)); const A = a || "Hors créneau"; return one("fen", "Quelle étiquette Time ?", [["Entrée", hm(t) + ", heure de New York"]], "Tu la ranges où dans ton journal ?", mix([A, ...mix([...SLOTS, "Hors créneau"].filter((x) => x !== A), R).slice(0, 3)], R).map((x) => o(x, x)), A, a ? `${hm(t)} = ${a}. L'heure d'entrée décide, pas l'heure de sortie.` : `${hm(t)} n'est dans aucun de tes créneaux.`); };
-  const TK = ["news", "bias", "smt", "es", "rr", "fen", "rate", "day"];
-  const make = (R, lvl, th, cfg) => th === "gest" ? qGest(R, lvl, cfg) : th === "dd" ? qDd(R, lvl, cfg) : th === "payout" ? qPay(R, cfg) : th === "bias" && R() < 0.4 ? qBias(R) : th === "fen" && R() < 0.6 ? qSlot(R) : qTrade(R, lvl, th, cfg);
+  const qSlot = (R, cfg) => {
+    const c = fix(cfg), my = c.slots.length > 0, NM = my ? [...new Set(c.slots.map((s) => s.n))] : SLOTS; let t, a;
+    if (my) { const N = notT(c); t = N.length && R() < 0.25 ? pick(N, R) : pick(okT(c), R); a = slotOf(t, c); } else do { t = 125 + Math.floor(R() * 830); a = slot(t); } while (!a && R() < 0.8 || !SLOTS.concat([null]).includes(a));
+    const A = a || "Hors créneau"; return one("fen", "Quelle étiquette Time ?", [["Entrée", hm(t) + ", heure de New York"]], "Tu la ranges où dans ton journal ?", mix([A, ...mix([...NM, "Hors créneau"].filter((x) => x !== A), R).slice(0, 3)], R).map((x) => o(x, x)), A, a ? `${hm(t)} = ${a}. L'heure d'entrée décide, pas l'heure de sortie.` : `${hm(t)} n'est dans aucun de tes créneaux.`); };
+  const TK = ["news", "bias", "smt", "aplus", "es", "rr", "fen", "rate", "day"];
+  /* thèmes possibles avec ces réglages */
+  const themes = (cfg) => { const c = fix(cfg), T = new Set(typesOf(c).flatMap((t) => trapsOf(t, c))); return [...TK.filter((k) => T.has(k)), "gest", "dd", ...(c.off.includes("payout") ? [] : ["payout"])]; };
+  const make = (R, lvl, th, cfg) => !themes(cfg).includes(th) ? make(R, lvl, pick(themes(cfg), R), cfg) : th === "gest" ? qGest(R, lvl, cfg) : th === "dd" ? qDd(R, lvl, cfg) : th === "payout" ? qPay(R, cfg) : th === "bias" && R() < 0.4 ? qBias(R) : th === "fen" && R() < 0.6 ? qSlot(R, cfg) : qTrade(R, lvl, th, cfg);
   /* correction : a = { v, more: [v…] } → { ok 0-1, log: [{ th, ok }], bad: [questions ratées de la bonne branche] } */
   const grade = (q, a) => {
     const good = a.v === q.ans; if (q.kind !== "trade") return { ok: good ? 1 : 0, log: [{ th: q.th, ok: good ? 1 : 0 }], bad: [] };
+    /* « Rien ne bloque, je le prends » après avoir passé : rattrapage (moitié des points) sur un bon trade, erreur sur un mauvais */
+    if (a.v === "no" && (a.more || [])[0] === "none") { const ok = q.ans === "yes" ? 0.5 : 0; return { ok, log: [{ th: q.th, ok }], bad: [] }; }
     if (!good) return { ok: 0, log: [{ th: q.th, ok: 0 }], bad: [] };
     const S = q[q.ans], res = S.map((x, i) => x.ans.includes((a.more || [])[i])), n = res.filter(Boolean).length;
     return { ok: 0.5 + 0.5 * n / S.length, log: q.ans === "no" ? [{ th: q.th, ok: res[0] ? 1 : 0.5 }] : [{ th: q.th, ok: 1 }, ...S.map((x, i) => ({ th: x.th, ok: res[i] ? 1 : 0 }))], bad: S.filter((x, i) => !res[i]) };
@@ -24426,9 +24463,9 @@ const profCalc = (() => {
   const mastery = (hist, th) => { const L = (hist || []).filter((h) => h.th === th).slice(-12); return { n: L.length, v: L.length ? L.reduce((x, h) => x + h.ok, 0) / L.length : null }; };
   const weak = (hist) => Object.keys(TH).map((k) => ({ k, ...mastery(hist, k) })).filter((x) => x.n >= 3 && x.v < 0.8).sort((a, b) => a.v - b.v);
   const weight = (hist, th) => { const m = mastery(hist, th); return m.n < 3 ? (th === "news" || th === "rate" || th === "bias" ? 2 : 1.5) : 0.6 + 4 * (1 - m.v); };
-  const choose = (R, hist, last) => { const K = [...TK, "gest", "dd", "payout"].filter((k) => k !== last), W = K.map((k) => weight(hist, k)); let x = R() * W.reduce((a, b) => a + b, 0); for (let i = 0; i < K.length; i++) { x -= W[i]; if (x < 0) return K[i]; } return K[K.length - 1]; };
-  /* contrôle : 10 questions, 9 thèmes différents sur 11, la 10e = point faible */
-  const exam = (R, hist, lvl, cfg) => mix([...mix([...TK, "gest", "dd", "payout"], R).slice(0, 9), choose(R, hist)], R).map((th) => make(R, lvl, th, cfg));
+  const choose = (R, hist, last, cfg) => { const K = themes(cfg).filter((k) => k !== last), W = K.map((k) => weight(hist, k)); let x = R() * W.reduce((a, b) => a + b, 0); for (let i = 0; i < K.length; i++) { x -= W[i]; if (x < 0) return K[i]; } return K[K.length - 1]; };
+  /* contrôle : 10 questions, 9 thèmes différents sur 12, la 10e = point faible */
+  const exam = (R, hist, lvl, cfg) => { const K = themes(cfg); let L = []; while (L.length < 9) L = L.concat(mix(K, R)); return mix([...L.slice(0, 9), choose(R, hist, null, cfg)], R).map((th) => make(R, lvl, th, cfg)); };
   const note20 = (res) => res.length ? Math.round(res.reduce((a, r) => a + r.ok, 0) / res.length * 40) / 2 : 0;
   /* niveau suivant : 20 réponses de suite à 85 % ou plus depuis le dernier changement ; redescend sous 50 % */
   const level = (lvl, hist, since) => { const L = (hist || []).filter((h) => h.at > (since || 0) && h.th !== "seq").slice(-20); if (L.length < 20) return lvl; const m = L.reduce((a, h) => a + h.ok, 0) / 20; return m >= 0.85 ? Math.min(3, lvl + 1) : m < 0.5 ? Math.max(1, lvl - 1) : lvl; };
@@ -24462,15 +24499,17 @@ const profCalc = (() => {
     const S = (n, L) => ({ n, c: L.length, w: L.filter((x) => x.w).length, l: L.filter((x) => x.l).length, r: Math.round(L.reduce((a, x) => a + x.v, 0) * 10) / 10 }), G = (x) => x.liq.includes("Grosse prise de liquidités"), Q = T.filter((x) => x.liq.length), by = (k) => [...new Set(T.flatMap((x) => x[k]))].map((n) => S(n, T.filter((x) => x[k].includes(n)))).sort((a, b) => b.c - a.c || b.r - a.r);
     return { n: T.length, liq: [S("Avec SMT", Q.filter((x) => x.liq.includes("SMT"))), S("Sans SMT, grosse prise de liquidité", Q.filter((x) => !x.liq.includes("SMT") && G(x))), S("Sans SMT, petite prise", Q.filter((x) => !x.liq.includes("SMT") && !G(x)))].filter((x) => x.c), co: by("co").map((x) => ({ ...x, n: x.n === "HLRL" ? "HRLR" : x.n })), ty: by("ty"), seq: by("seq").filter((x) => x.c > 1).slice(0, 8) };
   };
-  return { TH, DEF, MODELS, jstats, fix, hm, usd, rTxt, slot, judge, reason, manage, payout, mix, pick, scene, make, grade, mastery, weak, choose, exam, note20, level, streak, SEQS, gradeText, gradeOrder };
+  return { TH, RL, DEF, OFFABLE, themes, slotOf, flip, MODELS, jstats, fix, hm, usd, rTxt, slot, judge, reason, manage, payout, mix, pick, scene, make, grade, mastery, weak, choose, exam, note20, level, streak, SEQS, gradeText, gradeOrder };
 })();
 /* profCalc:end */
 (() => {
   const P = profCalc, $ = (id) => document.getElementById(id), root = $("prRoot"), KEY = "econcal-prof", R = Math.random; if (!root) return;
+  /* app Mac = Woods : sa stratégie, pas celle de Neal ; les exos attendent qu'il ait réglé sa page (D.ok) */
+  const OWN = !!(window.desktop && window.desktop.platform === "darwin"), START = OWN ? { aplus: false, def: false, oneTp: false } : {}, NEAL = ["routine", "check"];
   const e = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let D = { cfg: {}, lvl: 1, lvlAt: 0, hist: [], tests: [], days: {}, seqs: [] };
   try { const x = JSON.parse(localStorage.getItem(KEY) || "{}"); if (x && typeof x === "object") D = { ...D, ...x }; } catch (_) { /* */ }
-  ["hist", "tests", "seqs"].forEach((k) => { if (!Array.isArray(D[k])) D[k] = []; }); if (!D.days || typeof D.days !== "object") D.days = {}; D.lvl = Math.min(3, Math.max(1, +D.lvl || 1)); D.cfg = P.fix(D.cfg);
+  ["hist", "tests", "seqs"].forEach((k) => { if (!Array.isArray(D[k])) D[k] = []; }); if (!D.days || typeof D.days !== "object") D.days = {}; D.lvl = Math.min(3, Math.max(1, +D.lvl || 1)); D.cfg = P.fix({ ...START, ...D.cfg });
   D.seqs = D.seqs.filter((s) => s && s.n && Array.isArray(s.steps) && s.steps.length);
   const save = () => { D.hist = D.hist.slice(-1500); D.tests = D.tests.slice(-200); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) { /* */ } };
   const today = () => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); return p; };
@@ -24488,28 +24527,30 @@ const profCalc = (() => {
   const cur = (x) => x.v == null ? { q: x.q.q, opts: x.q.opts } : (steps(x)[x.more.length] || null);
   const answer = (x, i) => { const c = cur(x); if (!c || !c.opts[i]) return false; const v = c.opts[i].v; if (x.v == null) x.v = v; else x.more.push(v); if (!cur(x)) { x.res = P.grade(x.q, x); return true; } return false; };
   const label = (O, v) => { const f = O.find((y) => y.v === v); return f ? f.l : ""; };
-  const recap = (x) => { const S = steps(x) || []; return [[x.q.q, label(x.q.opts, x.v), x.v === x.q.ans]].concat(S.map((s, i) => [s.q, label(s.opts, x.more[i]), x.v === x.q.ans && s.ans.includes(x.more[i])])); };
-  const corr = (x) => { const r = x.res, cls = r.ok >= 1 ? "good" : r.ok > 0 ? "mid" : "bad", tr = x.q.kind === "trade"; return `<div class="pr-corr ${cls}" role="status"><b>${r.ok >= 1 ? "Juste." : r.ok > 0 ? "Bonne décision, à compléter." : "Non."}</b>
+  const recap = (x) => { const S = steps(x) || []; return [[x.q.q, label(x.q.opts, x.v), x.v === x.q.ans]].concat(S.map((s, i) => [s.q, label(s.opts, x.more[i]), (x.v === x.q.ans || x.more[i] === "none") && s.ans.includes(x.more[i])])); };
+  const corr = (x) => { const r = x.res, cls = r.ok >= 1 ? "good" : r.ok > 0 ? "mid" : "bad", tr = x.q.kind === "trade"; return `<div class="pr-corr ${cls}" role="status"><b>${r.ok >= 1 ? "Juste." : r.ok > 0 ? (x.v === x.q.ans ? "Bonne décision, à compléter." : "Rattrapé : la moitié des points.") : "Non."}</b>
     ${r.ok < 1 && x.v !== x.q.ans ? `<p>Réponse attendue : <strong>${e(label(x.q.opts, x.q.ans))}</strong></p>` : ""}${x.q.why.map((w) => `<p>${e(w)}</p>`).join("")}${r.bad.filter((b) => b.why).map((b) => `<p>${e(b.why)}</p>`).join("")}${tr && x.q.ans === "yes" && x.v !== "yes" ? x.q.yes.map((b) => `<p>${e(b.why)}</p>`).join("") : ""}</div>`; };
   const card = (x, act) => { const c = cur(x), done = recap(x).slice(0, (x.v == null ? 0 : 1) + x.more.length); return `<div class="pr-card"><h2>${e(x.q.title || "Un setup se présente")}</h2>${factsH(x.q.facts)}${x.v != null ? `<ul class="pr-rec">${done.map(([q, l, ok]) => `<li class="${x.res ? (ok ? "ok" : "ko") : ""}"><span>${e(q)}</span><b>${e(l)}</b></li>`).join("")}</ul>` : ""}${c ? `<h3>${e(c.q)}</h3>${optsH(c.opts, act)}` : ""}</div>`; };
   const bar = (v) => `<i class="pr-bar"><i style="width:${Math.round(v * 100)}%" class="${v >= 0.8 ? "good" : v >= 0.5 ? "mid" : "bad"}"></i></i>`;
-  const seqs = () => [...P.SEQS, ...D.seqs];
+  const seqs = () => [...P.SEQS.filter((s) => !OWN || !NEAL.includes(s.id)), ...D.seqs];
   const shuf = (q) => { const T = q.steps.map((x) => x.t); let m, n = 0; do m = P.mix(T, R); while (n++ < 20 && m.every((t, i) => t === T[i])); return m; };
   const jourH = () => {
     let J = null; try { const A = window.reviewAPI, m = A && A.state && A.state.macro; J = m && m.rows ? P.jstats(m.rows) : null; } catch (_) { /* */ }
-    if (!J || !J.n) return `<div class="pr-card"><h2>Ce que dit ton Journal de Neal</h2><p>Pas encore chargé. Ouvre Review, synchronise Notion, puis reviens ici.</p></div>`;
+    if (!J || !J.n) return `<div class="pr-card"><h2>Ce que dit ton ${OWN ? "journal" : "Journal de Neal"}</h2><p>Pas encore chargé. Ouvre Review, synchronise Notion, puis reviens ici.</p></div>`;
     const t = (h, L) => L.length ? `<table class="pr-tab"><thead><tr><th>${h}</th><th>Trades</th><th>Gagnants</th><th>Total</th><th>Moyenne</th></tr></thead><tbody>${L.map((x) => `<tr${x.c < 10 ? ' class="few"' : ""}><td>${e(x.n)}</td><td>${x.c}</td><td>${Math.round(x.w / x.c * 100)} %</td><td>${(x.r > 0 ? "+" : "") + P.rTxt(x.r)}</td><td>${(x.r > 0 ? "+" : "") + P.rTxt(x.r / x.c)}</td></tr>`).join("")}</tbody></table>` : "";
-    return `<div class="pr-card"><h2>Ce que dit ton Journal de Neal</h2><p class="pr-meta">${J.n} trades réels, sans Paper ni Review. En gris : moins de 10 trades, à confirmer.</p>${t("Liquidité", J.liq)}${t("Conditions", J.co)}${t("Type", J.ty)}${t("Séquence", J.seq)}</div>`;
+    return `<div class="pr-card"><h2>Ce que dit ton ${OWN ? "journal" : "Journal de Neal"}</h2><p class="pr-meta">${J.n} trades réels, sans Paper ni Review. En gris : moins de 10 trades, à confirmer.</p>${t("Liquidité", J.liq)}${t("Conditions", J.co)}${t("Type", J.ty)}${t("Séquence", J.seq)}</div>`;
   };
+  const mine = (L, k, f) => L.length ? `<ul class="pr-mine">${L.map((x, i) => `<li><span>${f(x)}</span><button data-pr="rdel" data-k="${k}" data-i="${i}" aria-label="Supprimer ${e(x.n)}">Supprimer</button></li>`).join("")}</ul>` : "";
+  const setup = () => `<div class="pr-card pr-hero"><h2>Ce Prof suit tes règles à toi</h2><p>Rien n'est repris de la stratégie de Neal. Avant le premier exo, règle ton risque, tes sorties, tes créneaux et tes models : les corrections suivront ta stratégie.</p><button class="pr-main" data-pr="tab" data-v="regles">Régler mes règles</button></div>`;
   const V_ = {
     home() {
-      const d = D.days[today()] || 0, w = P.weak(D.hist), last = D.tests[D.tests.length - 1], s = P.streak(D.days, today()), old = !last || Date.now() - last.at > 7 * 864e5;
+      const d = D.days[today()] || 0, w = P.weak(D.hist).filter((x) => x.k === "seq" || P.themes(D.cfg).includes(x.k)), last = D.tests[D.tests.length - 1], s = P.streak(D.days, today()), old = !last || Date.now() - last.at > 7 * 864e5;
       return `<div class="pr-card pr-hero"><p class="pr-say">${w.length ? `Ton point faible du moment : <b>${e(P.TH[w[0].k])}</b> (${Math.round(w[0].v * 100)} %). Il va revenir plus souvent dans les exos.` : D.hist.length < 15 ? "Fais quelques exos : après 3 réponses sur un thème, je sais où tu perds des points." : "Aucun point faible net. Passe un contrôle pour le confirmer."}</p>
         <button class="pr-main" data-pr="exo">${d >= GOAL ? "Continuer les exos" : d ? `Continuer : ${d} sur ${GOAL} aujourd'hui` : `Exos du jour : ${GOAL} questions`}</button></div>
       <div class="pr-kpi"><div><span>Niveau</span><b>${D.lvl} / 3</b><small>${LV[D.lvl]}</small></div><div><span>Série</span><b>${s} j</b><small>jours d'affilée</small></div><div><span>Dernier contrôle</span><b>${last ? n20(last.note) + " / 20" : "aucun"}</b><small>${last ? dTxt(last.at) : "à passer"}</small></div></div>
       <div class="pr-two"><button data-pr="tab" data-v="test"><b>Contrôle</b><small>10 questions, 10 minutes, note sur 20${old ? ". À faire cette semaine" : ""}</small></button><button data-pr="tab" data-v="dict"><b>Dictée</b><small>La voix décrit une séquence, tu l'écris dans l'ordre</small></button></div>`;
     },
-    exo() { if (!X) X = start(P.make(R, D.lvl, P.choose(R, D.hist), D.cfg)); return `<p class="pr-meta">Niveau ${D.lvl} · ${D.days[today()] || 0} aujourd'hui · ${e(X.res ? P.TH[X.q.th] : "réponds avec tes règles")}</p>${card(X, "ans")}${X.res ? corr(X) + (flash ? `<p class="pr-flash">${e(flash)}</p>` : "") + `<button class="pr-main" data-pr="next">Question suivante</button>` : ""}`; },
+    exo() { if (!X) X = start(P.make(R, D.lvl, P.choose(R, D.hist, null, D.cfg), D.cfg)); return `<p class="pr-meta">Niveau ${D.lvl} · ${D.days[today()] || 0} aujourd'hui · ${e(X.res ? P.TH[X.q.th] : "réponds avec tes règles")}</p>${card(X, "ans")}${X.res ? corr(X) + (flash ? `<p class="pr-flash">${e(flash)}</p>` : "") + `<button class="pr-main" data-pr="next">Question suivante</button>` : ""}`; },
     test() {
       if (!C) return `<div class="pr-card"><h2>Contrôle</h2><p>10 questions, un thème chacune, plus ton point faible. 10 minutes. La correction arrive à la fin, comme à l'école.</p><button class="pr-main" data-pr="tstart">Commencer</button></div>`;
       if (!C.end) return `<p class="pr-meta">Question ${C.i + 1} sur ${C.L.length} · <span id="prTime"></span></p>${card(C.L[C.i], "tans")}<button class="pr-link" data-pr="tstop">${C.ask ? "Confirmer : rendre la copie maintenant" : "Rendre la copie"}</button>`;
@@ -24530,17 +24571,22 @@ const profCalc = (() => {
     },
     suivi() {
       const T = D.tests.slice(-12), W = 300, H = 90, pt = T.map((t, i) => [T.length > 1 ? 10 + i * (W - 20) / (T.length - 1) : W / 2, H - 8 - t.note / 20 * (H - 16)]);
-      return `<div class="pr-card"><h2>Tes thèmes</h2><p class="pr-meta">Moyenne de tes 12 dernières réponses par thème.</p>${Object.keys(P.TH).map((k) => { const m = P.mastery(D.hist, k); return `<div class="pr-th"><span>${e(P.TH[k])}</span>${m.n ? bar(m.v) + `<b>${Math.round(m.v * 100)} %</b>` : `<i class="pr-bar"></i><b>–</b>`}<small>${m.n < 3 ? "pas assez de réponses" : m.n + " réponses"}</small></div>`; }).join("")}</div>
+      return `<div class="pr-card"><h2>Tes thèmes</h2><p class="pr-meta">Moyenne de tes 12 dernières réponses par thème.</p>${Object.keys(P.TH).filter((k) => k === "seq" || P.themes(D.cfg).includes(k)).map((k) => { const m = P.mastery(D.hist, k); return `<div class="pr-th"><span>${e(P.TH[k])}</span>${m.n ? bar(m.v) + `<b>${Math.round(m.v * 100)} %</b>` : `<i class="pr-bar"></i><b>–</b>`}<small>${m.n < 3 ? "pas assez de réponses" : m.n + " réponses"}</small></div>`; }).join("")}</div>
       <div class="pr-card"><h2>Tes contrôles</h2>${T.length ? `<svg class="pr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Notes des ${T.length} derniers contrôles"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}"/><polyline points="${pt.map((p) => p.join(",")).join(" ")}"/>${pt.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join("")}</svg><p class="pr-meta">La ligne grise = 10 / 20.</p><ul class="pr-rec">${T.slice().reverse().map((t) => `<li><span>${dTxt(t.at)} · ${Math.floor(t.sec / 60)} min ${String(t.sec % 60).padStart(2, "0")}</span><b>${n20(t.note)} / 20</b></li>`).join("")}</ul>` : "<p>Aucun contrôle pour l'instant.</p>"}</div>${jourH()}`;
     },
     regles() {
       const c = D.cfg, f = (k, l, u) => `<label class="pr-lab">${l}<span><input data-cf="${k}" inputmode="decimal" value="${String(c[k]).replace(".", ",")}">${u}</span></label>`;
       return `<div class="pr-card"><h2>Tes règles</h2><p>Les corrections suivent ces réglages. Change-les quand ton plan change, pas pour gagner des points.</p><div class="pr-grid">${f("base", "Risque normal", "$")}${f("ddMin", "Risque ÷ 2 sous un DD de", "$")}${f("dayMax", "Perte max par jour", "$")}${f("newsMin", "Pas d'entrée avant une news", "min")}${f("rrMin", "RR minimum jusqu'au DOL", "R")}${f("tpC", "Sortie en continuation", "R")}${f("tpR", "Sortie en reversal, conditions saines", "R")}${f("be", "BE à partir de", "R")}${f("esBe", "BE plus tôt si ES touche un PD array opposé (0 = non)", "R")}</div>
-        ${[["def", "Gestion défensive : un reversal sort au RR de continuation si HRLR ou si le DD est sous ton seuil"], ["oneTp", "1 TP par jour, ensuite je m'arrête"], ["align", "Sans SMT : exiger aussi un PD array M1 sur un quadrant ou un niveau, en plus de la grosse prise de liquidité"], ["contra", "Accepter un trade contre le biais avec SMT et grosse prise de liquidité"], ["second", "Entrée ratée : accepter une 2e entrée si une bougie confirme et que le RR minimum est encore là"]].map(([k, l]) => `<label class="pr-chk"><input type="checkbox" data-cf="${k}" ${c[k] ? "checked" : ""}> ${l}</label>`).join("")}
-        <ul class="pr-fix"><li>Reversal sans SMT : grosse prise de liquidité obligatoire.</li><li>Continuation : on passe si ES a déjà pris son objectif.</li><li>Décision de taux : 30 minutes d'attente après l'annonce.</li></ul><button class="pr-link" data-pr="cdef">Remettre les réglages de départ</button></div>`;
+        ${[["def", "Gestion défensive : un reversal sort au RR de continuation si HRLR ou si le DD est sous ton seuil"], ["aplus", "Setups A+ seulement : passer un reversal qui cumule HRLR, petite prise de liquidité et PD array M1 sans quadrant ni niveau, même avec SMT"], ["oneTp", "1 TP par jour, ensuite je m'arrête"], ["align", "Sans SMT : exiger aussi un PD array M1 sur un quadrant ou un niveau, en plus de la grosse prise de liquidité"], ["contra", "Accepter un trade contre le biais avec SMT et grosse prise de liquidité"], ["second", "Entrée ratée : accepter une 2e entrée si une bougie confirme et que le RR minimum est encore là"]].map(([k, l]) => `<label class="pr-chk"><input type="checkbox" data-cf="${k}" ${c[k] ? "checked" : ""}> ${l}</label>`).join("")}
+        <ul class="pr-fix">${[["smt", "Reversal sans SMT : grosse prise de liquidité obligatoire."], ["es", "Continuation : on passe si ES a déjà pris son objectif."], ["news", "Décision de taux : 30 minutes d'attente après l'annonce."]].filter(([k]) => !c.off.includes(k)).map(([, t]) => `<li>${t}</li>`).join("")}</ul><button class="pr-link" data-pr="cdef">Remettre ces réglages comme au départ</button></div>
+      <div class="pr-card"><h2>Tes thèmes d'exos</h2><p>Décoche ce qui ne fait pas partie de ta stratégie : plus de question dessus, et ça ne bloque plus un trade.</p>${P.OFFABLE.map((k) => `<label class="pr-chk"><input type="checkbox" data-off="${k}" ${c.off.includes(k) ? "" : "checked"}> ${e(P.TH[k])}${k === "payout" ? " (règles Topstep 50K)" : ""}</label>`).join("")}</div>
+      <div class="pr-card"><h2>Tes créneaux</h2><p>${c.slots.length ? "Tes exos utilisent seulement ces heures, en heure de New York." : "Pour l'instant : les créneaux de l'app (macros, Silver Bullet, Open Range, London, Premarket, Lunch, NY PM). Dès que tu en ajoutes un, les tiens les remplacent."}</p>${mine(c.slots, "slot", (s) => `<b>${e(s.n)}</b> ${P.hm(s.a)} à ${P.hm(s.b)}`)}
+        <div class="pr-grid"><label class="pr-lab">Nom<input id="prCn" maxlength="40" placeholder="Ex. London Open"></label><div class="pr-grid two"><label class="pr-lab">Début<input id="prCa" type="time"></label><label class="pr-lab">Fin<input id="prCb" type="time"></label></div></div><button data-pr="cadd">Ajouter ce créneau</button></div>
+      <div class="pr-card"><h2>Tes models</h2><p>${c.models.length ? "Tes exos utilisent seulement ces models." : `Pour l'instant : les ${P.MODELS.length} models de l'app. Dès que tu en ajoutes un, les tiens les remplacent.`} Écris la séquence pour un long : l'app la retourne pour un short.</p>${mine(c.models, "model", (m) => `<b>${e(m.n)}</b> ${m.type === "rev" ? "Reversal" : "Continuation"} · ${e(m.x)} · ${e(m.pd)}<br><small>En short : ${e(P.flip(m.x))} · ${e(P.flip(m.pd))}</small>`)}
+        <div class="pr-grid"><label class="pr-lab">Nom<input id="prMn" maxlength="60" placeholder="Ex. 2022 Model"></label><label class="pr-lab">Type<select id="prMt"><option value="cont">Continuation</option><option value="rev">Reversal</option></select></label></div><label class="pr-lab">Séquence pour un long<textarea id="prMx" rows="2" maxlength="200" placeholder="Ex. TS du low, MSS haussier, retour dans la BISI"></textarea></label><label class="pr-lab">PD array d'entrée<input id="prMp" maxlength="60" placeholder="Ex. BISI M1"></label><button data-pr="madd">Ajouter ce model</button></div>${OWN && !D.ok ? `<button class="pr-main" data-pr="ready">Ce sont mes règles, commencer</button>` : ""}`;
     } };
   const TABS = [["home", "Accueil"], ["exo", "Exos"], ["test", "Contrôle"], ["dict", "Dictée"], ["suivi", "Suivi"], ["regles", "Règles"]];
-  const draw = (foc) => { root.innerHTML = `<h1>Prof</h1><p class="pr-sub">Entraîne-toi sur tes propres règles. Scénarios inventés, aucun ordre.</p><div class="pr-tabs" role="tablist" aria-label="Prof">${TABS.map(([k, l]) => `<button role="tab" data-pr="tab" data-v="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>${V_[tab]()}`; tick(); if (foc) { const b = root.querySelector(".pr-corr ~ .pr-main, .pr-corr + .pr-main, .pr-opts button:not(:disabled)"); if (b) b.focus({ preventScroll: true }); } };
+  const draw = (foc) => { root.innerHTML = `<h1>Prof</h1><p class="pr-sub">Entraîne-toi sur tes propres règles. Scénarios inventés, aucun ordre.</p><div class="pr-tabs" role="tablist" aria-label="Prof">${TABS.map(([k, l]) => `<button role="tab" data-pr="tab" data-v="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>${OWN && !D.ok && ["home", "exo", "test"].includes(tab) ? setup() : V_[tab]()}`; tick(); if (foc) { const b = root.querySelector(".pr-corr ~ .pr-main, .pr-corr + .pr-main, .pr-opts button:not(:disabled)"); if (b) b.focus({ preventScroll: true }); } };
   const finish = () => { if (!C || C.end) return; clearInterval(timer); C.end = Date.now(); C.L.forEach((x) => { if (!x.res) { x.v = null; x.more = []; } }); C.note = P.note20(C.L.map((x) => x.res || { ok: 0 })); const L = []; C.L.forEach((x) => L.push(...(x.res ? x.res.log : [{ th: x.q.th, ok: 0 }]))); D.tests.push({ at: C.end, note: C.note, n: C.L.length, sec: Math.min(600, Math.round((C.end - C.at) / 1000)) }); log(L); if (tab === "test") draw(); };
   const tick = () => { if (!C || C.end) return; const s = Math.max(0, 600 - Math.floor((Date.now() - C.at) / 1000)), b = $("prTime"); if (b) b.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; if (!s) finish(); };
   const say = (rate) => { try { const S = speechSynthesis; S.cancel(); V.s.steps.forEach((x) => { const u = new SpeechSynthesisUtterance(x.say || x.t); u.lang = "fr-FR"; u.rate = rate; const v = S.getVoices().find((y) => /^fr/i.test(y.lang)); if (v) u.voice = v; u.onerror = (ev) => { if (ev.error !== "canceled" && ev.error !== "interrupted") { msg = "La voix ne marche pas ici : utilise « Lire le texte »."; if (tab === "dict") keep(draw); } }; S.speak(u); }); } catch (_) { msg = "La voix ne marche pas ici : utilise « Lire le texte »."; keep(draw); } };
@@ -24549,16 +24595,21 @@ const profCalc = (() => {
   const seqNew = (s) => { hush(); msg = ""; const A = seqs(); V = { s: s || P.pick(A.filter((x) => !V || x !== V.s), R) || A[0], order: [], shown: false, res: null, txt: "" }; V.chips = shuf(V.s); };
   const ACT = {
     tab: (b) => { keep(() => { tab = b.dataset.v; }); hush(); draw(); }, exo: () => { if (X && X.res) X = null; tab = "exo"; draw(true); },
-    ans: (b) => { if (answer(X, +b.dataset.i)) log(X.res.log); draw(true); }, next: () => { X = start(P.make(R, D.lvl, P.choose(R, D.hist, X && X.q.th), D.cfg)); draw(true); root.closest(".main") && (root.closest(".main").scrollTop = 0); },
+    ans: (b) => { if (answer(X, +b.dataset.i)) log(X.res.log); draw(true); }, next: () => { X = start(P.make(R, D.lvl, P.choose(R, D.hist, X && X.q.th, D.cfg), D.cfg)); draw(true); root.closest(".main") && (root.closest(".main").scrollTop = 0); },
     tstart: () => { C = { at: Date.now(), i: 0, L: P.exam(R, D.hist, D.lvl, D.cfg).map(start), end: 0 }; clearInterval(timer); timer = setInterval(tick, 1000); draw(true); }, tnew: () => { C = null; draw(); },
     tans: (b) => { C.ask = 0; if (answer(C.L[C.i], +b.dataset.i)) { if (C.i + 1 >= C.L.length) return finish(); C.i++; } draw(true); }, tstop: () => { if (C.ask) return finish(); C.ask = 1; draw(); },
     mode: (b) => keep(() => { mode = b.dataset.v; draw(); }), say: () => { msg = ""; say(0.95); }, slow: () => { msg = ""; say(0.7); }, show: () => keep(() => { V.shown = !V.shown; draw(); }),
     pick: (b) => { V.order.push(V.chips[+b.dataset.i]); draw(); }, unpick: (b) => { V.order.splice(+b.dataset.i, 1); draw(); },
     dok: () => { hush(); const t = $("prTxt"); if (mode === "write") { V.txt = t ? t.value : V.txt; if (!V.txt.trim()) { t && t.focus(); return; } } V.res = mode === "write" ? P.gradeText(V.txt, V.s) : P.gradeOrder(V.order, V.s); log([{ th: "seq", ok: V.res.ok }]); draw(true); }, dnew: () => { seqNew(); draw(); },
     sadd: () => { const n = $("prSn").value.trim(), L = $("prSs").value.split("\n").map((x) => x.trim().slice(0, 120)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 12); if (!n || L.length < 2) { (n ? $("prSs") : $("prSn")).focus(); return; } const s = { id: "u" + Date.now(), n: n.slice(0, 60), steps: L.map((t) => ({ t })) }; D.seqs.push(s); save(); seqNew(s); draw(); },
-    sdel: (b) => { if (b.dataset.ok) { D.seqs.splice(+b.dataset.i, 1); save(); draw(); } else { b.dataset.ok = 1; b.textContent = "Confirmer"; } }, cdef: () => { D.cfg = P.fix({}); X = null; save(); draw(); } };
+    sdel: (b) => { if (b.dataset.ok) { D.seqs.splice(+b.dataset.i, 1); save(); draw(); } else { b.dataset.ok = 1; b.textContent = "Confirmer"; } }, cdef: () => { setCfg({ ...START, off: D.cfg.off, models: D.cfg.models, slots: D.cfg.slots }, true); },
+    ready: () => { D.ok = 1; tab = "home"; save(); draw(); root.closest(".main") && (root.closest(".main").scrollTop = 0); },
+    cadd: () => { const n = $("prCn"), a = $("prCa"), b = $("prCb"), m = (x) => { const p = x.value.split(":"); return p.length > 1 ? +p[0] * 60 + +p[1] : NaN; }; if (!n.value.trim()) return n.focus(); if (!(m(a) >= 0)) return a.focus(); if (!(m(b) > m(a))) return b.focus(); setCfg({ slots: [...D.cfg.slots, { n: n.value, a: m(a), b: m(b) }].sort((x, y) => x.a - y.a) }); },
+    madd: () => { const n = $("prMn"), x = $("prMx"); if (!n.value.trim()) return n.focus(); if (!x.value.trim()) return x.focus(); setCfg({ models: [...D.cfg.models, { n: n.value, type: $("prMt").value, x: x.value, pd: $("prMp").value }] }); },
+    rdel: (b) => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Confirmer"; return; } const k = b.dataset.k + "s"; setCfg({ [k]: D.cfg[k].filter((_, i) => i !== +b.dataset.i) }); } };
+  const setCfg = (o, reset) => { D.cfg = P.fix(reset ? o : { ...D.cfg, ...o }); if (X && !X.res) X = null; save(); draw(); };
   root.addEventListener("click", (ev) => { const b = ev.target.closest("[data-pr]"); if (b && !b.disabled && ACT[b.dataset.pr]) ACT[b.dataset.pr](b); });
-  root.addEventListener("change", (ev) => { const t = ev.target; if (t.id === "prSeq") { seqNew(seqs()[+t.value]); draw(); } if (t.dataset.cf) { D.cfg = P.fix({ ...D.cfg, [t.dataset.cf]: t.type === "checkbox" ? t.checked : t.value }); if (X && !X.res) X = null; save(); if (t.type !== "checkbox") root.querySelectorAll("input[data-cf]:not([type=checkbox])").forEach((i) => { i.value = String(D.cfg[i.dataset.cf]).replace(".", ","); }); } });
+  root.addEventListener("change", (ev) => { const t = ev.target; if (t.id === "prSeq") { seqNew(seqs()[+t.value]); draw(); } if (t.dataset.off) { D.cfg = P.fix({ ...D.cfg, off: t.checked ? D.cfg.off.filter((k) => k !== t.dataset.off) : [...D.cfg.off, t.dataset.off] }); if (X && !X.res) X = null; save(); } if (t.dataset.cf) { D.cfg = P.fix({ ...D.cfg, [t.dataset.cf]: t.type === "checkbox" ? t.checked : t.value }); if (X && !X.res) X = null; save(); if (t.type !== "checkbox") root.querySelectorAll("input[data-cf]:not([type=checkbox])").forEach((i) => { i.value = String(D.cfg[i.dataset.cf]).replace(".", ","); }); } });
   document.addEventListener("keydown", (ev) => { if (!$("v-prof").classList.contains("on") || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return; if (/^[1-9]$/.test(ev.key) && (tab === "exo" || tab === "test")) { const b = root.querySelectorAll(".pr-opts button:not(:disabled)")[+ev.key - 1]; if (b) { ev.preventDefault(); b.click(); } } });
   addEventListener("ict-view", (ev) => { if (ev.detail !== "prof") hush(); });
   window.profShow = () => keep(draw);
