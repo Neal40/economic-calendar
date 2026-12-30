@@ -48,7 +48,7 @@ function toRow(t) {
   };
 }
 
-/** Account + its rows → stats row (same fields as the Stats TopstepX dashboard). Also sets end-of-day balance on rows. */
+/** Account + its rows → stats row (same fields as the Statistiques page). Also sets end-of-day balance on rows. */
 function buildAccount(a, rows, syncedAt) {
   rows.sort((x, y) => x.Entry.localeCompare(y.Entry));
   let bal = a.startingBalance || 0;

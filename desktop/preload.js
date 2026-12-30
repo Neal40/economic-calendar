@@ -56,7 +56,7 @@ contextBridge.exposeInMainWorld("desktop", {
   notionAppend: (parent, items) => ipcRenderer.invoke("notion:append", parent, items),
   notionCaption: (id, c) => ipcRenderer.invoke("notion:caption", id, c),
   notionDeleteBlock: (id) => ipcRenderer.invoke("notion:delblock", id),
-  tsxShotOpen: (base) => ipcRenderer.invoke("tsx:shotOpen", base), // v1.199.0 : screens de Stats TopstepX (fenêtre cachée) pour les fiches « Comptes tradés par jour »
+  tsxShotOpen: (base) => ipcRenderer.invoke("tsx:shotOpen", base), // v1.199.0 : screens de Statistiques (fenêtre cachée) pour les fiches « Comptes tradés par jour »
   tsxShotTo: (pageId, o) => ipcRenderer.invoke("tsx:shotTo", pageId, o),
   tsxShotClose: () => ipcRenderer.invoke("tsx:shotClose"),
   newsWeek: () => ipcRenderer.invoke("news:week"),

@@ -63,7 +63,7 @@ let win = null, loginWin = null, syncing = null;
 /* ---------- local database (comptes + trades) ---------- */
 const JDB = JSONDB.create(() => DB()); // v1.185.1 : fichier abîmé = copie de secours relue ; écriture d'un bloc
 function readDb() { return JDB.read(() => ({ comptes: [], trades: [], syncedAt: null })); }
-/* comptes.json / trades.json (format de l'export Stats TopstepX) : lus et fusionnés dans la base, puis réécrits à chaque synchro.
+/* comptes.json / trades.json (format de l'export du dashboard TopstepX) : lus et fusionnés dans la base, puis réécrits à chaque synchro.
    Dossier : Bureau\Inner Circle Trader\data (hors du dépôt git, couvert par les sauvegardes quotidiennes). */
 const JDIR = () => path.join(ICT(), "data");
 function readFiles() {
@@ -263,7 +263,7 @@ ipcMain.handle("notion:archive", (e, id) => wrap((t) => notion.archivePage(t, nf
 ipcMain.handle("notion:append", (e, parent, items) => wrap((t) => notion.appendBlocks(t, nfetch, parent, items)));
 ipcMain.handle("notion:caption", (e, id, c) => wrap((t) => notion.setCaption(t, nfetch, id, c)));
 ipcMain.handle("notion:delblock", (e, id) => wrap((t) => notion.deleteBlock(t, nfetch, id)));
-/* v1.199.0 : screens de Stats TopstepX pour les fiches « Comptes tradés par jour » : page de l'app dans une fenêtre cachée et isolée (shot.js), images envoyées dans la fiche Notion */
+/* v1.199.0 : screens de Statistiques pour les fiches « Comptes tradés par jour » : page de l'app dans une fenêtre cachée et isolée (shot.js), images envoyées dans la fiche Notion */
 let shotStore = null; const shots = () => (shotStore = shotStore || SHOT.create({ BrowserWindow, session, file: path.join(__dirname, "app", "index.html") }));
 ipcMain.handle("tsx:shotOpen", async (e, base) => { try { await shots().open(base); return { ok: true }; } catch (err) { return { ok: false, reason: String(err.message || err) }; } });
 ipcMain.handle("tsx:shotTo", (e, pageId, o) => { const id = String(pageId || "").replace(/-/g, ""); if (!/^[0-9a-f]{32}$/i.test(id) || !o) return { ok: false, reason: "id" };

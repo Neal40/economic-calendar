@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.201.0] - 2026-12-30
+
+### Ajouté
+- **Statistiques** remplace « Stats TopstepX » : tous tes comptes sont dedans (Topstep, Apex, My Funded Futures, Tradeify, Phidias), rangés par prop firm dans la liste, avec un total pour chacune
+- **Compteurs** en haut de la page : challenges passés : ratés, funded avec payout : sans payout, resets réussis : ratés, avec le détail par prop firm. Un clic sur une prop firm ouvre son total
+- **Apex** : P&L, courbe du solde (payouts compris), jours gagnants, meilleur et pire jour, calendrier et une ligne par journée. Apex ne donne pas ses trades : pas de durée, de sens ni de taille
+- **Non classé** : les journées Apex d'un jour où tu avais aussi une fiche. Tu peux les ranger toi-même dans ta strat ou en hors strat, dans le tableau en bas de la page
+- « Remplir Notion » : les fiches Apex de Comptes tradés par jour ont aussi leurs screens
+
+### Modifié
+- All datas : les journées Apex comptent dans le P&L, la courbe et le calendrier. Win rate, durée, sens et taille viennent des autres comptes
+- Une séance Apex sans aucune exécution ne compte plus comme une journée de trading
+- Meilleur et pire trade d'un ancien compte : son nom s'affiche
+- Dans Time, les fenêtres London, Premarket, Lunch et NY PM s'affichent sous leur nom au lieu de « Sans horaire »
+
 ## [1.200.0] - 2026-12-30
 
 ### Ajouté

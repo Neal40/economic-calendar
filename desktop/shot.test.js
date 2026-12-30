@@ -24,7 +24,7 @@ test("shot : fenêtre isolée (pas de préchargement, réseau coupé, session en
 
 test("shot : page agrandie à sa hauteur avant la capture, image trop lourde en JPEG, compte sans trade = aucune image", async () => {
   const F = fake(); await F.S.open({}); const im = await F.S.take("2026-12-14", "31");
-  assert.deepStrictEqual(im.map((x) => [x.name, x.data.slice(0, 22)]), [["stats-topstepx-2026-12-14-1.png", "data:image/png;base64,Q"], ["stats-topstepx-2026-12-14-2.jpg", "data:image/jpeg;base64,"]].map(([n, d]) => [n, d.slice(0, 22)]));
+  assert.deepStrictEqual(im.map((x) => [x.name, x.data.slice(0, 22)]), [["statistiques-2026-12-14-1.png", "data:image/png;base64,Q"], ["statistiques-2026-12-14-2.jpg", "data:image/jpeg;base64,"]].map(([n, d]) => [n, d.slice(0, 22)]));
   assert.ok(F.log.includes("Emulation.setDeviceMetricsOverride 3000")); assert.deepStrictEqual(await F.S.take("2026-12-14", "vide"), []);
   await assert.rejects(F.S.take("2026-12-14');alert(1", "31"), /jour invalide/); F.S.close(); await assert.rejects(F.S.take("2026-12-14", "31"), /fermée/);
 });

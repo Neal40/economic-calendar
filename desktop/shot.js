@@ -1,5 +1,5 @@
 "use strict";
-// v1.199.0 : screens de la page Stats TopstepX, pour les fiches « Comptes tradés par jour » de Notion.
+// v1.199.0 : screens de la page Statistiques, pour les fiches « Comptes tradés par jour » de Notion.
 // La vraie page de l'app (app/index.html), dessinée hors écran dans une fenêtre isolée : aucun préchargement (donc ni comptes, ni Notion, ni disque, ni ordre),
 // session en mémoire à part (tes réglages ne sont pas touchés), réseau coupé, notifications refusées. Les données arrivent prêtes, seules des images ressortent.
 const W = 2095, H = 1500, SCALE = 2, MAX = 4.6e6; // largeur de ses screens ; ×2 pour la netteté ; PNG de plus de ~4,6 Mo -> JPEG (Notion gratuit : 5 Mo par fichier)
@@ -39,7 +39,7 @@ function create({ BrowserWindow, session, file, direct = true }) {
     const h = Math.max(H, Math.min(16000, c.h)); if (h !== high) { await fit(h); if (!c) return []; }
     const all = async () => { const out = []; for (const r of c.R) out.push(await shoot(r)); return out; };
     let im; try { im = await all(); } catch (e) { if (!viaCdp) throw e; viaCdp = false; try { win.webContents.debugger.detach(); } catch (x) { /* déjà détaché */ } await fit(h); if (!c) return []; im = await all(); }
-    return im.map((x, i) => ({ data: `data:image/${x.ext === "jpg" ? "jpeg" : x.ext};base64,${x.data}`, name: `stats-topstepx-${day}-${i + 1}.${x.ext}` }));
+    return im.map((x, i) => ({ data: `data:image/${x.ext === "jpg" ? "jpeg" : x.ext};base64,${x.data}`, name: `statistiques-${day}-${i + 1}.${x.ext}` }));
   }
   return { open, take, close, isOpen: () => !!win };
 }
