@@ -55,6 +55,13 @@ test("v1.173.0 : appendBlocks : bloc dépliant avec texte en gras devant, plusie
   assert.strictEqual(JSON.parse(calls[0].body).children[0].toggle.children[0].type, "paragraph");
 });
 
+test("v1.204.0 : queryDatabase dit combien de pages sont liées par relation (0 = fiche pas encore reliée à son compte)", async () => {
+  const { queryDatabase } = require("./notion"), P = (id, rel) => ({ id, url: "u", icon: null, properties: { Name: { type: "title", title: [{ plain_text: id }] }, Compte: { type: "relation", relation: rel }, Time: { type: "number", number: 5 } } });
+  const f = async (url) => ({ ok: true, status: 200, json: async () => (url.endsWith("/query") ? { results: [P("a", []), P("b", [{ id: "c1" }]), { id: "c", url: "u", icon: null, properties: { Time: { type: "number", number: 1 } } }], has_more: false } : { title: [{ plain_text: "T" }], properties: { Name: { type: "title", title: {} }, Compte: { type: "relation", relation: {} }, Time: { type: "number", number: {} } } }) });
+  const r = await queryDatabase("t", f, "D");
+  assert.deepStrictEqual(r.rows.map((x) => [x._id, x.Compte ?? null, x._rel ?? null, x.Time]), [["a", null, { Compte: 0 }, 5], ["b", null, { Compte: 1 }, 5], ["c", null, null, 1]]);
+});
+
 test("writeMany : schéma lu une fois, création / mise à jour, relation, 429 réessayé, erreur sans nouvel essai", async () => {
   const calls = []; let n429 = 0;
   const f = async (url, o) => { calls.push([o.method, url.replace("https://api.notion.com/v1", ""), o.body ? JSON.parse(o.body) : null]); const R = (st, j) => ({ ok: st < 400, status: st, json: async () => j });

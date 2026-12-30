@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.204.0] - 2026-12-30
+
+### Ajouté
+- « Remplir Notion » : tes anciens comptes (2025 et vieux Apex) s'ajoutent à la base Comptes, et chaque fiche de « Comptes tradés par jour » est reliée à son compte. La nouvelle colonne **Tenue (jours)** de Notion se remplit ainsi depuis le début : combien de temps chaque compte a duré, de son premier à son dernier jour de trading
+
 ## [1.203.1] - 2026-12-30
 
 ### Corrigé

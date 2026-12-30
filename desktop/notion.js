@@ -47,7 +47,9 @@ async function queryDatabase(token, fetchFn, dbId) {
     const r = await call(`/databases/${dbId}/query`, "POST", { page_size: 100, start_cursor: cursor });
     for (const pg of r.results) {
       const row = { _id: pg.id, _url: pg.url, _icon: pg.icon?.emoji || null };
-      for (const [name, p] of Object.entries(pg.properties)) row[name] = propValue(p);
+      const rel = {}; // v1.204.0 : _rel = nombre de pages liées par relation (0 = pas encore reliée)
+      for (const [name, p] of Object.entries(pg.properties)) { row[name] = propValue(p); if (p.type === "relation") rel[name] = (p.relation || []).length; }
+      if (Object.keys(rel).length) row._rel = rel;
       rows.push(row);
     }
     cursor = r.has_more ? r.next_cursor : null;
