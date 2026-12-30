@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.208.1] - 2026-12-30
+
+### Corrigé
+- « Remplir Notion » : la case « Continuer tout seul » reste visible quand Notion est déjà à jour. Avant, elle disparaissait : impossible de la cocher ou de la décocher
+
 ## [1.208.0] - 2026-12-30
 
 ### Ajouté
