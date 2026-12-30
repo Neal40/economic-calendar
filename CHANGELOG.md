@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.204.1] - 2026-12-30
+
+### Ajouté
+- **Préparer** : une ligne **Sources** en bas de la page, comme sous le calendrier (Forex Factory, NYSE, Nasdaq, CFTC, Yahoo Finance). Chaque nom ouvre la page d'origine pour vérifier
+
+### Corrigé
+- Calendrier : la ligne Sources cite aussi le Nasdaq en 2027 quand des earnings sont affichés
+
 ## [1.204.0] - 2026-12-30
 
 ### Ajouté

@@ -2577,7 +2577,7 @@ body.th-ascension :is(#v-prepa,#v-excel){--ck-ink:#e2eefc;--ck-mute:#8ea6c9;--ck
 .ppr h2,.ppr h3{font-family:"Space Grotesk",sans-serif;text-transform:none;letter-spacing:0;color:var(--ck-ink);text-shadow:none}
 .ppr h2{font-size:clamp(24px,3.4vw,34px);line-height:1.1;font-weight:700;margin:0}.ppr h2::after{display:none!important}
 .ppr h3{font-size:17px;line-height:1.3;font-weight:600;margin:0}
-.ppr p{margin:0;max-width:72ch}.ppr .mut{color:var(--ck-mute);font-size:13.5px}
+.ppr p{margin:0;max-width:72ch}.ppr .pp-src{margin-top:14px;max-width:none}.ppr .pp-src a{color:inherit;text-decoration:underline;text-underline-offset:3px}.ppr .pp-src a:hover{color:var(--ck-ink)}.ppr .mut{color:var(--ck-mute);font-size:13.5px}
 .ppr button{min-height:38px;padding:6px 13px;border-radius:9px;border:1px solid var(--ck-line);background:var(--ck-field);color:var(--ck-ink);font:500 14px/1.3 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:none}
 .ppr button:hover:not(:disabled){border-color:var(--ck-mute)}.ppr button:disabled{opacity:.5;cursor:default}
 .ppr button:focus-visible,.ppr tr:focus-visible,.ppr input:focus-visible{outline:2px solid var(--pp-b);outline-offset:2px}
@@ -3862,7 +3862,7 @@ async function ffSync(force,noApp){
 function ffToast(msg){ let t=document.getElementById("ffToast"); if(!t){ t=document.createElement("div"); t.id="ffToast"; t.setAttribute("role","status"); document.body.appendChild(t); }
   t.textContent=msg; t.classList.add("on"); clearTimeout(ffToast.h); ffToast.h=setTimeout(()=>t.classList.remove("on"),7000); }
 /** texte des sources : Forex Factory dès qu'un jour affiché a été relu chez Forex Factory, sinon les sources des données 2027 */
-const srcText=(y,a,b)=>((y>2026&&!Object.keys(S.ffDays||{}).some(k=>k>=a&&k<=b))?"Sources : Fed, BLS, BEA, Census, NYSE":"Sources : Forex Factory, NYSE, Nasdaq");
+const srcText=(y,a,b)=>((y>2026&&!Object.keys(S.ffDays||{}).some(k=>k>=a&&k<=b))?"Sources : Fed, BLS, BEA, Census, NYSE"+(Object.keys(S.events||{}).some(k=>k>=a&&k<=b&&(S.events[k]||[]).some(e=>e.er))?", Nasdaq":""):"Sources : Forex Factory, NYSE, Nasdaq");
 const srcTitle=()=>{ const t=S.ffLastAt||S.ffAt; return t?`News Forex Factory relues le ${new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"})} (heure de New York)`:""; };
 setTimeout(()=>ffSync(false,true),1500); setTimeout(()=>ffSync(),90e3); setInterval(()=>ffSync(),3600e3);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now()-ffLast>30*60e3) ffSync(); });
@@ -26345,14 +26345,21 @@ function xlsxMake(sheets) {
     const Z = s ? [5, 10, 15, 25].map((n) => [n, P.seasonWeek(s.W, mon, n)]).filter(([, w]) => w.wk) : [], sel = Z.find(([n]) => n === CF.n), seen = new Set();
     const seaB = s ? seaChart(m) + `<div class="pp-sc"><table class="pp-t"><thead><tr><th></th><th>Moyenne</th><th>Médiane</th><th>En hausse</th><th>Semaine quelconque</th></tr></thead><tbody>${Z.filter(([, w]) => !seen.has(w.wk.n) && seen.add(w.wk.n)).map(([, w]) => `<tr><td>${w.wk.n} ans</td><td><b>${pc(w.wk.avg)}</b></td><td>${pc(w.wk.med)}</td><td>${w.wk.up} sur ${w.wk.n}</td><td>${pc(w.any.avg)} · ${part(w.any.up, w.any.n)}</td></tr>`).join("")}</tbody></table></div>${sel ? `<p class="mut">Meilleure ${pc(sel[1].wk.best)}, pire ${pc(sel[1].wk.worst)} sur ${sel[1].wk.n} ans.</p>` : ""}` : `<p class="mut">${s === undefined ? "Chargement…" : "Pas d'historique."}</p>`;
     return `<div class="pp-head" style="margin-bottom:12px"><div class="pp-nav"><button type="button" data-act="back">← Tous les marchés</button><h3 style="font-size:22px">${m.lab} · ${E(m.n)}</h3></div></div>
-      <div class="pp-two"><div class="pp-box"><div class="pp-ctl"><h3>Positions nettes</h3>${seg("m", SEG_M, CF.m)}</div>${cotB}</div><div class="pp-box"><div class="pp-ctl"><h3>Année moyenne</h3>${seg("n", SEG_N, CF.n)}</div>${seaB}</div></div><p class="mut">${srcHTML()} Saisonnalité : clôtures journalières Yahoo Finance, la bande verte est la semaine à préparer.</p>`;
+      <div class="pp-two"><div class="pp-box"><div class="pp-ctl"><h3>Positions nettes</h3>${seg("m", SEG_M, CF.m)}</div>${cotB}</div><div class="pp-box"><div class="pp-ctl"><h3>Année moyenne</h3>${seg("n", SEG_N, CF.n)}</div>${seaB}</div></div><p class="mut">${srcHTML()} Saisonnalité : clôtures journalières, la bande verte est la semaine à préparer.</p>`;
+  }
+  /* v1.204.1 : ligne « Sources » comme sous le calendrier (mêmes noms pour les news de la semaine affichée : srcText), chaque nom ouvre la page d'origine */
+  const SRC = { "Forex Factory": "https://www.forexfactory.com/calendar", Fed: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", BLS: "https://www.bls.gov/schedule/", BEA: "https://www.bea.gov/news/schedule", Census: "https://www.census.gov/economic-indicators/calendar-listview.html", NYSE: "https://www.nyse.com/markets/hours-calendars", Nasdaq: "https://www.nasdaq.com/market-activity/earnings", CFTC: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm", "Yahoo Finance": "https://finance.yahoo.com/" };
+  const SRC_T = { NYSE: "fériés", Nasdaq: "earnings", CFTC: "COT", "Yahoo Finance": "saisonnalité" };
+  function sources() {
+    const L = srcText(+mon.slice(0, 4), mon, P.addDay(mon, 4)).replace(/^Sources\s*:\s*/, "").split(", "); for (const x of ["Nasdaq", "CFTC", "Yahoo Finance"]) if (!L.includes(x)) L.push(x);
+    return `<p class="mut pp-src" title="${E(srcTitle())}">Sources : ${L.map((x, i) => `<a href="${SRC[x]}" target="_blank" rel="noopener">${x}</a>${SRC_T[x] ? ` (${SRC_T[x]})` : SRC_T[L[i + 1]] ? " (news)" : ""}`).join(", ")}</p>`;
   }
   /* ---- rendu ---- */
   let raf = 0; function draw() { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }
   function paint() {
     if (!document.getElementById("v-prepa").classList.contains("on")) return; const cur = P.weekFor(today()); if (!mon) mon = cur; const f = document.activeElement, fk = f && root.contains(f) && ["day", "mk", "m", "n", "act"].map((k) => (f.dataset[k] ? `[data-${k}="${f.dataset[k]}"]` : "")).find(Boolean), sx = (root.querySelector(".pp-sc") || {}).scrollLeft || 0; GX = {};
     root.innerHTML = `<div class="pp-head"><div><p class="mut">Préparer la semaine · heure de New York</p><h2>Du ${dTxt(mon)} au ${dTxt(P.addDay(mon, 4), 1)}</h2></div><div class="pp-nav"><button type="button" data-act="prev" aria-label="Semaine d'avant">←</button><button type="button" data-act="cur"${mon === cur ? " disabled" : ""}>Semaine à préparer</button><button type="button" data-act="next" aria-label="Semaine d'après">→</button></div></div>
-      <div class="pp-days">${[0, 1, 2, 3, 4].map(dayHTML).join("")}</div>${open1 ? detail() : table()}`;
+      <div class="pp-days">${[0, 1, 2, 3, 4].map(dayHTML).join("")}</div>${open1 ? detail() : table()}${sources()}`;
     const sc = root.querySelector(".pp-sc"); if (sc && !open1) sc.scrollLeft = sx; const lc = document.getElementById("ppLegC"), ls = document.getElementById("ppLegS"); if (lc) lc.innerHTML = legC(GX.cot.R[GX.cot.R.length - 1]); if (ls) ls.innerHTML = legS(Math.min(365, (Date.parse(P.addDay(mon, 4)) - Date.parse(mon.slice(0, 4) + "-01-01")) / 864e5));
     if (fk) { const n = root.querySelector(fk); if (n) n.focus({ preventScroll: true }); }
   }
