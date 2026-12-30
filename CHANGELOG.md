@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.201.1] - 2026-12-30
+
+### Modifié
+- Statistiques : le compteur Resets précise que ses comptes sont déjà comptés dans Challenges et Funded. Chaque reset ouvre un nouveau compte : il ne faut pas additionner les trois compteurs
+
 ## [1.201.0] - 2026-12-30
 
 ### Ajouté
