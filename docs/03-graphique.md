@@ -73,7 +73,12 @@ Bouton du type, à droite des unités de temps. La liste est rangée en groupes 
   - Une fenêtre peut montrer un **modèle de fenêtre** (les tiens aussi) ou une **page de l'app** (Calendrier, FinancialJuice, Plan du jour…).
   - **Fenêtre déjà ouverte** : elle revient devant, à sa place, telle que tu l'as laissée. Si tu as changé son modèle entre-temps, elle passe au nouveau.
   - **Écran débranché** : la fenêtre s'ouvre sur l'écran à la même place, sinon sur le dernier.
-  - Raccourci au choix dans Raccourcis clavier (« Ouvrir mes écrans »). Dans le navigateur, les fenêtres s'ouvrent sans être placées, et il faut autoriser les pop-up.
+  - Dans le navigateur, les fenêtres s'ouvrent sans être placées, et il faut autoriser les pop-up.
+- **Touches G et raccourcis des onglets** (v1.210.0) : dans **Raccourcis clavier** (touche ?), « Ouvrir mes écrans » est suivi d'une ligne par onglet de tes fenêtres (ex. « Onglet NQ LTF (Topdown) »). Le raccourci affiche l'onglet dans sa fenêtre et remet toutes tes fenêtres devant. Si elles sont fermées, elles s'ouvrent sur le bon onglet.
+  - **Partout** : avec une touche G de ton clavier, ou Ctrl + Alt + Maj + une touche, le raccourci marche même quand une autre app est devant. La mention « partout » s'affiche à côté. Les autres raccourcis marchent seulement quand l'app est devant.
+  - **Au départ, sur Windows** : G1 et G2 = Mes écrans, G3 = NQ LTF, G4 = ES LTF, G5 = m1, G6 = RTH ORG (si tes fenêtres ont ces onglets).
+  - **Régler le clavier** (une fois) : dans iCUE (Corsair) ou G HUB (Logitech), fais envoyer F13 à G1, F14 à G2… jusqu'à F18 à G6. Dans iCUE : Attributions de touches › + › Clavier, choisis F13, puis clique sur G1. Le logiciel du clavier doit rester ouvert.
+  - **Changer une touche** : « Modifier » sur la ligne voulue, puis appuie sur la touche G. Elle quitte l'action qu'elle avait avant.
 - **Plusieurs fenêtres en même temps** (v1.209.0) : alertes, mises en page, dessins, réglages, favoris, compte démo et calendrier sont les mêmes partout, tout de suite. Une alerte sonne une seule fois, et son message s'affiche dans chaque fenêtre.
 - **Recherche rapide** : Ctrl+K (Cmd+K sur Mac).
 

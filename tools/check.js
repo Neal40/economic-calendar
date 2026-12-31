@@ -1175,6 +1175,18 @@ try {
   for (const [n, re] of [["ffSync", /if\(ffBusy\|\|\(!force&&!ictLead\(\)\)\)/], ["planWeek", /if\(!autoOn\(\)\|\|!ictLead\(\)/], ["earnSync", /async function earnSync\(\) \{\s+if \(!ictLead\(\)\) return;/], ["Notion", /if \(!ictLead\(\) && !document\.querySelector\("#v-review/], ["MAE / MFE", /if \(afRun \|\| !ictLead\(\)/], ["Remplir Notion", /if \(busy \|\| !ictLead\(\)/], ["clôture", /if \(!C\.on \|\| !ictLead\(\)\) return;/], ["rappels", /if \(!ictLead\(\)\) return; now = now \|\| Date\.now\(\)/], ["téléphone", /!st\.ok \|\| !ictLead\(\)/], ["FinancialJuice", /const one = ictLead\(\)/]]) if (!re.test(IX)) errors.push("tâche de fond « " + n + " » : plus réservée à une seule fenêtre (ictLead), elle partirait en double avec plusieurs fenêtres");
 } catch (e) { errors.push("v1.209 : " + e.message); }
 
+// v1.210.0 : raccourcis globaux (touches G) : seulement « Mes écrans » et ses onglets, jamais un ordre ; touches de départ acceptées par desktop/hotkeys.js, chacune une seule fois
+try {
+  const IX = read("index.html"), HK = require("../desktop/hotkeys"), a = IX.indexOf("\nconst KDEF = [", IX.indexOf("function pasteDraws")), body = IX.slice(a, IX.indexOf("\nlet KEYS = LS.get(", a)); if (a < 0 || body.length < 5000) throw new Error("KDEF introuvable");
+  const val = new Function("WSK", "const f = () => {}, " + ["resetChart", "toggleRTH", "openGoto", "toggleLockAll", "toggleHideAll", "toggleMax", "toggleFull", "openIndicators", "deleteSel", "selectAllD", "tabReload", "openKeys"].map((n) => n + " = f").join(", ") + ";" + body + "\nreturn KDEF;"), K = val(true), glob = K.filter((k) => k[4]).map((k) => k[0]);
+  if (JSON.stringify(glob) !== '["screens"]') errors.push("raccourcis globaux : seule « Mes écrans » peut l'être dans KDEF (5e élément) : " + JSON.stringify(glob));
+  const seen = new Map(); K.forEach((k) => k[2].forEach((c) => { const l = c.toLowerCase(); if (seen.has(l)) errors.push(`raccourci de départ « ${c} » en double : ${seen.get(l)} et ${k[0]}`); seen.set(l, k[0]); }));
+  if (val(false).find((k) => k[0] === "screens")[2].length) errors.push("touches G : aucune au départ hors de l'app Windows (sur Mac, F14 et F15 règlent la luminosité)");
+  const dep = [...K.find((k) => k[0] === "screens")[2], ...[.../WSK_DEF = WSK \? \{([^}]*)\}/.exec(IX)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1])];
+  if (dep.join() !== "F13,F14,F15,F16,F17,F18" || dep.some((c) => HK.accel(c, "win32") !== c)) errors.push("touches G de départ : " + dep.join());
+  const tab = /out\.push\(\[id, `Onglet [^\n]*?\]\);/.exec(IX); if (!tab || !/\(\) => wsKeyGo\(\{ win: r\.id, name: n \}, true\), \{ win: r\.id \}\]\);$/.test(tab[0])) errors.push("raccourcis des onglets : action inattendue");
+} catch (e) { errors.push("v1.210 : " + e.message); }
+
 // v1.171.0 : tout module local chargé par main.js (et par ses modules) doit être dans build.files de desktop/package.json, sinon l'exe ne démarre pas
 try {
   const DK = path.join(__dirname, "..", "desktop"), files = JSON.parse(fs.readFileSync(path.join(DK, "package.json"), "utf8")).build.files;

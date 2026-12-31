@@ -550,15 +550,35 @@ function placeWin(w, o) {
 }
 // Backtesteur › ⋯ › Ouvrir une nouvelle fenêtre : même page, même préchargement, vue choisie par le hash
 ipcMain.handle("app:newWindow", (e, view, o) => {
-  const key = o && /^[\w-]{4,40}$/.test(String(o.win || "")) ? String(o.win) : "", old = key && keyWins.get(key); if (old && !old.isDestroyed()) { placeWin(old, o); return { ok: true, reused: true }; }
+  const key = o && /^[\w-]{4,40}$/.test(String(o.win || "")) ? String(o.win) : "", old = key && keyWins.get(key), at = key && { scr: o.scr, place: o.place }; if (old && !old.isDestroyed()) { old.ictAt = at; placeWin(old, o); return { ok: true, reused: true }; } // ictAt : sa place, reprise par hkFire
   const w = new BrowserWindow({ width: 1400, height: 900, minWidth: key ? 480 : 900, minHeight: key ? 320 : 600, backgroundColor: "#060607", title: "Inner Circle Trader",
     icon: WIN_ICON, autoHideMenuBar: true, show: !key,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") } });
   w.loadFile(path.join(__dirname, "app", "index.html"), Object.assign({ hash: /^[a-z]+(\/[a-z0-9-]+)*$/.test(view || "") ? view : "backtest" }, { query: key ? { win: key } : { sub: "1" } })); // v1.67 : sous-page (ex. backtest/chart) ; v1.209.0 : win / sub = fenêtre en plus (index.html, ictLead : les tâches de fond restent à la fenêtre principale)
   NAV.guard(w.webContents, shell, APP_URL());
   if (!key) return true;
-  keyWins.set(key, w); w.on("closed", () => { if (keyWins.get(key) === w) keyWins.delete(key); }); placeWin(w, o); return { ok: true, reused: false };
+  w.ictAt = at; keyWins.set(key, w); w.on("closed", () => { if (keyWins.get(key) === w) keyWins.delete(key); }); placeWin(w, o); return { ok: true, reused: false };
 });
+/* v1.210.0 : touches qui marchent partout, même quand une autre app est devant (touches G d'un clavier : leur logiciel envoie F13 à F24). La fenêtre principale donne la liste (index.html, hkSync ; combinaisons
+   acceptées : hotkeys.js). À l'appui, les fenêtres de « Mes écrans » déjà ouvertes reviennent devant tout de suite, ici : Windows ne laisse une app passer devant qu'au moment de la touche. La page fait le
+   reste (fenêtres à ouvrir, onglet à afficher). Seulement des fenêtres et des onglets : jamais un ordre. */
+const HK = require("./hotkeys"), hk = { keys: [], wins: [], on: [], id: "", at: 0, off: 0 };
+function hkApply() {
+  const { globalShortcut } = require("electron"); globalShortcut.unregisterAll(); hk.on = []; if (hk.off) return;
+  for (const x of hk.keys) try { if (globalShortcut.register(x.acc, () => hkFire(x))) hk.on.push(x.c); } catch (e) { /* combinaison refusée : elle marche seulement dans l'app */ }
+}
+function hkFire(x) {
+  const now = Date.now(); if (x.id === hk.id && now - hk.at < 300) return; hk.id = x.id; hk.at = now; // touche gardée appuyée
+  if (!win || win.isDestroyed()) return; const W = HK.order(hk.wins, x.win).map((id) => keyWins.get(id)).filter((w) => w && !w.isDestroyed());
+  if (W.length) W.forEach((w) => { try { placeWin(w, w.ictAt || {}); } catch (e) { /* écran débranché à l'instant : la page la replace */ } }); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+  // Windows a refusé le premier plan : un instant au-dessus de tout, puis à leur place normale
+  const L = W.length ? W : [win], top = L[L.length - 1]; if (process.platform === "win32" && !top.isFocused()) { L.forEach((w) => { w.setAlwaysOnTop(true); w.setAlwaysOnTop(false); }); top.focus(); }
+  try { win.webContents.send("app:hotkey", x.id); } catch (e) { /* fenêtre fermée */ }
+}
+ipcMain.handle("app:hotkeys", (e, o) => { if (o && win && !win.isDestroyed() && e.sender === win.webContents) { hk.keys = HK.clean(o.keys, process.platform); hk.wins = HK.wins(o.wins); hkApply(); } return { on: hk.on.slice(), all: hk.keys.map((x) => x.c) }; });
+// « Modifier » dans Raccourcis clavier : les touches sont rendues le temps d'appuyer (sinon la page ne les reçoit pas) ; 30 s au plus
+ipcMain.handle("app:hotkeysPause", (e, on) => { clearTimeout(hk.off); hk.off = on ? setTimeout(() => { hk.off = 0; hkApply(); }, 30000) : 0; hkApply(); });
+app.on("will-quit", () => { try { require("electron").globalShortcut.unregisterAll(); } catch (e) { /* app jamais prête */ } });
 
 /* ---------- Market data (backtester): m1 + 1s bars -> CSV, auto-sync every evening at 23:01 ---------- */
 let mdStore = null;

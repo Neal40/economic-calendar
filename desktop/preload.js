@@ -102,6 +102,10 @@ contextBridge.exposeInMainWorld("desktop", {
   excaliPostX: (text, b64) => ipcRenderer.invoke("excali:postX", text, b64),
   newWindow: (view, o) => ipcRenderer.invoke("app:newWindow", view, o), // o = { win, scr: { id, i }, place } : icône « Mes écrans »
   screens: () => ipcRenderer.invoke("app:screens"),
+  // v1.210.0 : touches qui marchent partout (touches G d'un clavier) : liste { keys: [{ c, id, win }], wins } donnée par la fenêtre principale, sans argument = état ; pause le temps d'en choisir une
+  hotkeys: (o) => ipcRenderer.invoke("app:hotkeys", o),
+  hotkeysPause: (on) => ipcRenderer.invoke("app:hotkeysPause", !!on),
+  onHotkey: (cb) => ipcRenderer.on("app:hotkey", (e, id) => cb(id)),
   // Paramètres › Profil › Application : version, dernière release GitHub, mise à jour lancée par l'utilisateur
   appInfo: () => ipcRenderer.invoke("app:info"),
   appUpdCheck: (force) => ipcRenderer.invoke("app:updCheck", force),

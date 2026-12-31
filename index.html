@@ -970,7 +970,7 @@ body.thx .pstrats .pchip.on{background:var(--acc);border-color:var(--acc);color:
 .gr-tabl{width:8px;height:8px;border-radius:2px;background:var(--lc);flex:none}
 .gr-tab.drop,.gr-tg.drop{outline:2px solid #2962ff;outline-offset:-2px}
 .gr-tabadd{width:28px;height:28px;margin-left:2px;border:0;border-radius:6px;background:none;color:var(--gm);display:grid;place-items:center;cursor:pointer;flex:none;align-self:center}.gr-tabadd:hover{background:var(--gh);color:var(--gt)}.gr-tabadd svg{width:18px;height:18px}
-.gr-kdel{cursor:pointer}.gr-kdel:hover{text-decoration:line-through;color:#f23645;border-color:#f23645}
+.gr-kg{margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(8,153,129,.14);color:#089981;font-size:11px;white-space:nowrap}.gr-kg.ko{background:rgba(245,124,0,.14);color:#f57c00}.gr-kdel{cursor:pointer}.gr-kdel:hover{text-decoration:line-through;color:#f23645;border-color:#f23645}
 /* v1.95.2 : responsive de la page Graphique (classes posées par respWire selon la largeur de #grRoot) */
 .gr-top>*{flex-shrink:0}.gr-top>.gr-fill{flex:1 1 0;min-width:4px}
 .gr-w1 #grAlertBtn span,.gr-w1 #grReplayBtn span,.gr-w1 .gr-mode span{display:none}.gr-w1 .gr-mode button{padding:0 4px}
@@ -20130,7 +20130,7 @@ const WTPL_DEF = () => [
 /** liste toujours relue avant usage : plusieurs fenêtres de l'app peuvent la modifier (sinon une fenêtre ouverte avant effacerait un modèle enregistré ailleurs) */
 const wtplGet = () => { const v = LS.get("gr-wintpl", null); return Array.isArray(v) ? v : null; };
 let WTPL = wtplGet(); if (!WTPL) { WTPL = WTPL_DEF(); LS.set("gr-wintpl", WTPL); }
-const wtplPut = (f) => { WTPL = f(wtplGet() || WTPL) || []; LS.set("gr-wintpl", WTPL); };
+const wtplPut = (f) => { WTPL = f(wtplGet() || WTPL) || []; LS.set("gr-wintpl", WTPL); wsKeysUp(); };
 const layNorm = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9!]+/g, "");
 /** mise en page par son nom (casse, espaces et ponctuation ignorés en second essai) */
 const layByName = (n) => { if (!n) return null; const a = String(n).trim().toLowerCase(); return LAYOUTS.find((L) => String(L.name).trim().toLowerCase() === a) || LAYOUTS.find((L) => layNorm(L.name) === layNorm(n)) || null; };
@@ -20182,24 +20182,27 @@ const wsScrIdx = (S, r) => { const s = r.scr || {}, k = s.id != null ? S.findInd
 function wsDef(S) { WTPL = wtplGet() || WTPL; const a = WTPL.find((T) => /matrix/i.test(T.name)), b = WTPL.find((T) => /top[\s-]*down/i.test(T.name)), L = a && b ? [a, b] : WTPL.slice(0, 2);
   return L.map((T, i) => ({ id: "ws-depart" + (i + 1), tpl: T.id, n: T.name, scr: { i: i ? S.length - 1 : 0 }, place: S.length > 1 || L.length < 2 ? "full" : i ? "r" : "l" })); }
 const wsTxt = (S, L) => L.map((r) => `${wsName(r) || r.n || "?"} (${wsScrName(S, wsScrIdx(S, r)).toLowerCase()}${r.place && r.place !== "full" ? ", " + WS_PLACES.find((p) => p[0] === r.place)[1].toLowerCase() : ""})`).join(", ");
-async function wsOpen(list) {
-  const S = await wsScreens(); WTPL = wtplGet() || WTPL; const L = list || wsGet() || wsDef(S); if (!L.length) { wsDlg(); return; } tabSnap(); LS.set(TABKEY(), TABS); const miss = [], lost = [], done = []; let back = 0, block = 0;
+/** list = fenêtres à ouvrir (sinon celles choisies) ; v1.210.0 : go = { win, name } = onglet à afficher dans la fenêtre « win » (elle passe en dernier : c'est elle qui garde le clavier) ; quiet = message seulement en cas de problème */
+async function wsOpen(list, go, quiet) {
+  const S = await wsScreens(); WTPL = wtplGet() || WTPL; const L0 = list || wsGet() || wsDef(S), L = go ? [...L0.filter((r) => r.id !== go.win), ...L0.filter((r) => r.id === go.win)] : L0; if (!L.length) { wsDlg(); return; } tabSnap(); LS.set(TABKEY(), TABS); const miss = [], lost = [], done = []; let back = 0, block = 0, own = false;
   for (const r of L) {
-    const T = WTPL.find((x) => x.id === r.tpl), v = /^v:([a-z]+)$/.exec(r.tpl), page = v ? v[1] : "graphique", h = { at: Date.now(), tpl: r.tpl, page }; if (!T && !v) { lost.push(r.n || "?"); continue; } let x = null;
-    if (T) { h.tabs = (T.tabs || []).map((y) => wtplTab(y, miss)); if (!h.tabs.length) { lost.push(T.name); continue; } h.cur = h.tabs[0].id; h.links = TABS.links; } LS.set("gr-tabopen-" + r.id, h); // relu par la fenêtre (wsHand)
+    const T = WTPL.find((x) => x.id === r.tpl), v = /^v:([a-z]+)$/.exec(r.tpl), page = v ? v[1] : "graphique", h = { at: Date.now(), tpl: r.tpl, page }; if (!T && !v) { lost.push(r.n || "?"); continue; } let x = null; const mi = [];
+    if (T) { h.tabs = (T.tabs || []).map((y) => wtplTab(y, mi)); if (!h.tabs.length) { lost.push(T.name); continue; } h.cur = h.tabs[0].id; h.links = TABS.links; if (go && r.id === go.win) { h.go = go.name; h.cur = (tabByName(h.tabs, go.name) || h.tabs[0]).id; } } LS.set("gr-tabopen-" + r.id, h); if (r.id === WSID) own = true; // relu par la fenêtre (tabInit à l'ouverture, wsTake si elle est déjà là)
     if (D && D.newWindow) x = await D.newWindow(page, { win: r.id, scr: r.scr || { i: 0 }, place: r.place || "full" });
     else { const w = window.open(location.href.split(/[?#]/)[0] + "?win=" + r.id + "#" + page, r.id); if (!w) { block++; continue; } }
-    if (x && x.reused) back++; done.push(r); // fenêtre déjà ouverte : elle revient devant, telle qu'elle est
+    if (x && x.reused) back++; else miss.push(...mi); done.push(r); // fenêtre déjà ouverte : elle revient devant, telle qu'elle est
   }
-  const m = [...new Set(miss)], t = [done.length ? (back === done.length ? "Fenêtres ramenées devant : " : "Mes écrans : ") + wsTxt(S, done) + (list || wsGet() ? "" : ". Clic droit sur l'icône pour choisir") : "", lost.length ? `modèle introuvable : ${lost.join(", ")} (clic droit sur l'icône pour choisir)` : "", m.length ? `mise en page introuvable : ${m.join(", ")} (onglet vide)` : "", block ? "fenêtre bloquée par le navigateur : autorise les pop-up" : ""].filter(Boolean).join(". "); toast(t || "Rien à ouvrir", !!(lost.length || m.length || block || !done.length));
+  const m = [...new Set(miss)], t = [done.length ? (back === done.length ? "Fenêtres ramenées devant : " : "Mes écrans : ") + wsTxt(S, done) + (list || wsGet() ? "" : ". Clic droit sur l'icône pour choisir") : "", lost.length ? `modèle introuvable : ${lost.join(", ")} (clic droit sur l'icône pour choisir)` : "", m.length ? `mise en page introuvable : ${m.join(", ")} (onglet vide)` : "", block ? "fenêtre bloquée par le navigateur : autorise les pop-up" : ""].filter(Boolean).join(". "), bad = !!(lost.length || m.length || block || !done.length);
+  if (!quiet || bad) toast(t || "Rien à ouvrir", bad); if (quiet && bad) try { new Notification("Inner Circle Trader", { body: t || "Rien à ouvrir" }); } catch (e) { /* notifications refusées */ } // touche G : la page est peut-être derrière une autre app
+  if (own) wsTake(localStorage.getItem(WSKEY)); // ordre parti de cette fenêtre : le stockage ne prévient que les autres
 }
 /** fenêtre de choix : une ligne par fenêtre (laquelle, quel écran, quelle place) et le plan des écrans */
 async function wsDlg() {
   const S = await wsScreens(), app = !!(D && D.screens); WTPL = wtplGet() || WTPL; let R = JSON.parse(JSON.stringify(wsGet() || wsDef(S))); const V = wsViews();
   const opt = (v, t, on, x) => `<option value="${E(v)}"${on ? " selected" : ""}${x || ""}>${E(t)}</option>`;
-  const d = dlg("Mes écrans", `<div class="gr-mut">Un clic sur l'icône ouvre ces fenêtres, chacune à sa place. Une fenêtre déjà ouverte revient devant.</div>${app ? `<div class="gr-wsm"></div>` : `<div class="gr-mut">Dans le navigateur, les fenêtres s'ouvrent sans être placées : l'app Windows ou Mac les met sur le bon écran.</div>`}<div class="gr-wsl"></div><div class="gr-wsw" role="status"></div><button type="button" class="gr-btn" data-ws="add">${ICO.plus} Ajouter une fenêtre</button>`,
+  const d = dlg("Mes écrans", `<div class="gr-mut">Un clic sur l'icône ouvre ces fenêtres, chacune à sa place. Une fenêtre déjà ouverte revient devant. Chaque onglet a son raccourci dans Raccourcis clavier (touche ?).</div>${app ? `<div class="gr-wsm"></div>` : `<div class="gr-mut">Dans le navigateur, les fenêtres s'ouvrent sans être placées : l'app Windows ou Mac les met sur le bon écran.</div>`}<div class="gr-wsl"></div><div class="gr-wsw" role="status"></div><button type="button" class="gr-btn" data-ws="add">${ICO.plus} Ajouter une fenêtre</button>`,
     { w: 660, ok: "Enregistrer", left: `<button type="button" class="gr-btn" data-ws="go">Enregistrer et ouvrir</button>`, onOk: () => { save(); toast(R.length ? "Mes écrans : " + wsTxt(S, R) : "Mes écrans : aucune fenêtre"); } });
-  const save = () => { R.forEach((r) => { r.n = wsName(r) || r.n; const k = wsScrIdx(S, r); r.scr = { id: S[k].id, i: k }; }); LS.set("gr-wscreens", { v: 1, list: R }); renderTabs(); };
+  const save = () => { R.forEach((r) => { r.n = wsName(r) || r.n; const k = wsScrIdx(S, r); r.scr = { id: S[k].id, i: k }; }); LS.set("gr-wscreens", { v: 1, list: R }); renderTabs(); wsKeysUp(); };
   const map = () => { const el0 = d.el.querySelector(".gr-wsm"); if (!el0) return; const x0 = Math.min(...S.map((z) => z.x)), y0 = Math.min(...S.map((z) => z.y)), W = Math.max(...S.map((z) => z.x + z.w)) - x0, H = Math.max(...S.map((z) => z.y + z.h)) - y0, k = Math.min(600 / W, 190 / H), px = (v) => Math.round(v * k) + "px";
     el0.style.width = px(W); el0.style.height = px(H); el0.innerHTML = S.map((z, i) => { const seen = {}; return `<div class="gr-wsd" style="left:${px(z.x - x0)};top:${px(z.y - y0)};width:calc(${px(z.w)} - 6px);height:calc(${px(z.h)} - 6px)"><small>${E(wsScrName(S, i))}${z.main && S.length > 1 ? " (principal)" : ""}</small><div>${R.filter((r) => wsScrIdx(S, r) === i).map((r) => { const p = WS_PLACES.find((q) => q[0] === r.place) || WS_PLACES[0], o = (seen[p[0]] = (seen[p[0]] || 0) + 1) - 1; return `<span style="left:${p[2] * 100}%;top:${p[3] * 100}%;width:${p[4] * 100}%;height:${p[5] * 100}%;transform:translate(${o * 9}px,${o * 9}px)">${E(wsName(r) || r.n || "?")}</span>`; }).join("")}</div></div>`; }).join(""); };
   const warn = () => { const cover = R.some((a, i) => R.some((b, j) => { if (j <= i || wsScrIdx(S, a) !== wsScrIdx(S, b)) return false; const p = WS_PLACES.find((q) => q[0] === (a.place || "full")), q = WS_PLACES.find((z) => z[0] === (b.place || "full")); return p[2] < q[2] + q[4] && q[2] < p[2] + p[4] && p[3] < q[3] + q[5] && q[3] < p[3] + p[5]; })); d.el.querySelector(".gr-wsw").textContent = app && cover ? "Des fenêtres se couvrent sur le même écran : change leur place, ou garde-les l'une derrière l'autre." : ""; };
@@ -20209,10 +20212,26 @@ async function wsDlg() {
     else if (R.length > 11) toast("12 fenêtres au plus", true); else { const T = WTPL.find((t) => !R.some((r) => r.tpl === t.id)) || WTPL[0], n = S.map((_, i) => R.filter((r) => wsScrIdx(S, r) === i).length), i = n.indexOf(Math.min(...n)); R.push({ id: wsId(), tpl: T ? T.id : (V[0] || [""])[0], n: T ? T.name : "", scr: { id: S[i].id, i }, place: "full" }); draw(); d.el.querySelector(".gr-wsl").lastElementChild.querySelector("select").focus(); } });
   draw(); return d;
 }
-const wsTitle = () => { const L = wsGet(); return "Ouvrir mes écrans" + (L ? (L.length ? " : " + L.map((r) => wsName(r) || r.n || "?").join(", ") : "") : " : Matrix à gauche, TopDown à droite") + ". Clic droit : choisir les fenêtres et les écrans"; };
-/** fenêtre ouverte par l'icône (WSID) : un autre choix pour elle arrive par le stockage. Même chose déjà affichée = rien ne bouge, autre page = elle y va, autre modèle = elle se recharge avec ses onglets */
-if (WSID) addEventListener("storage", (e) => { if (e.key !== WSKEY || !e.newValue) return; const h = LS.get(WSKEY, null), drop = () => { try { localStorage.removeItem(WSKEY); } catch (x) { /* */ } }; if (!h) return; if (h.tpl === SS.get("gr-win-tpl")) return drop();
-  if (h.tabs) { location.hash = "graphique"; location.reload(); } else { SS.set("gr-win-tpl", h.tpl); drop(); location.hash = h.page; } });
+const wsTitle = () => { const L = wsGet(), k = keysOf(KDEF.find((x) => x[0] === "screens"))[0]; return "Ouvrir mes écrans" + (k ? ` (${kName(k).split(" (")[0]})` : "") + (L ? (L.length ? " : " + L.map((r) => wsName(r) || r.n || "?").join(", ") : "") : " : Matrix à gauche, TopDown à droite") + ". Clic droit : choisir les fenêtres et les écrans"; };
+/** fenêtre ouverte par l'icône (WSID) : un autre choix pour elle arrive par le stockage. Même chose déjà affichée = rien ne bouge (v1.210.0 : sauf l'onglet demandé par une touche, h.go), autre page = elle y va,
+    autre modèle = elle se recharge avec ses onglets */
+function wsTake(v) { let h = null; try { h = JSON.parse(v); } catch (e) { return; } const drop = () => { try { localStorage.removeItem(WSKEY); } catch (x) { /* */ } }; if (!h) return; if (h.tpl === SS.get("gr-win-tpl")) { drop(); if (h.go) wsTabGo(h); return; }
+  if (h.tabs) { location.hash = "graphique"; location.reload(); } else { SS.set("gr-win-tpl", h.tpl); drop(); location.hash = h.page; } }
+if (WSID) addEventListener("storage", (e) => { if (e.key === WSKEY && e.newValue) wsTake(e.newValue); }); // la valeur de l'évènement, pas celle du stockage : deux touches à la suite, l'effacement de la première emportait la seconde
+/* v1.210.0 : un raccourci par onglet des fenêtres de « Mes écrans » (Raccourcis clavier). Il affiche l'onglet dans sa fenêtre et remet toutes les fenêtres devant ; il marche partout, même quand une autre app est
+   devant, avec F13 à F24 (touches G d'un clavier) ou Ctrl + Alt + Maj + une touche (desktop/hotkeys.js). Action = [« wt:<modèle>:<onglet> », nom, raccourcis de départ, fonction, { win }] ; le 5e élément = raccourci
+   donné à l'app. App Windows, au départ : G1 et G2 = Mes écrans, G3 à G6 = NQ LTF, ES LTF, m1 et RTH ORG, s'ils existent (sur Mac, F14 et F15 règlent la luminosité : rien au départ). */
+const tabName = (t) => t.custom || (LAYOUTS.find((x) => x.id === t.layoutId) || {}).name || "", tabKey = (n) => layNorm(n) || String(n || "").trim();
+const tabByName = (L, n) => { const k = tabKey(n); return L.find((t) => tabKey(tabName(t)) === k); };
+/** onglet demandé dans cette fenêtre ; fermé entre-temps : repris du modèle */
+function wsTabGo(h) { let t = tabByName(TABS.list, h.go); if (!t) { t = tabByName(h.tabs || [], h.go); if (!t) return; TABS.list.push(t); } if (viewOn()) { tabGo(t.id); return; } location.hash = "graphique"; setTimeout(() => tabGo(t.id), 80); }
+const WSK = !!(D && D.hotkeys) && D.platform === "win32", WSK_DEF = WSK ? { nqltf: "F15", esltf: "F16", m1: "F17", rthorg: "F18" } : {};
+const wsRows = () => wsGet() || wsDef([{}, {}]);
+/** touches appuyées à la suite : l'une après l'autre, dans l'ordre */
+let wsLine = Promise.resolve(); const wsKeyGo = (go, quiet) => (wsLine = wsLine.then(() => wsOpen(null, go, quiet)).catch((e) => console.error("Mes écrans", e)));
+function wsKeyDefs() { const out = [], seen = new Set(), used = new Set(); wsRows().forEach((r) => { const T = WTPL.find((x) => x.id === r.tpl); ((T && T.tabs) || []).forEach((x) => {
+    const n = String(x.title || x.layout || "").replace(/\s+/g, " ").trim(), k = tabKey(n), id = "wt:" + T.id + ":" + k, c = WSK_DEF[k]; if (!n || seen.has(id)) return; seen.add(id);
+    out.push([id, `Onglet ${n} (${T.name})`, c && !used.has(c) ? [c] : [], () => wsKeyGo({ win: r.id, name: n }, true), { win: r.id }]); if (c) used.add(c); }); }); return out; }
 function tabMove(t, to) { const L = TABS.list, i = L.indexOf(t); L.splice(i, 1); L.splice(clamp(to > i ? to - 1 : to, 0, L.length), 0, t); }
 function tabToGroup(t, g) { t.group = g ? g.id : null; if (g) { const last = TABS.list.reduce((a, x, i) => (x.group === g.id && x !== t ? i : a), -1); if (last >= 0) tabMove(t, last + 1); g.col = false; }
   TABS.groups = TABS.groups.filter((x) => TABS.list.some((y) => y.group === x.id)); LS.set(TABKEY(), TABS); renderTabs(); }
@@ -20891,9 +20910,9 @@ function indLocked() { if (!DS.lockInd) return false; toast("Indicateurs verroui
 function qsOpen() {
   if (document.querySelector(".gr-qs")) return; const c0 = curC(), norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const items = [];
-  const kOf = (id) => { const z = KDEF.find((x) => x[0] === id); return z ? (KEYS[id] || z[2] || [])[0] || "" : ""; };
+  const k1 = (z) => { const c = z && keysOf(z)[0]; return c ? kName(c) : ""; }, kOf = (id) => k1(KLIST.find((x) => x[0] === id));
   Object.entries(T).forEach(([id, d]) => { if (d && d.n && d.np !== -9 && id !== "cross" && id !== "measure") items.push({ t: d.n, cat: "Outil de dessin", ic: ICO[id], k: kOf(id), f: () => setTool(id) }); });
-  KDEF.forEach(([id, n, k, f]) => { if (id !== "qsearch" && !(T[id] && T[id].n)) items.push({ t: n, cat: "Action", k: (KEYS[id] || k || [])[0] || "", f }); });
+  KLIST.forEach((z) => { const [id, n, , f] = z; if (id !== "qsearch" && !(T[id] && T[id].n)) items.push({ t: n, cat: "Action", k: k1(z), f: () => f() }); });
   Object.keys(IND).forEach((id) => items.push({ t: IND[id].n, cat: "Indicateur", f: () => { addInd(curC(), id); } }));
   SYMS.forEach((v, k) => items.push({ t: symCode(k) + " — " + (v.n || ""), cat: "Symbole", f: () => applySym(k) }));
   [["sym", "Paramètres : Symbole"], ["leg", "Paramètres : Ligne d'état"], ["sc", "Paramètres : Échelles et lignes"], ["canvas", "Paramètres : Toile"], ["pine", "Paramètres : Scripts Pine"], ["trd", "Paramètres : Trading"], ["al", "Paramètres : Alertes"], ["ev", "Paramètres : Événements"]].forEach(([tab, n]) => items.push({ t: n, cat: "Réglage", f: () => openSettings(tab) }));
@@ -22414,7 +22433,7 @@ function exportAll() { const blob = new Blob([JSON.stringify({ app: "Inner Circl
   const a = el("a"); a.href = URL.createObjectURL(blob); a.download = "graphique-ict-" + nyDate(NOW()) + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function importAll() { const inp = el("input"); inp.type = "file"; inp.accept = ".json"; inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); if (!j || !j.state) throw new Error("fichier non reconnu");
   LAYOUTS = j.layouts || LAYOUTS; DRAW = Object.assign(DRAW, j.draw || {}); ALERTS = j.alerts || ALERTS; if (Array.isArray(j.alpresets)) LS.set("gr-alpresets", j.alpresets); if (j.prefs) PR = Object.assign({}, PDEF, j.prefs); if (j.wl) WL = j.wl; if (j.ivfav) IVFAV = j.ivfav; IVCUS = ivCusNorm((Array.isArray(j.ivcustom) ? j.ivcustom : IVCUS).concat(IVFAV)); LS.set("gr-ivcustom", IVCUS);
-  ["indtpl", "tpl", "tpldef", "wintpl", "wscreens"].forEach((k) => j[k] && LS.set("gr-" + k, j[k])); if (Array.isArray(j.wintpl)) WTPL = j.wintpl; LS.set("gr-layouts", LAYOUTS); LS.set("gr-draw", DRAW); saveAlerts(); savePrefs(); LS.set("gr-wl", WL); LS.set("gr-ivfav", IVFAV); Object.assign(STATE, j.state); renderGrid(); applyPrefs(); toast("Import terminé"); } catch (e) { toast("Import impossible : " + e.message, true); } }; inp.click(); }
+  ["indtpl", "tpl", "tpldef", "wintpl", "wscreens"].forEach((k) => j[k] && LS.set("gr-" + k, j[k])); if (Array.isArray(j.wintpl)) WTPL = j.wintpl; wsKeysUp(); LS.set("gr-layouts", LAYOUTS); LS.set("gr-draw", DRAW); saveAlerts(); savePrefs(); LS.set("gr-wl", WL); LS.set("gr-ivfav", IVFAV); Object.assign(STATE, j.state); renderGrid(); applyPrefs(); toast("Import terminé"); } catch (e) { toast("Import impossible : " + e.message, true); } }; inp.click(); }
 
 /* ---------- instantané, plein écran ---------- */
 function shot(copy) {
@@ -22525,16 +22544,42 @@ const KDEF = [
   ["copy", "Copier les dessins sélectionnés", ["Ctrl+C"], () => copyDraws(null, curC())], ["paste", "Coller les dessins", ["Ctrl+V"], () => { if (!DS.clip) return; if (DS.clip.kind === "ind") { pasteInd(curC(), DS.clip.x); return; } pasteDraws(curC()); }],
   ["zin", "Zoom avant", ["Ctrl+ArrowUp"], () => zoomBy(0.8)], ["zout", "Zoom arrière", ["Ctrl+ArrowDown"], () => zoomBy(1.25)], ["left", "Défiler à gauche", ["ArrowLeft"], () => scrollBy(-10)], ["right", "Défiler à droite", ["ArrowRight"], () => scrollBy(10)],
   ["tabNew", "Nouvel onglet", ["Ctrl+T"], () => tabNew()], ["tabDup", "Dupliquer l'onglet", ["Ctrl+U"], () => tabDup()], ["tabReload", "Recharger l'onglet", ["Ctrl+R"], tabReload], ["tabClose", "Fermer l'onglet", ["Ctrl+W"], () => tabClose()],
-  ["screens", "Ouvrir mes écrans (fenêtres choisies, chacune sur son écran)", [], () => wsOpen()],
+  ["screens", "Ouvrir mes écrans, ou les remettre devant", WSK ? ["F13", "F14"] : [], (g) => wsKeyGo(null, g === true), {}], // v1.210.0 : g = appui venu de l'app (desktop/hotkeys.js) ; ses onglets suivent (kdefs)
   ["tabNext", "Onglet suivant", ["Ctrl+Tab", "Ctrl+PageDown"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i + 1) % L.length].id); }], ["tabPrev", "Onglet précédent", ["Ctrl+Shift+Tab", "Ctrl+PageUp"], () => { const L = TABS.list, i = L.indexOf(tabCur()); tabGo(L[(i - 1 + L.length) % L.length].id); }],
   ["help", "Aide des raccourcis", ["?", "F1"], openKeys], ["esc", "Annuler / désélectionner", ["Escape"], () => { if (MENU) { closeMenu(); return; } if (DS.creating) cancelCreate(); else if (DS.measure) { DS.measure = null; CELLS.forEach((c) => c.redraw()); } else if (DS.tool !== "cross") setTool("cross"); else if (DS.sel) selectD(null); }],
 ];
 let KEYS = LS.get("gr-keys", {}); let KMAP = new Map();
 // v1.106 : « Supprimer le dessin » garde Suppr / Retour arrière même quand le clic molette lui a été ajouté (les deux marchent)
 if (Array.isArray(KEYS.del) && !LS.get("gr-keys-delfix", false)) { ["Delete", "Backspace", "Clic molette"].forEach((c) => { const used = Object.entries(KEYS).some(([id, L]) => id !== "del" && Array.isArray(L) && L.some((x) => x.toLowerCase() === c.toLowerCase())); if (!used && !KEYS.del.some((x) => x.toLowerCase() === c.toLowerCase())) KEYS.del.push(c); }); LS.set("gr-keys", KEYS); LS.set("gr-keys-delfix", true); }
-const keysOf = (k) => KEYS[k[0]] || k[2];
-function buildKmap() { KMAP = new Map(); KDEF.forEach((k) => keysOf(k).forEach((c) => KMAP.set(c.toLowerCase(), k))); }
+/* v1.210.0 : F13 à F18 (G1 à G6) essayées sur d'autres actions avant que « Mes écrans » les reconnaisse : retirées une fois, ces actions reprennent leurs raccourcis de départ */
+if (WSK && !LS.get("gr-keys-gfix", false)) { let n = 0; for (const [id, L] of Object.entries(KEYS)) { if (!Array.isArray(L) || !L.some((c) => /^F1[3-8]$/.test(c))) continue; const l = L.filter((c) => !/^F1[3-8]$/.test(c)); n++; if (l.length) KEYS[id] = l; else delete KEYS[id]; } if (n) LS.set("gr-keys", KEYS); LS.set("gr-keys-gfix", true); }
+/** toutes les actions : celles de la page, avec les onglets de « Mes écrans » juste après « Ouvrir mes écrans » ; KLIST = la liste en cours (refaite par buildKmap) */
+const kdefs = () => { const i = KDEF.findIndex((k) => k[0] === "screens") + 1; return [...KDEF.slice(0, i), ...wsKeyDefs(), ...KDEF.slice(i)]; };
+let KLIST = [], KOWN = new Set();
+/** raccourcis d'une action : ceux choisis, sinon ceux de départ, sauf s'ils ont été donnés à une autre action (KOWN) */
+const keysOf = (k) => (Array.isArray(KEYS[k[0]]) ? KEYS[k[0]] : k[2].filter((c) => !KOWN.has(c.toLowerCase())));
+function buildKmap() { KLIST = kdefs(); KOWN = new Set(KLIST.flatMap((k) => (Array.isArray(KEYS[k[0]]) ? KEYS[k[0]] : []).map((c) => c.toLowerCase()))); KMAP = new Map(); KLIST.forEach((k) => keysOf(k).forEach((c) => KMAP.set(c.toLowerCase(), k))); }
 buildKmap();
+/** raccourcis donnés à Windows ou macOS par la fenêtre principale ; changés dans une autre fenêtre, ils arrivent par WINSYNC. Le reste est fait par main.js (hkFire), qui rappelle la page avec l'action */
+const HKMAIN = !!(D && D.hotkeys) && !/[?&](win|sub)=/.test(location.search);
+function hkSync() { if (!HKMAIN) return; const keys = []; KLIST.forEach((k) => k[4] && keysOf(k).forEach((c) => { if (KMAP.get(c.toLowerCase()) === k) keys.push({ c, id: k[0], win: k[4].win || "" }); }));
+  const o = { keys, wins: wsRows().map((r) => r.id) }, z = JSON.stringify(o); if (z === hkSync.z) return; hkSync.z = z; D.hotkeys(o).catch(() => { hkSync.z = ""; }); }
+function wsKeysUp() { buildKmap(); hkSync(); }
+const keysSave = () => { LS.set("gr-keys", KEYS); wsKeysUp(); renderTabs(); };
+if (HKMAIN) { D.onHotkey((id) => { const k = KLIST.find((x) => x[0] === id); if (k) k[3](true); }); hkSync(); }
+/** nom d'un raccourci à l'écran ; F13 à F24 = touches G1 à G12 d'un clavier */
+const kName = (c) => String(c).replace(/^F(1[3-9]|2[0-4])$/, (m, n) => `G${n - 12} (${m})`).replace("Shift", "Maj").replace("ArrowUp", "↑").replace("ArrowDown", "↓").replace("ArrowLeft", "←").replace("ArrowRight", "→").replace("Enter", "Entrée").replace("Delete", "Suppr").replace("Escape", "Échap");
+/** un raccourci = une action : donné à une autre, il quitte celle d'avant */
+function keySet(id, c, add) { const kk = KLIST.find((x) => x[0] === id), same = (x) => x.toLowerCase() === c.toLowerCase(), was = KLIST.filter((k) => k[0] !== id && keysOf(k).some(same)); if (!kk) return;
+  const cur = add ? keysOf(kk).filter((x) => !same(x)) : []; was.forEach((k) => (KEYS[k[0]] = keysOf(k).filter((x) => !same(x)))); KEYS[id] = [...cur, c]; keysSave(); if (was.length) toast(`${kName(c)} ne sert plus à « ${was[0][1]} »`); }
+/** prochaine combinaison (ou clic molette) → done(combinaison), Échap → done(null). Les touches données à Windows sont rendues pendant ce temps. Fenêtre fermée avant l'appui : tout s'arrête
+    (avant, la touche suivante changeait quand même le raccourci) */
+let kcapOff = null; const keyCapStop = () => { if (kcapOff) kcapOff(); };
+function keyCap(done) { keyCapStop(); const end = (c) => { keyCapStop(); done(c); },
+    key = (ev) => { ev.stopImmediatePropagation(); if (["Control", "Shift", "Alt", "AltGraph", "Meta"].includes(ev.key)) return; ev.preventDefault(); end(ev.key === "Escape" ? null : comboOf(ev)); },
+    mid = (ev) => { if (ev.button !== 1) return; ev.preventDefault(); ev.stopImmediatePropagation(); end(midCombo(ev)); };
+  kcapOff = () => { kcapOff = null; removeEventListener("keydown", key, true); removeEventListener("mousedown", mid, true); if (D && D.hotkeysPause) D.hotkeysPause(false); };
+  if (D && D.hotkeysPause) D.hotkeysPause(true); addEventListener("keydown", key, true); addEventListener("mousedown", mid, true); }
 function comboOf(e) { let k = e.key; if (k === " ") k = "Space"; if (k.length === 1) { if (/[a-z]/i.test(k)) k = k.toUpperCase(); else if (e.altKey && /^Key[A-Z]$/.test(e.code)) k = e.code.slice(3); } if (/^Key[A-Z]$/.test(e.code) && e.altKey && !/^[A-Z]$/.test(k)) k = e.code.slice(3);
   const printable = k.length === 1 && !/[A-Z0-9]/.test(k); return [(e.ctrlKey || e.metaKey) && "Ctrl", e.altKey && "Alt", e.shiftKey && !printable && "Shift", k].filter(Boolean).join("+"); }
 function zoomBy(f) { const c = curC(); if (!c) return; const r = c.main.chart.timeScale().getVisibleLogicalRange(); if (!r) return; const m = (r.from + r.to) / 2, w = (r.to - r.from) / 2 * f; c.setRange({ from: m - w, to: m + w }); }
@@ -22545,15 +22590,15 @@ document.addEventListener("mousedown", (ev) => { if (ev.button !== 1 || !viewOn(
   // v1.106 : le clic molette agit sur le dessin sous la souris (pas besoin de le sélectionner avant)
   const c = CELLS.find((x) => x.ptrIn && x.mouseP && !x.dead); if (c && c.DB.length) { const h = c.hit(c.mouseP.x, c.mouseP.y); if (h) selectD(h.d, c); }
   k[3](); }, true);
-function openKeys() { const rows = KDEF.map((k) => `<div class="gr-kr" data-k="${k[0]}"><span>${E(k[1])}</span><span class="gr-kk">${keysOf(k).map((c, ci) => `<kbd class="gr-kdel" data-kdel="${k[0]}|${ci}" title="Clic pour retirer ce raccourci">${E(c.replace("Shift", "Maj").replace("ArrowUp", "↑").replace("ArrowDown", "↓").replace("ArrowLeft", "←").replace("ArrowRight", "→").replace("Enter", "Entrée").replace("Delete", "Suppr").replace("Escape", "Échap"))}</kbd>`).join(" ")}</span><button class="gr-btn sm" data-edit="${k[0]}" data-add="1" title="Ajouter un raccourci en plus de ceux déjà là">+</button><button class="gr-btn sm" data-edit="${k[0]}" title="Remplacer les raccourcis par un seul">Modifier</button></div>`).join("");
-  const d = dlg("Raccourcis clavier", `<div class="gr-mut">Tape directement un symbole (NQ, ES…) pour la recherche, ou un chiffre (5, 15, 60…) puis Entrée pour l'unité de temps. Maintiens Ctrl pendant un tracé pour l'aimant, Maj + clic pour la règle, Alt + glisser pour cloner un dessin.</div><div class="gr-keys">${rows}</div>`, { w: 620, cancel: false, ok: "Fermer", left: `<button class="gr-btn" data-kreset="1">Réinitialiser</button>` });
-  d.el.addEventListener("click", (e) => { if (e.target.closest("[data-kreset]")) { KEYS = {}; LS.set("gr-keys", KEYS); buildKmap(); d.close(false); openKeys(); return; } const kd = e.target.closest("[data-kdel]"); if (kd) { const [id, ci] = kd.dataset.kdel.split("|"), kk = KDEF.find((x) => x[0] === id); if (kk) { const arr = keysOf(kk).slice(); arr.splice(+ci, 1); KEYS[id] = arr; LS.set("gr-keys", KEYS); buildKmap(); d.close(false); openKeys(); } return; }
-    const b = e.target.closest("[data-edit]"); if (!b) return; const addMode = !!b.dataset.add, setK = (c) => { const kk = KDEF.find((x) => x[0] === b.dataset.edit), cur = addMode && kk ? keysOf(kk) : []; KEYS[b.dataset.edit] = [...cur.filter((x) => x.toLowerCase() !== c.toLowerCase()), c]; };
-    b.textContent = "Appuie sur la combinaison ou clic molette…"; b.classList.add("gr-pri");
-    const mcap = (ev) => { if (ev.button !== 1) return; ev.preventDefault(); ev.stopPropagation(); document.removeEventListener("keydown", cap, true); document.removeEventListener("mousedown", mcap, true); setK(midCombo(ev)); LS.set("gr-keys", KEYS); buildKmap(); d.close(false); openKeys(); };
-    document.addEventListener("mousedown", mcap, true);
-    const cap = (ev) => { if (["Control", "Shift", "Alt", "Meta"].includes(ev.key)) return; ev.preventDefault(); ev.stopPropagation(); document.removeEventListener("keydown", cap, true); document.removeEventListener("mousedown", mcap, true); if (ev.key === "Escape") { d.close(false); openKeys(); return; } const c = comboOf(ev); setK(c); LS.set("gr-keys", KEYS); buildKmap(); d.close(false); openKeys(); };
-    document.addEventListener("keydown", cap, true); }); }
+function openKeys(top) { const glob = !!(D && D.hotkeys), rows = KLIST.map((k) => `<div class="gr-kr" data-k="${E(k[0])}"><span>${E(k[1])}${glob && k[4] ? `<small class="gr-kg" hidden></small>` : ""}</span><span class="gr-kk">${keysOf(k).map((c, ci) => `<kbd class="gr-kdel" data-kdel="${E(k[0])}|${ci}" title="Clic pour retirer ce raccourci">${E(kName(c))}</kbd>`).join(" ")}</span><button class="gr-btn sm" data-edit="${E(k[0])}" data-add="1" title="Ajouter un raccourci en plus de ceux déjà là">+</button><button class="gr-btn sm" data-edit="${E(k[0])}" title="Remplacer les raccourcis par un seul">Modifier</button></div>`).join("");
+  const d = dlg("Raccourcis clavier", `<div class="gr-mut">Tape directement un symbole (NQ, ES…) pour la recherche, ou un chiffre (5, 15, 60…) puis Entrée pour l'unité de temps. Maintiens Ctrl pendant un tracé pour l'aimant, Maj + clic pour la règle, Alt + glisser pour cloner un dessin.${glob ? ` « Mes écrans » et ses onglets : une touche G de ton clavier (F13 à F24) ou Ctrl + Alt + Maj + une touche marche partout, même quand une autre app est devant.` : ""}</div><div class="gr-keys">${rows}</div>`, { w: 620, cancel: false, ok: "Fermer", left: `<button class="gr-btn" data-kreset="1">Réinitialiser</button>`, onOk: () => keyCapStop(), onCancel: () => keyCapStop() });
+  const box = d.el.querySelector(".gr-keys"), re = () => { const y = box.scrollTop; d.close(false); openKeys(y); }; if (typeof top === "number") box.scrollTop = top;
+  if (glob) [100, 1500].forEach((ms) => setTimeout(() => { if (d.el.isConnected) D.hotkeys().then((st) => box.querySelectorAll(".gr-kr").forEach((w) => { const n = w.querySelector(".gr-kg"), k = n && KLIST.find((x) => x[0] === w.dataset.k); if (!k) return; const L = keysOf(k), on = L.some((c) => st.on.includes(c)), ko = L.filter((c) => st.all.includes(c) && !st.on.includes(c));
+    n.hidden = !on && !ko.length; n.textContent = ko.length ? "pris par une autre app" : "partout"; n.classList.toggle("ko", !!ko.length); n.title = ko.length ? `${ko.map(kName).join(", ")} : une autre app utilise déjà ce raccourci, il marche seulement quand Inner Circle Trader est devant` : "Marche même quand une autre app est devant"; })).catch(() => {}); }, ms)); // après hkSync
+  d.el.addEventListener("click", (e) => { if (e.target.closest("[data-kreset]")) { KEYS = {}; keysSave(); re(); return; }
+    const kd = e.target.closest("[data-kdel]"); if (kd) { const z = kd.dataset.kdel, i = z.lastIndexOf("|"), kk = KLIST.find((x) => x[0] === z.slice(0, i)); if (kk) { const L = keysOf(kk).slice(); L.splice(+z.slice(i + 1), 1); KEYS[kk[0]] = L; keysSave(); re(); } return; }
+    const b = e.target.closest("[data-edit]"); if (!b) return; box.querySelectorAll(".gr-pri").forEach((x) => { x.classList.remove("gr-pri"); x.textContent = x.dataset.add ? "+" : "Modifier"; });
+    b.textContent = "Appuie sur la combinaison ou clic molette…"; b.classList.add("gr-pri"); keyCap((c) => { if (c) keySet(b.dataset.edit, c, !!b.dataset.add); re(); }); }); }
 const IVB = { s: "", t: null };
 function ivBuf(ch) { IVB.s += ch; clearTimeout(IVB.t); let o = $r(".gr-ivbuf"); if (!o) { o = el("div", "gr-ivbuf"); ROOT.append(o); } const iv = ivFromText(IVB.s); o.innerHTML = `<b>${E(IVB.s)}</b><span>${iv ? E(ivLabel(iv, true)) + " · Entrée" : "…"}</span>`; IVB.t = setTimeout(() => ivCommit(), 1800); }
 function ivCommit() { clearTimeout(IVB.t); const iv = ivFromText(IVB.s); IVB.s = ""; const o = $r(".gr-ivbuf"); if (o) o.remove(); if (iv) applyIv(iv); }
@@ -23656,9 +23701,9 @@ const WINSYNC = {
   "gr-wl": winArr("gr-wl", (L) => { WL = L; if (STATE.panel === "wl") renderWL(); }),
   "gr-ivfav": winArr("gr-ivfav", (L) => { IVFAV = L; refreshHeader(); }), "gr-ivcustom": winArr("gr-ivcustom", (L) => { IVCUS = ivCusNorm(L); refreshHeader(); }),
   "gr-favtools": winArr("gr-favtools", (L) => { FAVTOOLS = L; renderFavBar(); }), "gr-indfav": winArr("gr-indfav", (L) => { INDFAV = L; }),
-  "gr-keys": () => { KEYS = LS.get("gr-keys", {}) || {}; buildKmap(); }, "gr-tvsyms": () => Object.assign(TVSYMS, LS.get("gr-tvsyms", {})),
+  "gr-keys": () => { KEYS = LS.get("gr-keys", {}) || {}; wsKeysUp(); renderTabs(); }, "gr-tvsyms": () => Object.assign(TVSYMS, LS.get("gr-tvsyms", {})),
   "gr-prefs": () => { PR = Object.assign({}, PDEF, LS.get("gr-prefs", {})); winPref(); },
-  "gr-wscreens": () => renderTabs(), "gr-wintpl": () => { WTPL = wtplGet() || WTPL; renderTabs(); },
+  "gr-wscreens": () => { renderTabs(); wsKeysUp(); }, "gr-wintpl": () => { WTPL = wtplGet() || WTPL; renderTabs(); wsKeysUp(); },
   "gr-altoast": () => { const x = LS.get("gr-altoast", null); if (x && x.m && Math.abs(Date.now() - x.t) < 15000) toast(x.m, false, PR.toastAuto === false); }
 };
 /** compte démo enregistré ou choisi dans une autre fenêtre */

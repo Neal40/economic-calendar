@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.210.0] - 2026-12-31
+
+### Ajouté
+- **Touches G de ton clavier** (Corsair, Logitech…) : elles marchent partout, même quand Chrome est devant. Au départ sur Windows : G1 et G2 = Mes écrans, G3 = NQ LTF, G4 = ES LTF, G5 = m1, G6 = RTH ORG. Dans le logiciel du clavier, G1 à G6 doivent envoyer F13 à F18
+- Graphique › Raccourcis clavier : **un raccourci par onglet** de tes fenêtres « Mes écrans ». L'onglet s'affiche dans sa fenêtre, et toutes reviennent devant. Fenêtres fermées ? Elles s'ouvrent directement sur le bon onglet
+- Raccourcis clavier : la mention « partout » montre les raccourcis qui marchent même quand une autre app est devant. Sans touches G, choisis Ctrl + Alt + Maj + une touche
+
+### Modifié
+- Raccourcis clavier : un raccourci ne sert plus qu'à une seule action. Donné à une autre, il quitte l'ancienne et un message te le dit
+- Raccourcis clavier : la liste garde sa place après un changement, sans remonter en haut
+
+### Corrigé
+- Raccourcis clavier : fermer la fenêtre pendant « Appuie sur la combinaison… » annule le choix. Avant, la touche suivante changeait quand même le raccourci
+- G1 à G6 essayées sur une autre action avant cette version (« Graphique suivant »…) : retirées de cette action, qui reprend son raccourci de départ
+
 ## [1.209.0] - 2026-12-30
 
 ### Ajouté
