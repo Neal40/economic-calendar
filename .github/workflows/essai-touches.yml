@@ -28,7 +28,7 @@ jobs:
       - name: Electron
         shell: bash
         run: |
-          mkdir e && cd e && npm init -y >/dev/null && npm i electron@45.8.2 --no-audit --no-fund 2>&1 | tail -2 && cd ..
+          mkdir e && cd e && npm init -y >/dev/null && npm i electron@45.8.2 --no-audit --no-fund 2>&1 | tail -2 && node node_modules/electron/install.js && ls node_modules/electron/dist | head -3 && cd ..
           ./e/node_modules/electron/dist/electron.exe essai/app "$(cygpath -w "$(which node)")" ; echo "code $?"; cat essai/resultat.txt
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
