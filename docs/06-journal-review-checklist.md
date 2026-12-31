@@ -123,14 +123,38 @@ Ton plan du matin, tes trades TopstepX du jour, une review en trois questions et
 
 ## Plan du jour
 
-Ton carnet (page **Laboratoire › Plan du jour**, v1.209.0) : une page par jour de bourse, dans le style de tes pages Excalidraw.
+Ton carnet (page **Laboratoire › Plan du jour**, v1.209.0) : une page par jour de bourse.
+
+Trois choses y sont séparées, pour que changer l'une n'abîme jamais les autres :
+
+| | C'est quoi | Où le changer |
+|---|---|---|
+| **Ce que tu écris** | tes titres, tes notes, tes screens, ton biais ; chaque page garde les siens | sur la page |
+| **Le modèle** (v1.211.0) | les parties que tu trouves sur une page au départ, tous les jours ou certains jours | Personnaliser › Modèle de page, ou « Répéter » à côté d'un titre |
+| **Le style** (v1.211.0) | l'apparence : carnet à spirale ou Excalidraw, papier, couleur, écriture | Personnaliser › Style |
 
 - **En haut de la page** : la date, ton **Daily Bias** (Bullish, Bearish, Neutral ; celui du check-in du matin est repris si tu n'as rien choisi), puis les **news du calendrier** avec ce que tu avais noté pour ce jour (ta décision en rouge et ton plan). Clique sur les news ou sur la note pour les modifier : c'est l'éditeur du calendrier, les deux pages restent d'accord. Les news affichées suivent les filtres du calendrier.
-- **Les parties** : Pre-Market et Open au départ. Change leur titre, ajoutes-en, retire-les, monte-les ou descends-les. Dans les notes, chaque ligne commence par un tiret, et Entrée le reprend.
+- **Les parties** : Pre-Market et Open au départ. Change leur titre, ajoutes-en (« + Ajouter une partie »), retire-les, monte-les ou descends-les. Dans les notes, chaque ligne commence par un tiret, et Entrée le reprend.
 - **Les screens** : Ctrl+V, glisser-déposer ou « + Screen ». Écris l'intitulé dessous (NQ m1, 1st 6h Macro…). Glisse un screen pour le changer de place, de partie ou de jour. Un clic l'agrandit. Retiré par erreur : « Annuler » pendant 8 secondes.
 - **Depuis Excalidraw** : dans ton tableau, sélectionne la page (Ctrl+A), Ctrl+C, puis Ctrl+V dans le plan du jour. Le biais, les parties, les notes et les images se rangent à leur place.
 - **Depuis le Graphique** : appareil photo › **Ajouter au plan du jour**, puis la partie. L'actif et l'unité de temps sont déjà écrits dans l'intitulé.
 - **Affichage** : 1 jour, 2 jours côte à côte ou la semaine. ← et → changent de jour, et « Aujourd'hui » ramène à la page du jour. Un point dans l'onglet d'un jour = page déjà remplie, de la couleur de ton biais.
-- **Copier la page en image** : une image nette de la page, à coller sur X ou dans Discord.
+- **Copier la page en image** : une image nette de la page, dans le style choisi, à coller sur X ou dans Discord.
+
+### Ajouter une partie certains jours, comme TGIF le vendredi
+
+1. Va sur une page du vendredi, clique sur **+ Ajouter une partie** et écris « TGIF ».
+2. À droite du titre, ouvre **↻ cette page seulement** et choisis **chaque vendredi** (ou « tous les jours », ou « choisir les jours… »).
+
+TGIF revient alors sur chaque page du vendredi, vide, avec sa consigne en gris. Les autres jours ne changent pas. Même chose sans passer par une page : **Personnaliser › Parties**, où TGIF, Weekly Bias, Silver Bullet, NY PM et Review sont prêts en un clic.
+
+### Changer de modèle sans rien perdre
+
+**Personnaliser › Modèle de page** propose « Simple » (Pre-Market, Open) et « Journée complète ». Le bouton « Créer » copie le modèle en cours sous un autre nom : tu peux ensuite le changer sans toucher au premier.
+
+- **Page vide** : elle suit le modèle.
+- **Page déjà commencée, à partir d'aujourd'hui** : elle reçoit les nouvelles parties, vides. Une partie qui quitte le modèle s'en va seulement si elle est vide.
+- **Page d'avant aujourd'hui** : elle ne change jamais.
+- Retirer une partie du modèle n'efface jamais ce que tu as écrit dedans, et « Annuler » reste affiché 8 secondes.
 
 Les textes sont dans l'app. Les screens sont des fichiers à toi, dans `Bureau\Inner Circle Trader\Plans du jour`, un dossier par mois. Un screen retiré va dans `_supprimés` : il n'est pas effacé.

@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.211.0] - 2026-12-31
+
+### Ajouté
+- **Plan du jour en style carnet** : pages à spirale, papier ligné, ton écriture à la main posée sur les lignes, biais entouré au stylo, jour en cours surligné, screens tenus par un bout de ruban adhésif. La page se tourne quand tu changes de jour
+- Plan du jour : bouton **Personnaliser**. Le style change en direct : Carnet ou Excalidraw, papier (lignes, grands carreaux, petits carreaux, points, uni), couleur (blanc, ivoire, noir), écriture à la main ou imprimée. Seule l'apparence change, jamais tes notes ni tes screens
+- Plan du jour : **modèle de page**, les parties que tu trouves sur une page au départ, chacune tous les jours ou seulement certains jours. Deux modèles prêts, Simple et Journée complète, et tu peux créer les tiens
+- Plan du jour : **répéter une partie**. Ajoute « TGIF » sur un vendredi, choisis « chaque vendredi » à côté du titre, et elle revient toutes les semaines ce jour-là. Les autres jours ne changent pas
+
+### Modifié
+- Plan du jour : changer de modèle garde tout ce que tu as écrit. Les pages d'avant ne bougent jamais ; à partir d'aujourd'hui, une page déjà commencée reçoit seulement les nouvelles parties, vides
+- Plan du jour : la page copiée en image garde le style que tu as choisi
+- Plan du jour : la semaine tient en entier sur un écran de PC portable
+
+### Corrigé
+- Plan du jour, vue Semaine dans une petite fenêtre : cliquer sur vendredi l'amène à l'écran. Avant, la colonne restait cachée à droite
+
 ## [1.210.0] - 2026-12-31
 
 ### Ajouté

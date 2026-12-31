@@ -106,6 +106,12 @@ Forex Factory demande parfois une vérification anti-robot : l'app ouvre une fen
 **La Review ne voit pas une base Notion.**
 Ouvre **Connexion Notion** (Review, ou ⚙ Notion dans le Journal) : le panneau indique les pages que l'intégration ne voit pas. Partage-les avec ton intégration dans Notion.
 
+**Plan du jour : je change le style ou le modèle, est-ce que je perds mes notes ?**
+Non. Le style ne change que l'apparence. Le modèle ne décide que des parties d'une page vide : ce que tu as écrit reste en place, et les pages d'avant ne bougent jamais. Voir [Changer de modèle sans rien perdre](06-journal-review-checklist.md#changer-de-modèle-sans-rien-perdre).
+
+**Plan du jour : je veux une partie seulement le vendredi (TGIF par exemple).**
+Sur une page du vendredi, « + Ajouter une partie », écris le titre, puis choisis **chaque vendredi** à droite du titre. Voir [Ajouter une partie certains jours](06-journal-review-checklist.md#ajouter-une-partie-certains-jours-comme-tgif-le-vendredi).
+
 ## Comptes et alertes
 
 **Mes comptes prop firms ne sont pas à jour.**

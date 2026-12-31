@@ -2639,7 +2639,10 @@ body.th-ascension :is(#v-prepa,#v-excel,#v-pfmatch){--ck-ink:#e2eefc;--ck-mute:#
 /* Simulateur : onglets et montée en puissance */
 .sc-tabs{margin:0 0 16px}.ps-form.sc-lv{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.sc-k .kpi b{white-space:nowrap;font-size:20px!important}.sc-svg{width:100%;height:auto;display:block}.sc-band{fill:var(--pa-acc);opacity:.18}.sc-mid{fill:none;stroke:var(--pa-acc);stroke-width:2.2}
 @container main (max-width:560px){.ps-form.sc-lv{grid-template-columns:minmax(0,1fr)}}
-/* Plan du jour (v1.209.0) : carnet, une page par jour. Feuille blanche dans tous les thèmes (encadrés noirs, titres bleus, décision en rouge, police Nunito déjà livrée avec Excalidraw) ; la barre du haut suit le thème (--ck-*) */
+/* Plan du jour (v1.209.0, v1.211.0) : une page par jour. Le style = des classes posées sur chaque .pj-page (planCalc.lookCls), jamais sur le contenu : nb (carnet à spirale) ou xd (Excalidraw : encadrés noirs, titres bleus, décision en rouge),
+   p-* le papier du carnet, c-* sa couleur, w-* l'écriture. Couleurs d'une page = variables --p-*, les mêmes dans tous les thèmes de l'app ; la barre et le panneau suivent le thème (--ck-*). Polices Nunito et Excalifont déjà livrées avec Excalidraw */
+@property --pj-lh{syntax:"<length>";inherits:true;initial-value:28px}
+@font-face{font-family:"Plan Main";font-weight:400;font-display:swap;src:url("vendor/excalidraw/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2") format("woff2")}
 @font-face{font-family:"Plan Nunito";font-weight:500;font-display:swap;src:url("vendor/excalidraw/fonts/Nunito/Nunito-Regular-XRXI3I6Li01BKofiOc5wtlZ2di8HDIkhdTQ3j6zbXWjgeg.woff2") format("woff2")}
 #v-plan{--ck-ink:#f3f4f6;--ck-mute:#a9adb7;--ck-line:rgba(255,255,255,.16);--ck-field:#1a1a20;--ck-sel:#f3f4f6;--ck-onsel:#0b0b10;--ck-stop:#ff6b6b;color:var(--ck-ink);color-scheme:dark}
 body.noir:not(.th-ascension) #v-plan{--ck-field:rgba(255,255,255,.06)}
@@ -2663,51 +2666,129 @@ body.th-ascension #v-plan{--ck-ink:#e2eefc;--ck-mute:#8ea6c9;--ck-line:rgba(96,1
 .pj-bar .pj-seg button:focus-visible{outline-offset:-3px}
 /* le carnet : pages côte à côte, chacune défile pour elle-même */
 .pj-book{--gap:24px;flex:1;min-height:0;position:relative;display:flex;gap:var(--gap);padding:0 24px 16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-left:24px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--ck-line) transparent}
-.pj-page{flex:0 0 auto;width:calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;container-type:inline-size;background:#fff;color:#1e1e1e;color-scheme:light;border-radius:14px;scrollbar-width:thin;scrollbar-color:#ced4da transparent}
+.pj-page{flex:0 0 auto;width:calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;container-type:inline-size;isolation:isolate;--p-bg:#fff;--p-ink:#1e1e1e;--p-box:#1e1e1e;--p-mute:#626973;--p-ph:#7b828c;--p-mid:#4a515b;--p-blue:#1971c2;--p-red:#d6262b;--p-green:#2b8a3e;--p-field:#eef4fb;--p-hov:#f6f7f9;--p-strip:#e9ebf0;--p-strip2:#fff;--p-news:#2b2f36;--p-newsm:#565d67;--p-img:#f1f3f5;--p-ring:rgba(25,113,194,.2);--p-bar:#ced4da;--p-font:"Plan Nunito",Nunito,system-ui,sans-serif;background:var(--p-bg);color:var(--p-ink);color-scheme:light;border-radius:14px;scrollbar-width:thin;scrollbar-color:var(--p-bar) transparent}
+.pj-page.c-ivory{--p-bg:#fbf6e7;--p-field:#f0eee6;--p-hov:#f5f0df;--p-strip:#ece6d3;--p-strip2:#fbf6e7;--p-mute:#676557;--p-ph:#807c6b;--p-img:#f1ecdc;--p-bar:#d8d0b8}
+.pj-page.c-black{--p-bg:#1a1c22;--p-ink:#eceef4;--p-box:#c9cdd8;--p-mute:#a3a9b8;--p-ph:#8a90a0;--p-mid:#b9bfcc;--p-blue:#7fb6ff;--p-red:#ff7b7b;--p-green:#63d68a;--p-field:#252a36;--p-hov:#22252d;--p-strip:#2a2d36;--p-strip2:#1a1c22;--p-news:#eceef4;--p-newsm:#b3b8c6;--p-img:#24272f;--p-ring:rgba(127,182,255,.32);--p-bar:#4a4f5d;color-scheme:dark}
+.pj-page.w-hand{--p-font:"Plan Main","Plan Nunito",cursive}
 .pj-book[data-pages="2"] .pj-page{max-width:980px}.pj-book[data-pages="5"] .pj-page{min-width:270px}
-.pj-book[data-pages="1"] .pj-page{background:none}.pj-book[data-pages="1"] .pj-sheet{background:#fff;border-radius:14px;min-height:100%}
-.pj-sheet{max-width:1100px;margin:0 auto;padding:1.7em 1.9em 3em;font:500 clamp(14px,2.35cqi,19px)/1.45 "Plan Nunito",Nunito,system-ui,sans-serif}
+.pj-book[data-pages="1"] .pj-page.xd{background:none}.pj-book[data-pages="1"] .xd .pj-sheet{background:var(--p-bg);border-radius:14px;min-height:100%}
+.pj-sheet{max-width:1100px;margin:0 auto;padding:1.7em 1.9em 3em;font:500 clamp(14px,2.35cqi,19px)/1.45 var(--p-font)}
+.xd.w-hand .pj-sheet{font-weight:400;font-size:clamp(16px,2.7cqi,22px)}
 .pj-sheet :is(input,textarea,select,button){font:inherit;color:inherit;letter-spacing:0;background:none;border:0;border-radius:6px;padding:0;margin:0;box-shadow:none;text-shadow:none;min-width:0}
-.pj-sheet :is(input,textarea)::placeholder{color:#7b828c;opacity:1}
-.pj-sheet :is(input,textarea):focus{outline:none;background:#eef4fb;box-shadow:0 0 0 .25em #eef4fb}
-.pj-sheet :is(button,select,img):focus-visible{outline:2px solid #1971c2;outline-offset:3px}
+.pj-sheet :is(input,textarea)::placeholder{color:var(--p-ph);opacity:1}
+.pj-sheet :is(input,textarea):focus{outline:none;background:var(--p-field);box-shadow:0 0 0 .25em var(--p-field)}
+.pj-sheet :is(button,select,img):focus-visible{outline:2px solid var(--p-blue);outline-offset:3px}
 .pj-top{display:flex;align-items:center;gap:.8em;margin:0 0 1em}
-.pj-top h2{margin:0;padding:.18em .7em;border:.09em solid #1e1e1e;border-radius:.4em;font:500 1.32em/1.35 "Plan Nunito",Nunito,sans-serif;color:#1e1e1e;letter-spacing:0;text-transform:none;text-shadow:none}.pj-top h2::after{display:none!important}
-.pj-wd{color:#626973;min-width:0;line-height:1.2}
-.pj-sheet .pj-pic{margin-left:auto;padding:.25em;color:#626973;cursor:pointer;opacity:0;transition:opacity .12s}.pj-pic svg{display:block}.pj-page:hover .pj-pic,.pj-pic:focus-visible{opacity:1}.pj-pic:hover{background:#eef4fb!important;color:#1971c2!important}
-.pj-bias{display:flex;align-items:center;gap:.35em;margin:0 0 .75em}.pj-sheet .pj-bias select{cursor:pointer;padding:.05em .3em;margin-left:-.05em;background:none;appearance:auto}.pj-bias select option{color:#1e1e1e;background:#fff}.pj-sheet .pj-bias select:has(option[value=""]:checked){color:#626973}
-.pj-sheet .pj-cal{display:block;width:100%;text-align:left;cursor:pointer;margin:0 0 1.1em;border-radius:.4em}.pj-cal:hover{background:#f6f7f9;box-shadow:0 0 0 .4em #f6f7f9}
+.pj-top :is(h2,.pj-date){margin:0;padding:.18em .7em;border:.09em solid var(--p-box);border-radius:.4em;font:500 1.32em/1.35 var(--p-font);color:var(--p-ink);letter-spacing:0;text-transform:none;text-shadow:none}.pj-top h2::after{display:none!important}
+.pj-wd{color:var(--p-mute);min-width:0;line-height:1.2}.pj-wd :is(b,i,s,u){font:inherit;text-decoration:none}
+.pj-sheet .pj-pic{margin-left:auto;padding:.25em;color:var(--p-mute);cursor:pointer;opacity:0;transition:opacity .12s}.pj-pic svg{display:block}.pj-page:hover .pj-pic,.pj-pic:focus-visible{opacity:1}.pj-pic:hover{background:var(--p-field)!important;color:var(--p-blue)!important}
+.pj-bias{display:flex;align-items:center;gap:.35em;margin:0 0 .75em}.pj-sheet .pj-bias select{cursor:pointer;padding:.05em .3em;margin-left:-.05em;background:none;appearance:auto}.pj-bias select option{color:var(--p-ink);background:var(--p-bg)}.pj-sheet .pj-bias select:has(option[value=""]:checked){color:var(--p-mute)}
+.pj-sheet .pj-cal{display:block;width:100%;text-align:left;cursor:pointer;margin:0 0 1.1em;border-radius:.4em}.pj-cal:hover{background:var(--p-hov);box-shadow:0 0 0 .4em var(--p-hov)}
 .pj-news{display:flex;gap:.7em;align-items:flex-start}.pj-news>span:first-child{flex:none;line-height:1.75}
-.pj-strip{flex:0 1 auto;display:grid;grid-template-columns:auto auto auto minmax(0,1fr);background:#e9ebf0;color:#2b2f36;font-size:.86em;min-width:0}
-.pj-ev{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;gap:0 .9em;padding:.32em .9em}.pj-ev+.pj-ev{border-top:1px solid #fff}
-.pj-ev time,.pj-ev small{color:#565d67;font-size:1em;white-space:nowrap}.pj-ev svg{width:1.15em;height:1.15em;display:block;color:#8b909a}.pj-ev.high svg{color:#e5484d}.pj-ev.med svg{color:#f2971b}.pj-ev.low svg{color:#e0b400}.pj-ev.fut svg{color:#7c5cd6}.pj-ev b{font-weight:500}
-.pj-none{color:#626973;line-height:1.75}
-.pj-note,.pj-say{display:block;white-space:pre-line}.pj-note{color:#d6262b;margin-top:.6em}.pj-say{margin-top:.15em}.pj-hint{display:block;color:#626973;margin-top:.5em}
-.pj-box{position:relative;border:.09em solid #1e1e1e;border-radius:.95em;padding:.6em .85em .85em;margin:0 0 .85em;transition:box-shadow .12s}
-.pj-box.act{box-shadow:0 0 0 .2em rgba(25,113,194,.2)}.pj-box.drop{box-shadow:0 0 0 .2em #1971c2}
-.pj-bh{display:flex;align-items:baseline;color:#1971c2;margin:0 0 .15em}.pj-sheet .pj-bt{field-sizing:content;min-width:3ch;max-width:calc(100% - 6.5em)}.pj-bh>i{font-style:normal}.pj-sheet input::-webkit-calendar-picker-indicator{display:none!important}
+.pj-strip{flex:0 1 auto;display:grid;grid-template-columns:auto auto auto minmax(0,1fr);background:var(--p-strip);color:var(--p-news);font-size:.86em;min-width:0}
+.pj-ev{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;gap:0 .9em;padding:.32em .9em}.pj-ev+.pj-ev{border-top:1px solid var(--p-strip2)}
+.pj-ev time,.pj-ev small{color:var(--p-newsm);font-size:1em;white-space:nowrap}.pj-ev svg{width:1.15em;height:1.15em;display:block;color:#8b909a}.pj-ev.high svg{color:#e5484d}.pj-ev.med svg{color:#f2971b}.pj-ev.low svg{color:#e0b400}.pj-ev.fut svg{color:#7c5cd6}.pj-ev b{font-weight:500}
+.pj-none{color:var(--p-mute);line-height:1.75}
+.pj-note,.pj-say{display:block;white-space:pre-line}.pj-note{color:var(--p-red);margin-top:.6em}.pj-say{margin-top:.15em}.pj-hint{display:block;color:var(--p-mute);margin-top:.5em}
+.pj-box{position:relative;border:.09em solid var(--p-box);border-radius:.95em;padding:.6em .85em .85em;margin:0 0 .85em;transition:box-shadow .12s}
+.pj-box.act{box-shadow:0 0 0 .2em var(--p-ring)}.pj-box.drop{box-shadow:0 0 0 .2em var(--p-blue)}
+.pj-bh{display:flex;align-items:baseline;color:var(--p-blue);margin:0 0 .15em}.pj-sheet .pj-bt{field-sizing:content;min-width:3ch;max-width:calc(100% - 6.5em);flex:0 1 auto}.pj-bh>i{font-style:normal}.pj-sheet input::-webkit-calendar-picker-indicator{display:none!important}
 .pj-tools{margin-left:auto;display:flex;gap:.1em;flex:none;opacity:0;transition:opacity .12s}.pj-box:hover>.pj-bh .pj-tools,.pj-box:focus-within>.pj-bh .pj-tools,.pj-fig:hover .pj-tools,.pj-fig:focus-within .pj-tools{opacity:1}
-.pj-sheet .pj-tools button{width:1.75em;height:1.6em;color:#626973;cursor:pointer;line-height:1}.pj-tools button:hover{background:#e9ebf0!important;color:#1e1e1e!important}.pj-tools button:disabled{visibility:hidden}
-.pj-still .pj-sheet{max-width:none;background:#fff}.pj-still .pj-txt{white-space:pre-wrap;overflow-wrap:anywhere}.pj-still .pj-bias>span+span{margin-left:.1em}.pj-still .pj-imgs{grid-template-columns:none}.pj-still .pj-fig img{background:none}
+.pj-sheet .pj-tools button{width:1.75em;height:1.6em;color:var(--p-mute);cursor:pointer;line-height:1}.pj-sheet .pj-tools button:hover{background:var(--p-strip);color:var(--p-ink)}.pj-tools button:disabled{visibility:hidden}
+.pj-still .pj-sheet{max-width:none}.pj-page.pj-still .pj-ph::before{visibility:hidden}.pj-still .pj-txt{white-space:pre-wrap;overflow-wrap:anywhere}.pj-still .pj-bias>span+span{margin-left:.1em}.pj-still .pj-imgs{grid-template-columns:none}.pj-still .pj-fig img{background:none}
 .pj-sheet .pj-txt{display:block;width:100%;resize:none;overflow:hidden;field-sizing:content;min-height:1.45em;line-height:1.45}
 .pj-imgs{display:grid;gap:.9em}.pj-imgs:not(:empty){margin-top:.7em}
 @container (max-width:430px){.pj-news{flex-direction:column;gap:.15em}.pj-ev small{display:none}.pj-strip{grid-template-columns:auto auto minmax(0,1fr)}.pj-strip{width:100%}}
 @container (min-width:860px){.pj-imgs:has(>:nth-child(2)){grid-template-columns:1fr 1fr}}
 .pj-fig{margin:0;min-width:0;position:relative}.pj-fc{display:flex;align-items:baseline;gap:.5em;margin:0 0 .3em}.pj-sheet .pj-cap{flex:1;text-overflow:ellipsis}
-.pj-fig img{display:block;width:100%;height:auto;background:#f1f3f5;cursor:zoom-in;border-radius:3px}.pj-fig.ins{box-shadow:0 -.35em 0 -.1em #1971c2}
-.pj-fig.gone img{display:none}.pj-gone{display:none;color:#626973;background:#f1f3f5;padding:1em;border-radius:3px}.pj-fig.gone .pj-gone{display:block}
-.pj-sheet .pj-add{display:inline-flex;align-items:center;gap:.45em;margin-top:.7em;padding:.25em .55em;margin-left:-.55em;color:#4a515b;cursor:pointer}.pj-add small{font-size:.86em;color:#626973}.pj-add:hover,.pj-more:hover{background:#eef4fb!important;color:#1971c2!important}
-.pj-sheet .pj-add.more{position:absolute;left:50%;bottom:-1em;transform:translateX(-50%);margin:0;padding:.2em .9em;background:#fff;border:.09em solid #1971c2;border-radius:99px;color:#1971c2;opacity:0;transition:opacity .12s;z-index:2}.pj-box:hover>.pj-add.more,.pj-box:focus-within>.pj-add.more{opacity:1}
-.pj-sheet .pj-more{padding:.3em .55em;margin-left:-.55em;color:#626973;cursor:pointer}
+.pj-fig img{display:block;width:100%;height:auto;background:var(--p-img);cursor:zoom-in;border-radius:3px}.pj-fig.ins{box-shadow:0 -.35em 0 -.1em var(--p-blue)}
+.pj-fig.gone img{display:none}.pj-gone{display:none;color:var(--p-mute);background:var(--p-img);padding:1em;border-radius:3px}.pj-fig.gone .pj-gone{display:block}
+.pj-sheet .pj-add{display:inline-flex;align-items:center;gap:.45em;margin-top:.7em;padding:.25em .55em;margin-left:-.55em;color:var(--p-mid);cursor:pointer}.pj-add small{font-size:.86em;color:var(--p-mute)}.pj-add:hover,.pj-more:hover{background:var(--p-field)!important;color:var(--p-blue)!important}
+.pj-sheet .pj-add.more{position:absolute;left:50%;bottom:-1em;transform:translateX(-50%);margin:0;padding:.2em .9em;background:var(--p-bg);border:.09em solid var(--p-blue);border-radius:99px;color:var(--p-blue);opacity:0;transition:opacity .12s;z-index:2}.pj-box:hover>.pj-add.more,.pj-box:focus-within>.pj-add.more{opacity:1}
+.pj-sheet .pj-more{padding:.3em .55em;margin-left:-.55em;color:var(--p-mute);cursor:pointer}
+/* ----- style Carnet : pages à spirale (au milieu pour 2 jours, en haut pour 1 jour et la semaine), texte posé sur les lignes : toute hauteur = un nombre entier de lignes (--pj-lh) ----- */
+.pj-body{flex:1;min-height:0;display:flex;position:relative}.pj-nb{flex:1;min-width:0;min-height:0;position:relative;display:flex}.pj-nb>.pj-book{min-width:0}.pj-coil{display:none}
+.pj-body:has(>.nbk){padding:0 24px;gap:24px}.pj-nb.nbk{margin:0 auto 16px;max-width:2080px}.pj-nb.nbk[data-pages="1"]{max-width:1100px}
+.nbk .pj-book{--gap:26px;padding:0;scroll-padding-left:0;scrollbar-width:none;border-radius:10px}
+.nbk .pj-coil{display:block;position:absolute;z-index:3;pointer-events:none;transition:opacity .16s}.nbk.mv[data-pages="2"] .pj-coil{opacity:0}
+.nbk[data-pages="2"] .pj-coil{top:8px;bottom:8px;left:50%;width:64px;margin-left:-32px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='34' viewBox='0 0 64 34'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23868b94'/%3E%3Cstop offset='.34' stop-color='%23fbfcfd'/%3E%3Cstop offset='.62' stop-color='%23c3c7ce'/%3E%3Cstop offset='1' stop-color='%235f646e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='%2315171b'%3E%3Crect x='4' y='9' width='9' height='16' rx='3.5'/%3E%3Crect x='51' y='9' width='9' height='16' rx='3.5'/%3E%3C/g%3E%3Cg fill='%23000' opacity='.22'%3E%3Crect x='8' y='14' width='48' height='4' rx='2'/%3E%3Crect x='8' y='21' width='48' height='4' rx='2'/%3E%3C/g%3E%3Cg fill='url(%23m)'%3E%3Crect x='7' y='11.5' width='50' height='4' rx='2'/%3E%3Crect x='7' y='18.5' width='50' height='4' rx='2'/%3E%3C/g%3E%3C/svg%3E") center top/64px 34px round}
+.pj-nb.nbk:is([data-pages="1"],[data-pages="5"]){margin-top:12px}.nbk:is([data-pages="1"],[data-pages="5"]) .pj-coil{left:12px;right:12px;top:-12px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='40' viewBox='0 0 34 40'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23868b94'/%3E%3Cstop offset='.34' stop-color='%23fbfcfd'/%3E%3Cstop offset='.62' stop-color='%23c3c7ce'/%3E%3Cstop offset='1' stop-color='%235f646e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='9' y='25' width='16' height='9' rx='3.5' fill='%2315171b'/%3E%3Cg fill='%23000' opacity='.2'%3E%3Crect x='14' y='12' width='4' height='19' rx='2'/%3E%3Crect x='21' y='12' width='4' height='19' rx='2'/%3E%3C/g%3E%3Cg fill='url(%23m)'%3E%3Crect x='11.5' y='2' width='4' height='29' rx='2'/%3E%3Crect x='18.5' y='2' width='4' height='29' rx='2'/%3E%3C/g%3E%3C/svg%3E") left top/34px 40px round no-repeat}
+.nbk[data-pages="5"] .pj-book{--gap:0px}.nbk[data-pages="5"] .pj-book>.pj-page{min-width:244px}.nbk[data-pages="5"] .pj-page+.pj-page{box-shadow:inset 1.5px 0 var(--p-rule)}
+.pj-page.nb{--p-bg:#fdfdfb;--p-ink:#23273b;--p-mute:#666c82;--p-ph:#7d8397;--p-blue:#1a5bb0;--p-red:#cf2730;--p-green:#1d8246;--p-field:#e9f0fa;--p-hov:rgba(26,91,176,.06);--p-l1:#c2cbe6;--p-l2:#e4e8f6;--p-l3:#dfcce6;--p-mar:#f08b9c;--p-rule:#bcc4de;--p-tape:rgba(244,220,140,.72);--p-hi:#ffe66b;--p-ul:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C22 2.6 47 5.6 70 3.9S108 3 119 4.4' fill='none' stroke='%231a5bb0' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--p-ov:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44' preserveAspectRatio='none'%3E%3Cpath d='M20 7C52 0 104 2 114 17C121 33 84 42 52 41C22 40 2 33 4 20C6 9 34 3 66 5' fill='none' stroke='%23666c82' stroke-width='2.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--p-ovu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44' preserveAspectRatio='none'%3E%3Cpath d='M20 7C52 0 104 2 114 17C121 33 84 42 52 41C22 40 2 33 4 20C6 9 34 3 66 5' fill='none' stroke='%231d8246' stroke-width='2.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--p-ovd:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44' preserveAspectRatio='none'%3E%3Cpath d='M20 7C52 0 104 2 114 17C121 33 84 42 52 41C22 40 2 33 4 20C6 9 34 3 66 5' fill='none' stroke='%23cf2730' stroke-width='2.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");border-radius:0}
+.pj-page.nb.c-ivory{--p-bg:#fbf6e7;--p-field:#ece9dc;--p-mute:#6b6759;--p-ph:#827d6c;--p-l1:#cdc9c4;--p-l2:#ebe5d6;--p-l3:#e2d2cd;--p-mar:#ea9a94;--p-rule:#cfc7b2;--p-tape:rgba(190,206,226,.75);--p-hi:#ffe066}
+.pj-page.nb.c-black{--p-bg:#1a1c22;--p-ink:#eceef4;--p-mute:#a3a9b8;--p-ph:#8a90a0;--p-blue:#7fb6ff;--p-red:#ff7b7b;--p-green:#63d68a;--p-field:#252a36;--p-hov:rgba(127,182,255,.09);--p-l1:#343946;--p-l2:#262a33;--p-l3:#372f40;--p-mar:#8d3f4c;--p-rule:#3a404e;--p-tape:rgba(214,196,140,.5);--p-hi:#6b5a10;--p-ul:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C22 2.6 47 5.6 70 3.9S108 3 119 4.4' fill='none' stroke='%237fb6ff' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--p-ov:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44' preserveAspectRatio='none'%3E%3Cpath d='M20 7C52 0 104 2 114 17C121 33 84 42 52 41C22 40 2 33 4 20C6 9 34 3 66 5' fill='none' stroke='%23a3a9b8' stroke-width='2.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--p-ovu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44' preserveAspectRatio='none'%3E%3Cpath d='M20 7C52 0 104 2 114 17C121 33 84 42 52 41C22 40 2 33 4 20C6 9 34 3 66 5' fill='none' stroke='%2363d68a' stroke-width='2.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");--p-ovd:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44' preserveAspectRatio='none'%3E%3Cpath d='M20 7C52 0 104 2 114 17C121 33 84 42 52 41C22 40 2 33 4 20C6 9 34 3 66 5' fill='none' stroke='%23ff7b7b' stroke-width='2.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+.nb.p-lines .pj-sheet{--p-pat:linear-gradient(var(--p-l1) var(--ln,1px),transparent var(--ln,1px)) 0 var(--oy)/100% var(--pj-lh)}
+.pj-page.nb.p-seyes{--p-l1:#b4b1dd}.nb.p-seyes .pj-sheet{--p-pat:linear-gradient(var(--p-l1) var(--ln,1px),transparent var(--ln,1px)) 0 var(--oy)/100% var(--pj-lh),linear-gradient(var(--p-l2) var(--ln,1px),transparent var(--ln,1px)) 0 var(--oy)/100% calc(var(--pj-lh)/4),linear-gradient(90deg,var(--p-l3) var(--ln,1px),transparent var(--ln,1px)) var(--mx) 0/var(--pj-lh) 100%}
+.pj-page.nb.p-seyes.c-ivory{--p-l1:#beb6ce}.pj-page.nb.p-seyes.c-black{--p-l1:#3f4157}
+.nb.p-quad .pj-sheet{--p-pat:linear-gradient(var(--p-l4,#d5dcee) var(--ln,1px),transparent var(--ln,1px)) 0 var(--oy)/100% calc(var(--pj-lh)/2),linear-gradient(90deg,var(--p-l4,#d5dcee) var(--ln,1px),transparent var(--ln,1px)) var(--mx) 0/calc(var(--pj-lh)/2) 100%}.pj-page.nb.p-quad.c-ivory{--p-l4:#e0dac9}.pj-page.nb.p-quad.c-black{--p-l4:#2b303b}
+.nb.p-dots .pj-sheet{--p-pat:radial-gradient(circle,var(--p-l4,#aab2ca) calc(var(--ln,1px)*1.1),transparent calc(var(--ln,1px)*1.6)) calc(var(--mx) - var(--pj-lh)/4) calc(var(--oy) - var(--pj-lh)/4)/calc(var(--pj-lh)/2) calc(var(--pj-lh)/2)}.pj-page.nb.p-dots.c-ivory{--p-l4:#c1b99f}.pj-page.nb.p-dots.c-black{--p-l4:#4a5060}
+.nb .pj-sheet{--pj-lh:round(1.62em,1px);--oy:round(calc(var(--pj-lh)*.77),1px);--mx:calc(var(--pl) - .5*var(--pj-lh));--pl:calc(var(--pj-lh)*3);max-width:none;min-height:100%;padding:var(--pj-lh) calc(var(--pj-lh)*1.2) calc(var(--pj-lh)*2) var(--pl);line-height:var(--pj-lh);background:linear-gradient(var(--p-mar),var(--p-mar)) var(--mx) 0/1.5px 100% no-repeat,var(--p-pat)}
+.nb.p-plain .pj-sheet{background:none;--pl:calc(var(--pj-lh)*1.6)}
+.nb.w-hand .pj-sheet{font-weight:400;font-size:clamp(16px,2.7cqi,22px);--pj-lh:round(1.5em,1px);--oy:round(calc(var(--pj-lh)*.73),1px)}
+.nb .pj-sheet :is(.pj-top,.pj-bias,.pj-cal,.pj-box,.pj-news,.pj-none,.pj-note,.pj-say,.pj-hint,.pj-bh,.pj-txt,.pj-fc){margin:0;padding:0;line-height:var(--pj-lh)}.nb .pj-news>span:first-child{line-height:var(--pj-lh)}
+.nb .pj-sheet .pj-top{height:calc(var(--pj-lh)*2);align-items:center;gap:.7em}
+.nb .pj-top :is(h2,.pj-date){padding:0 .5em;border:2px solid var(--p-ink);border-radius:.55em .8em .6em .75em/.75em .55em .8em .6em;font:inherit;font-size:1.45em;line-height:1.28;color:var(--p-ink)}
+.nb .pj-wd{line-height:1.25;white-space:nowrap}.nb .pj-wd s{display:none}.nb .pj-wd.now b{color:var(--p-ink);padding:.05em .3em;margin:0 0 0 -.1em;border-radius:.5em .3em .6em .25em;background:linear-gradient(100deg,transparent 1%,var(--p-hi) 4% 96%,transparent 99%)}
+.nb .pj-sheet .pj-bias{height:var(--pj-lh);gap:.45em}.nb .pj-sheet .pj-bv{display:inline-block;appearance:none;field-sizing:content;padding:0 .55em;height:calc(var(--pj-lh)*1.06);line-height:calc(var(--pj-lh)*1.06);background:var(--p-ov) center/100% 100% no-repeat;border-radius:0}
+.nb .pj-sheet .pj-bv[data-v="Bullish"]{color:var(--p-green);background-image:var(--p-ovu)}.nb .pj-sheet .pj-bv[data-v="Bearish"]{color:var(--p-red);background-image:var(--p-ovd)}.nb .pj-sheet .pj-bv[data-v=""]{appearance:auto;background:none;padding:0 .2em}
+.nb .pj-news{gap:0 .7em}.nb .pj-strip{background:none;color:inherit;font-size:1em}.nb .pj-ev{padding:0;gap:0 .7em;align-items:start}.nb .pj-ev+.pj-ev{border:0}.nb .pj-ev :is(time,small){color:var(--p-mute)}.nb .pj-ev [role=img]{height:var(--pj-lh);display:flex;align-items:center}.nb .pj-ev b{font-weight:inherit}
+.nb .pj-sheet .pj-box{border:0;border-radius:0;margin-top:var(--pj-lh)}.nb .pj-box:is(.act,.drop){box-shadow:none}.nb .pj-box:is(.act,.drop)::before{content:"";position:absolute;left:-.62em;top:.25em;bottom:.25em;width:.16em;border-radius:1em;background:var(--p-blue);opacity:.5}.nb .pj-box.drop::before{opacity:1;width:.26em}
+.nb .pj-sheet .pj-bh{height:var(--pj-lh)}.nb .pj-sheet .pj-bt{height:var(--pj-lh);background:var(--p-ul) left calc(var(--oy) - .06em)/100% .38em no-repeat;border-radius:0}
+.nb .pj-sheet :is(.pj-bt,.pj-txt,.pj-cap):focus{box-shadow:none;background-color:transparent}
+.nb .pj-sheet .pj-tools :is(button,select){height:calc(var(--pj-lh) - 4px)}
+.nb .pj-sheet .pj-txt{min-height:var(--pj-lh)}.nb .pj-imgs{gap:0 1em}.nb .pj-imgs:not(:empty){margin:calc(var(--pj-lh)*.5) 0}
+.nb .pj-fig{container-type:inline-size}.nb .pj-sheet .pj-fc{height:var(--pj-lh)}.nb .pj-sheet .pj-cap{height:var(--pj-lh);color:var(--p-mute)}
+.nb .pj-ph{position:relative;padding-top:calc(var(--pj-lh)*.4);height:round(up,calc(100cqi*var(--r,.6) + var(--pj-lh)*.65),var(--pj-lh))}.nb .pj-ph::before{content:"";position:absolute;z-index:1;top:calc(var(--pj-lh)*.4 - .5em);left:calc(50% - 2.6em);width:5.2em;height:.86em;background:var(--p-tape);transform:rotate(-1.6deg);box-shadow:0 1px 2px rgba(20,24,40,.16)}.nb .pj-fig.gone .pj-ph{height:auto}.nb .pj-fig.gone .pj-ph::before{display:none}
+.nb .pj-fig img{border-radius:1px;box-shadow:0 0 0 1px rgba(20,24,40,.09),0 2px 5px rgba(20,24,40,.2),0 10px 18px -12px rgba(20,24,40,.45)}.nb.c-black .pj-fig img{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 3px 8px rgba(0,0,0,.5)}
+.nb .pj-sheet .pj-add{height:var(--pj-lh);margin:0;padding:0 .3em;margin-left:-.3em;color:var(--p-mute)}.nb .pj-sheet .pj-add.more{height:auto;padding:0 .8em;bottom:calc(var(--pj-lh)*-.5);line-height:1.5}.nb .pj-sheet .pj-more{height:var(--pj-lh);margin:var(--pj-lh) 0 0 -.3em;padding:0 .3em}
+.nbk:is([data-pages="1"],[data-pages="5"]) .pj-sheet{padding-top:calc(var(--pj-lh)*2)}
+.nbk:is([data-pages="1"],[data-pages="5"]) .pj-page::before{content:"";position:sticky;top:0;z-index:2;display:block;height:40px;margin-bottom:-40px;pointer-events:none;background:linear-gradient(var(--p-bg) 26px,transparent)}
+@container (max-width:560px){.nb .pj-sheet{--pl:calc(var(--pj-lh)*2)}}
+@container (max-width:430px){.nb .pj-sheet,.nb.p-plain .pj-sheet{--pl:var(--pj-lh);padding-right:calc(var(--pj-lh)*.8)}.nb:not(.p-plain) .pj-sheet{background-size:0 0,100% var(--pj-lh),100% calc(var(--pj-lh)/4),var(--pj-lh) 100%}.nb.p-quad .pj-sheet{background-size:0 0,100% calc(var(--pj-lh)/2),calc(var(--pj-lh)/2) 100%}.nb.p-dots .pj-sheet{background-size:0 0,calc(var(--pj-lh)/2) calc(var(--pj-lh)/2)}.nb .pj-wd i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nbk[data-pages="2"] .pj-sheet{--pl:max(var(--pj-lh),34px)!important;padding-right:32px}}
+@container (max-width:300px){.nb .pj-top :is(h2,.pj-date){font-size:1.25em}.nb .pj-wd u{display:none}.nb .pj-wd b::after{content:"."}.nb .pj-sheet .pj-top{position:relative}.nb .pj-sheet .pj-pic{position:absolute;right:-.3em;top:calc(var(--pj-lh)*2 + .05em);padding:.1em}}
+/* page tournée */
+.pj-flip{position:absolute;inset:0;z-index:2;perspective:2800px;pointer-events:none}.pj-flip .pj-page{position:absolute;scroll-snap-align:none;max-width:none}.pj-leaf{position:absolute;inset:0;transform-style:preserve-3d}.pj-leaf.cut{overflow:hidden;border-radius:10px;transform-style:flat}.pj-leaf>.pj-page{backface-visibility:hidden}.pj-leaf>.bk{transform:rotateY(180deg)}
+.pj-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,12,22,.34),rgba(10,12,22,.05) 60%,transparent);opacity:0;backface-visibility:hidden}.pj-shade.bk{transform:rotateY(180deg)}
+/* « Répéter » dans les outils d'une partie : texte en entier sur une page large, seulement le signe sur une page étroite */
+.pj-rp{display:inline-flex;align-items:center;color:var(--p-mute);position:relative;white-space:nowrap}.pj-rp::before{content:"\21bb"}.pj-sheet .pj-rp select{field-sizing:content;cursor:pointer;color:inherit;font-size:.86em;padding:0 .2em;max-width:15em}.pj-rp select option{color:var(--p-ink);background:var(--p-bg)}.pj-rp:hover{color:var(--p-blue)}
+/* page étroite, à la souris : les outils passent par-dessus la fin du titre au lieu de le couper */
+@media (hover:hover){@container (max-width:430px){:is(.pj-bh,.pj-fc){position:relative}.pj-sheet .pj-bt{max-width:calc(100% - 1em)}.pj-bh .pj-tools,.pj-fc .pj-tools{position:absolute;right:0;top:0;background:var(--p-bg);border-radius:6px}}}
+.pj-page.lft{direction:rtl}.pj-page.lft>.pj-sheet{direction:ltr}
+@container (max-width:640px){.pj-rp{justify-content:center;width:1.75em}.pj-sheet .pj-rp select{position:absolute;inset:0;width:100%;opacity:0}.pj-rp:focus-within{outline:2px solid var(--p-blue);border-radius:6px}}
+/* ----- panneau « Personnaliser » : à côté du carnet, qui change en direct ----- */
+.pj-bar #plCfg{display:inline-flex;align-items:center;gap:8px}.pj-bar #plCfg[aria-expanded="true"]{background:var(--ck-sel);border-color:var(--ck-sel);color:var(--ck-onsel)}
+.pj-panel{flex:none;width:396px;margin:0 24px 16px 0;padding:0 18px 20px;overflow-y:auto;border:1px solid var(--ck-line);border-radius:14px;background:#17171c;scrollbar-width:thin;scrollbar-color:var(--ck-line) transparent}.pj-panel[hidden]{display:none}.nbk~.pj-panel{margin-right:0}
+body.noir .pj-panel{background:#121214}body.thx .pj-panel{background:color-mix(in srgb,var(--ck-sel) 5%,#0a0b0f)}
+.pj-panel header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 2px}.pj-panel h2{margin:0;font:700 19px/1.2 "Space Grotesk",sans-serif;color:var(--ck-ink);letter-spacing:0;text-transform:none;text-shadow:none}.pj-panel h2::after,.pj-panel h3::after{display:none!important}
+.pj-panel h3{margin:22px 0 4px;font:600 15.5px/1.3 Inter,system-ui,sans-serif;color:var(--ck-ink);letter-spacing:0;text-transform:none;text-shadow:none}.pj-panel p{margin:0 0 11px;font-size:13px;line-height:1.45;color:var(--ck-mute)}
+.pj-panel :is(button,input,select){min-height:34px;border:1px solid var(--ck-line);border-radius:9px;background:transparent;color:var(--ck-ink);font:500 13.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;box-shadow:none;margin:0;min-width:0}.pj-panel button{cursor:pointer;padding:0 12px}.pj-panel input{padding:0 10px;width:100%}.pj-panel select{padding:0 6px;cursor:pointer}.pj-panel select option{background:#1b1b21;color:#f3f4f6}
+.pj-panel button:hover:not(:disabled){border-color:var(--ck-mute)}.pj-panel button:disabled{opacity:.3;cursor:default}.pj-panel :is(button,input,select):focus-visible{outline:2px solid var(--ck-sel);outline-offset:2px}
+.pj-looks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.pj-panel .pj-looks button{padding:0;border:0;border-radius:11px;text-align:left}.pj-looks b{display:block;margin:7px 2px 0;font-weight:600}
+.pj-prev{display:block;position:relative;height:124px;overflow:hidden;border-radius:10px;background:#0c0d10;outline:1px solid var(--ck-line)}.pj-looks [aria-pressed="true"] .pj-prev{outline:2.5px solid var(--ck-sel);outline-offset:2px}
+.pj-mini{position:absolute;left:0;top:0;width:460px;height:340px;transform:scale(.38);transform-origin:0 0}.pj-mini.nbk{top:9px;left:7px;width:422px}.pj-mini .pj-page{display:block;position:absolute;inset:0;width:100%;overflow:hidden}.pj-mini.nbk .pj-page{border-radius:10px 10px 0 0}.pj-mini .xd{border-radius:0!important}
+.pj-mini :is(.pj-sheet,.pj-txt,.pj-box){display:block}.pj-mini .pj-txt{white-space:pre-line}.pj-mini .pj-sheet{font-size:22px!important;--ln:2.2px}
+.pj-o{margin:0 0 13px;font-size:13px}.pj-o>span{display:block;margin:0 0 6px;color:var(--ck-mute)}.pj-o>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.pj-panel .pj-o button{padding:4px;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.pj-panel .pj-o [aria-pressed="true"]{border-color:var(--ck-sel);box-shadow:0 0 0 1px var(--ck-sel)}.pj-o small{font-size:11.5px;line-height:1.2;color:var(--ck-mute);text-align:center;white-space:normal}.pj-o [aria-pressed="true"] small{color:var(--ck-ink)}
+.pj-sw.pj-page{display:block;width:100%;height:38px;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px rgba(128,132,145,.45)}.pj-sw .pj-sheet{display:block;--pj-lh:16px;--oy:11px;--mx:0px;padding:0;min-height:100%}
+.pj-o>div:has(.pj-o-pen){grid-template-columns:1fr 1fr}.pj-panel .pj-o-pen{justify-content:center;min-height:40px}.pen-hand{font:400 17px "Plan Main",cursive}.pen-print{font:500 15px "Plan Nunito",Nunito,sans-serif}
+.pj-mods{display:grid;gap:7px}.pj-mods>div{display:flex;gap:6px;align-items:stretch}.pj-panel .pj-mods [data-m]{flex:1;text-align:left;padding:9px 12px;display:block}.pj-mods b{display:block;font-weight:600}.pj-mods span{display:block;margin-top:3px;font-size:12.5px;line-height:1.4;color:var(--ck-mute);font-weight:400}.pj-panel .pj-mods [aria-pressed="true"]{border-color:var(--ck-sel);box-shadow:0 0 0 1px var(--ck-sel)}.pj-panel .pj-mods [data-md]{width:34px;padding:0;border-color:transparent;color:var(--ck-mute);font-size:16px}
+.pj-panel form{display:flex;gap:7px;margin:9px 0 0}.pj-panel form button{flex:none}
+.pj-ps{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}.pj-ps li{display:grid;grid-template-columns:minmax(0,1fr) 128px auto;gap:6px;align-items:center}.pj-ps span{display:flex}.pj-panel .pj-ps span button{width:26px;padding:0;border-color:transparent;color:var(--ck-mute)}.pj-panel .pj-ps span button:hover:not(:disabled){color:var(--ck-ink)}
+.pj-ps li>div{grid-column:1/-1;display:flex;gap:5px}.pj-panel .pj-ps li>div button{flex:1;padding:0;min-height:32px;color:var(--ck-mute)}.pj-panel .pj-ps [data-w][aria-pressed="true"]{background:var(--ck-sel);border-color:var(--ck-sel);color:var(--ck-onsel)}
+.pj-ideas{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 12px}.pj-panel .pj-ideas button{min-height:32px;border-style:dashed}.pj-ps~p{margin-top:12px}
 .pj-toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:30;max-width:min(620px,92%);display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:12px;background:#1e1e1e;color:#fff;font-size:14.5px;box-shadow:0 8px 30px rgba(0,0,0,.35)}.pj-toast.err{background:#a61e1e}.pj-toast button{border:0;background:none;color:#8ec5ff;font:600 14.5px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 6px;border-radius:6px}.pj-toast button:focus-visible{outline:2px solid #8ec5ff}
 .pj-lb{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(8,9,12,.94);display:flex;flex-direction:column;color:#f3f4f6;font:500 15px/1.4 Inter,system-ui,sans-serif}
 .pj-lb header{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px}.pj-lb header b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pj-lb header span{color:#a9adb7;white-space:nowrap}.pj-lb header i{flex:1}
 .pj-lb button{min-height:38px;padding:0 13px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.pj-lb button:hover{background:rgba(255,255,255,.16)}.pj-lb button:disabled{opacity:.35;cursor:default}.pj-lb button:focus-visible{outline:2px solid #8ec5ff;outline-offset:2px}
 .pj-lb div{flex:1;min-height:0;overflow:auto;display:flex;padding:0 16px 16px}.pj-lb img{margin:auto;max-width:100%;max-height:100%;cursor:zoom-in;border-radius:4px}.pj-lb.big img{max-width:none;max-height:none;cursor:zoom-out}
-@container main (max-width:1420px){.pj-bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* titre déjà dans le menu : la barre reste sur une ligne */
-@container main (max-width:1200px){.pj-bar{gap:10px 8px}.pj-tab span{display:none}.pj-bar .pj-tab{padding:0 9px}}
+@container main (max-width:1545px){.pj-bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* titre déjà dans le menu : la barre reste sur une ligne */
+@container main (max-width:1405px){#plCfg span{display:none}}
+@container main (max-width:1240px){.pj-body>.pj-panel{position:absolute;right:24px;top:0;bottom:16px;z-index:20;margin:0;box-shadow:0 12px 44px rgba(0,0,0,.6)}}
+@container main (max-width:1300px){.pj-bar{gap:10px 8px}.pj-tab span{display:none}.pj-bar .pj-tab{padding:0 9px}}
+@container main (max-width:1080px){.pj-bar{padding-left:18px;padding-right:18px}.pj-bar .pj-tab{padding:0 6px}.pj-bar :is(.pj-seg button,#plToday,input){padding:0 8px}.pj-tabs,.pj-right{gap:4px}}
 @media (hover:none){.pj-tools,.pj-sheet .pj-pic,.pj-sheet .pj-add.more{opacity:1}}
-@media (max-width:760px){.pj-bar{padding:10px 12px;gap:8px}.pj-tabs{width:100%;gap:2px;justify-content:space-between}.pj-bar .pj-tab{padding:0 5px;font-size:13px}.pj-tab span{display:none}.pj-tab i{margin-left:4px;width:6px;height:6px}.pj-bar .pj-nav{width:28px;flex:none}.pj-seg{display:none}.pj-right{margin:0;width:100%}.pj-book{--gap:12px;padding:0 12px 10px;scroll-padding-left:12px}.pj-sheet{padding:1.2em 1.1em 2.4em;font-size:16px}.pj-add small{display:none}}
+@media (max-width:760px){.pj-bar{padding:10px 12px;gap:8px}.pj-tabs{width:100%;gap:2px;justify-content:space-between}.pj-bar .pj-tab{padding:0 5px;font-size:13px}.pj-tab span{display:none}.pj-tab i{margin-left:4px;width:6px;height:6px}.pj-bar .pj-nav{width:28px;flex:none}.pj-seg{display:none}.pj-right{margin:0;width:100%}.pj-book{--gap:12px;padding:0 12px 10px;scroll-padding-left:12px}.pj-body:has(>.nbk){padding:0 10px}.pj-nb.nbk{margin:12px auto 10px}.nbk .pj-book{--gap:10px;padding:0;scroll-padding-left:0}.pj-bar #plCfg{margin-left:auto}.pj-body>.pj-panel{inset:0;width:auto;border:0;border-radius:0;box-shadow:none}.pj-sheet{padding:1.2em 1.1em 2.4em;font-size:16px}.pj-add small{display:none}}
 @media (prefers-reduced-motion:reduce){#v-plan *{transition:none!important}}
 /* ---------- Checklist pré-trade (v1.117.0) ---------- */
 /* Prof (v1.200.0) : mêmes couleurs que la Checklist (--ck-*) */
@@ -24528,12 +24609,17 @@ window.grApi = { renderGrid: () => renderGrid(), DS: () => DS, selectD: (d, c) =
 })();
 </script>
 <script>
-/* ---------- Plan du jour (v1.209.0) : page #plan, sous Checklist, un carnet avec une page par jour de bourse ----------
+/* ---------- Plan du jour (v1.209.0, v1.211.0) : page #plan, sous Checklist, un carnet avec une page par jour de bourse ----------
+   Trois choses séparées, pour que changer l'une n'abîme jamais les autres :
+   - le CONTENU : localStorage econcal-plans, chaque page écrite garde ses propres parties (titres, notes, screens) ;
+   - le MODÈLE : localStorage econcal-plan-tpl, les parties d'une page vide, chacune tous les jours ou certains jours (ex. TGIF le vendredi). Une page vide n'est pas enregistrée : elle suit le modèle.
+     Modèle changé = pages déjà commencées à partir d'aujourd'hui complétées par merge() (jamais rien d'écrit retiré), pages d'avant jamais touchées ;
+   - le STYLE : localStorage econcal-plan-ui, des classes CSS posées sur chaque .pj-page (style, papier, couleur, écriture), rien d'autre.
    Haut de page : date, Daily Bias (à défaut celui du check-in de la Checklist), news et note du jour lues dans le Calendrier Économique (S.events / S.days, jamais recopiées : clic = dayEdit).
-   Dessous, des parties encadrées (Pre-Market et Open au départ) : notes à tirets et screens avec leur intitulé (Ctrl+V, glisser, choisir, ou depuis l'appareil photo du Graphique : planDays / planAdd).
-   Textes : localStorage econcal-plans ; pages affichées (1, 2 ou 5) : econcal-plan-ui. Screens : app Windows / Mac = fichiers (desktop/plans.js, IPC plan:*), web = IndexedDB ict-plans.
+   Dessous, les parties : notes à tirets et screens avec leur intitulé (Ctrl+V, glisser, choisir, ou depuis l'appareil photo du Graphique : planDays / planAdd).
+   Screens : app Windows / Mac = fichiers (desktop/plans.js, IPC plan:*), web = IndexedDB ict-plans.
    Logique pure planCalc (marqueurs planCalc:start / end, testée par tools/check.js). */
-/* planCalc:start — Plan du jour : jours de bourse, page d'un jour, tirets des notes, page copiée dans Excalidraw. Fonctions pures (aucun DOM), testées par tools/check.js. */
+/* planCalc:start — Plan du jour : jours de bourse, page d'un jour, modèle de page, style, tirets des notes, page copiée dans Excalidraw. Fonctions pures (aucun DOM), testées par tools/check.js. */
 const planCalc = (() => {
   const BIAS = ["Bullish", "Bearish", "Neutral"], CK = { Haussier: "Bullish", Baissier: "Bearish", Neutre: "Neutral" }; // CK : mots du check-in (Checklist)
   const at = (d) => new Date(d + "T12:00:00Z"), wd = (d) => at(d).getUTCDay(), addDay = (d, n) => { const x = at(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -24541,26 +24627,62 @@ const planCalc = (() => {
   const near = (d) => (wd(d) === 6 ? addDay(d, 2) : wd(d) === 0 ? addDay(d, 1) : d), monday = (d) => { d = near(d); return addDay(d, 1 - wd(d)); };
   /** n jours de semaine plus loin (ou plus tôt) */
   const step = (d, n) => { d = near(d); const s = n < 0 ? -1 : 1; for (let i = Math.abs(n); i > 0; ) { d = addDay(d, s); if (wd(d) % 6) i--; } return d; };
-  const page0 = () => ({ blocks: [["pre", "Pre-Market"], ["open", "Open"]].map(([id, t]) => ({ id, t, txt: "", imgs: [] })) });
   const cut = (v, n) => (v == null ? "" : String(v)).slice(0, n), num = (v) => (isFinite(+v) && +v > 0 ? Math.round(+v) : 0);
-  /** page relue : champs bornés, identifiants uniques ; page absente = les deux parties de départ, vides */
-  function fix(o) {
-    const L = o && typeof o === "object" && Array.isArray(o.blocks) ? o.blocks : null, r = page0(), ids = new Set();
-    if (L) r.blocks = L.filter((b) => b && typeof b === "object").map((b, i) => { let id = cut(b.id, 24).replace(/[^\w-]/g, "") || "b" + i; while (ids.has(id)) id += "x"; ids.add(id);
+  const word = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(), ttl = (s) => String(s || "").replace(/\s*:\s*$/, "").trim();
+  /* ----- modèle de page : { v, cur, list: [{ id, name, parts: [{ id, t, d }] }] }, d = jours de la partie (1 = lundi … 5 = vendredi), absent = tous les jours ----- */
+  const DJ = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi"], parts0 = () => [{ id: "pre", t: "Pre-Market" }, { id: "open", t: "Open" }];
+  /** parties prêtes à ajouter, avec la consigne grisée qui s'affiche tant que la partie est vide */
+  const IDEAS = [{ id: "tgif", t: "TGIF", d: [5], h: "-Range de la semaine : haut, bas\n-Retracement : 20 à 30 % du range" }, { id: "week", t: "Weekly Bias", d: [1], h: "-DOL de la semaine\n-News importantes" }, { id: "sb", t: "Silver Bullet" }, { id: "pm", t: "NY PM" }, { id: "rev", t: "Review", h: "-Ce que j'ai bien fait\n-À corriger demain" }];
+  const idea = (id) => { const { h, ...p } = IDEAS.find((x) => x.id === id); return p; }, hint = (t) => (IDEAS.find((x) => x.h && word(x.t) === word(t)) || { h: "-Tes notes" }).h;
+  const tpl0 = () => ({ v: 1, cur: "simple", list: [{ id: "simple", name: "Simple", parts: parts0() }, { id: "full", name: "Journée complète", parts: [idea("week"), ...parts0(), idea("sb"), idea("pm"), idea("tgif"), idea("rev")] }] });
+  const free = (v, S, z) => { let id = cut(v, 24).replace(/[^\w-]/g, "") || z; while (S.has(id)) id += "x"; S.add(id); return id; };
+  const days = (d) => { const L = [...new Set((Array.isArray(d) ? d : []).map(Number))].filter((x) => x >= 1 && x <= 5).sort(); return L.length < 5 ? L : []; }; // [] = tous les jours
+  /** modèles relus : champs bornés, identifiants uniques, partie sans titre retirée ; rien de lisible = ceux de l'app */
+  function fixTpl(o) {
+    const L = (o && typeof o === "object" && Array.isArray(o.list) ? o.list : []).filter((m) => m && typeof m === "object" && Array.isArray(m.parts)).slice(0, 30), I = new Set(); if (!L.length) return tpl0();
+    const list = L.map((m, i) => { const S = new Set(); return { id: free(m.id, I, "m" + i), name: cut(m.name, 40).trim() || "Modèle " + (i + 1), parts: m.parts.filter((p) => p && typeof p === "object" && cut(p.t, 80).trim()).slice(0, 30).map((p, j) => { const q = { id: free(p.id, S, "q" + j), t: cut(p.t, 80) }, d = days(p.d); if (d.length) q.d = d; return q; }) }; });
+    return { v: 1, cur: list.some((m) => m.id === o.cur) ? o.cur : list[0].id, list };
+  }
+  const model = (T) => T.list.find((m) => m.id === T.cur) || T.list[0], partsFor = (T, w) => model(T).parts.filter((p) => !p.d || p.d.includes(w)).map((p) => ({ id: p.id, t: p.t }));
+  /** même partie : même identifiant, sinon même titre (une partie ajoutée à la main et celle du modèle ne font qu'une) */
+  const same = (a, b) => a.id === b.id || (!!word(a.t) && word(a.t) === word(b.t));
+  /** copie du modèle en cours, changée par fn(parties) */
+  const edit = (T, fn) => { const N = JSON.parse(JSON.stringify(T)), M = model(N); M.parts = fn(M.parts) || M.parts; return fixTpl(N); };
+  /** jours où une partie revient : null = seulement sur sa page, [] = tous les jours */
+  const repOf = (T, b) => { const p = model(T).parts.find((x) => same(x, b)); return p ? p.d || [] : null; };
+  const place = (L, B, i) => { for (let k = i - 1; k >= 0; k--) { const j = L.findIndex((x) => same(x, B[k])); if (j >= 0) return j + 1; } for (let k = i + 1; k < B.length; k++) { const j = L.findIndex((x) => same(x, B[k])); if (j >= 0) return j; } return L.length; };
+  /** la partie i de la page (blocs B) revient les jours d ([] = tous), ou plus du tout (null) : modèle changé, sa place = celle qu'elle a sur la page */
+  const repeat = (T, B, i, d) => edit(T, (L) => { const j = L.findIndex((x) => same(x, B[i])); if (!d) return L.filter((x, k) => k !== j); const D = days(d), q = j >= 0 ? L[j] : { id: cut(B[i].id, 24), t: B[i].t }; if (D.length) q.d = D; else delete q.d; if (j < 0) L.splice(place(L, B, i), 0, q); return L; });
+  const daysTxt = (d) => (!d || !d.length ? "tous les jours" : d.length === 1 ? "chaque " + DJ[d[0]] : "le " + d.slice(0, -1).map((x) => DJ[x]).join(", le ") + " et le " + DJ[d[d.length - 1]]);
+  const page0 = (parts) => ({ blocks: (parts || parts0()).map(({ id, t }) => ({ id, t, txt: "", imgs: [] })) });
+  /** page relue : champs bornés, identifiants uniques ; page absente = les parties du modèle pour ce jour (parts), vides */
+  function fix(o, parts) {
+    const L = o && typeof o === "object" && Array.isArray(o.blocks) ? o.blocks : null, r = page0(parts), ids = new Set();
+    if (L) r.blocks = L.filter((b) => b && typeof b === "object").map((b, i) => { const id = free(b.id, ids, "b" + i);
       return { id, t: cut(b.t, 80), txt: cut(b.txt, 12000), imgs: (Array.isArray(b.imgs) ? b.imgs : []).filter((m) => m && typeof m === "object" && m.k).map((m) => ({ k: cut(m.k, 80), t: cut(m.t, 140), w: num(m.w), h: num(m.h) })) }; });
     if (o && BIAS.includes(o.bias)) r.bias = o.bias; return r;
   }
   const noted = (t) => !!String(t || "").replace(/^[\s\-•–*]+$/, "").trim();
   /** la page contient quelque chose (biais, notes ou screens) */
   const filled = (r) => !!r && (!!r.bias || (r.blocks || []).some((b) => noted(b.txt) || (b.imgs || []).length));
-  /** page restée comme au départ : rien à enregistrer */
-  const blank = (r) => { const z = page0().blocks; return !r.bias && r.blocks.length === z.length && r.blocks.every((b, i) => b.t === z[i].t && !b.txt && !b.imgs.length); };
+  /** page restée comme au départ (parts = le modèle de ce jour) : rien à enregistrer */
+  const blank = (r, parts) => { const z = parts || parts0(); return !r.bias && r.blocks.length === z.length && r.blocks.every((b, i) => b.t === z[i].t && !b.txt && !b.imgs.length); };
+  /** page déjà commencée quand le modèle passe des parties a aux parties b (même jour) : une nouvelle partie arrive vide à sa place, une partie qui quitte le modèle part seulement si elle est vide,
+      un titre suit le modèle s'il n'avait pas été changé sur la page. Une note ou un screen n'est jamais retiré ni déplacé ; merge(merge(r, a, b), b, a) redonne r. */
+  function merge(r, a, b) {
+    const has = (L, x) => L.some((y) => same(y, x)), L = r.blocks.filter((x) => noted(x.txt) || x.imgs.length || !has(a, x) || has(b, x)).map((x) => { const p = a.find((y) => y.id === x.id), q = p && b.find((y) => y.id === p.id); return q && x.t === p.t ? { ...x, t: q.t } : x; });
+    b.forEach((q, i) => { if (!has(a, q) && !has(L, q)) L.splice(place(L, b, i), 0, page0([q]).blocks[0]); }); return { ...r, blocks: L };
+  }
+  /* ----- style : { look, carnet: { paper, col, pen }, excali: { … } }, chaque style garde ses options ----- */
+  const PAPER = [["lines", "Lignes"], ["seyes", "Grands carreaux"], ["quad", "Petits carreaux"], ["dots", "Points"], ["plain", "Uni"]], COL = [["white", "Blanc"], ["ivory", "Ivoire"], ["black", "Noir"]], PEN = [["hand", "À la main"], ["print", "Imprimée"]];
+  const LOOK = { carnet: { paper: "lines", col: "white", pen: "hand" }, excali: { paper: "plain", col: "white", pen: "print" } };
+  function fixLook(o) { const x = o && typeof o === "object" ? o : {}, r = { look: Object.hasOwn(LOOK, x.look) ? x.look : "carnet" }, ok = (L, v, z) => (L.some((y) => y[0] === v) ? v : z); for (const k in LOOK) { const y = x[k] && typeof x[k] === "object" ? x[k] : {}, z = LOOK[k]; r[k] = { paper: ok(PAPER, y.paper, z.paper), col: ok(COL, y.col, z.col), pen: ok(PEN, y.pen, z.pen) }; } return r; }
+  const lookCls = (k, o) => `${k === "carnet" ? "nb p-" + o.paper : "xd"} c-${o.col} w-${o.pen}`;
   /** Entrée dans les notes, curseur en a : { from, to, ins } = ce que l'app écrit (tiret repris, ou tiret vide retiré), null = Entrée normale */
   function dash(v, a) {
     const i = v.lastIndexOf("\n", a - 1) + 1, m = /^[ \t]*[-•–*] ?/.exec(v.slice(i, a)); if (!m) return null;
     const j = v.indexOf("\n", a), end = j < 0 ? v.length : j; return v.slice(i, end).trim() === m[0].trim() ? { from: i, to: end, ins: "" } : { from: a, to: a, ins: "\n" + m[0] };
   }
-  const word = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(), ttl = (s) => String(s || "").replace(/\s*:\s*$/, "").trim();
   /** dessin copié dans Excalidraw (Ctrl+C) -> { bias, blocks: [{ t, txt, imgs: [{ id, crop }] }], txt, imgs } ou null. Un cadre = une partie (sa 1re ligne = le titre) ; hors cadre : la date, le biais,
       « News » avec l'image posée sur sa ligne et la note du calendrier (note) sont reconnus et pas recopiés, le reste revient dans txt / imgs. */
   function exd(j, note) {
@@ -24579,28 +24701,43 @@ const planCalc = (() => {
       if (/^news?\s*:?$/i.test(s)) { news = z; continue; } if (note && word(s).length >= 8 && word(note).includes(word(s))) continue; rest.push(s); }
     out.txt = rest.join("\n"); out.imgs = li.filter((z) => !(news && Math.abs(z.y + z.h / 2 - news.y - news.h / 2) < Math.max(news.h * 1.5, z.h) && z.h < news.h * 6)).map(im); return out;
   }
-  return { BIAS, CK, addDay, wd, near, monday, step, page0, fix, noted, filled, blank, dash, exd, word, ttl };
+  return { BIAS, CK, addDay, wd, near, monday, step, page0, fix, noted, filled, blank, dash, exd, word, ttl, IDEAS, idea, hint, tpl0, fixTpl, model, partsFor, same, edit, repOf, repeat, daysTxt, merge, PAPER, COL, PEN, LOOK, fixLook, lookCls };
 })();
 /* planCalc:end */
 (() => {
-  const P = planCalc, $ = (id) => document.getElementById(id), root = $("plRoot"), view = $("v-plan"), KEY = "econcal-plans", UI = "econcal-plan-ui", DT = window.desktop && window.desktop.planSave ? window.desktop : null; if (!root) return;
+  const P = planCalc, $ = (id) => document.getElementById(id), root = $("plRoot"), view = $("v-plan"), KEY = "econcal-plans", UI = "econcal-plan-ui", TK = "econcal-plan-tpl", J = JSON.stringify, DT = window.desktop && window.desktop.planSave ? window.desktop : null; if (!root) return;
   const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const JL = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   const NYF = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const ny = () => { const p = {}; NYF.formatToParts(new Date()).forEach((x) => { p[x.type] = x.value; }); return p; }, today = () => { const p = ny(); return `${p.year}-${p.month}-${p.day}`; };
   const full = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, dm = (d) => `${+d.slice(8)} ${MO[d.slice(5, 7) - 1]}`, long = (d) => `${JL[P.wd(d)]} ${dm(d)}`;
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches || document.body.classList.contains("calm"), on = () => view.classList.contains("on");
-  const CF = { n: 2 }; try { const o = JSON.parse(localStorage.getItem(UI) || "{}"); if ([1, 2, 5].includes(o.n)) CF.n = o.n; } catch (e) { /* */ }
-  const N = () => (matchMedia("(max-width:760px)").matches ? 1 : CF.n);
+  /* affichage : { n: pages, look, carnet: { paper, col, pen }, excali: { … } } ; le style ne touche qu'aux classes des pages */
+  const CF = { n: 2 }; let LK = P.fixLook(null);
+  const uiLoad = (first) => { let o = {}; try { o = JSON.parse(localStorage.getItem(UI) || "{}") || {}; } catch (e) { /* */ } if (first && [1, 2, 5].includes(o.n)) CF.n = o.n; LK = P.fixLook(o); }, uiSave = () => { try { localStorage.setItem(UI, J({ n: CF.n, ...LK })); } catch (e) { /* */ } }; uiLoad(true);
+  const N = () => (matchMedia("(max-width:760px)").matches ? 1 : CF.n), NBK = () => LK.look === "carnet", cls = () => "pj-page " + P.lookCls(LK.look, LK[LK.look]);
 
   /* ----- pages (textes) : localStorage econcal-plans = { v, days: { AAAA-MM-JJ: { bias, blocks: [{ id, t, txt, imgs: [{ k, t, w, h }] }], at } } } ; une page restée vide n'est pas enregistrée ----- */
-  let DB = {}, stuck = false;
-  function load() { if (stuck) return; const raw = localStorage.getItem(KEY); try { const o = JSON.parse(raw || "null"); DB = o && o.days && typeof o.days === "object" ? o.days : {}; } catch (e) { DB = {}; try { localStorage.setItem(KEY + "-illisible", raw); } catch (x) { /* */ } } } // contenu abîmé : gardé à part, jamais écrasé en silence
-  const rec = (d) => P.fix(DB[d]);
+  let DB = {}, stuck = false, TPL = P.tpl0();
+  const readJ = (k) => { const raw = localStorage.getItem(k); try { return JSON.parse(raw || "null"); } catch (e) { try { localStorage.setItem(k + "-illisible", raw); } catch (x) { /* */ } return null; } }; // contenu abîmé : gardé à part, jamais écrasé en silence
+  function load() { if (stuck) return; const o = readJ(KEY); DB = o && o.days && typeof o.days === "object" ? o.days : {}; TPL = P.fixTpl(readJ(TK)); }
+  const partsOf = (d, T) => P.partsFor(T || TPL, P.wd(d)), rec = (d) => P.fix(DB[d], partsOf(d)), FULL = "Stockage plein : ta page n'est pas enregistrée. Libère de la place (Paramètres › Profil › Données), puis réécris un mot.";
   function put(d, fn) {
-    load(); const r = rec(d); fn(r); r.at = Date.now(); if (P.blank(r)) delete DB[d]; else DB[d] = r;
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, days: DB })); stuck = false; return true; } catch (e) { stuck = true; toast("Stockage plein : ta page n'est pas enregistrée. Libère de la place (Paramètres › Profil › Données), puis réécris un mot.", { err: 1 }); return false; }
+    load(); const r = rec(d); fn(r); r.at = Date.now(); if (P.blank(r, partsOf(d))) delete DB[d]; else DB[d] = r;
+    try { localStorage.setItem(KEY, J({ v: 1, days: DB })); stuck = false; return true; } catch (e) { stuck = true; toast(FULL, { err: 1 }); return false; }
   }
+  /** modèle changé par fn(modèles) : enregistré, puis les pages déjà commencées à partir d'aujourd'hui le suivent sans rien perdre (merge) ; pages vides : elles le suivent toutes seules ; pages d'avant : jamais touchées.
+      keep = { d, r } : cette page reste exactement r. Renvoie l'ancien modèle (pour annuler), null = rien n'a changé */
+  function useTpl(fn, keep) {
+    flush(); load(); if (stuck) return null; const A = TPL, B = P.fixTpl(fn(A)), t = today(), D = { ...DB }; let ch = false; if (J(A) === J(B)) return null;
+    const set = (d, r, b, at) => { ch = true; if (P.blank(r, b)) delete D[d]; else D[d] = { ...r, at }; };
+    for (const d in DB) { if (d < t || (keep && d === keep.d)) continue; const a = partsOf(d, A), b = partsOf(d, B); if (J(a) === J(b)) continue; const r0 = P.fix(DB[d], a), r = P.merge(r0, a, b); if (J(r) !== J(r0) || P.blank(r, b)) set(d, r, b, DB[d].at); }
+    if (keep) set(keep.d, keep.r, partsOf(keep.d, B), Date.now());
+    const raw = localStorage.getItem(KEY); // les pages d'abord, le modèle ensuite : une autre fenêtre où l'on écrit au même moment repart des pages déjà complétées
+    try { if (ch) localStorage.setItem(KEY, J({ v: 1, days: D })); localStorage.setItem(TK, J(B)); } catch (e) { try { if (ch && raw != null) localStorage.setItem(KEY, raw); } catch (x) { /* */ } toast("Stockage plein : le modèle n'est pas changé. Libère de la place (Paramètres › Profil › Données).", { err: 1 }); return null; }
+    TPL = B; DB = D; redraw(); return A;
+  }
+  const redraw = () => { [...book.children].forEach((p) => draw(p.dataset.day)); tabs(); drawPanel(); };
   const Q = new Map(); let qt = 0; // saisie en cours : enregistrée 350 ms après la dernière touche
   const later = (d, id, fn) => { Q.set(d + "|" + id, [d, fn]); clearTimeout(qt); qt = setTimeout(flush, 350); };
   function flush() { clearTimeout(qt); if (!Q.size) return; const by = new Map(); Q.forEach(([d, fn]) => { if (!by.has(d)) by.set(d, []); by.get(d).push(fn); }); Q.clear(); by.forEach((L, d) => put(d, (r) => L.forEach((f) => f(r)))); tabs(); }
@@ -24639,28 +24776,35 @@ const planCalc = (() => {
     return `<span class="pj-news"><span>News:</span>${R ? `<span class="pj-strip">${R}</span>` : `<span class="pj-none">No news</span>`}</span>${i.note ? `<span class="pj-note">${E(i.note)}</span>` : ""}${i.plan ? `<span class="pj-say">${E(i.plan)}</span>` : ""}${i.note || i.plan ? "" : `<span class="pj-hint">Écris ta note du jour (elle va aussi dans le calendrier)</span>`}`;
   }
   const tool = (a, t, g, off) => `<button type="button" data-act="${a}" title="${t}" aria-label="${t}"${off ? " disabled" : ""}>${g}</button>`;
-  const figHTML = (m, i, n) => `<figure class="pj-fig" data-k="${E(m.k)}"><div class="pj-fc"><input class="pj-cap" data-f="cap" value="${E(m.t)}" maxlength="140" list="plCaps" placeholder="Intitulé du screen" aria-label="Intitulé du screen"><span class="pj-tools">${tool("imgup", "Monter ce screen", "↑", !i)}${tool("imgdn", "Descendre ce screen", "↓", i === n - 1)}${tool("imgdel", "Retirer ce screen", "×")}</span></div><img alt="${E(m.t || "Screen")}" data-act="view" role="button" tabindex="0" draggable="true"${m.w && m.h ? ` style="aspect-ratio:${m.w}/${m.h}"` : ""}><div class="pj-gone">Image introuvable${DT ? " dans le dossier Plans du jour" : ""}.</div></figure>`;
-  const boxHTML = (d, b, i, n) => `<section class="pj-box${act && act.d === d && act.b === b.id ? " act" : ""}" data-b="${E(b.id)}" aria-label="${E(b.t || "Partie sans titre")}"><div class="pj-bh"><input class="pj-bt" data-f="t" value="${E(b.t)}" maxlength="80" size="${Math.max(6, b.t.length)}" list="plTitles" placeholder="Titre" aria-label="Titre de la partie"><i>:</i><span class="pj-tools">${tool("boxup", "Monter cette partie", "↑", !i)}${tool("boxdn", "Descendre cette partie", "↓", i === n - 1)}${tool("boxdel", "Retirer cette partie", "×")}</span></div>
-    <textarea class="pj-txt" data-f="txt" rows="1" maxlength="12000" placeholder="-Tes notes" aria-label="Notes, ${E(b.t || "partie sans titre")}">${E(b.txt)}</textarea><div class="pj-imgs">${b.imgs.map((m, j) => figHTML(m, j, b.imgs.length)).join("")}</div><button type="button" class="pj-add${b.imgs.length ? " more" : ""}" data-act="pick">+ Screen <small>ou Ctrl+V</small></button></section>`;
+  const figHTML = (m, i, n) => `<figure class="pj-fig" data-k="${E(m.k)}"><div class="pj-fc"><input class="pj-cap" data-f="cap" value="${E(m.t)}" maxlength="140" list="plCaps" placeholder="Intitulé du screen" aria-label="Intitulé du screen"><span class="pj-tools">${tool("imgup", "Monter ce screen", "↑", !i)}${tool("imgdn", "Descendre ce screen", "↓", i === n - 1)}${tool("imgdel", "Retirer ce screen", "×")}</span></div><div class="pj-ph"${m.w && m.h ? ` style="--r:${(m.h / m.w).toFixed(5)}"` : ""}><img alt="${E(m.t || "Screen")}" data-act="view" role="button" tabindex="0" draggable="true"${m.w && m.h ? ` style="aspect-ratio:${m.w}/${m.h}"` : ""}></div><div class="pj-gone">Image introuvable${DT ? " dans le dossier Plans du jour" : ""}.</div></figure>`;
+  /** « Répéter » : la partie reste sur cette page, revient chaque semaine le même jour, ou tous les jours (= elle entre dans le modèle) */
+  const repHTML = (d, b) => { const q = P.repOf(TPL, b), w = P.wd(d), v = !q ? "" : !q.length ? "all" : q.length === 1 && q[0] === w ? "w" : "x", o = (k, t) => `<option value="${k}"${k === v ? " selected" : ""}>${t}</option>`;
+    return `<label class="pj-rp" title="Répéter cette partie sur d'autres pages"><select data-rep aria-label="Répéter la partie ${E(b.t || "sans titre")}">${o("", "cette page seulement")}${o("w", "chaque " + JL[w])}${o("all", "tous les jours")}${v === "x" ? o("x", P.daysTxt(q)) : ""}${o("more", "choisir les jours…")}</select></label>`; };
+  const boxHTML = (d, b, i, n) => `<section class="pj-box${act && act.d === d && act.b === b.id ? " act" : ""}" data-b="${E(b.id)}" aria-label="${E(b.t || "Partie sans titre")}"><div class="pj-bh"><input class="pj-bt" data-f="t" value="${E(b.t)}" maxlength="80" size="${Math.max(6, b.t.length)}" list="plTitles" placeholder="Titre" aria-label="Titre de la partie"><i>:</i><span class="pj-tools">${repHTML(d, b)}${tool("boxup", "Monter cette partie", "↑", !i)}${tool("boxdn", "Descendre cette partie", "↓", i === n - 1)}${tool("boxdel", "Retirer cette partie de cette page", "×")}</span></div>
+    <textarea class="pj-txt" data-f="txt" rows="${P.hint(b.t).split("\n").length}" maxlength="12000" placeholder="${E(P.hint(b.t))}" aria-label="Notes, ${E(b.t || "partie sans titre")}">${E(b.txt)}</textarea><div class="pj-imgs">${b.imgs.map((m, j) => figHTML(m, j, b.imgs.length)).join("")}</div><button type="button" class="pj-add${b.imgs.length ? " more" : ""}" data-act="pick">+ Screen <small>ou Ctrl+V</small></button></section>`;
   function pageHTML(d) {
     const r = rec(d), v = r.bias || ckBias(d);
-    return `<div class="pj-sheet"><div class="pj-top"><h2>${full(d)}</h2><span class="pj-wd">${JL[P.wd(d)]}${d === today() ? ", aujourd'hui" : ""}</span><button type="button" class="pj-pic" data-act="shot" title="Copier la page en image (à coller sur X, Discord…)" aria-label="Copier la page du ${long(d)} en image"><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1M8.5 18.5l3.5-3.5 2.5 2.5 2.5-3 3.5 4"/></svg></button></div>
-      <label class="pj-bias"><span>Daily Bias:</span><select data-bias aria-label="Daily Bias, ${long(d)}"><option value="">à choisir</option>${P.BIAS.map((x) => `<option${x === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+    return `<div class="pj-sheet"><div class="pj-top"><h2>${full(d)}</h2><span class="pj-wd${d === today() ? " now" : ""}"><b>${JL[P.wd(d)].slice(0, 3)}<u>${JL[P.wd(d)].slice(3)}</u></b>${d === today() ? "<i><s>,</s> aujourd'hui</i>" : ""}</span><button type="button" class="pj-pic" data-act="shot" title="Copier la page en image (à coller sur X, Discord…)" aria-label="Copier la page du ${long(d)} en image"><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1M8.5 18.5l3.5-3.5 2.5 2.5 2.5-3 3.5 4"/></svg></button></div>
+      <label class="pj-bias"><span>Daily Bias:</span><select class="pj-bv" data-bias data-v="${v}" aria-label="Daily Bias, ${long(d)}"><option value="">à choisir</option>${P.BIAS.map((x) => `<option${x === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>
       <button type="button" class="pj-cal" data-act="cal" title="Modifier les news et ta note (calendrier)">${newsHTML(d)}</button>
       ${r.blocks.map((b, i) => boxHTML(d, b, i, r.blocks.length)).join("")}<button type="button" class="pj-more" data-act="addbox">+ Ajouter une partie</button></div>`;
   }
 
   /* ----- le carnet : 6 pages avant et après celles affichées, le reste arrive en tournant les pages ----- */
-  let built = false, book = null, bar = null, cur = "", sel = "", act = null, seen = "", toastN = null, toastT = 0, toastEnd = null;
+  let built = false, book = null, nb = null, bar = null, panel = null, cur = "", sel = "", act = null, seen = "", toastN = null, toastT = 0, toastEnd = null;
   const pageEl = (d) => book && book.querySelector(`.pj-page[data-day="${d}"]`), pad = () => parseFloat(getComputedStyle(book).paddingLeft) || 0, FS = !!(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
   const grow = (t) => { if (FS || !t || t.tagName !== "TEXTAREA") return; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
   function align() { const p = pageEl(cur); if (p) book.scrollTo({ left: p.offsetLeft - pad(), behavior: "instant" }); }
   function fill() {
-    book.style.setProperty("--n", N()); book.dataset.pages = N(); const L = []; for (let i = -6; i <= N() + 6; i++) L.push(P.step(cur, i)); const want = new Set(L), foc = document.activeElement && document.activeElement.closest && document.activeElement.closest(".pj-page");
+    book.style.setProperty("--n", N()); book.dataset.pages = nb.dataset.pages = N(); nb.classList.toggle("nbk", NBK()); const L = []; for (let i = -6; i <= N() + 6; i++) L.push(P.step(cur, i)); const want = new Set(L), foc = document.activeElement && document.activeElement.closest && document.activeElement.closest(".pj-page");
     [...book.children].forEach((p) => { if (want.has(p.dataset.day) || p === foc) return; p.querySelectorAll(".pj-fig").forEach((g) => IMG.free(g.dataset.k)); p.remove(); });
-    for (const d of L) { if (pageEl(d)) continue; const p = document.createElement("article"); p.className = "pj-page"; p.dataset.day = d; p.setAttribute("aria-label", "Plan du " + long(d)); p.innerHTML = pageHTML(d); book.insertBefore(p, [...book.children].find((x) => x.dataset.day > d) || null); p.querySelectorAll(".pj-txt").forEach(grow); }
-    align(); pics();
+    for (const d of L) { if (pageEl(d)) continue; const p = document.createElement("article"); p.className = cls(); p.dataset.day = d; p.setAttribute("aria-label", "Plan du " + long(d)); p.innerHTML = pageHTML(d); book.insertBefore(p, [...book.children].find((x) => x.dataset.day > d) || null); p.querySelectorAll(".pj-txt").forEach(grow); }
+    align(); pics(); side();
   }
+  /** style changé : les classes des pages, rien d'autre */
+  function relook() { if (!built) return; book.querySelectorAll(".pj-page").forEach((p) => { p.className = cls(); p.querySelectorAll(".pj-txt").forEach(grow); }); nb.classList.toggle("nbk", NBK()); align(); side(); drawPanel(); }
+  /** page de gauche d'un carnet ouvert : sa barre de défilement passe du côté extérieur, loin de la spirale */
+  const side = () => [...book.children].forEach((p) => p.classList.toggle("lft", NBK() && N() === 2 && p.dataset.day === cur));
   /** images des pages visibles (et de leurs voisines) seulement */
   function pics() { for (let i = -1; i <= N(); i++) { const p = pageEl(P.step(cur, i)); if (p) p.querySelectorAll(".pj-fig img:not([src])").forEach((im) => { const g = im.closest(".pj-fig"); IMG.url(g.dataset.k).then((u) => { if (u) im.src = u; else g.classList.add("gone"); }); }); } }
   /** page redessinée, champ en cours de saisie gardé (texte, curseur) */
@@ -24674,13 +24818,30 @@ const planCalc = (() => {
       return `<button type="button" class="pj-tab${d === t ? " now" : ""}${st === "closed" ? " off" : ""}" data-day="${d}"${d === sel ? ' aria-current="date"' : ""} title="${E(long(d))}${st === "closed" ? ", marché fermé" : ""}${bs ? ", " + bs : ""}">${JL[i + 1].slice(0, 3)}. ${+d.slice(8)}<span> ${MO[d.slice(5, 7) - 1]}</span>${P.filled(r) || bs ? `<i class="${bs}"></i>` : ""}</button>`; }).join("") + `<button type="button" class="pj-nav" data-act="nextw" title="Semaine d'après" aria-label="Semaine d'après">›</button>`;
     $("plDate").value = sel; $("plToday").disabled = sel === P.near(t); root.querySelectorAll(".pj-seg [data-n]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.n === CF.n)));
   }
+  /** page à mettre à gauche pour voir le jour d : lui-même ; en vue Semaine son lundi, ou assez loin pour que d soit en entier si la fenêtre est trop petite pour cinq colonnes */
+  const leftOf = (d) => { if (N() !== 5) return d; const g = parseFloat(getComputedStyle(book).columnGap) || 0, p = book.firstElementChild, w = p ? p.offsetWidth + g : 0; return P.step(P.monday(d), w ? Math.max(0, P.wd(d) - Math.max(1, Math.floor((book.clientWidth - 2 * pad() + g + 2) / w))) : 0); };
+  /** pages reprises autour du jour choisi (ouverture, 1 / 2 / 5 pages, fenêtre agrandie) */
+  const around = () => { cur = N() === 5 ? P.monday(sel) : sel; fill(); const l = leftOf(sel); if (l !== cur) { cur = l; fill(); } };
   function goDay(d, smooth) {
-    flush(); d = P.near(d); sel = d; const left = N() === 5 ? P.monday(d) : d, p = pageEl(left); if (left === cur && p) { tabs(); align(); return; }
-    cur = left; tabs(); if (smooth && p && !calm()) { book.scrollTo({ left: p.offsetLeft - pad(), behavior: "smooth" }); pics(); } else fill();
+    flush(); d = P.near(d); sel = d; const left = leftOf(d), p = pageEl(left); if (left === cur && p) { tabs(); align(); return; }
+    if (smooth && NBK() && !calm() && (N() !== 5 || P.monday(left) !== P.monday(cur))) { turn(left); return; } cur = left; tabs(); if (smooth && p && !calm()) { book.scrollTo({ left: p.offsetLeft - pad(), behavior: "smooth" }); pics(); } else fill();
+  }
+  /** page tournée (carnet) : 2 jours = la feuille de droite pivote autour de la spirale, son dos est la nouvelle page de gauche ; 1 jour et semaine (spirale en haut) = la feuille se soulève. Des copies inertes bougent, la vraie page est déjà en place dessous */
+  let leaf = null; const endTurn = () => { if (leaf) { const f = leaf; leaf = null; f.A.forEach((a) => a.cancel()); f.el.remove(); } };
+  function turn(to) {
+    endTurn(); const n = N(), fw = to > cur, W = nb.getBoundingClientRect(), el = document.createElement("div"), sh = document.createElement("div"), A = [], put1 = (c, up, x) => { up.append(c.n); Object.assign(c.n.style, x || {}); c.n.scrollTop = c.y; };
+    const shot = (d) => { const p = pageEl(d), r = p && p.getBoundingClientRect(); if (!p) return null; const c = p.cloneNode(true); c.removeAttribute("data-day"); c.removeAttribute("aria-label"); c.querySelectorAll("img").forEach((i) => { i.decoding = "sync"; }); Object.assign(c.style, { left: r.left - W.left + "px", top: r.top - W.top + "px", width: r.width + "px", height: r.height + "px" }); return { n: c, y: p.scrollTop, x: r.left - W.left, w: r.width }; };
+    const shots = (d) => Array.from({ length: n }, (_, i) => shot(P.step(d, i))), was = shots(cur); cur = to; tabs(); fill(); const now = shots(to); if (was.concat(now).some((c) => !c)) return;
+    el.className = "pj-flip"; el.inert = true; el.setAttribute("aria-hidden", "true"); sh.className = "pj-leaf"; nb.append(el); const opt = { duration: n === 2 ? 620 : 420, easing: n === 2 ? "cubic-bezier(.42,.08,.32,1)" : fw ? "cubic-bezier(.5,.05,.8,.5)" : "cubic-bezier(.15,.55,.35,1)", fill: "both" }, shade = (up, k, on) => { const q = document.createElement("div"); q.className = "pj-shade" + (k ? " bk" : ""); up.append(q); A.push(q.animate(on, opt)); return q; };
+    if (n === 2) { const front = fw ? was[1] : was[0], back = fw ? now[0] : now[1], base = fw ? was[0] : was[1], ax = (was[0].x + was[0].w + was[1].x) / 2; put1(base, el); el.append(sh); put1(front, sh); put1(back, sh, { left: 2 * ax - back.x - back.w + "px" }); back.n.classList.add("bk"); sh.style.transformOrigin = `${ax}px 50%`;
+      for (const [c, k] of [[front, 0], [back, 1]]) { const q = shade(sh, k, [{ opacity: k ? 1 : 0 }, { opacity: 1, offset: 0.5 }, { opacity: k ? 0 : 1 }]); Object.assign(q.style, { left: c.n.style.left, width: c.w + "px", right: "auto" }); if (!!k === fw) q.style.background = "linear-gradient(270deg,rgba(10,12,22,.34),rgba(10,12,22,.05) 60%,transparent)"; }
+      A.push(sh.animate([{ transform: "rotateY(0deg)" }, { transform: `rotateY(${fw ? -180 : 180}deg)` }], opt)); }
+    else { sh.classList.add("cut"); if (!fw) { const z = document.createElement("div"); z.className = "pj-leaf cut"; el.append(z); was.forEach((c) => put1(c, z)); } el.append(sh); (fw ? was : now).forEach((c) => put1(c, sh)); el.style.perspectiveOrigin = "50% 0"; sh.style.transformOrigin = "50% 0"; const K = [{ transform: "rotateX(0deg)" }, { transform: "rotateX(88deg)" }]; A.push(sh.animate(fw ? K : K.reverse(), opt)); }
+    const me = leaf = { el, A }; A[A.length - 1].finished.then(() => { if (leaf === me) endTurn(); }, () => {});
   }
   /** fin d'un défilement à la main : la page la plus à gauche devient la page en cours */
   function settle() {
-    if (!on() || !book.clientWidth) return; const x = book.scrollLeft + pad(); let best = null, far = Infinity; for (const p of book.children) { const q = Math.abs(p.offsetLeft - x); if (q < far) { far = q; best = p.dataset.day; } }
+    nb.classList.remove("mv"); if (!on() || !book.clientWidth) return; const x = book.scrollLeft + pad(); let best = null, far = Infinity; for (const p of book.children) { const q = Math.abs(p.offsetLeft - x); if (q < far) { far = q; best = p.dataset.day; } }
     if (best && best !== cur) { cur = best; if (N() !== 5 || P.monday(sel) !== P.monday(best)) sel = best; } fill(); tabs();
   }
 
@@ -24708,6 +24869,12 @@ const planCalc = (() => {
   }
   function delImg(d, bid, k) { flush(); let m = null, i = -1; put(d, (r) => { const b = box(r, bid); i = b ? b.imgs.findIndex((x) => x.k === k) : -1; if (i >= 0) [m] = b.imgs.splice(i, 1); }); if (!m) return; draw(d); tabs(); toast("Screen retiré.", { undo: () => { put(d, (r) => need(r, bid).imgs.splice(i, 0, m)); draw(d); tabs(); }, done: () => drop([m]) }); }
   function delBox(d, bid) { flush(); let b = null, i = -1; put(d, (r) => { i = r.blocks.findIndex((x) => x.id === bid); if (i >= 0) [b] = r.blocks.splice(i, 1); }); if (!b) return; draw(d); tabs(); toast(`« ${b.t || "Sans titre"} » retiré de la page.`, { undo: () => { put(d, (r) => r.blocks.splice(i, 0, b)); draw(d); tabs(); }, done: () => drop(b.imgs) }); }
+  /** « Répéter » changé sur une partie : v = "" (cette page seulement), "w" (chaque semaine, ce jour), "all" (tous les jours), "more" (jours au choix, dans le panneau) */
+  function repeatPart(d, id, v) {
+    flush(); load(); const r = rec(d), i = r.blocks.findIndex((b) => b.id === id), b = r.blocks[i]; if (!b) return; if (!P.word(b.t)) { draw(d); toast("Donne d'abord un titre à cette partie, puis choisis les jours."); const t = pageEl(d).querySelector(`.pj-box[data-b="${id}"] .pj-bt`); if (t) t.focus(); return; }
+    if (v === "more") { if (!P.repOf(TPL, b)) useTpl((T) => P.repeat(T, r.blocks, i, [P.wd(d)]), { d, r }); else draw(d); openPanel(P.model(TPL).parts.find((x) => P.same(x, b)).id); return; } if (v === "x") return;
+    const days = v === "w" ? [P.wd(d)] : v === "all" ? [] : null, was = useTpl((T) => P.repeat(T, r.blocks, i, days), { d, r }); if (was) toast(days ? `« ${b.t} » : ${days.length ? "sur chaque page du " + JL[days[0]] : "sur toutes les pages"} à partir d'aujourd'hui. Tes pages d'avant ne changent pas.` : `« ${b.t} » : sur cette page seulement.`, { undo: () => { load(); useTpl(() => was, { d, r: rec(d) }); } });
+  }
   const swap = (L, i, s) => { const j = i + s; if (i < 0 || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; };
   function moveImg(a, z) { if (!a) return; flush(); let m = null; put(a.d, (r) => { const b = box(r, a.b), i = b ? b.imgs.findIndex((x) => x.k === a.k) : -1; if (i < 0) return; if (a.d === z.d && a.b === z.b) { const L = b.imgs, [x] = L.splice(i, 1); L.splice(z.i > i ? z.i - 1 : z.i, 0, x); } else [m] = b.imgs.splice(i, 1); }); if (m) put(z.d, (r) => need(r, z.b).imgs.splice(z.i, 0, m)); draw(a.d); if (z.d !== a.d) draw(z.d); tabs(); }
   /** page ou morceau copié dans Excalidraw : chaque cadre va dans la partie du même nom (créée au besoin), le reste dans la partie visée */
@@ -24733,30 +24900,75 @@ const planCalc = (() => {
 
   /** la page telle qu'on la lit (sans boutons ni parties vides) en PNG de 2 400 px de large, dans le presse-papiers. Texte : SVG foreignObject avec les styles .pj-* et la police ; screens : dessinés par-dessus depuis l'original */
   async function pageImage(d) {
-    flush(); const W = 1100, S = 2400 / W, src = pageEl(d).querySelector(".pj-sheet"), z = src.cloneNode(true), host = document.createElement("div"), swapEl = (e, t, tag) => { const n = document.createElement(tag || "span"); n.className = e.className; n.textContent = t; e.replaceWith(n); };
-    const V = [...src.querySelectorAll("input,textarea,select")].map((e) => (e.tagName === "SELECT" ? e.value : e.value)); [...z.querySelectorAll("input,textarea,select")].forEach((e, i) => { const t = V[i]; if (e.tagName === "SELECT") { if (t) swapEl(e, t); else e.closest(".pj-bias").remove(); } else if (!t.trim()) (e.matches(".pj-cap") ? e.closest(".pj-fc") : e).remove(); else swapEl(e, t, e.tagName === "TEXTAREA" ? "div" : "span"); });
+    flush(); const W = 1100, S = 2400 / W, src = pageEl(d).querySelector(".pj-sheet"), z = src.cloneNode(true), host = document.createElement("div"), swapEl = (e, t, tag) => { const n = document.createElement(tag || "span"); n.className = e.className; n.textContent = t; if (e.dataset.v != null) n.dataset.v = t; e.replaceWith(n); }, FIELD = "input,textarea,select:not([data-rep])";
+    const V = [...src.querySelectorAll(FIELD)].map((e) => e.value); [...z.querySelectorAll(FIELD)].forEach((e, i) => { const t = V[i]; if (e.tagName === "SELECT") { if (t) swapEl(e, t); else e.closest(".pj-bias").remove(); } else if (!t.trim()) (e.matches(".pj-cap") ? e.closest(".pj-fc") : e).remove(); else swapEl(e, t, e.tagName === "TEXTAREA" ? "div" : "span"); });
     z.querySelectorAll(".pj-tools,.pj-add,.pj-more,.pj-pic,.pj-hint,.pj-fig.gone").forEach((e) => e.remove()); z.querySelectorAll(".pj-box").forEach((b) => { b.classList.remove("act"); if (!b.querySelector(".pj-txt,.pj-fig")) b.remove(); }); z.querySelector(".pj-wd").textContent = JL[P.wd(d)];
-    host.className = "pj-page pj-still"; host.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;height:auto;overflow:visible;border-radius:0`; host.append(z); root.append(host);
+    host.className = cls() + " pj-still"; host.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;height:auto;overflow:visible;border-radius:0`; host.append(z); root.append(host);
     try {
-      z.style.fontSize = getComputedStyle(z).fontSize; await document.fonts.ready; const o = z.getBoundingClientRect(), H = Math.ceil(o.height), I = [...z.querySelectorAll(".pj-fig")].map((g) => { const q = g.querySelector("img").getBoundingClientRect(); g.querySelector("img").removeAttribute("src"); return { k: g.dataset.k, x: q.left - o.left, y: q.top - o.top, w: q.width, h: q.height }; });
-      let css = "*{box-sizing:border-box}", ff = ""; for (const sh of document.styleSheets) { let L; try { L = [...sh.cssRules]; } catch (e) { continue; } for (const x of L) { if (/\.pj-/.test(x.cssText)) css += x.cssText; else if (!ff && x.type === 5 && /Plan Nunito/.test(x.cssText)) ff = x.style.getPropertyValue("src"); } }
-      const m = /url\("?([^")]+)"?\)/.exec(ff); if (m) { try { const f = new Uint8Array(await (await fetch(new URL(m[1], document.baseURI))).arrayBuffer()); let t = ""; for (let i = 0; i < f.length; i += 8192) t += String.fromCharCode(...f.subarray(i, i + 8192)); css += `@font-face{font-family:"Plan Nunito";font-weight:500;src:url(data:font/woff2;base64,${btoa(t)}) format("woff2")}`; } catch (e) { /* police du système */ } }
+      const cs = getComputedStyle(z), bg = getComputedStyle(host).backgroundColor; z.style.fontSize = cs.fontSize; z.style.setProperty("--pj-lh", cs.getPropertyValue("--pj-lh")); await document.fonts.ready; const o = z.getBoundingClientRect(), H = Math.ceil(o.height), I = [...z.querySelectorAll(".pj-fig")].map((g) => { const im = g.querySelector("img"), q = im.getBoundingClientRect(), h = im.parentNode, b = h.getBoundingClientRect(), t = getComputedStyle(h, "::before"); im.removeAttribute("src"); return { k: g.dataset.k, x: q.left - o.left, y: q.top - o.top, w: q.width, h: q.height, t: t.content !== "none" ? { x: b.left - o.left + parseFloat(t.left), y: b.top - o.top + parseFloat(t.top), w: parseFloat(t.width), h: parseFloat(t.height), c: t.backgroundColor } : null }; });
+      let css = "*{box-sizing:border-box}"; const FF = []; for (const sh of document.styleSheets) { let L; try { L = [...sh.cssRules]; } catch (e) { continue; } for (const x of L) { if (/\.pj-|^@property --pj-/.test(x.cssText)) css += x.cssText; else if (x.type === 5 && /"?Plan (Nunito|Main)/.test(x.cssText)) FF.push([x.style.getPropertyValue("font-family"), x.style.getPropertyValue("font-weight"), x.style.getPropertyValue("src")]); } }
+      for (const [fam, we, u] of FF) { const m = /url\("?([^")]+)"?\)/.exec(u); if (m) try { const f = new Uint8Array(await (await fetch(new URL(m[1], document.baseURI))).arrayBuffer()); let t = ""; for (let i = 0; i < f.length; i += 8192) t += String.fromCharCode(...f.subarray(i, i + 8192)); css += `@font-face{font-family:${fam};font-weight:${we};src:url(data:font/woff2;base64,${btoa(t)}) format("woff2")}`; } catch (e) { /* police du système */ } }
       host.style.cssText = `width:${W}px;height:${H}px;overflow:hidden;border-radius:0`; const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}"><style xmlns="http://www.w3.org/1999/xhtml">${css.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</style>${new XMLSerializer().serializeToString(host)}</foreignObject></svg>`;
-      const im = new Image(); im.width = W; im.height = H; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await im.decode(); const cv = document.createElement("canvas"); cv.width = Math.round(W * S); cv.height = Math.round(H * S); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, cv.width, cv.height);
-      for (const x of I) { const b = await IMG.blob(x.k).catch(() => null); if (!b) continue; const q = await createImageBitmap(b); g.drawImage(q, x.x * S, x.y * S, x.w * S, x.h * S); q.close(); } return await new Promise((ok) => cv.toBlob(ok, "image/png"));
+      const im = new Image(); im.width = W; im.height = H; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await im.decode(); const cv = document.createElement("canvas"); cv.width = Math.round(W * S); cv.height = Math.round(H * S); const g = cv.getContext("2d"); g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, cv.width, cv.height);
+      for (const x of I) { const b = await IMG.blob(x.k).catch(() => null); if (!b) continue; const q = await createImageBitmap(b); g.drawImage(q, x.x * S, x.y * S, x.w * S, x.h * S); q.close(); if (x.t) { const t = x.t; g.save(); g.translate((t.x + t.w / 2) * S, (t.y + t.h / 2) * S); g.rotate(-0.028); g.fillStyle = t.c; g.fillRect((-t.w / 2) * S, (-t.h / 2) * S, t.w * S, t.h * S); g.restore(); } } return await new Promise((ok) => cv.toBlob(ok, "image/png"));
     } finally { host.remove(); }
   }
   async function shotPage(d) { const b = pageImage(d); await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); toast(`Page du ${full(d)} copiée en image : colle-la avec Ctrl+V.`); }
 
+  /* ----- panneau « Personnaliser » : le style (apparence) et le modèle (parties d'une page) ----- */
+  let own = ""; // partie dont les jours se règlent un par un
+  const prevHTML = (k) => `<span class="pj-prev" aria-hidden="true"><span class="pj-mini${k === "carnet" ? " nbk" : ""}" data-pages="1"><span class="pj-page ${P.lookCls(k, LK[k])}"><span class="pj-sheet"><span class="pj-top"><span class="pj-date">30/12/2026</span></span><span class="pj-bias"><span>Daily Bias:</span> <span class="pj-bv" data-v="Bullish">Bullish</span></span><span class="pj-box"><span class="pj-bh"><span class="pj-bt">Pre-Market</span><i>:</i></span><span class="pj-txt">-Premium H4\n-Stop Hunt</span></span></span></span>${k === "carnet" ? '<span class="pj-coil"></span>' : ""}</span></span>`;
+  const partHTML = (p, i, n) => { const v = own === p.id || (p.d && p.d.length > 1) ? "own" : p.d ? String(p.d[0]) : "", o = (k, t) => `<option value="${k}"${k === v ? " selected" : ""}>${t}</option>`, k = E(p.id), b = (a, t, g, off) => `<button type="button" data-k="${a}-${k}" data-act="${a}" title="${t}" aria-label="${t} : ${E(p.t)}"${off ? " disabled" : ""}>${g}</button>`;
+    return `<li data-p="${k}"><input data-k="t-${k}" data-pt value="${E(p.t)}" maxlength="80" aria-label="Titre de la partie"><select data-k="d-${k}" data-pd aria-label="Jours de ${E(p.t)}">${o("", "tous les jours")}${[1, 2, 3, 4, 5].map((w) => o(String(w), "chaque " + JL[w])).join("")}${o("own", "jours au choix")}</select><span>${b("pup", "Monter", "↑", !i)}${b("pdn", "Descendre", "↓", i === n - 1)}${b("pdel", "Retirer du modèle", "×")}</span>${v === "own" ? `<div role="group" aria-label="Jours de ${E(p.t)}">${[1, 2, 3, 4, 5].map((w) => `<button type="button" data-k="w${w}-${k}" data-w="${w}" aria-pressed="${!p.d || p.d.includes(w)}">${JL[w].slice(0, 3)}.</button>`).join("")}</div>` : ""}</li>`; };
+  function drawPanel() {
+    if (!panel || panel.hidden) return; const f = panel.contains(document.activeElement) ? document.activeElement : null, k = f && f.dataset.k, at = f && f.tagName === "INPUT" ? [f.selectionStart, f.selectionEnd] : null, keep = [...panel.querySelectorAll("[data-new]")].map((x) => x.value), y = panel.scrollTop, o = LK[LK.look], M = P.model(TPL), I = P.IDEAS.filter((x) => !M.parts.some((p) => P.same(p, x)));
+    const opts = (key, name, L, cell) => `<div class="pj-o"><span>${name}</span><div role="group" aria-label="${name}">${L.map(([v, n]) => `<button type="button" class="pj-o-${key}" data-k="${key}-${v}" data-opt="${key}" data-v="${v}" aria-pressed="${o[key] === v}" title="${n}">${cell(v, n)}</button>`).join("")}</div></div>`, sw = (c) => `<span class="pj-sw pj-page ${c}" aria-hidden="true"><span class="pj-sheet"></span></span>`, C = LK.carnet;
+    panel.innerHTML = `<header><h2>Personnaliser</h2><button type="button" data-k="end" data-act="end">Fermer</button></header>
+      <h3>Style</h3><p>Seulement l'apparence, sur toutes les pages. Tes notes et tes screens ne bougent pas.</p>
+      <div class="pj-looks">${[["carnet", "Carnet"], ["excali", "Excalidraw"]].map(([v, n]) => `<button type="button" data-k="look-${v}" data-look="${v}" aria-pressed="${LK.look === v}">${prevHTML(v)}<b>${n}</b></button>`).join("")}</div>
+      ${NBK() ? opts("paper", "Papier", P.PAPER, (v, n) => sw(`nb p-${v} c-${C.col}`) + `<small>${n}</small>`) : ""}${opts("col", "Couleur", P.COL, (v, n) => sw(`nb p-plain c-${v}`) + `<small>${n}</small>`)}${opts("pen", "Écriture", P.PEN, (v, n) => `<span class="pen-${v}">${n}</span>`)}
+      <h3>Modèle de page</h3><p>Les parties que tu trouves sur une page au départ. En changer garde tout ce que tu as écrit.</p>
+      <div class="pj-mods">${TPL.list.map((m) => `<div><button type="button" data-k="m-${E(m.id)}" data-m="${E(m.id)}" aria-pressed="${m === M}"><b>${E(m.name)}</b><span>${E(m.parts.map((p) => p.t + (p.d ? ` (${p.d.map((w) => JL[w].slice(0, 3) + ".").join(" ")})` : "")).join(", ") || "aucune partie")}</span></button>${TPL.list.length > 1 ? `<button type="button" data-k="md-${E(m.id)}" data-md="${E(m.id)}" title="Supprimer ce modèle" aria-label="Supprimer le modèle ${E(m.name)}">×</button>` : ""}</div>`).join("")}</div>
+      <form data-form="mod"><input data-k="mn" data-new maxlength="40" placeholder="Nom d'un nouveau modèle" aria-label="Nom d'un nouveau modèle (copie de celui-ci)"><button>Créer</button></form>
+      <h3>Parties de « ${E(M.name)} »</h3><ol class="pj-ps">${M.parts.map((p, i) => partHTML(p, i, M.parts.length)).join("")}</ol>
+      <form data-form="part"><input data-k="pn" data-new maxlength="80" list="plTitles" placeholder="Nouvelle partie" aria-label="Nouvelle partie"><button>Ajouter</button></form>
+      ${I.length ? `<div class="pj-ideas">${I.map((x) => `<button type="button" data-k="i-${x.id}" data-idea="${x.id}">+ ${x.t}${x.d ? `, ${P.daysTxt(x.d)}` : ""}</button>`).join("")}</div>` : ""}
+      <p>Un changement va sur les pages vides et, à partir d'aujourd'hui, sur celles déjà commencées. Tes pages d'avant ne changent pas. Retirer une partie ici n'efface jamais ce que tu as écrit dedans.</p>`;
+    panel.querySelectorAll("[data-new]").forEach((x, i) => { x.value = keep[i] || ""; }); panel.scrollTop = y; if (k) { const n = panel.querySelector(`[data-k="${k}"]`) || panel.querySelector('[data-k="end"]'); n.focus({ preventScroll: true }); if (at && n.tagName === "INPUT") try { n.setSelectionRange(at[0], at[1]); } catch (e) { /* */ } }
+  }
+  function openPanel(part) { panel.hidden = false; view.classList.add("cfg"); $("plCfg").setAttribute("aria-expanded", "true"); if (part) own = part; drawPanel(); align(); const q = part && panel.querySelector(`[data-p="${part}"]`); if (q) { q.scrollIntoView({ block: "center" }); (q.querySelector('[data-w][aria-pressed="true"]') || q.querySelector("[data-pd]")).focus({ preventScroll: true }); } else panel.querySelector('[data-k="end"]').focus({ preventScroll: true }); }
+  function closePanel() { own = ""; panel.hidden = true; panel.innerHTML = ""; view.classList.remove("cfg"); const b = $("plCfg"); b.setAttribute("aria-expanded", "false"); b.focus({ preventScroll: true }); align(); }
+  /** changement de modèle demandé dans le panneau, avec « Annuler » si msg */
+  const change = (fn, msg) => { const was = useTpl(fn); if (!was) drawPanel(); else if (msg) toast(msg, { undo: () => useTpl(() => was) }); return was; };
+  function panelClick(e) {
+    const b = e.target.closest("button"); if (!b || b.type === "submit" && b.form) return; const q = b.dataset, li = b.closest("[data-p]"), id = li && li.dataset.p, at = (L) => L.findIndex((p) => p.id === id), M = P.model(TPL);
+    if (q.act === "end") closePanel(); else if (q.look) { LK.look = q.look; uiSave(); relook(); } else if (q.opt) { LK[LK.look][q.opt] = q.v; uiSave(); relook(); }
+    else if (q.m) { if (q.m !== TPL.cur) { own = ""; change((T) => ({ ...T, cur: q.m }), `Modèle « ${TPL.list.find((m) => m.id === q.m).name} ». Tout ce que tu as écrit est resté en place.`); } }
+    else if (q.md) { const m = TPL.list.find((x) => x.id === q.md); change((T) => { const L = T.list.filter((x) => x.id !== q.md); return { ...T, list: L, cur: T.cur === q.md ? L[0].id : T.cur }; }, `Modèle « ${m.name} » supprimé. Tes pages sont intactes.`); }
+    else if (q.idea) { const x = P.idea(q.idea); change((T) => P.edit(T, (L) => { const r = L.findIndex((p) => P.same(p, P.idea("rev"))); L.splice(x.id === "week" ? 0 : r < 0 || x.id === "rev" ? L.length : r, 0, x); }), `« ${x.t} » ajouté, ${P.daysTxt(x.d)}.`); }
+    else if (q.act === "pdel") { const p = M.parts[at(M.parts)]; change((T) => P.edit(T, (L) => L.filter((x) => x.id !== id)), `« ${p.t} » retiré du modèle. Ce que tu as écrit dedans est toujours sur tes pages.`); }
+    else if (q.act === "pup" || q.act === "pdn") change((T) => P.edit(T, (L) => { swap(L, at(L), q.act === "pup" ? -1 : 1); })); else if (q.w) { own = id; const w = +q.w; change((T) => P.edit(T, (L) => { const p = L[at(L)], D = p.d || [1, 2, 3, 4, 5], N2 = D.includes(w) ? D.filter((x) => x !== w) : D.concat(w); if (N2.length) p.d = N2; })); }
+  }
+  function panelChange(e) {
+    const t = e.target, li = t.closest("[data-p]"), id = li && li.dataset.p, set = (fn) => change((T) => P.edit(T, (L) => { const p = L.find((x) => x.id === id); if (p) fn(p); })); if (!li) return;
+    if (t.dataset.pt != null) { const v = t.value.trim(); setTimeout(() => (v ? set((p) => { p.t = v; }) : drawPanel())); } else if (t.dataset.pd != null) { const v = t.value; own = v === "own" ? id : ""; if (v === "own") { drawPanel(); return; } set((p) => { if (v) p.d = [+v]; else delete p.d; }); }
+  }
+  function panelSubmit(e) {
+    e.preventDefault(); const i = e.target.querySelector("input"), v = i.value.trim(); if (!v) { i.focus(); return; } i.value = "";
+    if (e.target.dataset.form === "mod") { const id = "m" + Date.now().toString(36); change((T) => ({ ...T, cur: id, list: T.list.concat({ id, name: v, parts: JSON.parse(J(P.model(T).parts)) }) }), `Modèle « ${v} » créé, copie de « ${P.model(TPL).name} ».`); return; }
+    const x = P.IDEAS.find((y) => P.word(y.t) === P.word(v)), p = x ? P.idea(x.id) : { id: uid(), t: v }; if (P.model(TPL).parts.some((y) => P.same(y, p))) { toast(`« ${v} » est déjà dans ce modèle.`); return; } change((T) => P.edit(T, (L) => { L.push(p); }), `« ${p.t} » ajouté, ${P.daysTxt(p.d)}.`);
+  }
+
   /* ----- construction et évènements ----- */
   function build() {
     built = true;
-    root.innerHTML = `<div class="pj-bar"><h1>Plan du jour</h1><nav class="pj-tabs" id="plTabs" aria-label="Jours de la semaine"></nav><div class="pj-right"><button type="button" id="plToday" data-act="today">Aujourd'hui</button><input type="date" id="plDate" title="Aller à une date" aria-label="Aller à une date"><span class="pj-seg" role="group" aria-label="Pages affichées"><button type="button" data-n="1">1 jour</button><button type="button" data-n="2">2 jours</button><button type="button" data-n="5">Semaine</button></span></div></div>
-      <div class="pj-book" id="plBook"></div><input type="file" id="plFile" accept="image/*" multiple hidden>
-      <datalist id="plTitles">${["Pre-Market", "Open", "Open Range", "Macro 9:50", "Silver Bullet", "Macro 10:50", "Lunch", "NY PM", "Review"].map((x) => `<option value="${x}">`).join("")}</datalist><datalist id="plCaps">${["H4", "H1", "m15", "m5", "m1"].flatMap((u) => ["NQ " + u, "ES " + u]).concat(["NWOG & 1st", "RTH ORG", "STDV", "SMT NQ / ES", "Exécution"]).map((x) => `<option value="${E(x)}">`).join("")}</datalist>`;
-    book = $("plBook"); bar = $("plTabs"); let pick = null, drag = null, st = 0;
+    root.innerHTML = `<div class="pj-bar"><h1>Plan du jour</h1><nav class="pj-tabs" id="plTabs" aria-label="Jours de la semaine"></nav><div class="pj-right"><button type="button" id="plToday" data-act="today">Aujourd'hui</button><input type="date" id="plDate" title="Aller à une date" aria-label="Aller à une date"><span class="pj-seg" role="group" aria-label="Pages affichées"><button type="button" data-n="1">1 jour</button><button type="button" data-n="2">2 jours</button><button type="button" data-n="5">Semaine</button></span><button type="button" id="plCfg" data-act="cfg" aria-expanded="false" aria-controls="plPanel" title="Style du carnet, parties de la page"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Personnaliser</span></button></div></div>
+      <div class="pj-body"><div class="pj-nb" id="plNb"><div class="pj-book" id="plBook"></div><div class="pj-coil" aria-hidden="true"></div></div><aside class="pj-panel" id="plPanel" aria-label="Personnaliser le carnet" hidden></aside></div><input type="file" id="plFile" accept="image/*" multiple hidden>
+      <datalist id="plTitles">${["Pre-Market", "Open", "Open Range", "Macro 9:50", "Silver Bullet", "Macro 10:50", "Lunch", "NY PM", "Review", "TGIF", "Weekly Bias"].map((x) => `<option value="${x}">`).join("")}</datalist><datalist id="plCaps">${["H4", "H1", "m15", "m5", "m1"].flatMap((u) => ["NQ " + u, "ES " + u]).concat(["NWOG & 1st", "RTH ORG", "STDV", "SMT NQ / ES", "Exécution"]).map((x) => `<option value="${E(x)}">`).join("")}</datalist>`;
+    book = $("plBook"); bar = $("plTabs"); nb = $("plNb"); panel = $("plPanel"); let pick = null, drag = null, st = 0;
     root.addEventListener("click", (e) => {
-      const n = e.target.closest(".pj-seg [data-n]"); if (n) { CF.n = +n.dataset.n; try { localStorage.setItem(UI, JSON.stringify(CF)); } catch (x) { /* */ } flush(); cur = N() === 5 ? P.monday(sel) : sel; fill(); tabs(); return; }
+      if (e.composedPath().includes(panel)) return; if (e.target.closest("#plCfg")) { if (panel.hidden) openPanel(); else closePanel(); return; }
+      const n = e.target.closest(".pj-seg [data-n]"); if (n) { CF.n = +n.dataset.n; uiSave(); endTurn(); flush(); around(); tabs(); return; }
       const t = e.target.closest(".pj-tab"); if (t) { goDay(t.dataset.day, true); return; }
       const p = e.target.closest(".pj-page"), d = p && p.dataset.day, b = e.target.closest(".pj-box"), id = b && b.dataset.b, g = e.target.closest(".pj-fig"), k = g && g.dataset.k, a = (e.target.closest("[data-act]") || { dataset: {} }).dataset.act; if (p && d !== sel) { sel = d; tabs(); } if (b) setAct(d, id);
       if (!a) { if (b && (e.target === b || e.target.closest(".pj-bh") === e.target)) { const x = b.querySelector(".pj-txt"); x.focus(); x.setSelectionRange(x.value.length, x.value.length); } return; }
@@ -24768,12 +24980,13 @@ const planCalc = (() => {
     root.addEventListener("input", (e) => {
       const t = e.target, f = t.dataset.f, b = t.closest(".pj-box"), p = t.closest(".pj-page"); if (!f || !b || !p) return; const id = b.dataset.b, g = t.closest(".pj-fig"), k = g ? g.dataset.k : "";
       if (f === "txt" && e.inputType === "insertText" && !e.isComposing && e.data && t.value === e.data && !/^[-•–*\s]/.test(t.value)) { t.value = "-" + t.value; t.setSelectionRange(t.value.length, t.value.length); } // 1re lettre d'une note vide : le tiret vient tout seul
-      const v = t.value; grow(t); if (!FS && f === "t") t.size = Math.max(6, v.length); if (f === "cap") g.querySelector("img").alt = v || "Screen";
+      const v = t.value; grow(t); if (f === "t") { if (!FS) t.size = Math.max(6, v.length); const z = b.querySelector(".pj-txt"), h = P.hint(v); if (z.placeholder !== h) { z.placeholder = h; z.rows = h.split("\n").length; grow(z); } } if (f === "cap") g.querySelector("img").alt = v || "Screen";
       later(p.dataset.day, id + "|" + f + "|" + k, (r) => { const x = box(r, id); if (!x) return; if (f === "cap") { const m = x.imgs.find((y) => y.k === k); if (m) m.t = v; } else x[f] = v; });
     });
     root.addEventListener("change", (e) => {
       const t = e.target; if (t.id === "plDate") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) goDay(t.value, false); else tabs(); return; } if (t.id === "plFile") { const L = [...t.files]; t.value = ""; if (pick && L.length) addFiles(pick.d, pick.b, L); return; }
-      if (t.dataset.bias != null) { const d = t.closest(".pj-page").dataset.day, v = t.value; flush(); put(d, (r) => { if (v) r.bias = v; else delete r.bias; }); if (!v) draw(d); tabs(); } });
+      if (t.dataset.rep != null) { repeatPart(t.closest(".pj-page").dataset.day, t.closest(".pj-box").dataset.b, t.value); return; }
+      if (t.dataset.bias != null) { const d = t.closest(".pj-page").dataset.day, v = t.value; t.dataset.v = v; flush(); put(d, (r) => { if (v) r.bias = v; else delete r.bias; }); if (!v) draw(d); tabs(); } });
     root.addEventListener("keydown", (e) => {
       const t = e.target; if (e.key !== "Enter" && e.key !== " ") return; if (t.dataset.act === "view") { e.preventDefault(); light(t.closest(".pj-page").dataset.day, t.closest(".pj-fig").dataset.k); return; } if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing) return;
       if (t.matches(".pj-bt")) { e.preventDefault(); t.closest(".pj-box").querySelector(".pj-txt").focus(); return; } if (t.matches(".pj-cap")) { e.preventDefault(); t.blur(); return; }
@@ -24781,15 +24994,18 @@ const planCalc = (() => {
       let ok = false; try { ok = document.execCommand(q.ins ? "insertText" : "delete", false, q.ins); } catch (x) { /* */ } if (!ok) { t.setRangeText(q.ins, q.from, q.to, "end"); t.dispatchEvent(new Event("input", { bubbles: true })); } }); // execCommand : Ctrl+Z du champ gardé
     root.addEventListener("focusin", (e) => { const b = e.target.closest(".pj-box"), p = b && b.closest(".pj-page"); if (b) { if (p.dataset.day !== sel) { sel = p.dataset.day; tabs(); } setAct(sel, b.dataset.b); } }); root.addEventListener("focusout", () => flush());
     /* glisser : un screen vers une autre place, ou des images venues de l'ordinateur */
-    const at = (e) => { const p = e.target.closest && e.target.closest(".pj-page"); if (!p) return null; const g = e.target.closest(".pj-fig"); let b = e.target.closest(".pj-box"); if (!b) { let far = Infinity; p.querySelectorAll(".pj-box").forEach((x) => { const r = x.getBoundingClientRect(), q = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0; if (q < far) { far = q; b = x; } }); }
+    const at = (e) => { const p = e.target.closest && e.target.closest(".pj-page[data-day]"); if (!p) return null; const g = e.target.closest(".pj-fig"); let b = e.target.closest(".pj-box"); if (!b) { let far = Infinity; p.querySelectorAll(".pj-box").forEach((x) => { const r = x.getBoundingClientRect(), q = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0; if (q < far) { far = q; b = x; } }); }
       const L = b ? [...b.querySelectorAll(".pj-fig")] : [], r = g && g.getBoundingClientRect(), i = g ? L.indexOf(g) + (e.clientY > r.top + r.height / 2 ? 1 : 0) : L.length; return { d: p.dataset.day, b: b ? b.dataset.b : "", i, el: b, fig: L[i] || null }; };
     const clear = () => root.querySelectorAll(".drop,.ins").forEach((x) => x.classList.remove("drop", "ins"));
     root.addEventListener("dragstart", (e) => { const g = e.target.closest && e.target.closest(".pj-fig"); if (!g || e.target.tagName !== "IMG") return; drag = { d: g.closest(".pj-page").dataset.day, b: g.closest(".pj-box").dataset.b, k: g.dataset.k }; e.dataTransfer.effectAllowed = "copyMove"; });
     root.addEventListener("dragover", (e) => { if (!drag && ![...e.dataTransfer.types].includes("Files")) return; e.preventDefault(); const z = at(e); clear(); e.dataTransfer.dropEffect = !z ? "none" : drag ? "move" : "copy"; if (z && z.el) { z.el.classList.add("drop"); if (drag && z.fig) z.fig.classList.add("ins"); } });
     root.addEventListener("dragleave", (e) => { if (!e.relatedTarget || !root.contains(e.relatedTarget)) clear(); }); root.addEventListener("dragend", () => { drag = null; clear(); });
     root.addEventListener("drop", (e) => { const z = at(e), a = drag; drag = null; clear(); if (!a && ![...e.dataTransfer.types].includes("Files")) return; e.preventDefault(); if (!z) return; if (a) { moveImg(a, z); return; } const F = [...e.dataTransfer.files].filter((f) => /^image\//.test(f.type)); if (F.length) addFiles(z.d, z.b, F); else toast("Ce fichier n'est pas une image.", { err: 1 }); });
+    panel.addEventListener("click", panelClick); panel.addEventListener("change", panelChange); panel.addEventListener("submit", panelSubmit); panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePanel(); } });
+    /* défilé à la main : la spirale du milieu s'efface pendant que les pages glissent dessous */
+    book.addEventListener("scroll", () => { const p = pageEl(cur); nb.classList.toggle("mv", !p || Math.abs(p.offsetLeft - pad() - book.scrollLeft) > 3); }, { passive: true });
     const soon = () => { clearTimeout(st); st = setTimeout(settle, 60); }; if ("onscrollend" in window) book.addEventListener("scrollend", (e) => { if (e.target === book) soon(); }); else book.addEventListener("scroll", () => { clearTimeout(st); st = setTimeout(settle, 180); }, { passive: true });
-    let w0 = 0; new ResizeObserver(() => { const w = book.clientWidth; if (!w || w === w0) return; const n = +book.dataset.pages; w0 = w; if (n && n !== N()) { cur = N() === 5 ? P.monday(sel) : sel; fill(); } else align(); }).observe(book);
+    let w0 = 0; new ResizeObserver(() => { const w = book.clientWidth; if (!w || w === w0) return; const n = +book.dataset.pages; w0 = w; if (n && n !== N()) around(); else align(); }).observe(book);
   }
   document.addEventListener("paste", (e) => {
     if (!built || !on() || document.querySelector(".ov.show,.pj-lb")) return; const c = e.clipboardData, f = document.activeElement, field = !!f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName); if (!c || (field && !book.contains(f))) return; const s = c.getData("text/plain") || "";
@@ -24797,11 +25013,11 @@ const planCalc = (() => {
     const F = [...c.files].filter((x) => /^image\//.test(x.type)); if (!F.length || (field && s.trim())) return; e.preventDefault(); const t = target(); addFiles(t.d, t.b, F);
   });
   /* ← / → : page d'avant / d'après, quand on n'écrit pas (en capture : le calendrier écoute aussi ces touches) */
-  addEventListener("keydown", (e) => { if (!built || !on() || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || document.querySelector(".ov.show,.pj-lb") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; e.preventDefault(); e.stopImmediatePropagation(); goDay(P.step(cur, (e.key === "ArrowLeft" ? -1 : 1) * (N() === 5 ? 5 : 1)), true); }, true);
+  addEventListener("keydown", (e) => { if (!built || !on() || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || document.querySelector(".ov.show,.pj-lb") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || panel.contains(e.target)) return; e.preventDefault(); e.stopImmediatePropagation(); goDay(P.step(cur, (e.key === "ArrowLeft" ? -1 : 1) * (N() === 5 ? 5 : 1)), true); }, true);
   const news = () => { if (!built || !on()) return; book.querySelectorAll(".pj-page").forEach((p) => { const c = p.querySelector(".pj-cal"); if (c) c.innerHTML = newsHTML(p.dataset.day); }); tabs(); };
-  addEventListener("ict-cal", news); addEventListener("storage", (e) => { if (e.key !== KEY || !built) return; flush(); load(); [...book.children].forEach((p) => draw(p.dataset.day)); tabs(); }); // autre fenêtre de l'app
+  addEventListener("ict-cal", news); addEventListener("storage", (e) => { if (!built) return; if (e.key === UI) { uiLoad(); relook(); } else if (e.key === KEY || e.key === TK) { flush(); load(); redraw(); } }); // autre fenêtre de l'app
   addEventListener("pagehide", flush); addEventListener("beforeunload", flush); addEventListener("ict-view", (e) => { if (e.detail !== "plan") flush(); });
-  window.planShow = () => { const t = today(), first = !built; if (first) build(); flush(); load(); if (first || t !== seen) { seen = t; sel = P.near(t); cur = N() === 5 ? P.monday(sel) : sel; [...book.children].forEach((p) => p.remove()); fill(); tabs(); } else { [...book.children].forEach((p) => draw(p.dataset.day)); align(); tabs(); } };
+  window.planShow = () => { const t = today(), first = !built; if (first) build(); flush(); load(); if (first || t !== seen) { seen = t; sel = P.near(t); [...book.children].forEach((p) => p.remove()); around(); tabs(); } else { [...book.children].forEach((p) => draw(p.dataset.day)); align(); tabs(); } };
   /* app laissée ouverte la nuit : la page du nouveau jour (New York) au retour, jamais pendant qu'on écrit */
   const newDay = () => { if (built && on() && !document.hidden && today() !== seen && !document.querySelector(".ov.show,.pj-lb") && !(document.activeElement && book.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) window.planShow(); };
   setInterval(newDay, 60e3); addEventListener("focus", newDay); document.addEventListener("visibilitychange", newDay);

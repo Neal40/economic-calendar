@@ -30,7 +30,7 @@ Application de trading personnelle pour les futures **NQ / ES** et le trading en
 - **Calendrier Économique** : news USD à impact fort / moyen / faible, résultats d'entreprises, jours fériés, en heure de New York ; relu chaque soir sur Forex Factory.
 - **Graphique** : contrats TopstepX en direct (contrat par contrat, comme TopstepX), Forex Factory, TradingView et tes CSV ; 1 à 8 graphiques, près d'une centaine d'indicateurs et le pack ICT, scripts Pine v5 / v6 (SMT entre deux actifs compris), plus de 80 outils de dessin, alertes jusque sur ton téléphone, trading démo.
 - **Backtesteur et replay** : NQ / ES bougie par bougie (historique depuis 2010 possible), ordres façon TopstepX, règles de Topstep, Apex, MFFU, Tradeify et Phidias en un clic, sessions et stratégies.
-- **Journal de trading** : tes trades TopstepX, discipline, performance, hexagone ; **Review** dans Notion ; **Checklist** du matin, avant chaque trade et du soir ; **Plan du jour**, un carnet d'une page par jour avec tes notes et tes screens.
+- **Journal de trading** : tes trades TopstepX, discipline, performance, hexagone ; **Review** dans Notion ; **Checklist** du matin, avant chaque trade et du soir ; **Plan du jour**, un carnet à spirale d'une page par jour avec tes notes et tes screens, au style et aux parties de ton choix.
 - **Comptes** : toutes tes prop firms, payouts, reçus, bilan frais / payouts et simulateur de challenge.
 - **Laboratoire** : Saisonnalité, Skill IA et Coach IA, Excalidraw, Trade copier Tradovate (simulation par défaut).
 
