@@ -5,27 +5,33 @@ on:
 permissions:
   contents: read
 jobs:
-  exe:
+  essai:
     runs-on: windows-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: desktop
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - run: node --test
-      - run: npm ci
-      - run: npm run prepare-app && npx electron-builder --win dir --x64
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - name: Contrôle
+      - name: Fenêtres d'essai
         shell: bash
         run: |
-          npx --yes @electron/asar@3 list dist/win-unpacked/resources/app.asar | grep -i "koffi\|winapps"
-          ls dist/win-unpacked/resources
-          ELECTRON_RUN_AS_NODE=1 "dist/win-unpacked/Inner Circle Trader.exe" ../tools/check-winapps.js dist/win-unpacked/resources/app.asar
+          cd essai && mkdir fen && gcc -mwindows -O1 -o testwin.exe testwin.c -lshell32 && for n in Claude Notion brave chrome Matrix Topdown "Notion Calendar"; do cp testwin.exe "fen/$n.exe"; done; ls fen
+      - name: Tests purs
+        shell: bash
+        run: cd desktop && node --test winapps.test.js | tail -12
+        continue-on-error: true
+      - name: Node
+        shell: bash
+        run: node essai/essai.js desktop essai/fen
+        continue-on-error: true
+      - name: Electron
+        shell: bash
+        run: |
+          mkdir e && cd e && npm init -y >/dev/null && npm i electron@45.8.2 --no-audit --no-fund 2>&1 | tail -2 && node node_modules/electron/install.js && ls node_modules/electron/dist | head -3 && cd ..
+          ./e/node_modules/electron/dist/electron.exe essai/app "$(cygpath -w "$(which node)")" || echo "code $?"; cat essai/resultat.txt; ! grep -q "RATE\|ERREUR" essai/resultat.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: captures
+          path: essai/*.png

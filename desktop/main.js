@@ -579,8 +579,9 @@ ipcMain.handle("app:toggleApp", (e, id) => waToggle(String(id)));
 /** ces touches sont demandées à Windows par la fenêtre principale, sans répétition : gardée appuyée, une touche ne compte qu'une fois (globalShortcut répète : la fenêtre clignoterait). koffi pas encore chargé : globalShortcut */
 const hkN = { ids: new Map(), at: 0, h: () => Number(win.getNativeWindowHandle().readBigUInt64LE(0)),
   off() { if (this.ids.size && win && !win.isDestroyed()) for (const id of this.ids.keys()) waT.api.hotOff(this.h(), id); this.ids.clear(); },
-  on(x) { const k = waT && /^app:/.test(x.id) && win && !win.isDestroyed() ? WA.hot(x.c) : null, id = 0x1c70 + this.ids.size; if (!k) return false; if (!this.at) { this.at = 1; win.hookWindowMessage(0x0312, (w) => { const y = this.ids.get(w.readUInt32LE(0)); if (y) hkFire(y); }); } // 0x0312 = WM_HOTKEY
-    if (!waT.api.hotOn(this.h(), id, k)) return false; this.ids.set(id, x); return true; } };
+  on(x) { const k = waT && /^app:/.test(x.id) && win && !win.isDestroyed() ? WA.hot(x.c) : null, id = 0x1c70 + this.ids.size; if (!k) return false;
+    try { if (!this.at) { win.hookWindowMessage(0x0312, (w) => { const y = this.ids.get(w.readUInt32LE(0)); if (y) hkFire(y); }); this.at = 1; } // 0x0312 = WM_HOTKEY
+      if (!waT.api.hotOn(this.h(), id, k)) return false; this.ids.set(id, x); return true; } catch (e) { waErr(e); return false; } } };
 const HK = require("./hotkeys"), hk = { keys: [], wins: [], on: [], id: "", at: 0, off: 0 };
 function hkApply() {
   const { globalShortcut } = require("electron"); globalShortcut.unregisterAll(); hkN.off(); hk.on = []; if (hk.off) return;
