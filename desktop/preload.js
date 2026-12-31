@@ -106,6 +106,7 @@ contextBridge.exposeInMainWorld("desktop", {
   hotkeys: (o) => ipcRenderer.invoke("app:hotkeys", o),
   hotkeysPause: (on) => ipcRenderer.invoke("app:hotkeysPause", !!on),
   onHotkey: (cb) => ipcRenderer.on("app:hotkey", (e, id) => cb(id)),
+  toggleApp: (id) => ipcRenderer.invoke("app:toggleApp", id), // v1.211.0 : affiche ou masque TopstepX, Claude ou Notion (liste fixe, desktop/winapps.js)
   // Paramètres › Profil › Application : version, dernière release GitHub, mise à jour lancée par l'utilisateur
   appInfo: () => ipcRenderer.invoke("app:info"),
   appUpdCheck: (force) => ipcRenderer.invoke("app:updCheck", force),

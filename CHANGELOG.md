@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sémantiques](https://semver.org/lang/fr/).
 
+## [1.211.0] - 2026-12-31
+
+### Ajouté
+- **TopstepX, Claude et Notion sur tes touches G** (Windows). Un appui affiche l'app, même réduite ou cachée derrière une autre. Un second appui la réduit et te rend la fenêtre d'avant. Si l'app est fermée, l'appui l'ouvre
+- Graphique › Raccourcis clavier : les lignes **Afficher ou masquer TopstepX, Claude et Notion**, à la suite de tes onglets. « Modifier » leur donne une autre touche
+
+### Modifié
+- Touches G au départ sur Windows : G1 = Mes écrans, G2 = NWOG & 1st, G3 = RTH ORG, G4 = TopstepX, G5 = Claude, G6 = Notion. Tes choix sur G1 à G3 restent ; G4 à G6 passent aux trois apps
+
 ## [1.210.0] - 2026-12-31
 
 ### Ajouté
