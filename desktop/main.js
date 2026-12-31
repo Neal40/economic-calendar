@@ -566,9 +566,10 @@ ipcMain.handle("app:newWindow", (e, view, o) => {
 const WA = require("./winapps"); let waT = null, waW = 0;
 function waGet() { if (!waT && process.platform === "win32") { const api = WA.native(WA.extract(WA.KOFFI, path.join(app.getPath("userData"), "winapps"))); waT = { api, go: WA.make(api, waLaunch) }; } return waT; }
 const waErr = (e) => logErr({ kind: "principal", msg: "Afficher ou masquer une app : " + ((e && e.message) || e), stack: e && e.stack });
-/** app fermée : son raccourci (barre des tâches, menu Démarrer), sinon son lien (claude://, notion://), sinon le site TopstepX dans le navigateur */
+/** app fermée : son raccourci (barre des tâches, menu Démarrer), sinon son paquet (Claude et Notion du Store), sinon son lien (claude://, notion://), sinon le site TopstepX dans le navigateur */
 async function waLaunch(id, a) {
   const l = WA.findLnk(a.lnk, process.env); if (l && !(await shell.openPath(l))) return true;
+  const pk = WA.pkgArg(a, process.env); if (pk) { require("child_process").spawn("explorer.exe", [pk], { detached: true, stdio: "ignore" }).on("error", waErr).unref(); return true; }
   if (a.url && app.getApplicationNameForProtocol(a.url)) { await shell.openExternal(a.url); return true; }
   return !!a.site && !!(await require("./platforms").open(a.site, "", platCtx())).ok;
 }

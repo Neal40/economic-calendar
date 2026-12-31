@@ -8,11 +8,12 @@
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 
 const BROWSERS = ["brave.exe", "chrome.exe", "msedge.exe", "vivaldi.exe", "opera.exe", "firefox.exe"];
-// exe : programme de la fenêtre ; title : pour un site, titre de sa fenêtre ; lnk : nom du raccourci ; url : lien qui ouvre l'app sans raccourci ; site : adresse connue de platforms.js
+// exe : programme de la fenêtre ; title : pour un site, titre de sa fenêtre ; lnk : nom du raccourci ; pkg : identifiant de l'app installée depuis le Store ou un paquet MSIX (pas de fichier .lnk) ;
+// url : lien qui ouvre l'app ; site : adresse connue de platforms.js
 const APPS = {
   topstepx: { name: "TopstepX", exe: BROWSERS, title: /topstepx/i, lnk: "TopstepX", site: "topstepx" },
-  claude: { name: "Claude", exe: ["claude.exe"], lnk: "Claude", url: "claude://" },
-  notion: { name: "Notion", exe: ["notion.exe"], lnk: "Notion", url: "notion://" },
+  claude: { name: "Claude", exe: ["claude.exe"], lnk: "Claude", pkg: "Claude_pzs8sxrjxfjjc!Claude", url: "claude://" },
+  notion: { name: "Notion", exe: ["notion.exe"], lnk: "Notion", pkg: "com.notion.app.desktop.notion_87smfmv0eebam!com.notion.app.desktop.notion", url: "notion://" },
 };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const TAB = /(Brave|Chrome|Edge|Vivaldi|Opera|Firefox)$/; // onglet dans un navigateur (« TopstepX - Brave »), par opposition à la fenêtre d'app « TopstepX »
@@ -23,21 +24,24 @@ const real = (w) => !!w && !w.tool && !w.ghost && !w.cloaked && !!w.title && !SH
 
 /** fenêtre de l'app, dans la liste des fenêtres (de la plus haute à la plus basse) : celle montrée la dernière fois, sinon la plus haute, sinon une réduite */
 function pick(L, a, last) {
-  let C = L.filter((w) => a.exe.includes(w.exe) && w.cls !== "ConsoleWindowClass" && real(w) && !w.owner && (!a.title || a.title.test(w.title)));
+  const pk = a.pkg ? a.pkg.split("_")[0].toLowerCase() : "";
+  let C = L.filter((w) => (a.exe.includes(w.exe) || (pk && w.pkg === pk)) && w.cls !== "ConsoleWindowClass" && real(w) && !w.owner && (!a.title || a.title.test(w.title)));
   for (const f of [(w) => w.box, a.title && ((w) => !TAB.test(w.title))]) { const S = f ? C.filter(f) : []; if (S.length) C = S; } // box = a un bouton « Réduire » : la fenêtre principale, pas un menu
   return C.find((w) => w.id === last) || C.find((w) => !w.min) || C[0] || null;
 }
 
 /** api : list() / front() / alive(id) / seen(id) / show(id, réduite) / hide(id, retour, devant) ; launch(id, app) → vrai si l'app a pu être lancée. Appuis à la suite : l'un après l'autre */
-function make(api, launch, now) {
+function make(api, launch, now, watchMs) {
   const LAST = {}, PREV = {}, RUN = {}, time = now || Date.now; let line = Promise.resolve(); // LAST : fenêtre montrée ; PREV : celle qui était devant juste avant ; RUN : heure du lancement
+  // app lancée : sa fenêtre passe devant dès qu'elle arrive (12 s au plus), sauf si tu es déjà passé à autre chose
+  const watch = (id, a, fg) => { let n = 0; const t = setInterval(() => { try { const w = pick(api.list(), a, 0); if (!w && ++n < 60) return; clearInterval(t); if (w && RUN[id] && api.front() === fg && w.id !== fg) Promise.resolve(api.show(w.id, w.min)).catch(() => {}); } catch (e) { clearInterval(t); } }, watchMs || 200); if (t.unref) t.unref(); };
   const before = (L, fg, id) => { const f = L.find((w) => w.id === fg); if (f && f.id !== id && !SHELL.has(f.cls) && !f.ghost) return f.id; const r = L.find((w) => w.id !== id && !w.min && real(w)); return r ? r.id : 0; };
   async function toggle(id) {
     if (!has(APPS, id)) return { ok: false, reason: "app" };
     const a = APPS[id], L = api.list(), fg = api.front(), w = pick(L, a, LAST[id]);
     if (!w) {
       const t = time(); if (RUN[id] && t - RUN[id] < 12000) return { ok: true, did: "wait", name: a.name }; // déjà lancée, sa fenêtre arrive
-      RUN[id] = t; PREV[id] = before(L, fg, 0); const ok = await launch(id, a); if (!ok) RUN[id] = 0; return ok ? { ok: true, did: "launch", name: a.name } : { ok: false, reason: "absent", name: a.name };
+      RUN[id] = t; PREV[id] = before(L, fg, 0); const ok = await launch(id, a); if (ok) watch(id, a, fg); else RUN[id] = 0; return ok ? { ok: true, did: "launch", name: a.name } : { ok: false, reason: "absent", name: a.name };
     }
     RUN[id] = 0; LAST[id] = w.id;
     if (!w.min && (w.id === fg || api.seen(w.id))) { // déjà sous les yeux : elle se réduit ; elle avait le clavier : il repart à la fenêtre d'avant
@@ -65,12 +69,12 @@ function native(file) {
   const fore = f(U, "int SetForegroundWindow(intptr h)"), showA = f(U, "int ShowWindowAsync(intptr h, int c)"), mouse = f(U, "void mouse_event(uint32 f, uint32 x, uint32 y, uint32 d, uintptr e)"), sw = f(U, "void SwitchToThisWindow(intptr h, int alt)"), reg = f(U, "int RegisterHotKey(intptr h, int id, uint32 m, uint32 vk)"), unreg = f(U, "int UnregisterHotKey(intptr h, int id)");
   const openP = f(N, "intptr OpenProcess(uint32 a, int i, uint32 p)"), closeH = f(N, "int CloseHandle(intptr h)"), nameP = f(N, "int QueryFullProcessImageNameW(intptr h, uint32 f, void *b, void *n)"), dwm = f(D, "int DwmGetWindowAttribute(intptr h, uint32 a, void *v, uint32 n)");
   const B = Buffer.alloc(2048), S = Buffer.alloc(4), str = (n) => B.toString("utf16le", 0, Math.max(0, n) * 2);
-  const exeOf = (pid) => { const h = openP(0x1000, 0, pid); if (!h) return ""; try { S.writeUInt32LE(1000, 0); return nameP(h, 0, B, S) ? path.win32.basename(str(S.readUInt32LE(0))).toLowerCase() : ""; } finally { closeH(h); } };
+  const exeOf = (pid) => { const h = openP(0x1000, 0, pid); if (!h) return ""; try { S.writeUInt32LE(1000, 0); return nameP(h, 0, B, S) ? str(S.readUInt32LE(0)).toLowerCase() : ""; } finally { closeH(h); } }; // chemin complet, en minuscules
   const box = (h) => { const r = {}; return rect(h, r) ? r : { left: 0, top: 0, right: 0, bottom: 0 }; }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const list = () => { const L = [], P = new Map(); let h = topW(0);
     for (let i = 0; h && i < 3000; i++, h = rel(h, 2)) { if (!vis(h)) continue; const title = str(text(h, B, 1000)); if (!title) continue;
-      S.writeUInt32LE(0, 0); pidOf(h, S); const pid = S.readUInt32LE(0); if (!P.has(pid)) P.set(pid, exeOf(pid)); S.writeUInt32LE(0, 0); const cl = dwm(h, 14, S, 4) === 0 ? S.readUInt32LE(0) : 0, ex = Number(long(h, -20)), st = Number(long(h, -16)), r = box(h);
-      L.push({ id: h, title, exe: P.get(pid), cls: str(cls(h, B, 300)), min: !!ico(h), w: r.right - r.left, h: r.bottom - r.top, owner: rel(h, 4) || 0, tool: !!(ex & 0x80), ghost: !!(ex & 0x20), cloaked: cl, box: !!(st & 0x20000) }); }
+      S.writeUInt32LE(0, 0); pidOf(h, S); const pid = S.readUInt32LE(0); if (!P.has(pid)) { const x = exeOf(pid); P.set(pid, { exe: path.win32.basename(x), pkg: (/\\windowsapps\\([^\\_]+)_/.exec(x) || [])[1] || "" }); } S.writeUInt32LE(0, 0); const cl = dwm(h, 14, S, 4) === 0 ? S.readUInt32LE(0) : 0, ex = Number(long(h, -20)), st = Number(long(h, -16)), r = box(h);
+      L.push({ id: h, title, ...P.get(pid), cls: str(cls(h, B, 300)), min: !!ico(h), w: r.right - r.left, h: r.bottom - r.top, owner: rel(h, 4) || 0, tool: !!(ex & 0x80), ghost: !!(ex & 0x20), cloaked: cl, box: !!(st & 0x20000) }); }
     return L; };
   return {
     list, front, alive: (h) => !!(isW(h) && vis(h) && !ico(h)), hotOn: (h, id, k) => !!reg(h, id, k.m, k.vk), hotOff: (h, id) => !!unreg(h, id),
@@ -101,4 +105,7 @@ function findLnk(name, env, dirs) {
   for (const [d, n] of D) { const r = path.isAbsolute(d) ? look(d, n) : ""; if (r) return r; } return "";
 }
 
-module.exports = { APPS, pick, make, hot, native, extract, findLnk, KOFFI, SHA };
+/** app installée en paquet : argument d'explorer.exe qui la lance, ou "" si ce paquet n'est pas là (explorer ouvrirait Documents) */
+function pkgArg(a, env, exists) { const d = env.LOCALAPPDATA || ""; return a.pkg && d && (exists || fs.existsSync)(path.join(d, "Packages", a.pkg.split("!")[0])) ? "shell:AppsFolder\\" + a.pkg : ""; }
+
+module.exports = { APPS, pick, make, hot, native, extract, findLnk, pkgArg, KOFFI, SHA };

@@ -42,6 +42,11 @@ test("app fermée : lancée une seule fois, puis le 2e appui la réduit et rend 
   p.ferme("Claude"); assert.equal((await go("claude")).did, "launch", "fermée de nouveau : relancée sans attendre"); t += 13000; assert.equal((await go("claude")).did, "launch"); assert.equal(n, 3);
   const q = W.make(p.api, async () => false); assert.deepEqual(await q("claude"), { ok: false, reason: "absent", name: "Claude" });
 });
+test("app lancée derrière les autres : ramenée devant ; déjà passé à autre chose : laissée où elle est", async () => {
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms)); for (const [ailleurs, devant] of [[false, "Claude"], [true, "Matrix"]]) {
+    const p = depart(); p.ferme("Claude"); const go = W.make(p.api, async () => true, null, 5); assert.equal((await go("claude")).did, "launch"); await nap(15); if (ailleurs) p.clic("Matrix"); p.ajoute({ title: "Claude", exe: "claude.exe" }); await nap(30); assert.equal(p.titre, devant);
+    assert.equal((await go("claude")).did, ailleurs ? "show" : "hide"); assert.equal(p.titre, ailleurs ? "Claude" : "Topdown"); }
+});
 test("appuis très rapprochés : l'un après l'autre ; une erreur ne bloque pas la suite", async () => {
   const p = depart(), show = p.api.show; p.api.show = async (id, m) => { await new Promise((r) => setTimeout(r, 20)); return show(id, m); }; const go = W.make(p.api, async () => false);
   assert.deepEqual((await Promise.all([go("topstepx"), go("claude"), go("claude"), go("topstepx")])).map((r) => r.did), ["show", "show", "hide", "hide"]); assert.equal(p.titre, "Topdown");
@@ -55,6 +60,7 @@ test("la bonne fenêtre : app TopstepX avant un onglet, jamais Notion Calendar, 
   assert.equal(W.pick([w({ id: 1, exe: "inner circle trader.exe", title: "TopstepX" }), w({ id: 2, exe: "brave.exe", title: "Actualités - Brave" })], A.topstepx), null);
   assert.equal(W.pick([w({ id: 1, exe: "notion calendar.exe" }), w({ id: 2, exe: "notion.exe", title: "Menu", w: 200, h: 80 }), w({ id: 3, exe: "notion.exe", owner: 9 }), w({ id: 4, exe: "notion.exe", box: false }), w({ id: 5, exe: "notion.exe" })], A.notion).id, 5);
   assert.equal(W.pick([w({ id: 1, exe: "claude.exe", cls: "ConsoleWindowClass" }), w({ id: 2, exe: "claude.exe", ghost: true, w: 1920, h: 1080 }), w({ id: 3, exe: "claude.exe", cloaked: 2 }), w({ id: 4, exe: "claude.exe", tool: true })], A.claude), null);
+  assert.equal(W.pick([w({ id: 1, exe: "autre.exe", pkg: "microsoft.todos" }), w({ id: 2, exe: "appli.exe", pkg: "com.notion.app.desktop.notion" })], A.notion).id, 2, "app du Store : reconnue par son paquet"); assert.equal(W.pick([w({ id: 1, exe: "x.exe", pkg: "" })], A.topstepx), null);
   const two = [w({ id: 7, exe: "notion.exe" }), w({ id: 8, exe: "notion.exe" })]; assert.equal(W.pick(two, A.notion).id, 7); assert.equal(W.pick(two, A.notion, 8).id, 8, "deux fenêtres : toujours la même");
 });
 test("touches demandées à Windows : codes exacts, sans répétition", () => {
@@ -67,6 +73,10 @@ test("koffi : empreinte connue, copie vérifiée et refaite si elle est abîmée
   const h = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex"), d = fs.mkdtempSync(path.join(os.tmpdir(), "koffi-")); assert.equal(h(W.KOFFI), W.SHA);
   const f = W.extract(W.KOFFI, d); assert.equal(h(f), W.SHA); fs.writeFileSync(f, "x"); fs.writeFileSync(path.join(d, "koffi-ancien.node"), "x"); assert.equal(W.extract(W.KOFFI, d), f); assert.equal(h(f), W.SHA); assert.deepEqual(fs.readdirSync(d), [path.basename(f)]);
   const faux = path.join(d, "faux.bin"); fs.writeFileSync(faux, "x"); assert.throws(() => W.extract(faux, d), /empreinte/); fs.rmSync(d, { recursive: true });
+});
+test("app installée en paquet : lancée par son identifiant, seulement si elle est là", () => {
+  const seen = [], arg = (a, there) => W.pkgArg(a, { LOCALAPPDATA: "C:\\L" }, (p) => { seen.push(p); return there; }); assert.equal(arg(W.APPS.claude, true), "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"); assert.equal(arg(W.APPS.claude, false), ""); assert.equal(arg(W.APPS.topstepx, true), ""); assert.equal(W.pkgArg(W.APPS.notion, {}), "");
+  assert.ok(seen.every((p) => /Packages.Claude_pzs8sxrjxfjjc$/.test(p)));
 });
 test("raccourci de l'app : barre des tâches, puis menu Démarrer", () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "lnk-")), a = path.join(d, "a"), b = path.join(d, "b"); fs.mkdirSync(path.join(b, "Applications Brave", "x", "y", "z"), { recursive: true }); fs.mkdirSync(a);
