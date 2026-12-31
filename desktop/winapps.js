@@ -1,7 +1,7 @@
 // v1.211.0 : touches « afficher ou masquer » une autre app (TopstepX, Claude, Notion), sous Windows, même quand une autre fenêtre est devant.
 //  1er appui : sa fenêtre passe devant (réduite : elle revient ; fermée : elle se lance). 2e appui : elle se réduit et la fenêtre d'avant revient.
 //  L'app ne lit rien et n'écrit rien dans ces fenêtres : elle les montre ou les réduit, c'est tout. APPS = liste fixe : la page donne un nom de cette liste, jamais un programme ni un chemin.
-//  - pick / make / presses : la logique, sans Windows (testée par winapps.test.js) ;
+//  - pick / make / hot : la logique, sans Windows (testée par winapps.test.js) ;
 //  - native(file) : les fonctions de Windows (user32…), appelées avec koffi (vendor/koffi, copie figée). Jamais d'appel qui attend l'autre app : une fenêtre qui ne répond plus ne peut pas bloquer celle-ci ;
 //  - extract : koffi.node recopié hors de app.asar (empreinte vérifiée), comme la bibliothèque TradingView ; findLnk : raccourci du menu Démarrer ou de la barre des tâches, pour lancer une app fermée.
 "use strict";
@@ -48,11 +48,11 @@ function make(api, launch, now) {
   return (id) => (line = line.then(() => toggle(id)).catch((e) => ({ ok: false, reason: String((e && e.message) || e) })));
 }
 
-/** touche gardée appuyée : Windows la répète. Seul le premier appui compte, jusqu'à ce qu'elle soit relâchée ; down(code) = touche enfoncée ou non */
-function presses(down, every) {
-  const D = new Set();
-  return (c) => { const m = /(?:^|\+)(?:F([1-9]|1\d|2[0-4])|([A-Z0-9]))$/.exec(String(c)), vk = m ? (m[1] ? 0x6f + +m[1] : m[2].charCodeAt(0)) : 0; if (D.has(c)) return false;
-    if (vk && down(vk)) { D.add(c); const t = setInterval(() => { if (!down(vk)) { D.delete(c); clearInterval(t); } }, every || 40); if (t.unref) t.unref(); } return true; };
+/** combinaison de l'app (« F16 », « Ctrl+Alt+Shift+K ») → { m, vk } pour RegisterHotKey, ou null. 0x4000 = sans répétition : gardée appuyée, la touche ne compte qu'une fois (globalShortcut d'Electron répète) */
+const VK = { ArrowLeft: 0x25, ArrowUp: 0x26, ArrowRight: 0x27, ArrowDown: 0x28, Enter: 0x0d, Space: 0x20, Tab: 9, Backspace: 8, Delete: 0x2e, Insert: 0x2d, Home: 0x24, End: 0x23, PageUp: 0x21, PageDown: 0x22 };
+function hot(c) {
+  const m = /^((?:(?:Ctrl|Alt|Shift)\+)*)([^+]+)$/.exec(String(c || "")); if (!m) return null; const f = /^F([1-9]|1\d|2[0-4])$/.exec(m[2]), vk = f ? 0x6f + +f[1] : /^[A-Z0-9]$/.test(m[2]) ? m[2].charCodeAt(0) : has(VK, m[2]) ? VK[m[2]] : 0;
+  return vk ? { m: 0x4000 + (m[1].includes("Alt+") ? 1 : 0) + (m[1].includes("Ctrl+") ? 2 : 0) + (m[1].includes("Shift+") ? 4 : 0), vk } : null;
 }
 
 /** les fonctions de Windows. Les identifiants de fenêtres sont des nombres ; aucune fonction de rappel (GetWindow au lieu d'EnumWindows) */
@@ -62,7 +62,7 @@ function native(file) {
   const front = f(U, "intptr GetForegroundWindow()"), topW = f(U, "intptr GetTopWindow(intptr h)"), rel = f(U, "intptr GetWindow(intptr h, uint32 cmd)"), isW = f(U, "int IsWindow(intptr h)"), vis = f(U, "int IsWindowVisible(intptr h)"), ico = f(U, "int IsIconic(intptr h)");
   const text = f(U, "int GetWindowTextW(intptr h, void *b, int n)"), cls = f(U, "int GetClassNameW(intptr h, void *b, int n)"), pidOf = f(U, "uint32 GetWindowThreadProcessId(intptr h, void *p)"), long = f(U, "intptr GetWindowLongPtrW(intptr h, int i)");
   const rect = U.func("GetWindowRect", "int", ["intptr", K.out(K.pointer(RECT))]), at = U.func("WindowFromPoint", "intptr", [POINT]), root = f(U, "intptr GetAncestor(intptr h, uint32 f)");
-  const fore = f(U, "int SetForegroundWindow(intptr h)"), showA = f(U, "int ShowWindowAsync(intptr h, int c)"), mouse = f(U, "void mouse_event(uint32 f, uint32 x, uint32 y, uint32 d, uintptr e)"), sw = f(U, "void SwitchToThisWindow(intptr h, int alt)"), key = f(U, "int16 GetAsyncKeyState(int k)");
+  const fore = f(U, "int SetForegroundWindow(intptr h)"), showA = f(U, "int ShowWindowAsync(intptr h, int c)"), mouse = f(U, "void mouse_event(uint32 f, uint32 x, uint32 y, uint32 d, uintptr e)"), sw = f(U, "void SwitchToThisWindow(intptr h, int alt)"), reg = f(U, "int RegisterHotKey(intptr h, int id, uint32 m, uint32 vk)"), unreg = f(U, "int UnregisterHotKey(intptr h, int id)");
   const openP = f(N, "intptr OpenProcess(uint32 a, int i, uint32 p)"), closeH = f(N, "int CloseHandle(intptr h)"), nameP = f(N, "int QueryFullProcessImageNameW(intptr h, uint32 f, void *b, void *n)"), dwm = f(D, "int DwmGetWindowAttribute(intptr h, uint32 a, void *v, uint32 n)");
   const B = Buffer.alloc(2048), S = Buffer.alloc(4), str = (n) => B.toString("utf16le", 0, Math.max(0, n) * 2);
   const exeOf = (pid) => { const h = openP(0x1000, 0, pid); if (!h) return ""; try { S.writeUInt32LE(1000, 0); return nameP(h, 0, B, S) ? path.win32.basename(str(S.readUInt32LE(0))).toLowerCase() : ""; } finally { closeH(h); } };
@@ -73,7 +73,7 @@ function native(file) {
       L.push({ id: h, title, exe: P.get(pid), cls: str(cls(h, B, 300)), min: !!ico(h), w: r.right - r.left, h: r.bottom - r.top, owner: rel(h, 4) || 0, tool: !!(ex & 0x80), ghost: !!(ex & 0x20), cloaked: cl, box: !!(st & 0x20000) }); }
     return L; };
   return {
-    list, front, alive: (h) => !!(isW(h) && vis(h) && !ico(h)), down: (vk) => key(vk) < 0,
+    list, front, alive: (h) => !!(isW(h) && vis(h) && !ico(h)), hotOn: (h, id, k) => !!reg(h, id, k.m, k.vk), hotOff: (h, id) => !!unreg(h, id),
     /** sous les yeux : au moins 3 points sur 5 de la fenêtre ne sont cachés par aucune autre */
     seen: (h) => { const r = box(h), w = r.right - r.left, t = r.bottom - r.top; return [[.5, .5], [.25, .25], [.75, .25], [.25, .75], [.75, .75]].filter(([x, y]) => { const p = at({ x: Math.round(r.left + w * x), y: Math.round(r.top + t * y) }); return p && root(p, 2) === h; }).length >= 3; },
     show: async (h, min) => { if (min) showA(h, 9); fore(h); // 9 = SW_RESTORE : retrouve sa taille, agrandie si elle l'était
@@ -101,4 +101,4 @@ function findLnk(name, env, dirs) {
   for (const [d, n] of D) { const r = path.isAbsolute(d) ? look(d, n) : ""; if (r) return r; } return "";
 }
 
-module.exports = { APPS, pick, make, presses, native, extract, findLnk, KOFFI, SHA };
+module.exports = { APPS, pick, make, hot, native, extract, findLnk, KOFFI, SHA };

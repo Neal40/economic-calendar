@@ -57,10 +57,11 @@ test("la bonne fenêtre : app TopstepX avant un onglet, jamais Notion Calendar, 
   assert.equal(W.pick([w({ id: 1, exe: "claude.exe", cls: "ConsoleWindowClass" }), w({ id: 2, exe: "claude.exe", ghost: true, w: 1920, h: 1080 }), w({ id: 3, exe: "claude.exe", cloaked: 2 }), w({ id: 4, exe: "claude.exe", tool: true })], A.claude), null);
   const two = [w({ id: 7, exe: "notion.exe" }), w({ id: 8, exe: "notion.exe" })]; assert.equal(W.pick(two, A.notion).id, 7); assert.equal(W.pick(two, A.notion, 8).id, 8, "deux fenêtres : toujours la même");
 });
-test("touche gardée appuyée : un seul appui jusqu'au relâchement", async () => {
-  const D = new Set(), codes = [], ok = W.presses((vk) => { codes.push(vk); return D.has(vk); }, 5), nap = () => new Promise((r) => setTimeout(r, 40));
-  D.add(0x7f); assert.equal(ok("F16"), true); assert.equal(ok("F16"), false); await nap(); assert.equal(ok("F16"), false); D.delete(0x7f); await nap(); assert.equal(ok("F16"), true); assert.equal(ok("F16"), true, "déjà relâchée au moment de l'appui : chaque appui compte");
-  assert.deepEqual([...new Set(codes)], [0x7f]); codes.length = 0; ok("F13"); ok("F24"); ok("Ctrl+Alt+Shift+K"); assert.deepEqual(codes, [0x7c, 0x87, 0x4b]); assert.equal(ok("Ctrl+Alt+Shift+ArrowUp"), true);
+test("touches demandées à Windows : codes exacts, sans répétition", () => {
+  const N = 0x4000; assert.deepEqual(["F13", "F16", "F24", "F1"].map(W.hot), [{ m: N, vk: 0x7c }, { m: N, vk: 0x7f }, { m: N, vk: 0x87 }, { m: N, vk: 0x70 }]);
+  assert.deepEqual(W.hot("Ctrl+Alt+Shift+K"), { m: N + 7, vk: 0x4b }); assert.deepEqual(W.hot("Ctrl+Alt+Shift+ArrowUp"), { m: N + 7, vk: 0x26 }); assert.deepEqual(W.hot("Ctrl+F16"), { m: N + 2, vk: 0x7f }); assert.deepEqual(W.hot("Alt+Shift+7"), { m: N + 5, vk: 0x37 });
+  for (const x of ["", null, "F25", "k", "Clic molette", "Ctrl+", "constructor", "Ctrl+Alt+Shift+Clic molette"]) assert.equal(W.hot(x), null, String(x));
+  const H = require("./hotkeys"); for (const c of ["F13", "F18", "Ctrl+Alt+Shift+Enter", "Ctrl+Alt+Shift+PageDown", "Ctrl+Alt+Shift+Space"]) assert.ok(H.accel(c, "win32") && W.hot(c), c);
 });
 test("koffi : empreinte connue, copie vérifiée et refaite si elle est abîmée", () => {
   const h = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex"), d = fs.mkdtempSync(path.join(os.tmpdir(), "koffi-")); assert.equal(h(W.KOFFI), W.SHA);

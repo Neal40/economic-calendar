@@ -561,13 +561,32 @@ ipcMain.handle("app:newWindow", (e, view, o) => {
 });
 /* v1.210.0 : touches qui marchent partout, même quand une autre app est devant (touches G d'un clavier : leur logiciel envoie F13 à F24). La fenêtre principale donne la liste (index.html, hkSync ; combinaisons
    acceptées : hotkeys.js). À l'appui, les fenêtres de « Mes écrans » déjà ouvertes reviennent devant tout de suite, ici : Windows ne laisse une app passer devant qu'au moment de la touche. La page fait le
-   reste (fenêtres à ouvrir, onglet à afficher). Seulement des fenêtres et des onglets : jamais un ordre. */
+   reste (fenêtres à ouvrir, onglet à afficher). Seulement des fenêtres et des onglets : jamais un ordre.
+   v1.211.0 : « afficher ou masquer » TopstepX, Claude ou Notion (desktop/winapps.js, app Windows) : tout se fait ici, la page n'est pas rappelée. koffi est chargé peu après le lancement, au 1er appui sinon. */
+const WA = require("./winapps"); let waT = null, waW = 0;
+function waGet() { if (!waT && process.platform === "win32") { const api = WA.native(WA.extract(WA.KOFFI, path.join(app.getPath("userData"), "winapps"))); waT = { api, go: WA.make(api, waLaunch) }; } return waT; }
+const waErr = (e) => logErr({ kind: "principal", msg: "Afficher ou masquer une app : " + ((e && e.message) || e), stack: e && e.stack });
+/** app fermée : son raccourci (barre des tâches, menu Démarrer), sinon son lien (claude://, notion://), sinon le site TopstepX dans le navigateur */
+async function waLaunch(id, a) {
+  const l = WA.findLnk(a.lnk, process.env); if (l && !(await shell.openPath(l))) return true;
+  if (a.url && app.getApplicationNameForProtocol(a.url)) { await shell.openExternal(a.url); return true; }
+  return !!a.site && !!(await require("./platforms").open(a.site, "", platCtx())).ok;
+}
+async function waToggle(id) { try { const t = waGet(); if (!t) return { ok: false, reason: "platform" }; const r = await t.go(id); if (!r.ok && !/^(app|absent)$/.test(r.reason || "")) waErr(r.reason || r.name + " : Windows a refusé"); return r; } catch (e) { waErr(e); return { ok: false, reason: "windows" }; } }
+async function waKey(id) { const r = await waToggle(id); if (r.reason === "absent") updNotify(`${r.name} n'est pas installé sur ce PC, ou son raccourci n'est pas dans le menu Démarrer.`); else if (r.reason && r.reason !== "app") updNotify("Impossible d'afficher la fenêtre. Le détail est dans Paramètres › Profil › Application › Journal des erreurs."); }
+ipcMain.handle("app:toggleApp", (e, id) => waToggle(String(id)));
+/** ces touches sont demandées à Windows par la fenêtre principale, sans répétition : gardée appuyée, une touche ne compte qu'une fois (globalShortcut répète : la fenêtre clignoterait). koffi pas encore chargé : globalShortcut */
+const hkN = { ids: new Map(), at: 0, h: () => Number(win.getNativeWindowHandle().readBigUInt64LE(0)),
+  off() { if (this.ids.size && win && !win.isDestroyed()) for (const id of this.ids.keys()) waT.api.hotOff(this.h(), id); this.ids.clear(); },
+  on(x) { const k = waT && /^app:/.test(x.id) && win && !win.isDestroyed() ? WA.hot(x.c) : null, id = 0x1c70 + this.ids.size; if (!k) return false; if (!this.at) { this.at = 1; win.hookWindowMessage(0x0312, (w) => { const y = this.ids.get(w.readUInt32LE(0)); if (y) hkFire(y); }); } // 0x0312 = WM_HOTKEY
+    if (!waT.api.hotOn(this.h(), id, k)) return false; this.ids.set(id, x); return true; } };
 const HK = require("./hotkeys"), hk = { keys: [], wins: [], on: [], id: "", at: 0, off: 0 };
 function hkApply() {
-  const { globalShortcut } = require("electron"); globalShortcut.unregisterAll(); hk.on = []; if (hk.off) return;
-  for (const x of hk.keys) try { if (globalShortcut.register(x.acc, () => hkFire(x))) hk.on.push(x.c); } catch (e) { /* combinaison refusée : elle marche seulement dans l'app */ }
+  const { globalShortcut } = require("electron"); globalShortcut.unregisterAll(); hkN.off(); hk.on = []; if (hk.off) return;
+  for (const x of hk.keys) try { if (hkN.on(x) || globalShortcut.register(x.acc, () => hkFire(x))) hk.on.push(x.c); } catch (e) { /* combinaison refusée : elle marche seulement dans l'app */ }
 }
 function hkFire(x) {
+  const other = /^app:([a-z]+)$/.exec(x.id); if (other) { waKey(other[1]); return; }
   const now = Date.now(); if (x.id === hk.id && now - hk.at < 300) return; hk.id = x.id; hk.at = now; // touche gardée appuyée
   if (!win || win.isDestroyed()) return; const W = HK.order(hk.wins, x.win).map((id) => keyWins.get(id)).filter((w) => w && !w.isDestroyed());
   if (W.length) W.forEach((w) => { try { placeWin(w, w.ictAt || {}); } catch (e) { /* écran débranché à l'instant : la page la replace */ } }); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
@@ -575,7 +594,7 @@ function hkFire(x) {
   const L = W.length ? W : [win], top = L[L.length - 1]; if (process.platform === "win32" && !top.isFocused()) { L.forEach((w) => { w.setAlwaysOnTop(true); w.setAlwaysOnTop(false); }); top.focus(); }
   try { win.webContents.send("app:hotkey", x.id); } catch (e) { /* fenêtre fermée */ }
 }
-ipcMain.handle("app:hotkeys", (e, o) => { if (o && win && !win.isDestroyed() && e.sender === win.webContents) { hk.keys = HK.clean(o.keys, process.platform); hk.wins = HK.wins(o.wins); hkApply(); } return { on: hk.on.slice(), all: hk.keys.map((x) => x.c) }; });
+ipcMain.handle("app:hotkeys", (e, o) => { if (o && win && !win.isDestroyed() && e.sender === win.webContents) { hk.keys = HK.clean(o.keys, process.platform); hk.wins = HK.wins(o.wins); hkApply(); if (!waW && hk.keys.some((x) => /^app:/.test(x.id))) waW = setTimeout(() => { try { if (waGet()) hkApply(); } catch (e2) { waErr(e2); } }, 2500); } return { on: hk.on.slice(), all: hk.keys.map((x) => x.c) }; });
 // « Modifier » dans Raccourcis clavier : les touches sont rendues le temps d'appuyer (sinon la page ne les reçoit pas) ; 30 s au plus
 ipcMain.handle("app:hotkeysPause", (e, on) => { clearTimeout(hk.off); hk.off = on ? setTimeout(() => { hk.off = 0; hkApply(); }, 30000) : 0; hkApply(); });
 app.on("will-quit", () => { try { require("electron").globalShortcut.unregisterAll(); } catch (e) { /* app jamais prête */ } });
